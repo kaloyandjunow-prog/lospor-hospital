@@ -1,0 +1,67 @@
+"use client"
+
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react"
+import { useLocale, useTranslations } from "next-intl"
+import { useWatch, type Control, type UseFormSetValue } from "react-hook-form"
+import { displayPediatricAge } from "@lospor/core/pediatric"
+import type { PreopData } from "@/components/forms/preopSchema"
+import { validEgnOrNull } from "@/lib/egn-field"
+import { egnAgePlan, formHasNoAge, formHoldsEgnAge, type EgnAgePlan } from "@/lib/egn-age"
+
+type SetPlan = Extract<EgnAgePlan, { kind: "set" }>
+
+/**
+ * The age a valid ЕГН gives, written into the form and said (2026-11-24). It needs no hospital information system: the ЕГН is
+ * the date of birth. When the ЕГН (or the mode) changes, the age is filled if there is none yet, or if the one there is the
+ * one this note wrote last (a corrected ЕГН); an age the clinician typed is never overwritten without being asked
+ * ("Use the ЕГН's age"). Editing the age afterwards is not undone: only a new ЕГН or mode is acted on. The case's mode is
+ * never changed here, only named: a child's ЕГН in an adult case says so.
+ */
+export function EgnAgeNote({ control, setValue }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> }) {
+  const t = useTranslations("patientReference")
+  const locale = useLocale() === "bg" ? "bg" : "en"
+  const [egn, mode, ageYears, ageValue, ageUnit] = useWatch({ control, name: ["patientNationalId", "clinicalMode", "ageYears", "ageValue", "ageUnit"] })
+  const plan = useMemo(() => egnAgePlan(validEgnOrNull(egn), mode ?? "ADULT"), [egn, mode])
+  const current = { ageYears, ageValue, ageUnit }
+  const lastWritten = useRef<SetPlan | null>(null)
+  const handled = useRef<EgnAgePlan | null>(null)
+
+  const write = useCallback((next: SetPlan) => {
+    for (const [field, value] of Object.entries(next.patch)) setValue(field as never, value as never, { shouldDirty: true })
+    lastWritten.current = next
+  }, [setValue])
+
+  // Before paint, so a filled age never shows the "differs" note for a frame first. Acted on when the ЕГН or the mode
+  // changes (a new plan), not on every edit of the age.
+  useLayoutEffect(() => {
+    if (handled.current === plan) return
+    handled.current = plan
+    if (plan?.kind !== "set") return
+    const now = { ageYears, ageValue, ageUnit }
+    if (formHoldsEgnAge(plan, now)) return
+    const heldLast = lastWritten.current ? formHoldsEgnAge(lastWritten.current, now) : false
+    if (formHasNoAge(now) || heldLast) write(plan)
+  }, [plan, ageYears, ageValue, ageUnit, write])
+
+  if (!plan) return null
+  const shown = (age: { value: number; unit: "DAYS" | "MONTHS" | "YEARS" }) => displayPediatricAge(age, locale)
+
+  if (plan.kind === "other-mode") {
+    return (
+      <p role="status" data-testid="egn-age-other-mode" className="text-xs font-medium text-amber-700 dark:text-amber-400">
+        {t(plan.mode === "PEDIATRIC" ? "egnAgeChild" : "egnAgeAdult", { age: shown(plan.age) })}
+      </p>
+    )
+  }
+  if (formHoldsEgnAge(plan, current)) {
+    return <p role="status" data-testid="egn-age-applied" className="text-xs text-slate-500 dark:text-slate-400">{t("egnAgeApplied", { age: shown(plan.age) })}</p>
+  }
+  const entered = ageValue != null && ageUnit ? { value: ageValue, unit: ageUnit } : ageYears != null ? { value: ageYears, unit: "YEARS" as const } : null
+  return (
+    <div role="status" data-testid="egn-age-differs" className="flex flex-wrap items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+      <span>{t("egnAgeDiffers", { egn: shown(plan.age), entered: entered ? shown(entered) : "—" })}</span>
+      <button type="button" data-testid="egn-age-use" onClick={() => write(plan)}
+        className="min-h-11 rounded-lg border border-amber-300 px-3 font-semibold hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30">{t("egnAgeUse")}</button>
+    </div>
+  )
+}

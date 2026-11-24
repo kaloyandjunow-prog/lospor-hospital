@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { useEffect } from "react"
+import { useForm } from "react-hook-form"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import type { PreopData } from "./preopSchema"
+import { EgnAgeNote } from "./EgnAgeNote"
+
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => (values ? `${key}:${Object.values(values).join("|")}` : key),
+  useLocale: () => "en",
+}))
+
+// A valid ЕГН for a date of birth: the first six digits, a serial, and the check digit by the official weights.
+function egnFor(year: number, month: number, day: number): string {
+  const yy = String(year % 100).padStart(2, "0")
+  const nine = `${yy}${String(month + (year >= 2000 ? 40 : 0)).padStart(2, "0")}${String(day).padStart(2, "0")}000`
+  const weights = [2, 4, 8, 5, 10, 9, 7, 3, 6]
+  const sum = nine.split("").reduce((total, digit, index) => total + Number(digit) * weights[index]!, 0)
+  return `${nine}${sum % 11 === 10 ? 0 : sum % 11}`
+}
+
+// "Now" is fixed: the age is today's, so the tests must not depend on the day they run.
+const NOW = new Date(Date.UTC(2026, 10, 24, 12))
+
+type Api = { setValue: (field: keyof PreopData, value: unknown) => void; values: () => Partial<PreopData> }
+function Harness({ defaults, onApi }: { defaults?: Partial<PreopData>; onApi: (api: Api) => void }) {
+  const { control, setValue, getValues } = useForm<PreopData>({ defaultValues: defaults as PreopData })
+  useEffect(() => { onApi({ setValue: (field, value) => setValue(field, value as never), values: () => getValues() }) })
+  return <EgnAgeNote control={control} setValue={setValue} />
+}
+
+function mount(defaults?: Partial<PreopData>) {
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(NOW)
+  const api: { current: Api | null } = { current: null }
+  render(<Harness defaults={defaults} onApi={value => { api.current = value }} />)
+  return api
+}
+const type = (api: { current: Api | null }, field: keyof PreopData, value: unknown) => act(() => api.current!.setValue(field, value))
+
+describe("the age a valid ЕГН gives, with no hospital system", () => {
+  afterEach(() => vi.useRealTimers())
+
+  it("fills an empty adult age from the ЕГН and says so", () => {
+    const api = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnFor(1975, 3, 16))
+    expect(api.current!.values().ageYears).toBe(51)
+    expect(screen.getByTestId("egn-age-applied").textContent).toContain("egnAgeApplied")
+  })
+
+  it("fills a paediatric age in months, and writes nothing for an unfinished or wrong ЕГН", () => {
+    const api = mount({ clinicalMode: "PEDIATRIC" })
+    type(api, "patientNationalId", "2510")
+    expect(api.current!.values().ageValue).toBeUndefined()
+    type(api, "patientNationalId", "2506010000")
+    expect(api.current!.values().ageValue).toBeUndefined()
+    type(api, "patientNationalId", egnFor(2025, 6, 1))
+    expect(api.current!.values()).toMatchObject({ ageValue: 17, ageUnit: "MONTHS" })
+  })
+
+  it("replaces the age it wrote when the ЕГН is corrected", () => {
+    const api = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnFor(1975, 3, 16))
+    type(api, "patientNationalId", egnFor(1980, 1, 5))
+    expect(api.current!.values().ageYears).toBe(46)
+  })
+
+  it("never overwrites an age the clinician typed: it says the two differ and offers the ЕГН's", () => {
+    const api = mount({ clinicalMode: "ADULT", ageYears: 40 })
+    type(api, "patientNationalId", egnFor(1975, 3, 16))
+    expect(api.current!.values().ageYears).toBe(40)
+    expect(screen.getByTestId("egn-age-differs").textContent).toContain("egnAgeDiffers:51 years|40 years")
+    fireEvent.click(screen.getByTestId("egn-age-use"))
+    expect(api.current!.values().ageYears).toBe(51)
+    expect(screen.getByTestId("egn-age-applied")).toBeTruthy()
+  })
+
+  it("leaves an age edited after the ЕГН alone, and does not refill a cleared field", () => {
+    const api = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnFor(1975, 3, 16))
+    type(api, "ageYears", null)
+    expect(api.current!.values().ageYears).toBeNull()
+  })
+
+  it("does not change the mode: a child's ЕГН in an adult case says to switch, and the age stays", () => {
+    const api = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnFor(2018, 3, 1))
+    expect(api.current!.values().ageYears).toBeUndefined()
+    expect(screen.getByTestId("egn-age-other-mode").textContent).toContain("egnAgeChild")
+  })
+
+  it("says the opposite for an adult's ЕГН in a paediatric case", () => {
+    const api = mount({ clinicalMode: "PEDIATRIC" })
+    type(api, "patientNationalId", egnFor(1975, 3, 16))
+    expect(screen.getByTestId("egn-age-other-mode").textContent).toContain("egnAgeAdult")
+  })
+
+  it("shows nothing without a valid ЕГН", () => {
+    mount({ clinicalMode: "ADULT" })
+    expect(screen.queryByRole("status")).toBeNull()
+  })
+})

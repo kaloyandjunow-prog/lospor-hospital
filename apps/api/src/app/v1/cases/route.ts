@@ -28,7 +28,7 @@ import { evaluateCaseFinalization } from "@lospor/core/clinical-validation"
 import { findCasesByPriority } from "@/lib/priority-case-list"
 import { caseTheatreView } from "@lospor/core/operating-theatres"
 import { operatingTheatresEnabled } from "@/lib/operating-theatres"
-import { admissionNumberVisible, patientDisplayOf, patientDisplaySelect } from "@/lib/hospital/patient-display"
+import { admissionNumberVisible, patientDisplayOf, patientDisplaySelect, patientReferenceOf, patientReferenceSelect } from "@/lib/hospital/patient-display"
 import { logCaseStaff } from "@/lib/case-staff-log"
 
 const CORS = (req: NextRequest) => corsHeaders(req)
@@ -43,7 +43,7 @@ async function findIdempotentCase(userId: string, idempotencyKey: string) {
     select: {
       id: true,
       caseCode: true,
-      patientLink: { select: { id: true, maskedIdentifier: true } },
+      patientLink: { select: patientReferenceSelect },
       preop: { select: { updatedAt: true, syncRevision: true } },
     },
   })
@@ -88,6 +88,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           id: existing.id,
           caseCode: existing.caseCode,
+          patientReference: patientReferenceOf(existing.patientLink),
+          patientDisplay: (await admissionNumberVisible(prisma)) ? patientDisplayOf(existing.patientLink) : null,
           preopUpdatedAt: existing.preop?.updatedAt,
           preopRevision: existing.preop?.syncRevision,
         }, { status: 200 })
@@ -262,7 +264,7 @@ export async function POST(req: NextRequest) {
               ...(postop  ? { postop:  { create: { ...mapPostop(postop), syncRevision: 1 } } } : {}),
             },
             include: {
-              patientLink: { select: { id: true, maskedIdentifier: true } },
+              patientLink: { select: patientReferenceSelect },
               preop: { select: { id: true, updatedAt: true, syncRevision: true } },
             },
           })
@@ -296,7 +298,8 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({
               id: existing.id,
               caseCode: existing.caseCode,
-              patientReference: existing.patientLink,
+              patientReference: patientReferenceOf(existing.patientLink),
+              patientDisplay: (await admissionNumberVisible(prisma)) ? patientDisplayOf(existing.patientLink) : null,
               preopUpdatedAt: existing.preop?.updatedAt,
               preopRevision: existing.preop?.syncRevision,
             }, { status: 200 })
@@ -316,7 +319,9 @@ export async function POST(req: NextRequest) {
       clinicalMode: pediatricDecision.clinicalMode,
       clinicalRulesVersion: pediatricDecision.clinicalRulesVersion,
       caseCode: caseRecord.caseCode,
-      patientReference: caseRecord.patientLink,
+      patientReference: patientReferenceOf(caseRecord.patientLink),
+      // The same display the detail route sends, so the header reads the same before and after the case is reopened.
+      patientDisplay: (await admissionNumberVisible(prisma)) ? patientDisplayOf(caseRecord.patientLink) : null,
       preopUpdatedAt: caseRecord.preop?.updatedAt,
       preopRevision: caseRecord.preop?.syncRevision,
       ...(rejectedFields.length ? { rejectedFields } : {}),

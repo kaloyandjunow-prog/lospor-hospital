@@ -5,6 +5,7 @@ import { preopFocusTab, preopSectionForErrors, scrollToReadiness, useScrollToRea
 import { usePreopAutosave } from "@/lib/use-preop-autosave"
 import { missingPreopFields } from "@/lib/preop-validation"
 import { applyClinicalModeSwitch, applyEhrImportToForm } from "@/lib/clinical-mode-switch"
+import { EgnAgeNote } from "@/components/forms/EgnAgeNote"
 import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations, useLocale } from "next-intl"
@@ -502,6 +503,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
             {ehrImportCapability.egnPermitted && (
               <PatientEgnField registration={register("patientNationalId")} value={watch("patientNationalId")} />
             )}
+            {ehrImportCapability.egnPermitted && <EgnAgeNote control={control} setValue={setValue} />}
           </div>
         )}
         {/* Directly under the number, because that is what it answers. */}

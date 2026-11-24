@@ -74,3 +74,25 @@ export function patientDisplayOf(link: DisplayLink | null | undefined): PatientD
   if (!admissionNumber && !egnPrefix) return null
   return { admissionNumber, egnPrefix }
 }
+
+/**
+ * What a case query needs for {@link patientReferenceOf}: the admission's masked number and the person's (ЕГН) masked
+ * number, with what the display needs. The detail route and the create route answer with the same reference.
+ */
+export const patientReferenceSelect = {
+  ...patientDisplaySelect,
+  maskedIdentifier: true,
+  personLink: { select: { maskedIdentifier: true, ...patientDisplaySelect.personLink.select } },
+} satisfies Prisma.PatientLinkSelect
+
+/**
+ * The reference a client keeps for the case it has open. The person's masked number comes with it: a case created with
+ * an ЕГН must answer with it, or the page offers "Add ЕГН" for a number that is already stored until the case is reopened.
+ */
+export function patientReferenceOf(
+  link: { id: string; maskedIdentifier: string; personLink?: { maskedIdentifier: string } | null } | null | undefined,
+): { id: string; maskedIdentifier: string; personMaskedIdentifier: string | null } | null {
+  return link
+    ? { id: link.id, maskedIdentifier: link.maskedIdentifier, personMaskedIdentifier: link.personLink?.maskedIdentifier ?? null }
+    : null
+}

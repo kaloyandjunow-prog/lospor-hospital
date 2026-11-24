@@ -313,6 +313,36 @@ describe("POST /api/cases", () => {
     expect(JSON.stringify(createMock.mock.calls[0])).not.toContain(patientNumber)
   })
 
+  // The page offered "Add ЕГН" for a number that was already stored until the case was reopened: the create answer carried the
+  // admission's masked number only. It now carries the person's as well, as the detail route does.
+  it("answers a case created with an ЕГН with the person's masked number, so the page does not ask for it again", async () => {
+    createMock.mockResolvedValue({
+      id: "new-case-2",
+      caseCode: "2026-0002",
+      status: "DRAFT",
+      patientLink: { id: "patient-link-1", maskedIdentifier: "****-001", personLink: { maskedIdentifier: "******4321" } },
+      preop: { id: "preop-1", updatedAt: new Date(), syncRevision: 1 },
+    })
+    const res = await POST(makeRequest({ patientNumber: "HOSP-PRIVATE-002", nationalId: "7523169263", preop: MINIMAL_PREOP }))
+    expect(res.status).toBe(201)
+    await expect(res.json()).resolves.toMatchObject({
+      patientReference: { id: "patient-link-1", maskedIdentifier: "****-001", personMaskedIdentifier: "******4321" },
+    })
+  })
+
+  it("answers a case created without an ЕГН with no person number", async () => {
+    createMock.mockResolvedValue({
+      id: "new-case-3",
+      caseCode: "2026-0003",
+      status: "DRAFT",
+      patientLink: { id: "patient-link-1", maskedIdentifier: "****-001", personLink: null },
+      preop: { id: "preop-1", updatedAt: new Date(), syncRevision: 1 },
+    })
+    const res = await POST(makeRequest({ patientNumber: "HOSP-PRIVATE-003", preop: MINIMAL_PREOP }))
+    expect(res.status).toBe(201)
+    await expect(res.json()).resolves.toMatchObject({ patientReference: { personMaskedIdentifier: null } })
+  })
+
   it("fails closed when an offline mobile draft does not match the clinician's current hospital", async () => {
     process.env.LOSPOR_DEPLOYMENT_MODE = "hospital"
     const mobileHeaders = { "X-LOSPOR-Client": "mobile" }

@@ -1,0 +1,74 @@
+import React from "react"
+import { act, type ReactTestRenderer } from "react-test-renderer"
+import { useEffect } from "react"
+import { useForm } from "react-hook-form"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import type { PreopFormInput } from "@/lib/preop-form-schema"
+import { render } from "@/test/render"
+import { EgnAgeNote } from "./EgnAgeNote"
+
+// A valid ЕГН for a date of birth: the first six digits, a serial, and the check digit by the official weights.
+function egnFor(year: number, month: number, day: number): string {
+  const yy = String(year % 100).padStart(2, "0")
+  const nine = `${yy}${String(month + (year >= 2000 ? 40 : 0)).padStart(2, "0")}${String(day).padStart(2, "0")}000`
+  const weights = [2, 4, 8, 5, 10, 9, 7, 3, 6]
+  const sum = nine.split("").reduce((total, digit, index) => total + Number(digit) * weights[index]!, 0)
+  return `${nine}${sum % 11 === 10 ? 0 : sum % 11}`
+}
+
+type Api = { setValue: (field: keyof PreopFormInput, value: unknown) => void; values: () => Partial<PreopFormInput> }
+function Harness({ defaults, onApi, language }: { defaults?: Partial<PreopFormInput>; onApi: (api: Api) => void; language: string }) {
+  const { control, setValue, getValues } = useForm<PreopFormInput>({ defaultValues: defaults as PreopFormInput })
+  useEffect(() => { onApi({ setValue: (field, value) => setValue(field, value as never), values: () => getValues() }) })
+  return <EgnAgeNote control={control} setValue={setValue} language={language} />
+}
+
+function mount(defaults?: Partial<PreopFormInput>, language = "en") {
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(new Date(Date.UTC(2026, 10, 24, 12)))
+  const api: { current: Api | null } = { current: null }
+  const tree: ReactTestRenderer = render(<Harness defaults={defaults} onApi={value => { api.current = value }} language={language} />)
+  return { api, tree }
+}
+const type = (api: { current: Api | null }, field: keyof PreopFormInput, value: unknown) => act(() => api.current!.setValue(field, value))
+const has = (tree: ReactTestRenderer, testID: string) => tree.root.findAll(node => node.props.testID === testID).length > 0
+
+describe("the age a valid ЕГН gives, on the phone", () => {
+  afterEach(() => vi.useRealTimers())
+
+  it("fills an empty adult age and says so", () => {
+    const { api, tree } = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnFor(1975, 3, 16))
+    expect(api.current!.values().ageYears).toBe(51)
+    expect(has(tree, "egn-age-applied")).toBe(true)
+  })
+
+  it("fills a paediatric age in months", () => {
+    const { api } = mount({ clinicalMode: "PEDIATRIC" })
+    type(api, "patientNationalId", egnFor(2025, 6, 1))
+    expect(api.current!.values()).toMatchObject({ ageValue: 17, ageUnit: "MONTHS" })
+  })
+
+  it("never overwrites a typed age: it offers the ЕГН's", () => {
+    const { api, tree } = mount({ clinicalMode: "ADULT", ageYears: 40 })
+    type(api, "patientNationalId", egnFor(1975, 3, 16))
+    expect(api.current!.values().ageYears).toBe(40)
+    expect(has(tree, "egn-age-differs")).toBe(true)
+    act(() => tree.root.findByProps({ testID: "egn-age-use" }).props.onPress())
+    expect(api.current!.values().ageYears).toBe(51)
+  })
+
+  it("never changes the mode: a child's ЕГН in an adult case only says so", () => {
+    const { api, tree } = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnFor(2018, 3, 1))
+    expect(api.current!.values().ageYears).toBeUndefined()
+    expect(has(tree, "egn-age-other-mode")).toBe(true)
+  })
+
+  it("shows nothing for a wrong ЕГН", () => {
+    const { api, tree } = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", "7523169264")
+    expect(has(tree, "egn-age-applied") || has(tree, "egn-age-differs") || has(tree, "egn-age-other-mode")).toBe(false)
+    expect(api.current!.values().ageYears).toBeUndefined()
+  })
+})

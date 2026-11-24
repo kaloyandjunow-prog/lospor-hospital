@@ -25,6 +25,7 @@ import { autosaveDelayMs, isDiscreteTapChange } from "@/lib/preop-autosave-caden
 import { PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { patientReferenceFromResponse, type PatientReference } from "@/lib/patient-reference"
+import { EgnAgeNote } from "@/components/EgnAgeNote"
 import { PatientIdentityField } from "@/components/PatientIdentityField"
 import { EhrImportOffer } from "@/components/EhrImportOffer"
 import { recordEhrDecisions } from "@/lib/ehr-import"
@@ -1019,6 +1020,7 @@ export default function NewCaseScreen() {
                 onReferenceChange={setPatientReference}
                 allowCorrection
               />
+              {!caseId && ehrImportCapability.egnPermitted ? <EgnAgeNote control={control} setValue={setValue} language={language} /> : null}
               {/* Directly under the number, because that is what it answers.
                   The offer only exists once the case has an id and this
                   deployment says it has a hospital system to ask. */}
