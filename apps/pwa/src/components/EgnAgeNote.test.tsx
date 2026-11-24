@@ -106,4 +106,17 @@ describe("the age a valid ЕГН gives, on the phone", () => {
     expect(api.current!.values().sex).toBeUndefined()
     expect(has(tree, "egn-age-applied") || has(tree, "egn-sex-applied")).toBe(false)
   })
+
+  it("takes back the age and sex it read from digits when the number is switched to ЛНЧ, but keeps what the clinician typed", () => {
+    const { api } = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnOf("FEMALE"))
+    expect(api.current!.values()).toMatchObject({ ageYears: 51, sex: "FEMALE" })
+    type(api, "patientNationalIdType", "LNCH")
+    expect(api.current!.values().ageYears).toBeUndefined()
+    expect(api.current!.values().sex).toBeUndefined()
+    const typed = mount({ clinicalMode: "ADULT", ageYears: 40, sex: "MALE" })
+    type(typed.api, "patientNationalId", egnOf("FEMALE"))
+    type(typed.api, "patientNationalIdType", "LNCH")
+    expect(typed.api.current!.values()).toMatchObject({ ageYears: 40, sex: "MALE" })
+  })
 })

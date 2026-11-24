@@ -70,6 +70,20 @@ function EgnAgeOnly({ control, setValue, language }: NoteProps) {
     if (formHasNoAge(now) || heldLast) write(plan)
   }, [plan, ageYears, ageValue, ageUnit, write])
 
+  // Switched to ЛНЧ: the age this note read from the digits is not the patient's (the number was never an ЕГН), so it
+  // goes, but only while the form still holds exactly what was written. An age the clinician typed or changed stays.
+  const previousKind = useRef(kind)
+  useLayoutEffect(() => {
+    if (previousKind.current === kind) return
+    previousKind.current = kind
+    const written = lastWritten.current
+    if (kind !== "LNCH" || !written) return
+    if (formHoldsEgnAge(written, { ageYears, ageValue, ageUnit })) {
+      for (const field of Object.keys(written.patch)) setValue(field as never, undefined as never, { shouldDirty: true })
+    }
+    lastWritten.current = null
+  }, [kind, ageYears, ageValue, ageUnit, setValue])
+
   if (!plan) return null
   const shown = (age: { value: number; unit: "DAYS" | "MONTHS" | "YEARS" }) => displayPediatricAge(age, bg ? "bg" : "en")
   const line = { fontSize: 12, lineHeight: 16, marginTop: 6 } as const
@@ -130,6 +144,16 @@ function EgnSexNote({ control, setValue, language }: NoteProps) {
     if (!fromEgn || sex === fromEgn) return
     if (!sex || sex === lastWritten.current) write(fromEgn)
   }, [fromEgn, sex, write])
+
+  // Switched to ЛНЧ: clear the sex this note read from the digits, unless the clinician has chosen another.
+  const previousKind = useRef(kind)
+  useLayoutEffect(() => {
+    if (previousKind.current === kind) return
+    previousKind.current = kind
+    if (kind !== "LNCH") return
+    if (lastWritten.current && sex === lastWritten.current) setValue("sex", undefined as never, { shouldDirty: true })
+    lastWritten.current = null
+  }, [kind, sex, setValue])
 
   if (!fromEgn) return null
   const name = (value: string | null | undefined) => value === "MALE" ? copy.male : value === "FEMALE" ? copy.female : value ? copy.other : "—"

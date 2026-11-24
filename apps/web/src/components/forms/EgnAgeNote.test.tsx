@@ -142,4 +142,27 @@ describe("the age a valid ЕГН gives, with no hospital system", () => {
     expect(api.current!.values().sex).toBeUndefined()
     expect(screen.queryByRole("status")).toBeNull()
   })
+
+  it("takes back the age and sex it read from digits when the number is switched to ЛНЧ", () => {
+    const api = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnOf("FEMALE"))
+    expect(api.current!.values()).toMatchObject({ ageYears: 51, sex: "FEMALE" })
+    type(api, "patientNationalIdType", "LNCH")
+    expect(api.current!.values().ageYears).toBeUndefined()
+    expect(api.current!.values().sex).toBeUndefined()
+    expect(screen.queryByRole("status")).toBeNull()
+  })
+
+  it("keeps an age or sex the clinician typed or changed when the number is switched to ЛНЧ", () => {
+    const typed = mount({ clinicalMode: "ADULT", ageYears: 40, sex: "MALE" })
+    type(typed, "patientNationalId", egnOf("FEMALE"))
+    type(typed, "patientNationalIdType", "LNCH")
+    expect(typed.current!.values()).toMatchObject({ ageYears: 40, sex: "MALE" })
+    const changed = mount({ clinicalMode: "ADULT" })
+    type(changed, "patientNationalId", egnOf("FEMALE"))
+    type(changed, "ageYears", 33)
+    type(changed, "sex", "MALE")
+    type(changed, "patientNationalIdType", "LNCH")
+    expect(changed.current!.values()).toMatchObject({ ageYears: 33, sex: "MALE" })
+  })
 })
