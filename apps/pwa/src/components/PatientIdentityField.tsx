@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Text, View } from "react-native"
 import { egnFieldIssue } from "@/lib/egn-field"
+import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
 import { Controller, type Control } from "react-hook-form"
 import { STRINGS } from "@/i18n/strings"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
@@ -35,6 +36,8 @@ export function PatientIdentityField({
 }: Props) {
   // An unfinished ЕГН is only called unfinished once the field is left.
   const [egnLeft, setEgnLeft] = useState(false)
+  // Why the last key was refused: said under the field until the next one that is accepted.
+  const [egnRefused, setEgnRefused] = useState<EgnTypingReason | null>(null)
   if (caseId) {
     return (
       <PatientReferencePanel
@@ -95,7 +98,12 @@ export function PatientIdentityField({
               <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: "800", marginBottom: 4 }}>ЕГН</Text>
               <StyledInput
                 value={field.value ?? ""}
-                onChangeText={field.onChange}
+                onChangeText={text => {
+                  // A digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
+                  const accepted = acceptEgnTyping(field.value ?? "", text)
+                  setEgnRefused(accepted.reason)
+                  field.onChange(accepted.value)
+                }}
                 onBlur={() => { setEgnLeft(true); field.onBlur() }}
                 maxLength={12}
                 keyboardType="number-pad"
@@ -103,6 +111,11 @@ export function PatientIdentityField({
                 accessibilityLabel="ЕГН"
                 testID="patient-egn"
               />
+              {egnRefused ? (
+                <Text testID="patient-egn-typing-refused" style={{ color: colors.warning, fontSize: 12, lineHeight: 16, marginTop: 6, fontWeight: "700" }}>
+                  {s[EGN_TYPING_MESSAGE_KEYS[egnRefused]]}
+                </Text>
+              ) : null}
               {issue ? (
                 <Text role="alert" testID="patient-egn-error" style={{ color: colors.danger, fontSize: 12, lineHeight: 16, marginTop: 6 }}>
                   {issue === "invalid" ? s.patientEgnInvalid : s.patientEgnIncomplete}

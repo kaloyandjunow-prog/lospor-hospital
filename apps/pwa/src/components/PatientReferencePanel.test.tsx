@@ -78,7 +78,7 @@ describe("PatientReferencePanel", () => {
     const input = () => tree.root.findByProps({ testID: "add-patient-egn" })
     act(() => input().props.onChangeText("750101"))
     expect(() => getByText(tree, "ЕГН има 10 цифри.")).toThrow()
-    act(() => input().props.onChangeText("2402459943"))
+    act(() => input().props.onChangeText("7503169260"))
     expect(getByText(tree, "Това не е валидно ЕГН. Проверете цифрите.")).toBeTruthy()
     await act(async () => { pressByText(tree, "Добави ЕГН") })
     expect(onAddEgn).not.toHaveBeenCalled()
@@ -87,6 +87,28 @@ describe("PatientReferencePanel", () => {
     act(() => input().props.onChangeText("7501010010"))
     await act(async () => { pressByText(tree, "Добави ЕГН") })
     expect(onAddEgn).toHaveBeenCalledWith("7501010010")
+  })
+
+  it("does not take a digit that makes the date of birth impossible, and says why", () => {
+    const tree = render(
+      <PatientReferencePanel
+        reference={{ id: "link-1", maskedIdentifier: "HO•••11" }}
+        language="en"
+        onRelink={vi.fn()}
+        onAddEgn={vi.fn(async () => {})}
+      />,
+    )
+    const input = () => tree.root.findByProps({ testID: "add-patient-egn" })
+    act(() => input().props.onChangeText("751"))
+    act(() => input().props.onChangeText("7513"))                       // month 13
+    expect(input().props.value).toBe("751")
+    expect(getByText(tree, "No such month: the month digits are 01-12, 21-32 or 41-52.")).toBeTruthy()
+    act(() => input().props.onChangeText("7512"))
+    expect(input().props.value).toBe("7512")
+    expect(() => getByText(tree, "No such month: the month digits are 01-12, 21-32 or 41-52.")).toThrow()
+    act(() => input().props.onChangeText("75124"))                      // a day starting with 4
+    expect(input().props.value).toBe("7512")
+    expect(getByText(tree, "No such day in that month.")).toBeTruthy()
   })
   it("offers last year for the corrected number, and sends it only when chosen", async () => {
     const onRelink = vi.fn(async () => {})

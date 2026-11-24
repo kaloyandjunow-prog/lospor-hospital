@@ -188,3 +188,81 @@ describe("leap years", () => {
     expect(ageOnDay(born, utc(2026, 3, 1))).toEqual({ value: 2, unit: "YEARS" })
   })
 })
+
+// ── The age unit the child's field takes, and what depends on it ───────────────────────────────────────────────────
+import { normalizePediatricAge, pediatricAgeGroup, pediatricAgeToApproximateDays, validateClinicalModeAge } from "@lospor/core/pediatric"
+
+const childAge = (born: [number, number, number], asOf: Date) => {
+  const plan = egnAgePlan(egnFor(...born), "PEDIATRIC", asOf)
+  if (plan?.kind !== "set") throw new Error("no plan")
+  return plan
+}
+
+describe("the unit of a child's age, and the group it leads to", () => {
+  it("keeps the days up to 27, then goes to months only once a whole month has passed", () => {
+    expect(childAge([2026, 11, 1], utc(2026, 11, 24)).age).toEqual({ value: 23, unit: "DAYS" })
+    expect(childAge([2026, 10, 28], utc(2026, 11, 24)).age).toEqual({ value: 27, unit: "DAYS" })
+    expect(childAge([2026, 10, 27], utc(2026, 11, 24)).age).toEqual({ value: 28, unit: "DAYS" })
+    expect(childAge([2026, 10, 25], utc(2026, 11, 24)).age).toEqual({ value: 30, unit: "DAYS" })
+    expect(childAge([2026, 10, 24], utc(2026, 11, 24)).age).toEqual({ value: 1, unit: "MONTHS" })
+  })
+
+  it("never calls a child of 28 to 30 days '0 months': that read as a newborn", () => {
+    // Core alone says 0 months here; the form reads that as 0 days and puts the child in the newborn group.
+    for (const born of [[2026, 10, 27], [2026, 10, 26], [2026, 10, 25]] as const) {
+      const plan = childAge([...born], utc(2026, 11, 24))
+      expect(plan.age.unit).toBe("DAYS")
+      const group = pediatricAgeGroup(pediatricAgeToApproximateDays(plan.age.value, plan.age.unit))
+      expect(group, `born ${born.join("-")}`).not.toBe("NEONATE")
+    }
+    expect(pediatricAgeGroup(pediatricAgeToApproximateDays(childAge([2026, 11, 2], utc(2026, 11, 24)).age.value, "DAYS"))).toBe("NEONATE")
+  })
+
+  it("keeps a child born on 31 January in days through February, where no calendar month has completed", () => {
+    expect(childAge([2026, 1, 31], utc(2026, 2, 28)).age).toEqual({ value: 28, unit: "DAYS" })
+    // On 1 March it is 29 days and Core counts one month: still the infant group, so nothing is lost.
+    expect(childAge([2026, 1, 31], utc(2026, 3, 1)).age).toEqual({ value: 1, unit: "MONTHS" })
+    expect(childAge([2026, 1, 31], utc(2026, 3, 31)).age).toEqual({ value: 2, unit: "MONTHS" })
+  })
+
+  it("uses months from two months to 23, and years from two years, never rounding a child up into the next group", () => {
+    expect(childAge([2025, 11, 25], utc(2026, 11, 24)).age).toEqual({ value: 11, unit: "MONTHS" }) // a day short of a year
+    expect(childAge([2024, 11, 25], utc(2026, 11, 24)).age).toEqual({ value: 23, unit: "MONTHS" })
+    expect(childAge([2024, 11, 24], utc(2026, 11, 24)).age).toEqual({ value: 2, unit: "YEARS" })
+    expect(childAge([2020, 11, 25], utc(2026, 11, 24)).age).toEqual({ value: 5, unit: "YEARS" })     // not yet six
+    expect(childAge([2009, 11, 25], utc(2026, 11, 24)).age).toEqual({ value: 16, unit: "YEARS" })    // a day short of seventeen
+  })
+
+  it("lands in the age group the child is really in, at every group boundary", () => {
+    const group = (born: [number, number, number]) => {
+      const age = childAge(born, utc(2026, 11, 24)).age
+      return pediatricAgeGroup(pediatricAgeToApproximateDays(age.value, age.unit))
+    }
+    expect(group([2026, 11, 1])).toBe("NEONATE")
+    expect(group([2026, 10, 26])).toBe("INFANT")      // 29 days
+    expect(group([2025, 11, 25])).toBe("INFANT")      // a day short of a year
+    expect(group([2025, 11, 24])).toBe("TODDLER")     // one year
+    expect(group([2023, 11, 25])).toBe("TODDLER")     // a day short of three
+    expect(group([2023, 11, 24])).toBe("PRESCHOOL")
+    expect(group([2020, 11, 25])).toBe("PRESCHOOL")
+    expect(group([2020, 11, 24])).toBe("SCHOOL_AGE")
+    expect(group([2014, 11, 25])).toBe("SCHOOL_AGE")  // a day short of twelve
+    expect(group([2014, 11, 24])).not.toBe("SCHOOL_AGE") // twelve: the adolescent group
+  })
+
+  it("is accepted by the form's own rules: the clinical mode check and the stored completed years", () => {
+    for (const born of [[2026, 11, 20], [2026, 10, 26], [2026, 4, 2], [2024, 11, 25], [2012, 6, 6], [2008, 11, 25]] as const) {
+      const plan = childAge([...born], utc(2026, 11, 24))
+      expect(validateClinicalModeAge("PEDIATRIC", plan.age).valid, born.join("-")).toBe(true)
+      expect(normalizePediatricAge({ value: plan.age.value, unit: plan.age.unit })).not.toBeNull()
+    }
+    // 18 is an adult: the mode check says so and the plan only names the other mode.
+    expect(validateClinicalModeAge("PEDIATRIC", childAge([2008, 11, 25], utc(2026, 11, 24)).age).valid).toBe(true)
+    expect(egnAgePlan(egnFor(2008, 11, 24), "PEDIATRIC", utc(2026, 11, 24))).toMatchObject({ kind: "other-mode", mode: "ADULT" })
+  })
+
+  it("gives no age to an ЕГН that makes a patient older than the form takes", () => {
+    expect(egnAgePlan(egnFor(1876, 1, 1), "ADULT", utc(2026, 11, 24))).toBeNull()
+    expect(egnAgePlan(egnFor(1877, 12, 24), "ADULT", utc(2026, 11, 24))).toMatchObject({ kind: "set", age: { value: 148, unit: "YEARS" } })
+  })
+})

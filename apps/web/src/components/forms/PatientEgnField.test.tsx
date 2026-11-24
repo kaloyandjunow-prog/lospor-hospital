@@ -16,7 +16,7 @@ describe("PatientEgnField", () => {
   it("shows a wrong ЕГН as it is typed, before the form is left", () => {
     render(<Harness />)
     const input = screen.getByLabelText("ЕГН")
-    fireEvent.change(input, { target: { value: "2402459943" } })
+    fireEvent.change(input, { target: { value: "7503169260" } })
     expect(screen.getByRole("alert").textContent).toBe("egnInvalid")
     expect(input.getAttribute("aria-invalid")).toBe("true")
   })
@@ -30,5 +30,43 @@ describe("PatientEgnField", () => {
     expect(screen.getByRole("alert").textContent).toBe("egnIncomplete")
     fireEvent.change(input, { target: { value: "7501010010" } })
     expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("does not take a digit that makes the month or day impossible, and says why", () => {
+    render(<Harness />)
+    const input = screen.getByLabelText("ЕГН") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "751" } })
+    fireEvent.change(input, { target: { value: "7513" } })          // month 13
+    expect(input.value).toBe("751")
+    expect(screen.getByTestId("egn-typing-refused").textContent).toBe("egnTypeMonth")
+    fireEvent.change(input, { target: { value: "7512" } })          // month 12 is fine, and the message goes
+    expect(input.value).toBe("7512")
+    expect(screen.queryByTestId("egn-typing-refused")).toBeNull()
+    fireEvent.change(input, { target: { value: "75124" } })         // a day starting with 4
+    expect(input.value).toBe("7512")
+    expect(screen.getByTestId("egn-typing-refused").textContent).toBe("egnTypeDay")
+  })
+
+  it("refuses month 53, a 31st of April and a 29th of February in a year that has none", () => {
+    render(<Harness />)
+    const input = screen.getByLabelText("ЕГН") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "057" } })           // 2005 month 7x
+    expect(input.value).toBe("05")
+    fireEvent.change(input, { target: { value: "75043" } })
+    fireEvent.change(input, { target: { value: "750431" } })
+    expect(input.value).toBe("75043")
+    expect(screen.getByTestId("egn-typing-refused").textContent).toBe("egnTypeDate")
+    fireEvent.change(input, { target: { value: "" } })
+    fireEvent.change(input, { target: { value: "97022" } })
+    fireEvent.change(input, { target: { value: "970229" } })        // 1997 is not a leap year
+    expect(input.value).toBe("97022")
+  })
+
+  it("keeps the rest of a number when a digit in the middle is corrected to something impossible", () => {
+    render(<Harness />)
+    const input = screen.getByLabelText("ЕГН") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "7503169263" } })
+    fireEvent.change(input, { target: { value: "7513169263" } })
+    expect(input.value).toBe("7503169263")
   })
 })

@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "reac
 import { STRINGS } from "@/i18n/strings"
 import { PatientEgnError, patientDisplayLine, type PatientReference } from "@/lib/patient-reference"
 import { egnFieldIssue } from "@/lib/egn-field"
+import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
 import { departmentYear } from "@/lib/iz-year"
 import { IzYearChoice } from "./IzYearChoice"
 import { colors, useShade, withAlpha } from "@/theme/colors"
@@ -31,6 +32,7 @@ export function PatientReferencePanel({ reference, language, onRelink, onAddEgn,
   const [egnSaving, setEgnSaving] = useState(false)
   const [egnError, setEgnError] = useState<string | null>(null)
   const [egnLeft, setEgnLeft] = useState(false)
+  const [egnRefused, setEgnRefused] = useState<EgnTypingReason | null>(null)
   // Checked while typed, with the server's rule, so a typo never needs a round trip.
   const egnIssue = egnFieldIssue(egn, egnLeft)
   const addEgn = async () => {
@@ -124,7 +126,12 @@ export function PatientReferencePanel({ reference, language, onRelink, onAddEgn,
             placeholder="ЕГН"
             placeholderTextColor={colors.textMuted}
             value={egn}
-            onChangeText={value => { setEgn(value); if (egnError) setEgnError(null) }}
+            onChangeText={value => {
+              // A digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
+              const accepted = acceptEgnTyping(egn, value)
+              setEgn(accepted.value); setEgnRefused(accepted.reason)
+              if (egnError) setEgnError(null)
+            }}
             onBlur={() => setEgnLeft(true)}
             maxLength={12}
             keyboardType="number-pad"
@@ -137,6 +144,9 @@ export function PatientReferencePanel({ reference, language, onRelink, onAddEgn,
           </TouchableOpacity>
         </View>
       ) : null}
+      {onAddEgn && !reference?.personMaskedIdentifier && egnRefused
+        ? <Text testID="add-patient-egn-typing-refused" style={{ color: colors.warning, fontSize: 12, fontWeight: "700", marginTop: 6 }}>{s[EGN_TYPING_MESSAGE_KEYS[egnRefused]]}</Text>
+        : null}
       {onAddEgn && !reference?.personMaskedIdentifier && egnIssue
         ? <Text role="alert" testID="add-patient-egn-error" style={{ color: colors.danger, fontSize: 12, marginTop: 6 }}>{egnIssue === "invalid" ? s.patientEgnInvalid : s.patientEgnIncomplete}</Text>
         : egnError ? <Text role="alert" style={{ color: colors.danger, fontSize: 12, marginTop: 6 }}>{egnError}</Text> : null}

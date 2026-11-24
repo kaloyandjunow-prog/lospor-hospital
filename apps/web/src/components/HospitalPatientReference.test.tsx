@@ -71,7 +71,7 @@ describe("HospitalPatientReference", () => {
 
     fireEvent.change(input, { target: { value: "750101" } })
     expect(screen.queryByRole("alert")).toBeNull()
-    fireEvent.change(input, { target: { value: "2402459943" } })
+    fireEvent.change(input, { target: { value: "7503169260" } })
     expect(screen.getByRole("alert").textContent).toBe("egnInvalid")
     expect((screen.getByRole("button", { name: "egnAdd" }) as HTMLButtonElement).disabled).toBe(true)
 
@@ -85,5 +85,20 @@ describe("HospitalPatientReference", () => {
     expect(screen.queryByRole("alert")).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "egnAdd" })) })
     expect(onAddEgn).toHaveBeenCalledWith("7501010010")
+  })
+
+  it("does not take a digit that makes the date of birth impossible, and says why", () => {
+    render(<HospitalPatientReference maskedIdentifier="00****45" onRelink={vi.fn()} onAddEgn={vi.fn(async () => ({ ok: true as const }))} />)
+    const input = screen.getByTestId("add-patient-egn") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "7513" } })
+    expect(input.value).toBe("751")
+    expect(screen.getByTestId("egn-typing-refused").textContent).toBe("egnTypeMonth")
+    fireEvent.change(input, { target: { value: "" } })
+    fireEvent.change(input, { target: { value: "75023" } })
+    expect(input.value).toBe("7502")
+    expect(screen.getByTestId("egn-typing-refused").textContent).toBe("egnTypeDay")
+    fireEvent.change(input, { target: { value: "75021" } })
+    expect(input.value).toBe("75021")
+    expect(screen.queryByTestId("egn-typing-refused")).toBeNull()
   })
 })

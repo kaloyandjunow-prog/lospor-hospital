@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { PatientDisplay } from "@/lib/hospital-patient-reference"
 import { egnFieldIssue } from "@/lib/egn-field"
+import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
 import { IzYearChoice } from "@/components/IzYearChoice"
 import { lastYearOnly } from "@/lib/iz-year"
 
@@ -34,6 +35,7 @@ export function HospitalPatientReference({
   const [egnError, setEgnError] = useState<string | null>(null)
   const [egnSaving, setEgnSaving] = useState(false)
   const [egnLeft, setEgnLeft] = useState(false)
+  const [egnRefused, setEgnRefused] = useState<EgnTypingReason | null>(null)
   // Checked while typed, with the server's rule, so a typo never needs a round trip.
   const egnIssue = egnFieldIssue(egn, egnLeft)
   async function addEgn() {
@@ -153,10 +155,16 @@ export function HospitalPatientReference({
           <Input id="add-patient-egn" data-testid="add-patient-egn" className={`h-8 w-40${egnIssue ? " border-red-500" : ""}`} autoComplete="off" inputMode="numeric" maxLength={12}
             aria-invalid={egnIssue ? true : undefined}
             disabled={disabled || egnSaving} value={egn} onBlur={() => setEgnLeft(true)}
-            onChange={event => { setEgn(event.target.value); if (egnError) setEgnError(null) }} />
+            onChange={event => {
+              // A digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
+              const accepted = acceptEgnTyping(egn, event.target.value)
+              setEgn(accepted.value); setEgnRefused(accepted.reason)
+              if (egnError) setEgnError(null)
+            }} />
           <Button type="button" size="sm" variant="outline" className="h-8" disabled={disabled || egnSaving || !egn.trim() || egnIssue === "invalid"} onClick={() => void addEgn()}>
             {t("egnAdd")}
           </Button>
+          {egnRefused ? <span role="status" data-testid="egn-typing-refused" className="text-xs font-medium text-amber-700 dark:text-amber-400">{t(EGN_TYPING_MESSAGE_KEYS[egnRefused])}</span> : null}
           {egnIssue ? <span role="alert" className="text-xs text-red-500">{t(egnIssue === "invalid" ? "egnInvalid" : "egnIncomplete")}</span>
             : egnError ? <span role="alert" className="text-xs text-red-500">{egnError}</span> : null}
         </div>
