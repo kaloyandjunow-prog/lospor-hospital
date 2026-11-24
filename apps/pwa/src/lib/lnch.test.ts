@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest"
+import { acceptLnchTyping, isValidLnchChecksum, lnchFieldIssue } from "./lnch"
+import { validNationalIdOrNull } from "./egn-field"
+
+// 7111042925 is the example python-stdnum (bg.pnf) accepts as a valid ЛНЧ; 7501020018 is a valid ЕГН.
+describe("ЛНЧ check digit", () => {
+  it("accepts a well-formed ЛНЧ and refuses a wrong digit, length or letters", () => {
+    expect(isValidLnchChecksum("7111042925")).toBe(true)
+    expect(isValidLnchChecksum("711104 2925")).toBe(true)
+    expect(isValidLnchChecksum("4123456786")).toBe(true)
+    expect(isValidLnchChecksum("7111042922")).toBe(false)
+    expect(isValidLnchChecksum("711104292")).toBe(false)
+    expect(isValidLnchChecksum("ABCDEFGHIJ")).toBe(false)
+  })
+  it("is not the ЕГН check: a valid ЕГН is not a valid ЛНЧ, and the other way round", () => {
+    expect(isValidLnchChecksum("7501020018")).toBe(false)
+  })
+})
+
+describe("what is wrong with an ЛНЧ while it is typed", () => {
+  it("says nothing until ten digits, then judges the check digit; incomplete only once the field is left", () => {
+    expect(lnchFieldIssue("", true)).toBeNull()
+    expect(lnchFieldIssue("71110", false)).toBeNull()
+    expect(lnchFieldIssue("71110", true)).toBe("incomplete")
+    expect(lnchFieldIssue("7111042925", true)).toBeNull()
+    expect(lnchFieldIssue("7111042922", false)).toBe("invalid")
+    expect(lnchFieldIssue("71110429A5", false)).toBe("invalid")
+  })
+  it("takes digits only, ten at most, and refuses nothing for a date: there is none in it", () => {
+    expect(acceptLnchTyping("71a1 10-42925999")).toBe("7111042925")
+    // Month digits that an ЕГН would refuse (13, 53) are ordinary in an ЛНЧ.
+    expect(acceptLnchTyping("7513")).toBe("7513")
+    expect(acceptLnchTyping("7553")).toBe("7553")
+  })
+})
+
+describe("the number to send for the kind chosen", () => {
+  it("sends a number valid for the kind and nothing valid only for the other kind", () => {
+    expect(validNationalIdOrNull("7111042925", "LNCH")).toBe("7111042925")
+    expect(validNationalIdOrNull("7501020018", "EGN")).toBe("7501020018")
+    expect(validNationalIdOrNull("7501020018", "LNCH")).toBeNull()
+    expect(validNationalIdOrNull("7111042925", "EGN")).toBeNull()
+  })
+})

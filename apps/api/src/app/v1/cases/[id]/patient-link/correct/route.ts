@@ -7,7 +7,7 @@ import { CaseWriteError, withLockedCaseTransaction } from "@/lib/clinical-transa
 import { isHospitalDeployment } from "@/lib/hospital/deployment"
 import { resolvePatientLink } from "@/lib/hospital/patient-link"
 import { izYearFor } from "@/lib/hospital/iz-year"
-import { admissionNumberVisible, patientDisplayOf, patientDisplaySelect } from "@/lib/hospital/patient-display"
+import { admissionNumberVisible, patientDisplayOf, patientDisplaySelect, patientReferenceOf } from "@/lib/hospital/patient-display"
 import { emitStatusEvent } from "@/lib/hospital/status-events"
 import { logAuditInTransaction, recordAdministrativeReason } from "@/lib/audit"
 
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         maskedIdentifier: next.maskedIdentifier,
         // The shape the case GET sends. Web and PWA read `patientReference`;
         // without it a correction that had saved reported "not confirmed".
-        patientReference: { id: next.id, maskedIdentifier: next.maskedIdentifier, personMaskedIdentifier: link?.personLink?.maskedIdentifier ?? null },
+        patientReference: patientReferenceOf({ id: next.id, maskedIdentifier: next.maskedIdentifier, personLink: link?.personLink }),
         patientDisplay: (await admissionNumberVisible(tx)) ? patientDisplayOf(link) : null,
       }
     })

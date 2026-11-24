@@ -3,6 +3,8 @@ import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "reac
 import { STRINGS } from "@/i18n/strings"
 import { PatientEgnError, patientDisplayLine, type PatientReference } from "@/lib/patient-reference"
 import { egnFieldIssue } from "@/lib/egn-field"
+import { acceptLnchTyping, lnchFieldIssue, type NationalIdKind } from "@/lib/lnch"
+import { NationalIdKindSwitch } from "./NationalIdKindSwitch"
 import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
 import { departmentYear } from "@/lib/iz-year"
 import { IzYearChoice } from "./IzYearChoice"
@@ -13,7 +15,7 @@ type Props = {
   language: string
   onRelink: (patientNumber: string, correctionReason: string, patientNumberYear?: number) => Promise<void>
   /** Present where the site permits ЕГН: lets a saved case get one. */
-  onAddEgn?: (nationalId: string) => Promise<void>
+  onAddEgn?: (nationalId: string, kind: NationalIdKind) => Promise<void>
   allowCorrection?: boolean
 }
 
@@ -33,19 +35,21 @@ export function PatientReferencePanel({ reference, language, onRelink, onAddEgn,
   const [egnError, setEgnError] = useState<string | null>(null)
   const [egnLeft, setEgnLeft] = useState(false)
   const [egnRefused, setEgnRefused] = useState<EgnTypingReason | null>(null)
+  const [kind, setKind] = useState<NationalIdKind>("EGN")
   // Checked while typed, with the server's rule, so a typo never needs a round trip.
-  const egnIssue = egnFieldIssue(egn, egnLeft)
+  const issueOf = (value: string, left: boolean) => kind === "LNCH" ? lnchFieldIssue(value, left) : egnFieldIssue(value, left)
+  const egnIssue = issueOf(egn, egnLeft)
   const addEgn = async () => {
     if (!onAddEgn || !egn.trim() || egnSaving) return
-    if (egnFieldIssue(egn, true)) { setEgnLeft(true); return }
+    if (issueOf(egn, true)) { setEgnLeft(true); return }
     setEgnSaving(true)
     setEgnError(null)
     try {
-      await onAddEgn(egn)
+      await onAddEgn(egn, kind)
       setEgn("")
     } catch (failure) {
       const code = failure instanceof PatientEgnError ? failure.code : "FAILED"
-      setEgnError(code === "INVALID_EGN" ? s.patientEgnInvalid : code === "TAKEN" ? s.patientEgnTaken : s.patientEgnFailed)
+      setEgnError(code === "INVALID_EGN" ? s.patientEgnInvalid : code === "INVALID_LNCH" ? s.patientLnchInvalid : code === "TAKEN" ? s.patientEgnTaken : s.patientEgnFailed)
     } finally {
       setEgnSaving(false)
     }
@@ -116,19 +120,23 @@ export function PatientReferencePanel({ reference, language, onRelink, onAddEgn,
       </Text>
       {reference?.personMaskedIdentifier ? (
         <Text testID="patient-egn-masked" style={{ color: colors.textSecondary, fontSize: 14, fontWeight: "800", marginTop: 4 }}>
-          ЕГН {reference.personMaskedIdentifier}
+          {reference.personIdentifierType === "LNCH" ? s.patientKindLnch : s.patientKindEgn} {reference.personMaskedIdentifier}
         </Text>
       ) : onAddEgn ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 }}>
+        <View style={{ marginTop: 8, gap: 8 }}>
+        <NationalIdKindSwitch kind={kind} language={language} testID="add-egn-kind" disabled={egnSaving}
+          onChange={next => { setKind(next); setEgnRefused(null); setEgnLeft(false); setEgnError(null) }} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <TextInput
             testID="add-patient-egn"
-            accessibilityLabel="ЕГН"
-            placeholder="ЕГН"
+            accessibilityLabel={s.patientNationalIdLabel}
+            placeholder={s.patientNationalIdLabel}
             placeholderTextColor={colors.textMuted}
             value={egn}
             onChangeText={value => {
-              // A digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
-              const accepted = acceptEgnTyping(egn, value)
+              // An ЕГН: a digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
+              // An ЛНЧ has no date: digits only.
+              const accepted = kind === "LNCH" ? { value: acceptLnchTyping(value), reason: null } : acceptEgnTyping(egn, value)
               setEgn(accepted.value); setEgnRefused(accepted.reason)
               if (egnError) setEgnError(null)
             }}
@@ -143,12 +151,13 @@ export function PatientReferencePanel({ reference, language, onRelink, onAddEgn,
             {egnSaving ? <ActivityIndicator size="small" color={shade("#fff")} /> : <Text style={{ color: shade("#fff"), fontWeight: "900" }}>{s.patientEgnAdd}</Text>}
           </TouchableOpacity>
         </View>
+        </View>
       ) : null}
       {onAddEgn && !reference?.personMaskedIdentifier && egnRefused
         ? <Text testID="add-patient-egn-typing-refused" style={{ color: colors.warning, fontSize: 12, fontWeight: "700", marginTop: 6 }}>{s[EGN_TYPING_MESSAGE_KEYS[egnRefused]]}</Text>
         : null}
       {onAddEgn && !reference?.personMaskedIdentifier && egnIssue
-        ? <Text role="alert" testID="add-patient-egn-error" style={{ color: colors.danger, fontSize: 12, marginTop: 6 }}>{egnIssue === "invalid" ? s.patientEgnInvalid : s.patientEgnIncomplete}</Text>
+        ? <Text role="alert" testID="add-patient-egn-error" style={{ color: colors.danger, fontSize: 12, marginTop: 6 }}>{kind === "LNCH" ? (egnIssue === "invalid" ? s.patientLnchInvalid : s.patientLnchIncomplete) : (egnIssue === "invalid" ? s.patientEgnInvalid : s.patientEgnIncomplete)}</Text>
         : egnError ? <Text role="alert" style={{ color: colors.danger, fontSize: 12, marginTop: 6 }}>{egnError}</Text> : null}
 
       {!allowCorrection ? null : !editing ? (

@@ -297,7 +297,7 @@ export default function NewCasePage() {
       if (!caseIdRef.current) {
         const patientNumber = section === "preop" ? (data as PreopData).patientId?.trim() : undefined
         if (!patientNumber) throw new Error("Hospital patient number is required")
-        const egn = nationalIdForCreate(section === "preop" ? (data as PreopData).patientNationalId : undefined)
+        const egn = nationalIdForCreate(section === "preop" ? (data as PreopData).patientNationalId : undefined, section === "preop" ? (data as PreopData).patientNationalIdType ?? "EGN" : "EGN")
         const acceptedPayload = { ...payload }
         let firstBlocked: BlockedSaveIssue | null = null
         let createdBody: Record<string, unknown> | null = null
@@ -308,7 +308,7 @@ export default function NewCasePage() {
             : "ADULT"
           const res = await fetch("/api/cases", { method: "POST",
             headers: { "Content-Type": "application/json", [IDEMPOTENCY_HEADER]: createDraftIdRef.current },
-            body: JSON.stringify({ patientNumber, ...izYearForCreate(section === "preop" ? (data as PreopData).patientIdYear : undefined), ...(egn.send ? { patientNationalId: egn.send } : {}), clinicalMode: selectedMode, preop: acceptedPayload }),
+            body: JSON.stringify({ patientNumber, ...izYearForCreate(section === "preop" ? (data as PreopData).patientIdYear : undefined), ...(egn.send ? { patientNationalId: egn.send, patientNationalIdType: egn.kind } : {}), clinicalMode: selectedMode, preop: acceptedPayload }),
           })
           const body = await res.json().catch(() => ({})) as Record<string, unknown>
           if (res.ok) {
@@ -657,8 +657,8 @@ export default function NewCasePage() {
         saveStatus={saveStatus}
         saveError={autoSaveErrMsg}
         maskedIdentifier={patientReference?.maskedIdentifier ?? null}
-        personMaskedIdentifier={patientReference?.personMaskedIdentifier ?? null} patientDisplay={patientReference?.display ?? null}
-        onAddEgn={egnPermitted ? nationalId => addPatientEgn(caseIdRef.current, nationalId) : undefined}
+        personMaskedIdentifier={patientReference?.personMaskedIdentifier ?? null} personIdentifierType={patientReference?.personIdentifierType ?? null} patientDisplay={patientReference?.display ?? null}
+        onAddEgn={egnPermitted ? (nationalId, kind) => addPatientEgn(caseIdRef.current, nationalId, kind) : undefined}
         onPatientRelink={(n, reason, year) => relinkPatient(caseIdRef.current, n, reason, year)}
         patientRelinkDisabled={isWatching}
       />

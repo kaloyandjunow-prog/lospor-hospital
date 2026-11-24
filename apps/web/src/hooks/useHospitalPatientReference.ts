@@ -63,21 +63,21 @@ export function useHospitalPatientReference() {
 
   // The ЕГН of a saved case: it only fills a gap, so the server refuses to
   // replace one already recorded (that is an administrator's correction).
-  const addEgn = useCallback(async (caseId: string | null, nationalId: string) => {
+  const addEgn = useCallback(async (caseId: string | null, nationalId: string, kind: "EGN" | "LNCH" = "EGN") => {
     if (!caseId || !reference) return { ok: false as const, error: t("updateFailed") }
     try {
       const response = await fetch(`/api/cases/${caseId}/patient-link/person`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nationalId }),
+        body: JSON.stringify({ nationalId, nationalIdType: kind }),
       })
       const body = await response.json().catch(() => ({})) as { code?: string; personMaskedIdentifier?: unknown }
       if (!response.ok) {
-        const key = body.code === "INVALID_EGN" ? "egnInvalid" : response.status === 409 ? "egnTaken" : "updateFailed"
+        const key = body.code === "INVALID_EGN" ? "egnInvalid" : body.code === "INVALID_LNCH" ? "lnchInvalid" : response.status === 409 ? "egnTaken" : "updateFailed"
         return { ok: false as const, error: t(key) }
       }
       const masked = typeof body.personMaskedIdentifier === "string" && body.personMaskedIdentifier.includes("*") ? body.personMaskedIdentifier : null
-      setReference(current => current ? { ...current, personMaskedIdentifier: masked } : current)
+      setReference(current => current ? { ...current, personMaskedIdentifier: masked, personIdentifierType: masked ? kind : null } : current)
       toast.success(t("egnAdded"))
       return { ok: true as const }
     } catch {

@@ -56,7 +56,7 @@ import {
 import { serializeMedicationInstruction, serializePremedicationOrders, serializeWardOrder } from "@/lib/preop/sections"
 import { keepTheatreNameAtStart, operatingTheatresEnabled } from "@/lib/operating-theatres"
 import { caseTheatreView } from "@lospor/core/operating-theatres"
-import { admissionNumberVisible, patientDisplayOf, patientDisplaySelect } from "@/lib/hospital/patient-display"
+import { admissionNumberVisible, patientDisplayOf, patientDisplaySelect, patientReferenceOf } from "@/lib/hospital/patient-display"
 
 const CORS = (req: NextRequest) => corsHeaders(req)
 const REVISION_HEADER = SECTION_REVISION_HEADER
@@ -205,9 +205,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // The sealed identifier stays on the server: only the masked reference and `patientDisplay` leave.
     patientLink: record.patientLink ? { id: record.patientLink.id, maskedIdentifier: record.patientLink.maskedIdentifier } : null,
     patientDisplay: (await admissionNumberVisible(prisma)) ? patientDisplayOf(record.patientLink) : null,
-    patientReference: record.patientLink
-      ? { id: record.patientLink.id, maskedIdentifier: record.patientLink.maskedIdentifier, personMaskedIdentifier: record.patientLink.personLink?.maskedIdentifier ?? null }
-      : null,
+    patientReference: patientReferenceOf(record.patientLink),
     ...(preopOrders && normalizedRecord.preop ? { preop: { ...normalizedRecord.preop, wardOrders: undefined, medicationInstructions: undefined, premedicationOrders: undefined, ...preopOrders } } : {}),
     // The record keeps what was deleted, struck through. Asked for, not sent to every reader of the case (11.0).
     ...(req.nextUrl.searchParams.get("deleted") === "1" ? { deletedEvents: await deletedCaseLog(prisma, id) } : {}),

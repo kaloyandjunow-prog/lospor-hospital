@@ -28,6 +28,7 @@ export const patientDisplaySelect = {
   keyVersion: true,
   personLink: {
     select: {
+      identifierType: true,
       institutionId: true,
       identifierHash: true,
       identifierCiphertext: true,
@@ -68,7 +69,10 @@ function open(link: { institutionId: string; identifierHash: string; identifierC
 export function patientDisplayOf(link: DisplayLink | null | undefined): PatientDisplay | null {
   if (!link) return null
   const plain = link.identifierType === "IZ" ? open(link) : null
-  const egn = link.personLink ? open(link.personLink) : link.identifierType === "EGN" ? open(link) : null
+  // Only an ЕГН has a date of birth in its first six digits; an ЛНЧ shows nothing of itself here.
+  const egn = link.personLink
+    ? link.personLink.identifierType === "LNCH" ? null : open(link.personLink)
+    : link.identifierType === "EGN" ? open(link) : null
   const admissionNumber = plain ? (link.identifierYear > 0 ? `${plain}/${link.identifierYear}` : plain) : null
   const egnPrefix = egn && /^\d{10}$/.test(egn) ? egn.slice(0, 6) : null
   if (!admissionNumber && !egnPrefix) return null
@@ -90,9 +94,15 @@ export const patientReferenceSelect = {
  * an ЕГН must answer with it, or the page offers "Add ЕГН" for a number that is already stored until the case is reopened.
  */
 export function patientReferenceOf(
-  link: { id: string; maskedIdentifier: string; personLink?: { maskedIdentifier: string } | null } | null | undefined,
-): { id: string; maskedIdentifier: string; personMaskedIdentifier: string | null } | null {
+  link: { id: string; maskedIdentifier: string; personLink?: { maskedIdentifier: string; identifierType?: string } | null } | null | undefined,
+): { id: string; maskedIdentifier: string; personMaskedIdentifier: string | null; personIdentifierType: "EGN" | "LNCH" | null } | null {
   return link
-    ? { id: link.id, maskedIdentifier: link.maskedIdentifier, personMaskedIdentifier: link.personLink?.maskedIdentifier ?? null }
+    ? {
+        id: link.id,
+        maskedIdentifier: link.maskedIdentifier,
+        personMaskedIdentifier: link.personLink?.maskedIdentifier ?? null,
+        // Which number the person is known by, so a screen can say "ЛНЧ" instead of guessing from its shape.
+        personIdentifierType: link.personLink ? (link.personLink.identifierType === "LNCH" ? "LNCH" : "EGN") : null,
+      }
     : null
 }

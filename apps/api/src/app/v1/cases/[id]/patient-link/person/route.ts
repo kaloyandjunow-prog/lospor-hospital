@@ -6,7 +6,7 @@ import { caseWriteWhereForUser } from "@/lib/access-control"
 import { CaseWriteError, withLockedCaseTransaction } from "@/lib/clinical-transaction"
 import { isHospitalDeployment } from "@/lib/hospital/deployment"
 import { resolvePatientLink } from "@/lib/hospital/patient-link"
-import { isValidEgn } from "@/lib/hospital/patient-identity"
+import { isValidNationalId } from "@/lib/hospital/patient-identity"
 import { patientIdentifierCapabilityState } from "@/lib/hospital/patient-identifier-policy"
 import { emitStatusEvent } from "@/lib/hospital/status-events"
 import { logAuditInTransaction } from "@/lib/audit"
@@ -26,6 +26,8 @@ import { logAuditInTransaction } from "@/lib/audit"
 
 const schema = z.object({
   nationalId: z.string().trim().min(1).max(32),
+  /** ЕГН unless it says ЛНЧ. */
+  nationalIdType: z.enum(["EGN", "LNCH"]).default("EGN"),
 })
 
 const CORS = (req: NextRequest) => corsHeaders(req)
@@ -44,7 +46,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const parsed = schema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: "Invalid request", code: "EGN_REQUIRED" }, { status: 400 })
   const nationalId = parsed.data.nationalId.replace(/\s+/g, "")
-  if (!isValidEgn(nationalId)) return NextResponse.json({ error: "Invalid request", code: "INVALID_EGN" }, { status: 400 })
+  const nationalIdType = parsed.data.nationalIdType
+  if (!isValidNationalId(nationalId, nationalIdType)) return NextResponse.json({ error: "Invalid request", code: nationalIdType === "LNCH" ? "INVALID_LNCH" : "INVALID_EGN" }, { status: 400 })
   if (!(await patientIdentifierCapabilityState()).egnPermitted) {
     return NextResponse.json({ error: "Forbidden", code: "EGN_DISABLED_BY_POLICY" }, { status: 403 })
   }
@@ -70,7 +73,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         return NextResponse.json({ error: "conflict", code: "PATIENT_LINK_INSTITUTION_MISMATCH" }, { status: 409 })
       }
 
-      const person = await resolvePatientLink(tx, caseRecord.institutionId, nationalId, user.id, "EGN")
+      const person = await resolvePatientLink(tx, caseRecord.institutionId, nationalId, user.id, nationalIdType)
       if (caseRecord.patientLink.personLinkId) {
         if (caseRecord.patientLink.personLinkId === person.id) return { personMaskedIdentifier: person.maskedIdentifier, changed: false }
         return NextResponse.json({

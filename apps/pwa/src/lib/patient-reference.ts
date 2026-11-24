@@ -5,6 +5,8 @@ export type PatientReference = {
   maskedIdentifier: string
   /** The person's ЕГН, masked, once recorded for this admission. */
   personMaskedIdentifier?: string | null
+  /** Which number that is: ЕГН, or ЛНЧ for a foreigner. */
+  personIdentifierType?: "EGN" | "LNCH" | null
   /** The full ИЗ № while the site shows it (Status switch, on by default). */
   display?: PatientDisplay | null
 }
@@ -35,10 +37,11 @@ type CaseRelinkFetcher = (path: string, init?: RequestInit) => Promise<Response>
 
 function readPatientReference(value: unknown): PatientReference | null {
   if (!value || typeof value !== "object") return null
-  const { id, maskedIdentifier, personMaskedIdentifier } = value as Record<string, unknown>
+  const { id, maskedIdentifier, personMaskedIdentifier, personIdentifierType } = value as Record<string, unknown>
+  const person = typeof personMaskedIdentifier === "string" && personMaskedIdentifier.includes("*") ? personMaskedIdentifier : null
   return typeof id === "string" && id.length > 0
     && typeof maskedIdentifier === "string" && maskedIdentifier.length > 0
-    ? { id, maskedIdentifier, personMaskedIdentifier: typeof personMaskedIdentifier === "string" && personMaskedIdentifier.includes("*") ? personMaskedIdentifier : null }
+    ? { id, maskedIdentifier, personMaskedIdentifier: person, personIdentifierType: person ? (personIdentifierType === "LNCH" ? "LNCH" : "EGN") : null }
     : null
 }
 
@@ -53,7 +56,7 @@ export function patientReferenceFromResponse(body: unknown): PatientReference | 
 }
 
 export class PatientEgnError extends Error {
-  constructor(readonly code: "INVALID_EGN" | "TAKEN" | "FAILED") {
+  constructor(readonly code: "INVALID_EGN" | "INVALID_LNCH" | "TAKEN" | "FAILED") {
     super(code)
   }
 }
@@ -67,15 +70,17 @@ export async function addCasePatientEgn(
   caseId: string,
   nationalIdInput: string,
   fetcher: CaseRelinkFetcher = apiFetch,
+  /** ЕГН unless the clinician says ЛНЧ. */
+  kind: "EGN" | "LNCH" = "EGN",
 ): Promise<string> {
   const nationalId = nationalIdInput.replace(/\s+/g, "")
   if (!caseId || !nationalId) throw new PatientEgnError("INVALID_EGN")
   const response = await fetcher(`/api/cases/${encodeURIComponent(caseId)}/patient-link/person`, {
     method: "POST",
-    body: JSON.stringify({ nationalId }),
+    body: JSON.stringify({ nationalId, nationalIdType: kind }),
   })
   const body = await response.json().catch(() => null) as { code?: string; personMaskedIdentifier?: unknown } | null
-  if (!response.ok) throw new PatientEgnError(body?.code === "INVALID_EGN" ? "INVALID_EGN" : response.status === 409 ? "TAKEN" : "FAILED")
+  if (!response.ok) throw new PatientEgnError(body?.code === "INVALID_EGN" ? "INVALID_EGN" : body?.code === "INVALID_LNCH" ? "INVALID_LNCH" : response.status === 409 ? "TAKEN" : "FAILED")
   const masked = body?.personMaskedIdentifier
   if (typeof masked !== "string" || !masked.includes("*")) throw new PatientEgnError("FAILED")
   return masked

@@ -84,7 +84,7 @@ describe("HospitalPatientReference", () => {
     fireEvent.change(input, { target: { value: "7501010010" } })
     expect(screen.queryByRole("alert")).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "egnAdd" })) })
-    expect(onAddEgn).toHaveBeenCalledWith("7501010010")
+    expect(onAddEgn).toHaveBeenCalledWith("7501010010", "EGN")
   })
 
   it("does not take a digit that makes the date of birth impossible, and says why", () => {
@@ -100,5 +100,34 @@ describe("HospitalPatientReference", () => {
     fireEvent.change(input, { target: { value: "75021" } })
     expect(input.value).toBe("75021")
     expect(screen.queryByTestId("egn-typing-refused")).toBeNull()
+  })
+
+  it("adds an ЛНЧ with its kind, judged by the ЛНЧ check digit", async () => {
+    const onAddEgn = vi.fn(async () => ({ ok: true as const }))
+    render(<HospitalPatientReference maskedIdentifier="00****45" onRelink={vi.fn()} onAddEgn={onAddEgn} />)
+    const input = screen.getByTestId("add-patient-egn") as HTMLInputElement
+    fireEvent.click(screen.getByTestId("add-egn-kind-lnch"))
+    fireEvent.change(input, { target: { value: "7111042922" } })
+    expect(screen.getByRole("alert").textContent).toBe("lnchInvalid")
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "egnAdd" })) })
+    expect(onAddEgn).not.toHaveBeenCalled()
+    fireEvent.change(input, { target: { value: "7111042925" } })
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "egnAdd" })) })
+    expect(onAddEgn).toHaveBeenCalledWith("7111042925", "LNCH")
+  })
+
+  it("adds an ЕГН as an ЕГН by default", async () => {
+    const onAddEgn = vi.fn(async () => ({ ok: true as const }))
+    render(<HospitalPatientReference maskedIdentifier="00****45" onRelink={vi.fn()} onAddEgn={onAddEgn} />)
+    fireEvent.change(screen.getByTestId("add-patient-egn"), { target: { value: "7501010010" } })
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "egnAdd" })) })
+    expect(onAddEgn).toHaveBeenCalledWith("7501010010", "EGN")
+  })
+
+  it("labels the person's recorded number with its kind", () => {
+    const { rerender } = render(<HospitalPatientReference maskedIdentifier="00****45" personMaskedIdentifier="71******25" personIdentifierType="LNCH" onRelink={vi.fn()} />)
+    expect(screen.getByTestId("patient-person-kind").textContent).toBe("egnKindLnch")
+    rerender(<HospitalPatientReference maskedIdentifier="00****45" personMaskedIdentifier="75******18" personIdentifierType="EGN" onRelink={vi.fn()} />)
+    expect(screen.getByTestId("patient-person-kind").textContent).toBe("egnKindEgn")
   })
 })

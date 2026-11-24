@@ -10,8 +10,18 @@ describe("patient reference API boundary", () => {
     expect(patientReferenceFromResponse({
       patientReference: { id: "link-1", maskedIdentifier: "HO•••01" },
       preop: { ageYears: 40 },
-    })).toEqual({ id: "link-1", maskedIdentifier: "HO•••01", personMaskedIdentifier: null, display: null })
+    })).toEqual({ id: "link-1", maskedIdentifier: "HO•••01", personMaskedIdentifier: null, personIdentifierType: null, display: null })
     expect(patientReferenceFromResponse({ patientReference: { id: "link-1" } })).toBeNull()
+  })
+
+  it("reads which kind of national number the person is known by, ЕГН unless the server says ЛНЧ", () => {
+    const read = (personIdentifierType?: string) => patientReferenceFromResponse({
+      patientReference: { id: "link-1", maskedIdentifier: "HO•••01", personMaskedIdentifier: "71******25", ...(personIdentifierType ? { personIdentifierType } : {}) },
+    })
+    expect(read("LNCH")?.personIdentifierType).toBe("LNCH")
+    expect(read("EGN")?.personIdentifierType).toBe("EGN")
+    expect(read()?.personIdentifierType).toBe("EGN")
+    expect(read("PASSPORT")?.personIdentifierType).toBe("EGN")
   })
 
   it("relinks through the dedicated root identity envelope and returns no raw value", async () => {

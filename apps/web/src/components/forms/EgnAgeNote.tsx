@@ -29,8 +29,9 @@ export function EgnAgeNote({ control, setValue }: { control: Control<PreopData>;
 function EgnAgeOnly({ control, setValue }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> }) {
   const t = useTranslations("patientReference")
   const locale = useLocale() === "bg" ? "bg" : "en"
-  const [egn, mode, ageYears, ageValue, ageUnit] = useWatch({ control, name: ["patientNationalId", "clinicalMode", "ageYears", "ageValue", "ageUnit"] })
-  const plan = useMemo(() => egnAgePlan(validEgnOrNull(egn), mode ?? "ADULT"), [egn, mode])
+  const [egn, mode, ageYears, ageValue, ageUnit, kind] = useWatch({ control, name: ["patientNationalId", "clinicalMode", "ageYears", "ageValue", "ageUnit", "patientNationalIdType"] })
+  // An ЛНЧ has no date of birth: nothing is read from it, even when its digits happen to pass the ЕГН check.
+  const plan = useMemo(() => egnAgePlan(kind === "LNCH" ? null : validEgnOrNull(egn), mode ?? "ADULT"), [egn, mode, kind])
   const current = { ageYears, ageValue, ageUnit }
   const lastWritten = useRef<SetPlan | null>(null)
   const handled = useRef<EgnAgePlan | null>(null)
@@ -82,8 +83,8 @@ function EgnAgeOnly({ control, setValue }: { control: Control<PreopData>; setVal
  */
 function EgnSexNote({ control, setValue }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> }) {
   const t = useTranslations("patientReference")
-  const [egn, sex] = useWatch({ control, name: ["patientNationalId", "sex"] })
-  const fromEgn = useMemo(() => egnSex(validEgnOrNull(egn)), [egn])
+  const [egn, sex, kind] = useWatch({ control, name: ["patientNationalId", "sex", "patientNationalIdType"] })
+  const fromEgn = useMemo(() => egnSex(kind === "LNCH" ? null : validEgnOrNull(egn)), [egn, kind])
   const lastWritten = useRef<EgnSex | null>(null)
   const handled = useRef<EgnSex | null>(null)
 

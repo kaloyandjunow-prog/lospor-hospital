@@ -169,6 +169,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     watch(["heightCm", "weightKg", "sex", "ageYears", "smoking", "highRiskSurgery", "emergencySurgery",
            "allergies", "familyAnesthesiaProblems", "difficultAirwayHistory", "comorbidities", "bloodType", "rhFactor",
            "clinicalMode", "ageValue", "ageUnit", "procedureUndetermined"])
+  const nationalIdKind: "EGN" | "LNCH" = watch("patientNationalIdType") === "LNCH" ? "LNCH" : "EGN"
   const isPediatric = clinicalMode === "PEDIATRIC"
   const preopMode = isPediatric ? "PEDIATRIC" : "ADULT"
   const sidebar = layoutMode === "sidebar"
@@ -501,7 +502,12 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
                 record number restarts every January. Optional, and only where
                 the site permits national identifiers. */}
             {ehrImportCapability.egnPermitted && (
-              <PatientEgnField registration={register("patientNationalId")} value={watch("patientNationalId")} />
+              <PatientEgnField
+                registration={register("patientNationalId")}
+                value={watch("patientNationalId")}
+                kind={nationalIdKind}
+                onKindChange={kind => setValue("patientNationalIdType", kind, { shouldDirty: true })}
+              />
             )}
             {ehrImportCapability.egnPermitted && <EgnAgeNote control={control} setValue={setValue} />}
           </div>
@@ -519,8 +525,8 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
           })}
           // The ЕГН finds the patient across admissions; without a valid one,
           // the record number. A half-typed or mistyped ЕГН is never looked up.
-          identifier={validEgnOrNull(watch("patientNationalId")) ?? watch("patientId") ?? null}
-          identifierType={validEgnOrNull(watch("patientNationalId")) ? "EGN" : "IZ"}
+          identifier={(nationalIdKind === "EGN" ? validEgnOrNull(watch("patientNationalId")) : null) ?? watch("patientId") ?? null}
+          identifierType={nationalIdKind === "EGN" && validEgnOrNull(watch("patientNationalId")) ? "EGN" : "IZ"}
           available={ehrImportCapability.enabled}
           transport={ehrImportCapability.transport}
           folderRequests={ehrImportCapability.folderRequests}

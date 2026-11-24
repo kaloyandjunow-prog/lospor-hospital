@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { Text, View } from "react-native"
 import { egnFieldIssue } from "@/lib/egn-field"
+import { acceptLnchTyping, lnchFieldIssue, type NationalIdKind } from "@/lib/lnch"
+import { NationalIdKindSwitch } from "./NationalIdKindSwitch"
 import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
-import { Controller, type Control } from "react-hook-form"
+import { Controller, useController, type Control } from "react-hook-form"
 import { STRINGS } from "@/i18n/strings"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
 import { addCasePatientEgn, relinkCasePatientReference, type PatientReference } from "@/lib/patient-reference"
@@ -38,15 +40,16 @@ export function PatientIdentityField({
   const [egnLeft, setEgnLeft] = useState(false)
   // Why the last key was refused: said under the field until the next one that is accepted.
   const [egnRefused, setEgnRefused] = useState<EgnTypingReason | null>(null)
+  const { field: kindField } = useController({ control, name: "patientNationalIdType" })
   if (caseId) {
     return (
       <PatientReferencePanel
         reference={reference}
         language={language}
         allowCorrection={allowCorrection}
-        onAddEgn={egnPermitted ? async nationalId => {
-          const personMaskedIdentifier = await addCasePatientEgn(caseId, nationalId)
-          if (reference) onReferenceChange({ ...reference, personMaskedIdentifier })
+        onAddEgn={egnPermitted ? async (nationalId, kind) => {
+          const personMaskedIdentifier = await addCasePatientEgn(caseId, nationalId, undefined, kind)
+          if (reference) onReferenceChange({ ...reference, personMaskedIdentifier, personIdentifierType: kind })
         } : undefined}
         onRelink={async (patientNumber, correctionReason, patientNumberYear) => {
           onReferenceChange(await relinkCasePatientReference(
@@ -91,16 +94,23 @@ export function PatientIdentityField({
         <Controller control={control} name="patientNationalId" render={({ field }) => {
           // A typo shows while it is typed (the server's rule), never as an
           // "Invalid request" once the whole preop form is filled.
-          const issue = egnFieldIssue(field.value, egnLeft)
           const s = STRINGS[language as "en" | "bg"]
+          const kind: NationalIdKind = kindField.value === "LNCH" ? "LNCH" : "EGN"
+          const lnch = kind === "LNCH"
+          const issue = lnch ? lnchFieldIssue(field.value, egnLeft) : egnFieldIssue(field.value, egnLeft)
           return (
             <View style={{ marginTop: 12 }}>
-              <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: "800", marginBottom: 4 }}>ЕГН</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: "800", marginBottom: 4 }}>{s.patientNationalIdLabel}</Text>
+              <NationalIdKindSwitch kind={kind} language={language} onChange={next => {
+                if (next === kind) return
+                kindField.onChange(next); setEgnRefused(null); setEgnLeft(false)
+              }} />
+              <View style={{ height: 8 }} />
               <StyledInput
                 value={field.value ?? ""}
                 onChangeText={text => {
                   // A digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
-                  const accepted = acceptEgnTyping(field.value ?? "", text)
+                  const accepted = lnch ? { value: acceptLnchTyping(text), reason: null } : acceptEgnTyping(field.value ?? "", text)
                   setEgnRefused(accepted.reason)
                   field.onChange(accepted.value)
                 }}
@@ -118,7 +128,11 @@ export function PatientIdentityField({
               ) : null}
               {issue ? (
                 <Text role="alert" testID="patient-egn-error" style={{ color: colors.danger, fontSize: 12, lineHeight: 16, marginTop: 6 }}>
-                  {issue === "invalid" ? s.patientEgnInvalid : s.patientEgnIncomplete}
+                  {lnch ? (issue === "invalid" ? s.patientLnchInvalid : s.patientLnchIncomplete) : (issue === "invalid" ? s.patientEgnInvalid : s.patientEgnIncomplete)}
+                </Text>
+              ) : lnch ? (
+                <Text testID="patient-lnch-no-age-sex" style={{ color: colors.textMuted, fontSize: 12, lineHeight: 16, marginTop: 6 }}>
+                  {s.patientLnchNoAgeSex}
                 </Text>
               ) : (
                 <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 16, marginTop: 6 }}>

@@ -41,7 +41,7 @@ export async function resolvePatientLink(
   // disabled policy look like it still worked for every admission that
   // already has one, and a caller cannot tell "found" from "silently allowed"
   // apart from a masked identifier alone.
-  if (identifierType === "EGN") await assertEgnLinkingPermitted(client)
+  if (identifierType === "EGN" || identifierType === "LNCH") await assertEgnLinkingPermitted(client)
 
   const normalized = normalizePatientIdentifier(patientIdentifier)
   if (!normalized) throw new Error("Patient identifier is required")
@@ -140,7 +140,7 @@ export type PatientIdentity = {
 export async function resolvePatientIdentity(
   client: PatientLinkClient,
   institutionId: string,
-  identifiers: { recordNumber: string; nationalId?: string | null; recordYear?: number },
+  identifiers: { recordNumber: string; nationalId?: string | null; nationalIdType?: "EGN" | "LNCH"; recordYear?: number },
   actorId: string,
   at: Date = new Date(),
 ): Promise<PatientIdentity> {
@@ -150,7 +150,7 @@ export async function resolvePatientIdentity(
   if (!identifiers.nationalId?.trim()) return { admission, person: null }
 
   const person = await resolvePatientLink(
-    client, institutionId, identifiers.nationalId, actorId, "EGN", at,
+    client, institutionId, identifiers.nationalId, actorId, identifiers.nationalIdType ?? "EGN", at,
   )
   // Attaching is idempotent and only ever fills a gap: a person already
   // recorded for this admission is not overwritten by a later import, because

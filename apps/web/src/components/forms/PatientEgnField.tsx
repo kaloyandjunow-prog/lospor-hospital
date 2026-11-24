@@ -6,6 +6,7 @@ import type { UseFormRegisterReturn } from "react-hook-form"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { egnFieldIssue } from "@/lib/egn-field"
+import { acceptLnchTyping, lnchFieldIssue, type NationalIdKind } from "@/lib/lnch"
 import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
 
 /**
@@ -14,16 +15,46 @@ import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "
  * saves without it (see the new-case page), so a wrong ЕГН never blocks the
  * record.
  */
-export function PatientEgnField({ registration, value }: { registration: UseFormRegisterReturn; value: string | undefined }) {
+export function PatientEgnField({ registration, value, kind: kindProp, onKindChange }: {
+  registration: UseFormRegisterReturn
+  value: string | undefined
+  /** The kind of number, when the form holds it; the field keeps its own choice (ЕГН) otherwise. */
+  kind?: NationalIdKind
+  onKindChange?: (kind: NationalIdKind) => void
+}) {
   const t = useTranslations("patientReference")
   const locale = useLocale()
   const [left, setLeft] = useState(false)
   // Why the last key was refused: said under the field until the next one that is accepted.
   const [refused, setRefused] = useState<EgnTypingReason | null>(null)
-  const issue = egnFieldIssue(value, left)
+  const [ownKind, setOwnKind] = useState<NationalIdKind>("EGN")
+  const kind = kindProp ?? ownKind
+  const lnch = kind === "LNCH"
+  const issue = lnch ? lnchFieldIssue(value, left) : egnFieldIssue(value, left)
+  const choose = (next: NationalIdKind) => {
+    if (next === kind) return
+    setOwnKind(next); onKindChange?.(next); setRefused(null); setLeft(false)
+  }
   return (
     <div className="space-y-1 pt-2">
-      <Label htmlFor="hospital-patient-egn" className="text-xs font-semibold uppercase tracking-wide text-slate-500">ЕГН</Label>
+      <Label htmlFor="hospital-patient-egn" className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("egnKindLabel")}</Label>
+      <div role="radiogroup" aria-label={t("egnKindLabel")} data-testid="egn-kind" className="grid w-full max-w-xs grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        {(["EGN", "LNCH"] as const).map(option => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={kind === option}
+            data-testid={`egn-kind-${option.toLowerCase()}`}
+            onClick={() => choose(option)}
+            className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors ${kind === option
+              ? "bg-white text-slate-900 shadow-sm dark:bg-slate-600 dark:text-white"
+              : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"}`}
+          >
+            {t(option === "EGN" ? "egnKindEgn" : "egnKindLnch")}
+          </button>
+        ))}
+      </div>
       <Input
         id="hospital-patient-egn"
         autoComplete="off"
@@ -34,8 +65,11 @@ export function PatientEgnField({ registration, value }: { registration: UseForm
         className={issue ? "border-red-500 focus-visible:ring-red-500" : undefined}
         {...registration}
         onChange={event => {
-          // A digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
-          const accepted = acceptEgnTyping(value ?? "", event.target.value)
+          // An ЕГН: a digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
+          // An ЛНЧ has no date: digits only.
+          const accepted = lnch
+            ? { value: acceptLnchTyping(event.target.value), reason: null }
+            : acceptEgnTyping(value ?? "", event.target.value)
           if (accepted.value !== event.target.value) event.target.value = accepted.value
           setRefused(accepted.reason)
           return registration.onChange(event)
@@ -49,8 +83,10 @@ export function PatientEgnField({ registration, value }: { registration: UseForm
       ) : null}
       {issue ? (
         <p id="hospital-patient-egn-error" role="alert" className="text-xs text-red-500">
-          {t(issue === "invalid" ? "egnInvalid" : "egnIncomplete")}
+          {t(lnch ? (issue === "invalid" ? "lnchInvalid" : "lnchIncomplete") : (issue === "invalid" ? "egnInvalid" : "egnIncomplete"))}
         </p>
+      ) : lnch ? (
+        <p data-testid="lnch-no-age-sex" className="text-xs text-slate-500 dark:text-slate-400">{t("lnchNoAgeSex")}</p>
       ) : (
         <p className="text-xs text-slate-400">
           {locale === "bg"

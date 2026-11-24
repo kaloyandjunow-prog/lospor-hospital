@@ -15,7 +15,7 @@ function Harness() {
 describe("PatientEgnField", () => {
   it("shows a wrong ЕГН as it is typed, before the form is left", () => {
     render(<Harness />)
-    const input = screen.getByLabelText("ЕГН")
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" })
     fireEvent.change(input, { target: { value: "7503169260" } })
     expect(screen.getByRole("alert").textContent).toBe("egnInvalid")
     expect(input.getAttribute("aria-invalid")).toBe("true")
@@ -23,7 +23,7 @@ describe("PatientEgnField", () => {
 
   it("waits for the field to be left before calling a short ЕГН unfinished", () => {
     render(<Harness />)
-    const input = screen.getByLabelText("ЕГН")
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" })
     fireEvent.change(input, { target: { value: "750101" } })
     expect(screen.queryByRole("alert")).toBeNull()
     fireEvent.blur(input)
@@ -34,7 +34,7 @@ describe("PatientEgnField", () => {
 
   it("does not take a digit that makes the month or day impossible, and says why", () => {
     render(<Harness />)
-    const input = screen.getByLabelText("ЕГН") as HTMLInputElement
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" }) as HTMLInputElement
     fireEvent.change(input, { target: { value: "751" } })
     fireEvent.change(input, { target: { value: "7513" } })          // month 13
     expect(input.value).toBe("751")
@@ -49,7 +49,7 @@ describe("PatientEgnField", () => {
 
   it("refuses month 53, a 31st of April and a 29th of February in a year that has none", () => {
     render(<Harness />)
-    const input = screen.getByLabelText("ЕГН") as HTMLInputElement
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" }) as HTMLInputElement
     fireEvent.change(input, { target: { value: "057" } })           // 2005 month 7x
     expect(input.value).toBe("05")
     fireEvent.change(input, { target: { value: "75043" } })
@@ -64,9 +64,42 @@ describe("PatientEgnField", () => {
 
   it("keeps the rest of a number when a digit in the middle is corrected to something impossible", () => {
     render(<Harness />)
-    const input = screen.getByLabelText("ЕГН") as HTMLInputElement
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" }) as HTMLInputElement
     fireEvent.change(input, { target: { value: "7503169263" } })
     fireEvent.change(input, { target: { value: "7513169263" } })
     expect(input.value).toBe("7503169263")
+  })
+
+  it("switches to ЛНЧ: ЕГН is the default, and an ЛНЧ is judged by its own check digit, not the date rules", () => {
+    render(<Harness />)
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" }) as HTMLInputElement
+    expect(screen.getByTestId("egn-kind-egn").getAttribute("aria-checked")).toBe("true")
+    fireEvent.click(screen.getByTestId("egn-kind-lnch"))
+    expect(screen.getByTestId("egn-kind-lnch").getAttribute("aria-checked")).toBe("true")
+    expect(screen.getByTestId("lnch-no-age-sex").textContent).toBe("lnchNoAgeSex")
+    // Month 13 would be refused in an ЕГН; here it is just a digit.
+    fireEvent.change(input, { target: { value: "7113" } })
+    expect(input.value).toBe("7113")
+    expect(screen.queryByTestId("egn-typing-refused")).toBeNull()
+    fireEvent.change(input, { target: { value: "7111042922" } })
+    expect(screen.getByRole("alert").textContent).toBe("lnchInvalid")
+    fireEvent.change(input, { target: { value: "7111042925" } })
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("reports the kind it is switched to, and goes back to the date rules for an ЕГН", () => {
+    const seen: string[] = []
+    function Controlled() {
+      const { register, control } = useForm<{ patientNationalId?: string }>()
+      const value = useWatch({ control, name: "patientNationalId" })
+      return <PatientEgnField registration={register("patientNationalId")} value={value} onKindChange={kind => seen.push(kind)} />
+    }
+    render(<Controlled />)
+    fireEvent.click(screen.getByTestId("egn-kind-lnch"))
+    fireEvent.click(screen.getByTestId("egn-kind-egn"))
+    expect(seen).toEqual(["LNCH", "EGN"])
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" }) as HTMLInputElement
+    fireEvent.change(input, { target: { value: "7513" } })
+    expect(input.value).toBe("751")
   })
 })

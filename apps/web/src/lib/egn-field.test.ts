@@ -24,9 +24,9 @@ describe("egnFieldIssue", () => {
 
 describe("nationalIdForCreate", () => {
   it("creates the case without a mistyped ЕГН and says so", () => {
-    expect(nationalIdForCreate("2402459943")).toEqual({ send: undefined, dropped: true })
-    expect(nationalIdForCreate("7501010010")).toEqual({ send: "7501010010", dropped: false })
-    expect(nationalIdForCreate("  ")).toEqual({ send: undefined, dropped: false })
+    expect(nationalIdForCreate("2402459943")).toEqual({ send: undefined, kind: "EGN", dropped: true })
+    expect(nationalIdForCreate("7501010010")).toEqual({ send: "7501010010", kind: "EGN", dropped: false })
+    expect(nationalIdForCreate("  ")).toEqual({ send: undefined, kind: "EGN", dropped: false })
   })
 })
 

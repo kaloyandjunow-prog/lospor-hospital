@@ -148,3 +148,36 @@ describe("ЕГН check digit", () => {
     expect(isValidEgn("ABCDEFGHIJ")).toBe(false)
   })
 })
+
+describe("ЛНЧ check digit", () => {
+  // 7111042925 is the example python-stdnum (bg.pnf) accepts; the same number with a wrong last digit is refused there too.
+  it("accepts a well-formed ЛНЧ, with or without spaces, and refuses a wrong digit or length", async () => {
+    const { isValidLnch } = await import("./patient-identity")
+    expect(isValidLnch("7111042925")).toBe(true)
+    expect(isValidLnch("711104 2925")).toBe(true)
+    expect(isValidLnch("4123456786")).toBe(true)
+    expect(isValidLnch("7111042922")).toBe(false)
+    expect(isValidLnch("711104292")).toBe(false)
+    expect(isValidLnch("71110429251")).toBe(false)
+    expect(isValidLnch("ABCDEFGHIJ")).toBe(false)
+  })
+
+  it("is judged by the kind the clinician names, never by guessing from the digits", async () => {
+    const { isValidNationalId } = await import("./patient-identity")
+    // A valid ЕГН is not a valid ЛНЧ (its check digit is computed another way) and the other way round.
+    expect(isValidNationalId("7501020018", "EGN")).toBe(true)
+    expect(isValidNationalId("7501020018", "LNCH")).toBe(false)
+    expect(isValidNationalId("7111042925", "LNCH")).toBe(true)
+    expect(isValidNationalId("7111042925", "EGN")).toBe(false)
+  })
+
+  it("keeps an ЛНЧ apart from an ЕГН or a record number with the same digits", async () => {
+    const options = { identifierYear: 0 }
+    const key = Buffer.alloc(32, 9).toString("base64")
+    const egn = patientIdentifierHash("inst", "7111042925", { ...options, identifierType: "EGN" }, key)
+    const lnch = patientIdentifierHash("inst", "7111042925", { ...options, identifierType: "LNCH" }, key)
+    expect(lnch).not.toBe(egn)
+    expect(lnch).not.toBe(patientIdentifierHash("inst", "7111042925", { identifierType: "IZ", identifierYear: 2026 }, key))
+    expect(identifierYearFor("LNCH", new Date("2026-06-01T00:00:00Z"))).toBe(0)
+  })
+})

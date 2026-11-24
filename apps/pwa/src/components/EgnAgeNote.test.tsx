@@ -98,4 +98,12 @@ describe("the age a valid ЕГН gives, on the phone", () => {
     type(api, "patientNationalId", egnFor(2026, 11, 1))
     expect(api.current!.values()).toMatchObject({ ageValue: 23, ageUnit: "DAYS" })
   })
+
+  it("reads nothing from an ЛНЧ, even one whose digits happen to pass the ЕГН check", () => {
+    const { api, tree } = mount({ clinicalMode: "ADULT", patientNationalIdType: "LNCH" })
+    type(api, "patientNationalId", egnFor(1975, 3, 16))
+    expect(api.current!.values().ageYears).toBeUndefined()
+    expect(api.current!.values().sex).toBeUndefined()
+    expect(has(tree, "egn-age-applied") || has(tree, "egn-sex-applied")).toBe(false)
+  })
 })

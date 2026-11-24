@@ -524,7 +524,8 @@ export type EhrDeliveryStatus = (typeof EhrDeliveryStatus)[keyof typeof EhrDeliv
 
 export const PatientIdentifierType = {
   IZ: 'IZ',
-  EGN: 'EGN'
+  EGN: 'EGN',
+  LNCH: 'LNCH'
 } as const
 
 export type PatientIdentifierType = (typeof PatientIdentifierType)[keyof typeof PatientIdentifierType]
