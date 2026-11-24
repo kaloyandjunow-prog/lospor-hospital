@@ -1,4 +1,4 @@
-import { ageFromEgn, egnBirthDate, type ResolvedAge } from "@lospor/core/ehr-age"
+import { ageFromEgn, egnBirthDate, isValidEgnChecksum, type ResolvedAge } from "@lospor/core/ehr-age"
 import type { ClinicalMode } from "@lospor/core/pediatric"
 import { localCalendarToday } from "@/lib/egn-typing"
 
@@ -70,4 +70,13 @@ export function formHoldsEgnAge(
 /** Whether the form has no age at all yet (neither mode's field). */
 export function formHasNoAge(current: { ageYears?: number | null; ageValue?: number | null }): boolean {
   return current.ageYears == null && current.ageValue == null
+}
+
+// ── Sex ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+export type EgnSex = "MALE" | "FEMALE"
+
+/** The sex the ЕГН records: its ninth digit is even for a man and odd for a woman. Null unless it is a valid ЕГН. */
+export function egnSex(egn: string | null | undefined): EgnSex | null {
+  if (!egn || !isValidEgnChecksum(egn)) return null
+  return Number(egn[8]) % 2 === 0 ? "MALE" : "FEMALE"
 }

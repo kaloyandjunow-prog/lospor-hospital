@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { egnAgePlan, formHasNoAge, formHoldsEgnAge } from "./egn-age"
+import { egnAgePlan, egnSex, formHasNoAge, formHoldsEgnAge } from "./egn-age"
 
 // A valid ЕГН for a date of birth: the first six digits, a serial, and the check digit by the official weights.
 function egnFor(year: number, month: number, day: number): string {
@@ -264,5 +264,26 @@ describe("the unit of a child's age, and the group it leads to", () => {
   it("gives no age to an ЕГН that makes a patient older than the form takes", () => {
     expect(egnAgePlan(egnFor(1876, 1, 1), "ADULT", utc(2026, 11, 24))).toBeNull()
     expect(egnAgePlan(egnFor(1877, 12, 24), "ADULT", utc(2026, 11, 24))).toMatchObject({ kind: "set", age: { value: 148, unit: "YEARS" } })
+  })
+})
+
+describe("the sex an ЕГН records", () => {
+  // egnFor builds the serial 000 (ninth digit 0); a number with another ninth digit is built here.
+  const withNinth = (digit: number) => {
+    const eight = "75031690"
+    const nine = `${eight}${digit}`
+    const weights = [2, 4, 8, 5, 10, 9, 7, 3, 6]
+    const sum = nine.split("").reduce((total, d, index) => total + Number(d) * weights[index]!, 0)
+    return `${nine}${sum % 11 === 10 ? 0 : sum % 11}`
+  }
+  it("reads an even ninth digit as a man and an odd one as a woman", () => {
+    for (const digit of [0, 2, 4, 6, 8]) expect(egnSex(withNinth(digit)), String(digit)).toBe("MALE")
+    for (const digit of [1, 3, 5, 7, 9]) expect(egnSex(withNinth(digit)), String(digit)).toBe("FEMALE")
+  })
+  it("gives nothing for a number that is not a valid ЕГН", () => {
+    expect(egnSex("7503169260")).toBeNull()
+    expect(egnSex("75031690")).toBeNull()
+    expect(egnSex("")).toBeNull()
+    expect(egnSex(null)).toBeNull()
   })
 })

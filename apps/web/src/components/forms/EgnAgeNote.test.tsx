@@ -20,6 +20,15 @@ function egnFor(year: number, month: number, day: number): string {
   return `${nine}${sum % 11 === 10 ? 0 : sum % 11}`
 }
 
+
+// A valid ЕГН of a man (even ninth digit) or a woman (odd), born 1975-03-16.
+function egnOf(sex: "MALE" | "FEMALE"): string {
+  const nine = `75031690${sex === "MALE" ? 2 : 1}`
+  const weights = [2, 4, 8, 5, 10, 9, 7, 3, 6]
+  const sum = nine.split("").reduce((total, digit, index) => total + Number(digit) * weights[index]!, 0)
+  return `${nine}${sum % 11 === 10 ? 0 : sum % 11}`
+}
+
 // "Now" is fixed: the age is today's, so the tests must not depend on the day they run.
 const NOW = new Date(Date.UTC(2026, 10, 24, 12))
 
@@ -99,5 +108,30 @@ describe("the age a valid ЕГН gives, with no hospital system", () => {
   it("shows nothing without a valid ЕГН", () => {
     mount({ clinicalMode: "ADULT" })
     expect(screen.queryByRole("status")).toBeNull()
+  })
+
+  it("fills an empty sex from the ЕГН and says so", () => {
+    const api = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnOf("FEMALE"))
+    expect(api.current!.values().sex).toBe("FEMALE")
+    expect(screen.getByTestId("egn-sex-applied").textContent).toContain("egnSexApplied")
+  })
+
+  it("replaces the sex it wrote when the ЕГН is corrected, but never one the clinician chose: it offers it", () => {
+    const api = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnOf("FEMALE"))
+    type(api, "patientNationalId", egnOf("MALE"))
+    expect(api.current!.values().sex).toBe("MALE")
+    const chosen = mount({ clinicalMode: "ADULT", sex: "MALE" })
+    type(chosen, "patientNationalId", egnOf("FEMALE"))
+    expect(chosen.current!.values().sex).toBe("MALE")
+    fireEvent.click(screen.getAllByTestId("egn-sex-use").at(-1)!)
+    expect(chosen.current!.values().sex).toBe("FEMALE")
+  })
+
+  it("sets the child's age and the unit together, so the unit button is never left unchosen", () => {
+    const api = mount({ clinicalMode: "PEDIATRIC" })
+    type(api, "patientNationalId", egnFor(2026, 11, 1))
+    expect(api.current!.values()).toMatchObject({ ageValue: 23, ageUnit: "DAYS" })
   })
 })

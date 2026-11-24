@@ -6,7 +6,7 @@ import { useWatch, type Control, type UseFormSetValue } from "react-hook-form"
 import { displayPediatricAge } from "@lospor/core/pediatric"
 import type { PreopData } from "@/components/forms/preopSchema"
 import { validEgnOrNull } from "@/lib/egn-field"
-import { egnAgePlan, formHasNoAge, formHoldsEgnAge, type EgnAgePlan } from "@/lib/egn-age"
+import { egnAgePlan, egnSex, formHasNoAge, formHoldsEgnAge, type EgnAgePlan, type EgnSex } from "@/lib/egn-age"
 
 type SetPlan = Extract<EgnAgePlan, { kind: "set" }>
 
@@ -18,6 +18,15 @@ type SetPlan = Extract<EgnAgePlan, { kind: "set" }>
  * never changed here, only named: a child's ЕГН in an adult case says so.
  */
 export function EgnAgeNote({ control, setValue }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> }) {
+  return (
+    <>
+      <EgnAgeOnly control={control} setValue={setValue} />
+      <EgnSexNote control={control} setValue={setValue} />
+    </>
+  )
+}
+
+function EgnAgeOnly({ control, setValue }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> }) {
   const t = useTranslations("patientReference")
   const locale = useLocale() === "bg" ? "bg" : "en"
   const [egn, mode, ageYears, ageValue, ageUnit] = useWatch({ control, name: ["patientNationalId", "clinicalMode", "ageYears", "ageValue", "ageUnit"] })
@@ -62,6 +71,43 @@ export function EgnAgeNote({ control, setValue }: { control: Control<PreopData>;
       <span>{t("egnAgeDiffers", { egn: shown(plan.age), entered: entered ? shown(entered) : "—" })}</span>
       <button type="button" data-testid="egn-age-use" onClick={() => write(plan)}
         className="min-h-11 rounded-lg border border-amber-300 px-3 font-semibold hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30">{t("egnAgeUse")}</button>
+    </div>
+  )
+}
+
+/**
+ * The sex the ЕГН records (its ninth digit: even a man, odd a woman), filled when the field is empty or still holds what this
+ * note wrote, and offered, never forced, when another was chosen. "Other / unknown" is a choice the clinician made on
+ * purpose and is treated like any chosen value.
+ */
+function EgnSexNote({ control, setValue }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> }) {
+  const t = useTranslations("patientReference")
+  const [egn, sex] = useWatch({ control, name: ["patientNationalId", "sex"] })
+  const fromEgn = useMemo(() => egnSex(validEgnOrNull(egn)), [egn])
+  const lastWritten = useRef<EgnSex | null>(null)
+  const handled = useRef<EgnSex | null>(null)
+
+  const write = useCallback((next: EgnSex) => {
+    setValue("sex", next, { shouldDirty: true })
+    lastWritten.current = next
+  }, [setValue])
+
+  useLayoutEffect(() => {
+    if (handled.current === fromEgn) return
+    handled.current = fromEgn
+    if (!fromEgn || sex === fromEgn) return
+    if (!sex || sex === lastWritten.current) write(fromEgn)
+  }, [fromEgn, sex, write])
+
+  if (!fromEgn) return null
+  const name = (value: string | null | undefined) => value === "MALE" ? t("egnSexMale") : value === "FEMALE" ? t("egnSexFemale") : value ? t("egnSexOther") : "—"
+  if (sex === fromEgn) return <p role="status" data-testid="egn-sex-applied" className="text-xs text-slate-500 dark:text-slate-400">{t("egnSexApplied", { sex: name(fromEgn) })}</p>
+  if (!sex) return null
+  return (
+    <div role="status" data-testid="egn-sex-differs" className="flex flex-wrap items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+      <span>{t("egnSexDiffers", { egn: name(fromEgn), entered: name(sex) })}</span>
+      <button type="button" data-testid="egn-sex-use" onClick={() => write(fromEgn)}
+        className="min-h-11 rounded-lg border border-amber-300 px-3 font-semibold hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30">{t("egnSexUse")}</button>
     </div>
   )
 }

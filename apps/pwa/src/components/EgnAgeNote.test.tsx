@@ -16,6 +16,15 @@ function egnFor(year: number, month: number, day: number): string {
   return `${nine}${sum % 11 === 10 ? 0 : sum % 11}`
 }
 
+
+// A valid ЕГН of a man (even ninth digit) or a woman (odd), born 1975-03-16.
+function egnOf(sex: "MALE" | "FEMALE"): string {
+  const nine = `75031690${sex === "MALE" ? 2 : 1}`
+  const weights = [2, 4, 8, 5, 10, 9, 7, 3, 6]
+  const sum = nine.split("").reduce((total, digit, index) => total + Number(digit) * weights[index]!, 0)
+  return `${nine}${sum % 11 === 10 ? 0 : sum % 11}`
+}
+
 type Api = { setValue: (field: keyof PreopFormInput, value: unknown) => void; values: () => Partial<PreopFormInput> }
 function Harness({ defaults, onApi, language }: { defaults?: Partial<PreopFormInput>; onApi: (api: Api) => void; language: string }) {
   const { control, setValue, getValues } = useForm<PreopFormInput>({ defaultValues: defaults as PreopFormInput })
@@ -70,5 +79,23 @@ describe("the age a valid ЕГН gives, on the phone", () => {
     type(api, "patientNationalId", "7523169264")
     expect(has(tree, "egn-age-applied") || has(tree, "egn-age-differs") || has(tree, "egn-age-other-mode")).toBe(false)
     expect(api.current!.values().ageYears).toBeUndefined()
+  })
+
+  it("fills an empty sex from the ЕГН and offers the ЕГН's when another was chosen", () => {
+    const { api, tree } = mount({ clinicalMode: "ADULT" })
+    type(api, "patientNationalId", egnOf("FEMALE"))
+    expect(api.current!.values().sex).toBe("FEMALE")
+    expect(has(tree, "egn-sex-applied")).toBe(true)
+    const chosen = mount({ clinicalMode: "ADULT", sex: "MALE" })
+    type(chosen.api, "patientNationalId", egnOf("FEMALE"))
+    expect(chosen.api.current!.values().sex).toBe("MALE")
+    act(() => chosen.tree.root.findByProps({ testID: "egn-sex-use" }).props.onPress())
+    expect(chosen.api.current!.values().sex).toBe("FEMALE")
+  })
+
+  it("sets the child's age and the unit together", () => {
+    const { api } = mount({ clinicalMode: "PEDIATRIC" })
+    type(api, "patientNationalId", egnFor(2026, 11, 1))
+    expect(api.current!.values()).toMatchObject({ ageValue: 23, ageUnit: "DAYS" })
   })
 })

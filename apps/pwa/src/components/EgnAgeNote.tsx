@@ -4,7 +4,7 @@ import { useWatch, type Control, type UseFormSetValue } from "react-hook-form"
 import { displayPediatricAge } from "@lospor/core/pediatric"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
 import { validEgnOrNull } from "@/lib/egn-field"
-import { egnAgePlan, formHasNoAge, formHoldsEgnAge, type EgnAgePlan } from "@/lib/egn-age"
+import { egnAgePlan, egnSex, formHasNoAge, formHoldsEgnAge, type EgnAgePlan, type EgnSex } from "@/lib/egn-age"
 import { colors } from "@/theme/colors"
 
 type SetPlan = Extract<EgnAgePlan, { kind: "set" }>
@@ -32,7 +32,18 @@ const COPY = {
  * needed, the ЕГН is the date of birth. Filled when there is no age or the one there is the one this note wrote (a corrected
  * ЕГН); a typed age is never overwritten without being asked; the case's mode is never changed, only named.
  */
-export function EgnAgeNote({ control, setValue, language }: { control: Control<PreopFormInput>; setValue: UseFormSetValue<PreopFormInput>; language: string }) {
+type NoteProps = { control: Control<PreopFormInput>; setValue: UseFormSetValue<PreopFormInput>; language: string }
+
+export function EgnAgeNote(props: NoteProps) {
+  return (
+    <>
+      <EgnAgeOnly {...props} />
+      <EgnSexNote {...props} />
+    </>
+  )
+}
+
+function EgnAgeOnly({ control, setValue, language }: NoteProps) {
   const bg = language === "bg"
   const copy = bg ? COPY.bg : COPY.en
   const [egn, mode, ageYears, ageValue, ageUnit] = useWatch({ control, name: ["patientNationalId", "clinicalMode", "ageYears", "ageValue", "ageUnit"] })
@@ -79,6 +90,54 @@ export function EgnAgeNote({ control, setValue, language }: { control: Control<P
         {copy.differs(shown(plan.age), entered ? shown(entered) : "—")}
       </Text>
       <TouchableOpacity testID="egn-age-use" accessibilityRole="button" onPress={() => write(plan)}
+        style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 12, marginTop: 4, borderRadius: 10, borderWidth: 1, borderColor: colors.warning }}>
+        <Text style={{ color: colors.warning, fontSize: 14, fontWeight: "800" }}>{copy.use}</Text>
+      </TouchableOpacity>
+    </View>
+  )
+}
+
+const SEX_COPY = {
+  en: {
+    male: "male", female: "female", other: "other / unknown", use: "Use the ЕГН's sex",
+    applied: (sex: string) => `Sex set from the ЕГН: ${sex}.`,
+    differs: (egn: string, entered: string) => `The ЕГН gives ${egn}, but the sex entered is ${entered}.`,
+  },
+  bg: {
+    male: "мъж", female: "жена", other: "друг / неизвестен", use: "Използвай пола от ЕГН",
+    applied: (sex: string) => `Полът е взет от ЕГН: ${sex}.`,
+    differs: (egn: string, entered: string) => `ЕГН дава ${egn}, но въведеният пол е ${entered}.`,
+  },
+} as const
+
+/** The sex the ЕГН records, as on the web: filled when empty or still the one this note wrote, offered when another was chosen. */
+function EgnSexNote({ control, setValue, language }: NoteProps) {
+  const copy = language === "bg" ? SEX_COPY.bg : SEX_COPY.en
+  const [egn, sex] = useWatch({ control, name: ["patientNationalId", "sex"] })
+  const fromEgn = useMemo(() => egnSex(validEgnOrNull(egn)), [egn])
+  const lastWritten = useRef<EgnSex | null>(null)
+  const handled = useRef<EgnSex | null>(null)
+
+  const write = useCallback((next: EgnSex) => {
+    setValue("sex", next, { shouldDirty: true })
+    lastWritten.current = next
+  }, [setValue])
+
+  useLayoutEffect(() => {
+    if (handled.current === fromEgn) return
+    handled.current = fromEgn
+    if (!fromEgn || sex === fromEgn) return
+    if (!sex || sex === lastWritten.current) write(fromEgn)
+  }, [fromEgn, sex, write])
+
+  if (!fromEgn) return null
+  const name = (value: string | null | undefined) => value === "MALE" ? copy.male : value === "FEMALE" ? copy.female : value ? copy.other : "—"
+  if (sex === fromEgn) return <Text testID="egn-sex-applied" style={{ fontSize: 12, lineHeight: 16, marginTop: 6, color: colors.textMuted }}>{copy.applied(name(fromEgn))}</Text>
+  if (!sex) return null
+  return (
+    <View testID="egn-sex-differs" style={{ marginTop: 6 }}>
+      <Text style={{ fontSize: 12, lineHeight: 16, color: colors.warning, fontWeight: "700" }}>{copy.differs(name(fromEgn), name(sex))}</Text>
+      <TouchableOpacity testID="egn-sex-use" accessibilityRole="button" onPress={() => write(fromEgn)}
         style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 12, marginTop: 4, borderRadius: 10, borderWidth: 1, borderColor: colors.warning }}>
         <Text style={{ color: colors.warning, fontSize: 14, fontWeight: "800" }}>{copy.use}</Text>
       </TouchableOpacity>
