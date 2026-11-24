@@ -152,4 +152,15 @@ describe("PatientReferencePanel", () => {
     await act(async () => { pressByText(tree, "Confirm change") })
     expect(onRelink).toHaveBeenCalledWith("43233", "filed under the wrong year", lastYear)
   })
+
+  it("says an ЛНЧ entered as an ЕГН is an ЛНЧ, with a switch, and does not call it a wrong ЕГН", async () => {
+    const onAddEgn = vi.fn(async () => {})
+    const tree = render(<PatientReferencePanel reference={{ id: "link-1", maskedIdentifier: "HO•••11" }} language="bg" onRelink={vi.fn()} onAddEgn={onAddEgn} />)
+    act(() => tree.root.findByProps({ testID: "add-patient-egn" }).props.onChangeText("7111042925"))
+    expect(getByText(tree, "Идентификационният номер е с вид на ЛНЧ, смени режима.")).toBeTruthy()
+    expect(() => getByText(tree, "Това не е валидно ЕГН. Проверете цифрите.")).toThrow()
+    act(() => tree.root.findByProps({ testID: "add-patient-egn-switch-kind" }).props.onPress())
+    await act(async () => { pressByText(tree, "Добави ЕГН/ЛНЧ") })
+    expect(onAddEgn).toHaveBeenCalledWith("7111042925", "LNCH")
+  })
 })

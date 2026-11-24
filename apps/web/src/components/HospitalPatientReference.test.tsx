@@ -130,4 +130,13 @@ describe("HospitalPatientReference", () => {
     rerender(<HospitalPatientReference maskedIdentifier="00****45" personMaskedIdentifier="75******18" personIdentifierType="EGN" onRelink={vi.fn()} />)
     expect(screen.getByTestId("patient-person-kind").textContent).toBe("egnKindEgn")
   })
+
+  it("says an ЛНЧ entered as an ЕГН is an ЛНЧ, with a switch, and does not call it a wrong ЕГН", () => {
+    render(<HospitalPatientReference maskedIdentifier="00****45" onRelink={vi.fn()} onAddEgn={vi.fn(async () => ({ ok: true as const }))} />)
+    fireEvent.change(screen.getByTestId("add-patient-egn"), { target: { value: "7111042925" } })
+    expect(screen.getByTestId("egn-looks-other").textContent).toContain("egnLooksLnch")
+    expect(screen.queryByRole("alert")).toBeNull()
+    fireEvent.click(screen.getByTestId("egn-switch-kind"))
+    expect(screen.getByTestId("add-egn-kind-lnch").getAttribute("aria-checked")).toBe("true")
+  })
 })

@@ -1,9 +1,9 @@
 import { useState } from "react"
-import { Text, View } from "react-native"
+import { Text, TouchableOpacity, View } from "react-native"
 import { egnFieldIssue } from "@/lib/egn-field"
-import { acceptLnchTyping, lnchFieldIssue, type NationalIdKind } from "@/lib/lnch"
+import { acceptNationalIdTyping, lnchFieldIssue, looksLikeOtherKind, type NationalIdKind } from "@/lib/lnch"
 import { NationalIdKindSwitch } from "./NationalIdKindSwitch"
-import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
+import { EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
 import { Controller, useController, type Control } from "react-hook-form"
 import { STRINGS } from "@/i18n/strings"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
@@ -97,7 +97,8 @@ export function PatientIdentityField({
           const s = STRINGS[language as "en" | "bg"]
           const kind: NationalIdKind = kindField.value === "LNCH" ? "LNCH" : "EGN"
           const lnch = kind === "LNCH"
-          const issue = lnch ? lnchFieldIssue(field.value, egnLeft) : egnFieldIssue(field.value, egnLeft)
+          const other = looksLikeOtherKind(field.value, kind)
+          const issue = other ? null : lnch ? lnchFieldIssue(field.value, egnLeft) : egnFieldIssue(field.value, egnLeft)
           return (
             <View style={{ marginTop: 12 }}>
               <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: "800", marginBottom: 4 }}>{s.patientNationalIdLabel}</Text>
@@ -110,7 +111,7 @@ export function PatientIdentityField({
                 value={field.value ?? ""}
                 onChangeText={text => {
                   // A digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
-                  const accepted = lnch ? { value: acceptLnchTyping(text), reason: null } : acceptEgnTyping(field.value ?? "", text)
+                  const accepted = acceptNationalIdTyping(kind, field.value ?? "", text)
                   setEgnRefused(accepted.reason)
                   field.onChange(accepted.value)
                 }}
@@ -125,6 +126,18 @@ export function PatientIdentityField({
                 <Text testID="patient-egn-typing-refused" style={{ color: colors.warning, fontSize: 12, lineHeight: 16, marginTop: 6, fontWeight: "700" }}>
                   {s[EGN_TYPING_MESSAGE_KEYS[egnRefused]]}
                 </Text>
+              ) : null}
+              {egnRefused && !lnch ? (
+                <Text testID="patient-egn-try-lnch" style={{ color: colors.textMuted, fontSize: 12, lineHeight: 16, marginTop: 4 }}>{s.patientEgnTryLnch}</Text>
+              ) : null}
+              {other ? (
+                <View testID="patient-egn-looks-other" style={{ marginTop: 6 }}>
+                  <Text style={{ color: colors.warning, fontSize: 12, lineHeight: 16, fontWeight: "700" }}>{other === "LNCH" ? s.patientLooksLnch : s.patientLooksEgn}</Text>
+                  <TouchableOpacity testID="patient-egn-switch-kind" accessibilityRole="button" onPress={() => { kindField.onChange(other); setEgnRefused(null); setEgnLeft(false) }}
+                    style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 12, marginTop: 4, borderRadius: 10, borderWidth: 1, borderColor: colors.warning }}>
+                    <Text style={{ color: colors.warning, fontSize: 14, fontWeight: "800" }}>{other === "LNCH" ? s.patientSwitchToLnch : s.patientSwitchToEgn}</Text>
+                  </TouchableOpacity>
+                </View>
               ) : null}
               {issue ? (
                 <Text role="alert" testID="patient-egn-error" style={{ color: colors.danger, fontSize: 12, lineHeight: 16, marginTop: 6 }}>

@@ -6,8 +6,8 @@ import type { UseFormRegisterReturn } from "react-hook-form"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { egnFieldIssue } from "@/lib/egn-field"
-import { acceptLnchTyping, lnchFieldIssue, type NationalIdKind } from "@/lib/lnch"
-import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
+import { acceptNationalIdTyping, lnchFieldIssue, looksLikeOtherKind, type NationalIdKind } from "@/lib/lnch"
+import { EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
 
 /**
  * The optional ЕГН of a new case. A typo shows here while it is typed, not as
@@ -30,7 +30,9 @@ export function PatientEgnField({ registration, value, kind: kindProp, onKindCha
   const [ownKind, setOwnKind] = useState<NationalIdKind>("EGN")
   const kind = kindProp ?? ownKind
   const lnch = kind === "LNCH"
-  const issue = lnch ? lnchFieldIssue(value, left) : egnFieldIssue(value, left)
+  // A number valid only as the other kind: said, with the switch, instead of "not valid".
+  const other = looksLikeOtherKind(value, kind)
+  const issue = other ? null : lnch ? lnchFieldIssue(value, left) : egnFieldIssue(value, left)
   const choose = (next: NationalIdKind) => {
     if (next === kind) return
     setOwnKind(next); onKindChange?.(next); setRefused(null); setLeft(false)
@@ -67,9 +69,7 @@ export function PatientEgnField({ registration, value, kind: kindProp, onKindCha
         onChange={event => {
           // An ЕГН: a digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
           // An ЛНЧ has no date: digits only.
-          const accepted = lnch
-            ? { value: acceptLnchTyping(event.target.value), reason: null }
-            : acceptEgnTyping(value ?? "", event.target.value)
+          const accepted = acceptNationalIdTyping(kind, value ?? "", event.target.value)
           if (accepted.value !== event.target.value) event.target.value = accepted.value
           setRefused(accepted.reason)
           return registration.onChange(event)
@@ -80,6 +80,16 @@ export function PatientEgnField({ registration, value, kind: kindProp, onKindCha
         <p role="status" data-testid="egn-typing-refused" className="text-xs font-medium text-amber-700 dark:text-amber-400">
           {t(EGN_TYPING_MESSAGE_KEYS[refused])}
         </p>
+      ) : null}
+      {refused && !lnch ? <p data-testid="egn-try-lnch" className="text-xs text-slate-500 dark:text-slate-400">{t("egnTypeTryLnch")}</p> : null}
+      {other ? (
+        <div role="status" data-testid="egn-looks-other" className="flex flex-wrap items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+          <span>{t(other === "LNCH" ? "egnLooksLnch" : "egnLooksEgn")}</span>
+          <button type="button" data-testid="egn-switch-kind" onClick={() => choose(other)}
+            className="min-h-11 rounded-lg border border-amber-300 px-3 font-semibold hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30">
+            {t(other === "LNCH" ? "egnSwitchToLnch" : "egnSwitchToEgn")}
+          </button>
+        </div>
       ) : null}
       {issue ? (
         <p id="hospital-patient-egn-error" role="alert" className="text-xs text-red-500">

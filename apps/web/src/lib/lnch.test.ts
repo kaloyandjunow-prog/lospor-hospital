@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { acceptLnchTyping, isValidLnchChecksum, lnchFieldIssue } from "./lnch"
+import { acceptLnchTyping, acceptNationalIdTyping, isValidLnchChecksum, lnchFieldIssue, looksLikeOtherKind } from "./lnch"
 import { nationalIdForCreate, validNationalIdOrNull } from "./egn-field"
 
 // 7111042925 is the example python-stdnum (bg.pnf) accepts as a valid ЛНЧ; 7501020018 is a valid ЕГН.
@@ -44,5 +44,27 @@ describe("the number a new case is created with", () => {
     expect(nationalIdForCreate("7111042925", "EGN")).toEqual({ send: undefined, kind: "EGN", dropped: true })
     expect(validNationalIdOrNull("7111042925", "EGN")).toBeNull()
     expect(validNationalIdOrNull("7111042925", "LNCH")).toBe("7111042925")
+  })
+})
+
+describe("telling an ЕГН from an ЛНЧ", () => {
+  it("says an ЛНЧ entered as an ЕГН is an ЛНЧ, and an ЕГН entered as an ЛНЧ is an ЕГН", () => {
+    expect(looksLikeOtherKind("7111042925", "EGN")).toBe("LNCH")
+    expect(looksLikeOtherKind("7501020018", "LNCH")).toBe("EGN")
+  })
+  it("says nothing for a number that is right for its kind, unfinished, or wrong as both", () => {
+    expect(looksLikeOtherKind("7501020018", "EGN")).toBeNull()
+    expect(looksLikeOtherKind("7111042925", "LNCH")).toBeNull()
+    expect(looksLikeOtherKind("71110", "EGN")).toBeNull()
+    expect(looksLikeOtherKind("7111042922", "EGN")).toBeNull()
+    expect(looksLikeOtherKind("", "LNCH")).toBeNull()
+  })
+  it("keeps a pasted whole ЛНЧ in an ЕГН field instead of cutting it at its first impossible digit", () => {
+    expect(acceptNationalIdTyping("EGN", "", "7111042925")).toEqual({ value: "7111042925", reason: null })
+    // Typed key by key it is still refused at the first digit that cannot be a date: the refusal says why.
+    expect(acceptNationalIdTyping("EGN", "7", "75").reason).toBeNull()
+    expect(acceptNationalIdTyping("EGN", "751", "7513").reason).toBe("month")
+    // A ten-digit number that is not a valid ЛНЧ gets no such leniency.
+    expect(acceptNationalIdTyping("EGN", "", "7513169263").value).toBe("751")
   })
 })

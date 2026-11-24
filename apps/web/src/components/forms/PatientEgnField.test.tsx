@@ -102,4 +102,34 @@ describe("PatientEgnField", () => {
     fireEvent.change(input, { target: { value: "7513" } })
     expect(input.value).toBe("751")
   })
+
+  it("says a number that is an ЛНЧ, not an ЕГН, is an ЛНЧ, and switches the mode on the button", () => {
+    render(<Harness />)
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" }) as HTMLInputElement
+    // A whole ЛНЧ pasted into the ЕГН field is kept, not cut at its first impossible digit.
+    fireEvent.change(input, { target: { value: "7111042925" } })
+    expect(input.value).toBe("7111042925")
+    expect(screen.getByTestId("egn-looks-other").textContent).toContain("egnLooksLnch")
+    expect(screen.queryByRole("alert")).toBeNull()
+    fireEvent.click(screen.getByTestId("egn-switch-kind"))
+    expect(screen.getByTestId("egn-kind-lnch").getAttribute("aria-checked")).toBe("true")
+    expect(screen.queryByTestId("egn-looks-other")).toBeNull()
+    expect(input.value).toBe("7111042925")
+  })
+
+  it("says the opposite for an ЕГН entered as an ЛНЧ", () => {
+    render(<Harness />)
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" }) as HTMLInputElement
+    fireEvent.click(screen.getByTestId("egn-kind-lnch"))
+    fireEvent.change(input, { target: { value: "7501020018" } })
+    expect(screen.getByTestId("egn-looks-other").textContent).toContain("egnLooksEgn")
+  })
+
+  it("tells a clinician typing an ЛНЧ key by key, and refused at a month, to try the ЛНЧ mode", () => {
+    render(<Harness />)
+    const input = screen.getByLabelText("egnKindLabel", { selector: "input" }) as HTMLInputElement
+    fireEvent.change(input, { target: { value: "751" } })
+    fireEvent.change(input, { target: { value: "7513" } })
+    expect(screen.getByTestId("egn-try-lnch").textContent).toBe("egnTypeTryLnch")
+  })
 })

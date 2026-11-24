@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { PatientDisplay } from "@/lib/hospital-patient-reference"
 import { egnFieldIssue } from "@/lib/egn-field"
-import { acceptEgnTyping, EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
-import { acceptLnchTyping, lnchFieldIssue, type NationalIdKind } from "@/lib/lnch"
+import { EGN_TYPING_MESSAGE_KEYS, type EgnTypingReason } from "@/lib/egn-typing"
+import { acceptNationalIdTyping, lnchFieldIssue, looksLikeOtherKind, type NationalIdKind } from "@/lib/lnch"
 import { IzYearChoice } from "@/components/IzYearChoice"
 import { lastYearOnly } from "@/lib/iz-year"
 
@@ -43,7 +43,8 @@ export function HospitalPatientReference({
   const [kind, setKind] = useState<NationalIdKind>("EGN")
   // Checked while typed, with the server's rule, so a typo never needs a round trip.
   const issueOf = (value: string, left: boolean) => kind === "LNCH" ? lnchFieldIssue(value, left) : egnFieldIssue(value, left)
-  const egnIssue = issueOf(egn, egnLeft)
+  const otherKind = looksLikeOtherKind(egn, kind)
+  const egnIssue = otherKind ? null : issueOf(egn, egnLeft)
   const chooseKind = (next: NationalIdKind) => { if (next !== kind) { setKind(next); setEgnRefused(null); setEgnLeft(false); setEgnError(null) } }
   async function addEgn() {
     if (!onAddEgn || !egn.trim() || egnSaving || disabled) return
@@ -174,13 +175,21 @@ export function HospitalPatientReference({
             onChange={event => {
               // An ЕГН: a digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
               // An ЛНЧ has no date: digits only.
-              const accepted = kind === "LNCH" ? { value: acceptLnchTyping(event.target.value), reason: null } : acceptEgnTyping(egn, event.target.value)
+              const accepted = acceptNationalIdTyping(kind, egn, event.target.value)
               setEgn(accepted.value); setEgnRefused(accepted.reason)
               if (egnError) setEgnError(null)
             }} />
           <Button type="button" size="sm" variant="outline" className="h-8" disabled={disabled || egnSaving || !egn.trim() || egnIssue === "invalid"} onClick={() => void addEgn()}>
             {t("egnAdd")}
           </Button>
+          {otherKind ? (
+            <span role="status" data-testid="egn-looks-other" className="flex flex-wrap items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+              {t(otherKind === "LNCH" ? "egnLooksLnch" : "egnLooksEgn")}
+              <button type="button" data-testid="egn-switch-kind" onClick={() => chooseKind(otherKind)} className="min-h-11 rounded-lg border border-amber-300 px-3 font-semibold hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30">
+                {t(otherKind === "LNCH" ? "egnSwitchToLnch" : "egnSwitchToEgn")}
+              </button>
+            </span>
+          ) : null}
           {egnRefused ? <span role="status" data-testid="egn-typing-refused" className="text-xs font-medium text-amber-700 dark:text-amber-400">{t(EGN_TYPING_MESSAGE_KEYS[egnRefused])}</span> : null}
           {egnIssue ? <span role="alert" className="text-xs text-red-500">{t(kind === "LNCH" ? (egnIssue === "invalid" ? "lnchInvalid" : "lnchIncomplete") : (egnIssue === "invalid" ? "egnInvalid" : "egnIncomplete"))}</span>
             : egnError ? <span role="alert" className="text-xs text-red-500">{egnError}</span> : null}
