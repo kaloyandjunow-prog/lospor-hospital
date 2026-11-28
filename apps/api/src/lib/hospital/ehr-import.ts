@@ -16,6 +16,13 @@ import {
   normalizePatientIdentifier,
   patientIdentifierHash,
 } from "./patient-identity"
+import {
+  EHR_IDENTITY_SECTION,
+  EHR_NATIONAL_ID_ITEM_KEY,
+  EHR_NATIONAL_ID_KEY,
+  maskedImportNationalId,
+  sealImportNationalId,
+} from "./ehr-national-id"
 import type { Prisma } from "@/generated/prisma/client"
 import type { PatientIdentifierType } from "@/generated/prisma/enums"
 
@@ -214,6 +221,11 @@ export async function recordEhrImport(
      * and a refusal is never offered again.
      */
     reuseOnlyWhilePending?: boolean
+    /**
+     * The ЕГН the hospital system holds for this patient (Hospital 1.15): staged sealed, as one more item of the import, so
+     * the clinician can link it to the admission. Never part of the clinical fields or of the payload hash.
+     */
+    nationalId?: string | null
   },
 ): Promise<{ id: string; created: boolean }> {
   const now = input.now ?? new Date()
@@ -246,6 +258,8 @@ export async function recordEhrImport(
   const expiresAt = new Date(now.getTime()
     + (input.retentionDays ?? EHR_IMPORT_RETENTION_DAYS) * 86_400_000)
 
+  const sealedNationalId = input.nationalId ? sealImportNationalId(input.institutionId, input.nationalId) : null
+
   const created = await client.ehrImport.create({
     data: {
       institutionId: input.institutionId,
@@ -266,7 +280,12 @@ export async function recordEhrImport(
       // because that is the grain a clinician decides at — and a refusal is
       // remembered against the item, not the field it arrived in.
       fields: {
-        create: input.canonical.fields.flatMap(field => {
+        create: [...(sealedNationalId ? [{
+          section: EHR_IDENTITY_SECTION,
+          fieldKey: EHR_NATIONAL_ID_KEY,
+          itemKey: EHR_NATIONAL_ID_ITEM_KEY,
+          proposedValue: sealedNationalId as never,
+        }] : []), ...input.canonical.fields.flatMap(field => {
           // Everything importable is preop; the section is carried explicitly
           // so a later inbound group does not need a schema change.
           const common = { section: "preop", fieldKey: field.field }
@@ -282,7 +301,7 @@ export async function recordEhrImport(
             itemKey: ehrItemKey(field.field, item),
             proposedValue: item as never,
           }))
-        }),
+        })],
       },
     },
     select: { id: true },
@@ -449,7 +468,12 @@ export async function ehrReviewPlanFor(
     identifierHashes?: string[]
     now?: Date
   },
-): Promise<{ plan: EhrReviewPlan; maskedIdentifier: string } | null> {
+): Promise<{
+  plan: EhrReviewPlan
+  maskedIdentifier: string
+  /** The ЕГН the hospital system holds, masked, while it still waits for a decision; null when there is none or it was decided. */
+  nationalId: { itemKey: string; masked: string } | null
+} | null> {
   const now = input.now ?? new Date()
   const record = await client.ehrImport.findFirst({
     where: {
@@ -463,7 +487,7 @@ export async function ehrReviewPlanFor(
       maskedIdentifier: true,
       identifierType: true,
       identifierHash: true,
-      fields: { select: { fieldKey: true, itemKey: true, proposedValue: true, status: true } },
+      fields: { select: { section: true, fieldKey: true, itemKey: true, proposedValue: true, status: true } },
     },
   })
   if (!record) return null
@@ -499,7 +523,14 @@ export async function ehrReviewPlanFor(
   // not the database's.
   const grouped = new Map<string, unknown[]>()
   const scalars = new Map<string, unknown>()
+  let nationalId: { itemKey: string; masked: string } | null = null
   for (const row of record.fields as Record<string, unknown>[]) {
+    // The ЕГН is not a clinical field: it is offered beside the review as a link, and only its masked form leaves here.
+    if (String(row.section) === EHR_IDENTITY_SECTION) {
+      const masked = row.status === "PENDING" && String(row.itemKey) === EHR_NATIONAL_ID_ITEM_KEY ? maskedImportNationalId(row.proposedValue) : null
+      if (masked) nationalId = { itemKey: EHR_NATIONAL_ID_ITEM_KEY, masked }
+      continue
+    }
     // Accepted items stay in the plan (1.4.12). An import belongs to the
     // patient, not to one case, so leaving them out (as 1.4.11 did) hid them
     // from every later case of the same patient -- a return to theatre would
@@ -536,7 +567,7 @@ export async function ehrReviewPlanFor(
     declinedKeys,
   })
 
-  return { plan, maskedIdentifier: String(record.maskedIdentifier) }
+  return { plan, maskedIdentifier: String(record.maskedIdentifier), nationalId }
 }
 
 /**

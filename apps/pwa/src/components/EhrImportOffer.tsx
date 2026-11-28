@@ -103,6 +103,14 @@ type Props = {
   onAcceptedBeforeCase?: (importId: string, appliedKeys: string[]) => Promise<void>
 }
 
+/** The ЕГН the hospital system holds, masked, when the appliance offers to link it (Hospital 1.15). */
+function offeredNationalId(offer: unknown): { itemKey: string; masked: string } | null {
+  const value = (offer as { nationalId?: { itemKey?: unknown; masked?: unknown } | null }).nationalId
+  return value && typeof value.itemKey === "string" && typeof value.masked === "string"
+    ? { itemKey: value.itemKey, masked: value.masked }
+    : null
+}
+
 type State =
   | { kind: "idle" }
   | { kind: "asking" }
@@ -138,6 +146,7 @@ export function EhrImportOffer({
   const strings = STRINGS[language as "en" | "bg"]
   const [state, setState] = useState<State>({ kind: "idle" })
   const [open, setOpen] = useState(false)
+  const [nationalIdDone, setNationalIdDone] = useState<string | null>(null)
   // Items accepted on this screen, per import (1.4.11, narrowed in 1.4.17).
   // Accepting creates the case, and the new case asks again at once -- before
   // the values are saved -- which reopened the same offer; accepting it again
@@ -291,6 +300,34 @@ export function EhrImportOffer({
             {state.kind === "idle" ? strings.ehrFetchPatient : strings.ehrFetchPatientAgain}
           </Text>
         </FeedbackPressable>
+      ) : null}
+
+      {state.kind === "offer" && caseId && nationalIdDone !== state.offer.importId && offeredNationalId(state.offer) ? (
+        <View style={{ borderRadius: 12, borderWidth: 1, borderColor: withAlpha(colors.primary, "66"), backgroundColor: colors.primarySoft, padding: 12, marginBottom: 12, gap: 8 }}>
+          <Text style={{ color: colors.primary, fontSize: 13 }}>
+            {strings.ehrNationalIdOffer.replace("{masked}", offeredNationalId(state.offer)!.masked)}
+          </Text>
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <FeedbackPressable
+              onPress={async () => {
+                const offer = state.offer
+                await recordEhrDecisions(caseId, offer.importId, [offeredNationalId(offer)!.itemKey], [])
+                setNationalIdDone(offer.importId)
+              }}
+            >
+              <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 13 }}>{strings.ehrNationalIdLink}</Text>
+            </FeedbackPressable>
+            <FeedbackPressable
+              onPress={async () => {
+                const offer = state.offer
+                await recordEhrDecisions(caseId, offer.importId, [], [offeredNationalId(offer)!.itemKey])
+                setNationalIdDone(offer.importId)
+              }}
+            >
+              <Text style={{ color: colors.primary, fontSize: 13 }}>{strings.ehrNationalIdDecline}</Text>
+            </FeedbackPressable>
+          </View>
+        </View>
       ) : null}
 
       {state.kind === "offer" && !open ? (

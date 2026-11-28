@@ -12,6 +12,7 @@ vi.mock("./ehr-vital-code-map", () => ({
 }))
 
 process.env.HOSPITAL_PATIENT_HMAC_KEY ??= Buffer.alloc(32, 1).toString("base64")
+process.env.HOSPITAL_PATIENT_ENCRYPTION_KEY ??= Buffer.alloc(32, 2).toString("base64")
 
 import { pullFhirImport } from "./ehr-fhir-pull"
 
@@ -437,5 +438,65 @@ describe("which namespace a search is verified against", () => {
     })
 
     expect(result).toMatchObject({ ok: false, reason: "wrong-identifier-system" })
+  })
+})
+
+describe("the ЕГН and the sex the hospital system holds (Hospital 1.15)", () => {
+  const EGN_SYSTEM = "http://hospital.bg/egn"
+  // A man born 1975-03-16; the record's own gender says female, to show the two are independent.
+  const EGN = "7503169269"
+  const record = (gender?: string) => ({
+    resourceType: "Bundle",
+    entry: [{ resource: {
+      resourceType: "Patient", id: "p1", ...(gender ? { gender } : {}),
+      identifier: [{ system: "http://hospital.bg/iz", value: "42" }, { system: EGN_SYSTEM, value: EGN }],
+    } }],
+  })
+
+  async function pull(opts: { gender?: string; permitted: boolean }) {
+    const { client } = recorder()
+    const rows: { fieldKey: string; section: string; proposedValue: unknown }[] = []
+    const spy = {
+      ...client,
+      hospitalPatientIdentifierPolicy: { findUnique: async () => ({ egnPermitted: opts.permitted, admissionNumberVisible: true }) },
+      ehrImport: {
+        ...client.ehrImport,
+        create: async ({ data }: { data: { fields?: { create?: typeof rows } } }) => {
+          rows.push(...(data.fields?.create ?? []))
+          return { id: "import-1" }
+        },
+      },
+    }
+    const result = await pullFhirImport(spy as never, {
+      ...INPUT,
+      recordNumberSystem: "http://hospital.bg/iz",
+      nationalIdentifierSystem: EGN_SYSTEM,
+      fetchImpl: server({ Patient: record(opts.gender) }),
+    })
+    return { result, rows }
+  }
+
+  it("stages the record's ЕГН for review, sealed, when the site allows national identifiers", async () => {
+    const { result, rows } = await pull({ gender: "female", permitted: true })
+    expect(result.ok).toBe(true)
+    expect(rows.filter(row => row.section === "identity")).toHaveLength(1)
+    expect(JSON.stringify(rows)).not.toContain(EGN)
+  })
+
+  it("stages no ЕГН where the site's policy is off", async () => {
+    const { rows } = await pull({ gender: "female", permitted: false })
+    expect(rows.some(row => row.section === "identity")).toBe(false)
+  })
+
+  it("proposes the age from that ЕГН and the sex the system gives, each on its own", async () => {
+    const { rows } = await pull({ gender: "female", permitted: true })
+    const sex = rows.find(row => row.fieldKey === "sex")
+    expect(sex?.proposedValue).toBe("FEMALE")
+    expect(rows.some(row => row.fieldKey === "ageValue" || row.fieldKey === "ageYears")).toBe(true)
+  })
+
+  it("falls back to the ЕГН for the sex when the system sends no gender", async () => {
+    const { rows } = await pull({ permitted: false })
+    expect(rows.find(row => row.fieldKey === "sex")?.proposedValue).toBe("MALE")
   })
 })

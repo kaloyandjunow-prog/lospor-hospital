@@ -798,3 +798,53 @@ describe("a refusal does not cross the New Year onto a different patient", () =>
     expect(result?.plan.items[0].state).toBe("declined")
   })
 })
+
+describe("the ЕГН the hospital system holds (Hospital 1.15)", () => {
+  process.env.HOSPITAL_PATIENT_ENCRYPTION_KEY ??= Buffer.alloc(32, 2).toString("base64")
+  const EGN = "7503169269"
+
+  async function stagedWith(nationalId: string | null) {
+    const db = client()
+    const { id } = await recordEhrImport(db, { ...base, canonical: canonical({ weightKg: 80 }), ...(nationalId ? { nationalId } : {}) })
+    return { db, id }
+  }
+
+  it("is staged sealed, as an item of its own, and not in the clinical fields or the stored payload", async () => {
+    const { db } = await stagedWith(EGN)
+    const identity = db.fields.filter(row => row.section === "identity")
+    expect(identity).toHaveLength(1)
+    expect(identity[0]).toMatchObject({ itemKey: "identity:nationalId", fieldKey: "nationalId" })
+    expect(JSON.stringify(db.fields)).not.toContain(EGN)
+    expect(JSON.stringify(db.imports)).not.toContain(EGN)
+    expect(db.fields.filter(row => row.section === "preop").map(row => row.fieldKey)).toEqual(["weightKg"])
+  })
+
+  it("does not change what is staged for a hospital that sends none, nor stage a number that is not an ЕГН", async () => {
+    const none = await stagedWith(null)
+    expect(none.db.fields.some(row => row.section === "identity")).toBe(false)
+    const invalid = await stagedWith("7503169260")
+    expect(invalid.db.fields.some(row => row.section === "identity")).toBe(false)
+  })
+
+  it("does not change the payload hash: the same record redelivered, with or without the number, is one import", async () => {
+    const without = await stagedWith(null)
+    const withNumber = await stagedWith(EGN)
+    expect(withNumber.db.imports[0]!.payloadHash).toBe(without.db.imports[0]!.payloadHash)
+  })
+
+  it("is offered beside the review, masked, and stays out of the plan", async () => {
+    const { db, id } = await stagedWith(EGN)
+    const built = await ehrReviewPlanFor(db, { importId: id, institutionId: "inst-1", current: {}, now: NOW })
+    expect(built?.nationalId).toEqual({ itemKey: "identity:nationalId", masked: expect.stringMatching(/^75\*+69$/) })
+    expect(JSON.stringify(built)).not.toContain(EGN)
+    expect(built?.plan.items.map(item => item.itemKey)).toEqual(["weightKg"])
+  })
+
+  it("is no longer offered once decided, and a decision on it is recorded like any other", async () => {
+    const { db, id } = await stagedWith(EGN)
+    await recordEhrDecisions(db, { importId: id, institutionId: "inst-1", acceptedKeys: ["identity:nationalId"], declinedKeys: [], userId: "u1", now: NOW })
+    expect(db.fields.find(row => row.section === "identity")).toMatchObject({ status: "ACCEPTED", decidedById: "u1" })
+    const built = await ehrReviewPlanFor(db, { importId: id, institutionId: "inst-1", current: {}, now: NOW })
+    expect(built?.nationalId).toBeNull()
+  })
+})
