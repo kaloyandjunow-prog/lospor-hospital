@@ -504,21 +504,30 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
       <SectionCard title={t("preop.demographicsSection")} error={fieldErrors.has("patientId") || fieldErrors.has("ageYears") || fieldErrors.has("ageValue") || fieldErrors.has("sex") || fieldErrors.has("heightCm") || fieldErrors.has("weightKg")}>
         {!caseId && (
           <div className="space-y-2">
-            <HospitalPatientNumberField registration={register("patientId")} number={watch("patientId")} year={watch("patientIdYear")}
+            <HospitalPatientNumberField registration={{
+              ...register("patientId"),
+              // The ИЗ № is what starts a case: leaving the field saves it (the ЕГН/ЛНЧ is added once the case exists). Not
+              // on every pause while it is being typed, so a half-typed number never becomes a patient link.
+              onBlur: async event => {
+                const result = await register("patientId").onBlur(event)
+                if (!caseId && getValues("patientId")?.trim()) void onAutoSave?.(getValues())
+                return result
+              },
+            }} number={watch("patientId")} year={watch("patientIdYear")}
               onYearChange={year => setValue("patientIdYear", year, { shouldDirty: false })} locale={locale === "bg" ? "bg" : "en"}
               inputClassName={fe("patientId")} missing={fieldErrors.has("patientId")} />
-            {/* The ЕГН/ЛНЧ is added once the case exists (the header), so only the ИЗ № is typed here. What the header accepts
-                is handed back (addedNationalId) and the age and sex are read from it. */}
-            {ehrImportCapability.egnPermitted && (
-              <EgnAgeNote
-                control={control}
-                setValue={setValue}
-                onSwitchMode={pediatricCapability.enabled ? next => applyClinicalModeSwitch(next,
-                  { ageYears: getValues("ageYears"), ageValue: getValues("ageValue"), ageUnit: getValues("ageUnit") }, setValue as never) : undefined}
-                modeSwitchWouldDiscard={() => modeSwitchWouldDiscard(field => getValues(field as never))}
-              />
-            )}
           </div>
+        )}
+        {/* The ЕГН/ЛНЧ is added once the case exists (the header), so only the ИЗ № is typed here. What the header accepts
+            is handed back (addedNationalId) and the age and sex are read from it. */}
+        {ehrImportCapability.egnPermitted && (
+          <EgnAgeNote
+            control={control}
+            setValue={setValue}
+            onSwitchMode={pediatricCapability.enabled ? next => applyClinicalModeSwitch(next,
+              { ageYears: getValues("ageYears"), ageValue: getValues("ageValue"), ageUnit: getValues("ageUnit") }, setValue as never) : undefined}
+            modeSwitchWouldDiscard={() => modeSwitchWouldDiscard(field => getValues(field as never))}
+          />
         )}
         {/* Directly under the number, because that is what it answers. */}
         <EhrImportOffer
