@@ -45,6 +45,8 @@ export function HospitalPatientReference({
   const issueOf = (value: string, left: boolean) => kind === "LNCH" ? lnchFieldIssue(value, left) : egnFieldIssue(value, left)
   const otherKind = looksLikeOtherKind(egn, kind)
   const egnIssue = otherKind ? null : issueOf(egn, egnLeft)
+  // The ЕГН/ЛНЧ choice appears only when the number looks like an ЛНЧ (or once ЛНЧ is chosen, so it can be undone).
+  const showKindSwitch = otherKind === "LNCH" || kind === "LNCH"
   const chooseKind = (next: NationalIdKind) => { if (next !== kind) { setKind(next); setEgnRefused(null); setEgnLeft(false); setEgnError(null) } }
   async function addEgn() {
     if (!onAddEgn || !egn.trim() || egnSaving || disabled) return
@@ -160,21 +162,23 @@ export function HospitalPatientReference({
       ) : onAddEgn ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Label htmlFor="add-patient-egn" className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("egnKindLabel")}</Label>
-          <div role="radiogroup" aria-label={t("egnKindLabel")} data-testid="add-egn-kind" className="inline-grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-            {(["EGN", "LNCH"] as const).map(option => (
-              <button key={option} type="button" role="radio" aria-checked={kind === option} data-testid={`add-egn-kind-${option.toLowerCase()}`}
-                disabled={disabled || egnSaving} onClick={() => chooseKind(option)}
-                className={`min-h-11 min-w-11 rounded-md px-3 text-xs font-semibold ${kind === option ? "bg-white text-slate-900 shadow-sm dark:bg-slate-600 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
-                {t(option === "EGN" ? "egnKindEgn" : "egnKindLnch")}
-              </button>
-            ))}
-          </div>
+          {showKindSwitch ? (
+            <div role="radiogroup" aria-label={t("egnKindLabel")} data-testid="add-egn-kind" className="inline-grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+              {(["EGN", "LNCH"] as const).map(option => (
+                <button key={option} type="button" role="radio" aria-checked={kind === option} data-testid={`add-egn-kind-${option.toLowerCase()}`}
+                  disabled={disabled || egnSaving} onClick={() => chooseKind(option)}
+                  className={`min-h-11 min-w-11 rounded-md px-3 text-xs font-semibold ${kind === option ? "bg-white text-slate-900 shadow-sm dark:bg-slate-600 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
+                  {t(option === "EGN" ? "egnKindEgn" : "egnKindLnch")}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <Input id="add-patient-egn" data-testid="add-patient-egn" className={`h-8 w-40${egnIssue ? " border-red-500" : ""}`} autoComplete="off" inputMode="numeric" maxLength={12}
             aria-invalid={egnIssue ? true : undefined}
             disabled={disabled || egnSaving} value={egn} onBlur={() => setEgnLeft(true)}
             onChange={event => {
-              // An ЕГН: a digit that can no longer lead to a real date of birth is not taken (month 13, 31 April ...).
-              // An ЛНЧ has no date: digits only.
+              // Digits only, ten at most. Nothing is refused: a number that cannot be an ЕГН (month 13) may be an ЛНЧ, and
+              // that is only known at ten digits. The warning says what is wrong with the date meanwhile.
               const accepted = acceptNationalIdTyping(kind, egn, event.target.value)
               setEgn(accepted.value); setEgnRefused(accepted.reason)
               if (egnError) setEgnError(null)
@@ -184,13 +188,13 @@ export function HospitalPatientReference({
           </Button>
           {otherKind ? (
             <span role="status" data-testid="egn-looks-other" className="flex flex-wrap items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
-              {t(otherKind === "LNCH" ? "egnLooksLnch" : "egnLooksEgn")}
-              <button type="button" data-testid="egn-switch-kind" onClick={() => chooseKind(otherKind)} className="min-h-11 rounded-lg border border-amber-300 px-3 font-semibold hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30">
-                {t(otherKind === "LNCH" ? "egnSwitchToLnch" : "egnSwitchToEgn")}
-              </button>
+              {t(otherKind === "LNCH" ? "egnLooksLnchHint" : "egnLooksEgn")}
+              {otherKind === "EGN" ? <button type="button" data-testid="egn-switch-kind" onClick={() => chooseKind(otherKind)} className="min-h-11 rounded-lg border border-amber-300 px-3 font-semibold hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30">
+                {t("egnSwitchToEgn")}
+              </button> : null}
             </span>
           ) : null}
-          {egnRefused ? <span role="status" data-testid="egn-typing-refused" className="text-xs font-medium text-amber-700 dark:text-amber-400">{t(EGN_TYPING_MESSAGE_KEYS[egnRefused])}</span> : null}
+          {egnRefused && !otherKind ? <span role="status" data-testid="egn-typing-refused" className="text-xs font-medium text-amber-700 dark:text-amber-400">{t(EGN_TYPING_MESSAGE_KEYS[egnRefused])}</span> : null}
           {egnIssue ? <span role="alert" className="text-xs text-red-500">{t(kind === "LNCH" ? (egnIssue === "invalid" ? "lnchInvalid" : "lnchIncomplete") : (egnIssue === "invalid" ? "egnInvalid" : "egnIncomplete"))}</span>
             : egnError ? <span role="alert" className="text-xs text-red-500">{egnError}</span> : null}
         </div>

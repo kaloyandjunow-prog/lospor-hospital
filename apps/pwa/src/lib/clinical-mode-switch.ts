@@ -92,3 +92,16 @@ export function toggleClinicalMode(
     setValue,
   )
 }
+
+/**
+ * Whether switching mode would throw away something the clinician has entered: the vitals and risk scores of the mode
+ * being left, a recorded fasting plan, or the AI consent (withdrawn on a switch). An automatic switch made from the ЕГН
+ * is only made when nothing of this kind is there; otherwise the form says so and asks.
+ */
+export function modeSwitchWouldDiscard(getValue: (field: string) => unknown): boolean {
+  const filled = (value: unknown) => Array.isArray(value) ? value.length > 0 : value != null && value !== "" && value !== false
+  return [
+    "rcriScore", "apfelScore", "stopBangScore", "bpSystolic", "bpDiastolic", "heartRate", "spO2", "temperature",
+    "respiratoryRate", "pediatricFasting", "coldsApplicable", "aiOptIn",
+  ].some(field => filled(getValue(field)))
+}

@@ -50,13 +50,13 @@ export function looksLikeOtherKind(value: string | null | undefined, chosen: Nat
 }
 
 /**
- * What the field holds after an edit. An ЛНЧ takes digits only. An ЕГН refuses digits that can no longer be a date of
- * birth, except a whole ten-digit number that is a valid ЛНЧ (pasted, say): it is kept, and the field tells the clinician
- * to switch, instead of cutting a foreigner's number down to its first digits.
+ * What the field holds after an edit, and a warning when an ЕГН could not be this (2026-11-25). Nothing is refused: the
+ * kind is not chosen up front, so a number that cannot be an ЕГН (a month of 13) may well be an ЛНЧ, and the field only
+ * knows at ten digits. Digits only, at most ten; an ЛНЧ takes the same. The warning says what is wrong with the date while
+ * an ЕГН is being typed and is dropped as soon as the whole number is seen to be a valid ЛНЧ.
  */
 export function acceptNationalIdTyping(kind: NationalIdKind, previous: string, raw: string): { value: string; reason: EgnTypingReason | null } {
-  if (kind === "LNCH") return { value: acceptLnchTyping(raw), reason: null }
-  const digits = raw.replace(/\D/g, "")
-  if (digits.length === 10 && looksLikeOtherKind(digits, "EGN") === "LNCH") return { value: digits, reason: null }
-  return acceptEgnTyping(previous, raw)
+  const value = acceptLnchTyping(raw)
+  if (kind === "LNCH") return { value, reason: null }
+  return { value, reason: acceptEgnTyping(previous, raw).reason }
 }

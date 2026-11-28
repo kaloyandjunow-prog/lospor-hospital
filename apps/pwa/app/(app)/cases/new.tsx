@@ -30,7 +30,7 @@ import { PatientIdentityField } from "@/components/PatientIdentityField"
 import { EhrImportOffer } from "@/components/EhrImportOffer"
 import { recordEhrDecisions } from "@/lib/ehr-import"
 import { ehrFieldLabel } from "@/lib/ehr-field-labels"
-import { applyEhrImportToForm, toggleClinicalMode } from "@/lib/clinical-mode-switch"
+import { applyClinicalModeSwitch, applyEhrImportToForm, modeSwitchWouldDiscard, toggleClinicalMode } from "@/lib/clinical-mode-switch"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
 import { startIntraop } from "@/lib/start-intraop"
 import { usePreopDocumentSettings } from "@/lib/preop-documents"
@@ -1021,8 +1021,22 @@ export default function NewCaseScreen() {
                 reference={patientReference}
                 onReferenceChange={setPatientReference}
                 allowCorrection
+                onNationalIdAdded={(digits, kind) => {
+                  // Held in the form, never saved: what the server accepted is what age and sex may be read from.
+                  setValue("patientNationalId", digits)
+                  setValue("patientNationalIdType", kind)
+                }}
               />
-              {!caseId && ehrImportCapability.egnPermitted ? <EgnAgeNote control={control} setValue={setValue} language={language} /> : null}
+              {ehrImportCapability.egnPermitted ? (
+                <EgnAgeNote
+                  control={control}
+                  setValue={setValue}
+                  language={language}
+                  onSwitchMode={pediatricModeCapability.enabled ? next => applyClinicalModeSwitch(next,
+                    { ageYears: getValues("ageYears"), ageValue: getValues("ageValue"), ageUnit: getValues("ageUnit") }, setValue as never) : undefined}
+                  modeSwitchWouldDiscard={() => modeSwitchWouldDiscard(field => getValues(field as never))}
+                />
+              ) : null}
               {/* Directly under the number, because that is what it answers.
                   The offer only exists once the case has an id and this
                   deployment says it has a hospital system to ask. */}

@@ -6,6 +6,8 @@ import type { PreopFormInput } from "@/lib/preop-form-schema"
 import { validEgnOrNull } from "@/lib/egn-field"
 import { egnAgePlan, egnSex, formHasNoAge, formHoldsEgnAge, type EgnAgePlan, type EgnSex } from "@/lib/egn-age"
 import { colors } from "@/theme/colors"
+import { STRINGS } from "@/i18n/strings"
+import { notify } from "@/lib/notify"
 
 type SetPlan = Extract<EgnAgePlan, { kind: "set" }>
 
@@ -33,8 +35,14 @@ const COPY = {
  * ЕГН); a typed age is never overwritten without being asked; the case's mode is never changed, only named.
  */
 type NoteProps = { control: Control<PreopFormInput>; setValue: UseFormSetValue<PreopFormInput>; language: string }
+type ModeProps = {
+  /** Switches the case's clinical mode (what the Adult / Paediatric toggle does); absent where the mode cannot be changed. */
+  onSwitchMode?: (mode: "ADULT" | "PEDIATRIC") => void
+  /** True when switching now would discard entered vitals, scores, a fasting plan or the AI consent. */
+  modeSwitchWouldDiscard?: () => boolean
+}
 
-export function EgnAgeNote(props: NoteProps) {
+export function EgnAgeNote(props: NoteProps & ModeProps) {
   return (
     <>
       <EgnAgeOnly {...props} />
@@ -43,7 +51,7 @@ export function EgnAgeNote(props: NoteProps) {
   )
 }
 
-function EgnAgeOnly({ control, setValue, language }: NoteProps) {
+function EgnAgeOnly({ control, setValue, language, onSwitchMode, modeSwitchWouldDiscard }: NoteProps & ModeProps) {
   const bg = language === "bg"
   const copy = bg ? COPY.bg : COPY.en
   const [egn, mode, ageYears, ageValue, ageUnit, kind] = useWatch({ control, name: ["patientNationalId", "clinicalMode", "ageYears", "ageValue", "ageUnit", "patientNationalIdType"] })
@@ -70,6 +78,20 @@ function EgnAgeOnly({ control, setValue, language }: NoteProps) {
     if (formHasNoAge(now) || heldLast) write(plan)
   }, [plan, ageYears, ageValue, ageUnit, write])
 
+  // The ЕГН says the patient belongs to the other mode: the case is switched, as the Adult / Paediatric toggle does, when
+  // that discards nothing the clinician entered. Otherwise the note below says so and offers the switch. Once per plan.
+  const switchedFor = useRef<EgnAgePlan | null>(null)
+  useLayoutEffect(() => {
+    if (plan?.kind !== "other-mode" || !onSwitchMode || switchedFor.current === plan) return
+    if (modeSwitchWouldDiscard?.()) return
+    switchedFor.current = plan
+    onSwitchMode(plan.mode)
+    const s = STRINGS[bg ? "bg" : "en"]
+    notify("ЕГН", s.patientModeSwitched
+      .replace("{mode}", plan.mode === "PEDIATRIC" ? s.patientModePediatric : s.patientModeAdult)
+      .replace("{age}", displayPediatricAge(plan.age, bg ? "bg" : "en")))
+  }, [plan, onSwitchMode, modeSwitchWouldDiscard, bg])
+
   // Switched to ЛНЧ: the age this note read from the digits is not the patient's (the number was never an ЕГН), so it
   // goes, but only while the form still holds exactly what was written. An age the clinician typed or changed stays.
   const previousKind = useRef(kind)
@@ -89,10 +111,21 @@ function EgnAgeOnly({ control, setValue, language }: NoteProps) {
   const line = { fontSize: 12, lineHeight: 16, marginTop: 6 } as const
 
   if (plan.kind === "other-mode") {
+    const s = STRINGS[bg ? "bg" : "en"]
     return (
-      <Text testID="egn-age-other-mode" accessibilityRole="alert" style={{ ...line, color: colors.warning, fontWeight: "700" }}>
-        {plan.mode === "PEDIATRIC" ? copy.child(shown(plan.age)) : copy.adult(shown(plan.age))}
-      </Text>
+      <View>
+        <Text testID="egn-age-other-mode" accessibilityRole="alert" style={{ ...line, color: colors.warning, fontWeight: "700" }}>
+          {plan.mode === "PEDIATRIC" ? copy.child(shown(plan.age)) : copy.adult(shown(plan.age))}
+        </Text>
+        {onSwitchMode ? (
+          <TouchableOpacity testID="egn-switch-mode" accessibilityRole="button" onPress={() => onSwitchMode(plan.mode)}
+            style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 12, marginTop: 4, borderRadius: 10, borderWidth: 1, borderColor: colors.warning }}>
+            <Text style={{ color: colors.warning, fontSize: 14, fontWeight: "800" }}>
+              {s.patientSwitchModeButton.replace("{mode}", plan.mode === "PEDIATRIC" ? s.patientModePediatric : s.patientModeAdult)}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
     )
   }
   if (formHoldsEgnAge(plan, current)) {

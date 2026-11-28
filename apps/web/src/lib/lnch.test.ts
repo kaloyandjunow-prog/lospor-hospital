@@ -59,12 +59,13 @@ describe("telling an ЕГН from an ЛНЧ", () => {
     expect(looksLikeOtherKind("7111042922", "EGN")).toBeNull()
     expect(looksLikeOtherKind("", "LNCH")).toBeNull()
   })
-  it("keeps a pasted whole ЛНЧ in an ЕГН field instead of cutting it at its first impossible digit", () => {
-    expect(acceptNationalIdTyping("EGN", "", "7111042925")).toEqual({ value: "7111042925", reason: null })
-    // Typed key by key it is still refused at the first digit that cannot be a date: the refusal says why.
-    expect(acceptNationalIdTyping("EGN", "7", "75").reason).toBeNull()
-    expect(acceptNationalIdTyping("EGN", "751", "7513").reason).toBe("month")
-    // A ten-digit number that is not a valid ЛНЧ gets no such leniency.
-    expect(acceptNationalIdTyping("EGN", "", "7513169263").value).toBe("751")
+  it("never refuses a digit: the kind is not chosen up front, so a number that cannot be an ЕГН may be an ЛНЧ", () => {
+    expect(acceptNationalIdTyping("EGN", "", "4123456786")).toEqual({ value: "4123456786", reason: "old" })
+    expect(acceptNationalIdTyping("EGN", "751", "7513")).toEqual({ value: "7513", reason: "month" })
+    expect(acceptNationalIdTyping("EGN", "75", "751")).toEqual({ value: "751", reason: null })
+    // Digits only and ten at most, for either kind.
+    expect(acceptNationalIdTyping("EGN", "", "75a03 169263999").value).toBe("7503169263")
+    expect(acceptNationalIdTyping("LNCH", "", "7513").reason).toBeNull()
   })
+
 })

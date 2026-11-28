@@ -104,6 +104,7 @@ export default function NewCasePage() {
   const [preopNeedsReview, setPreopNeedsReview] = useState(false)
   const egnPermitted = useEhrImportCapability().egnPermitted
   const { reference: patientReference, acceptResponse: acceptPatientReference, relink: relinkPatient, addEgn: addPatientEgn } = useHospitalPatientReference()
+  const [addedNationalId, setAddedNationalId] = useState<{ digits: string; kind: "EGN" | "LNCH" } | null>(null)
   const { error: preopSubmitError, run: runPreopSubmit } = usePreopSubmitGate(setSubmitting)
   useUnsavedCaseWarning(preopHasInput && (!caseId || preopNeedsReview))
   const markPreopInput = useCallback(() => setPreopHasInput(true), [])
@@ -658,7 +659,12 @@ export default function NewCasePage() {
         saveError={autoSaveErrMsg}
         maskedIdentifier={patientReference?.maskedIdentifier ?? null}
         personMaskedIdentifier={patientReference?.personMaskedIdentifier ?? null} personIdentifierType={patientReference?.personIdentifierType ?? null} patientDisplay={patientReference?.display ?? null}
-        onAddEgn={egnPermitted ? (nationalId, kind) => addPatientEgn(caseIdRef.current, nationalId, kind) : undefined}
+        onAddEgn={egnPermitted ? async (nationalId, kind) => {
+          const result = await addPatientEgn(caseIdRef.current, nationalId, kind)
+          // What the server accepted is held in the form (never saved) so the age and sex can be read from a valid ЕГН.
+          if (result.ok) setAddedNationalId({ digits: nationalId.replace(/s+/g, ""), kind })
+          return result
+        } : undefined}
         onPatientRelink={(n, reason, year) => relinkPatient(caseIdRef.current, n, reason, year)}
         patientRelinkDisabled={isWatching}
       />
@@ -710,6 +716,7 @@ export default function NewCasePage() {
             stages={caseStages}
             caseId={caseId}
             onEhrAcceptedBeforeCase={onEhrAcceptedBeforeCase}
+            addedNationalId={addedNationalId}
             submitting={submitting}
             submitError={preopSubmitError}
             onClinicalInput={markPreopInput}

@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from "react"
 import { preopFocusTab, preopSectionForErrors, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
 import { usePreopAutosave } from "@/lib/use-preop-autosave"
 import { missingPreopFields } from "@/lib/preop-validation"
-import { applyClinicalModeSwitch, applyEhrImportToForm } from "@/lib/clinical-mode-switch"
+import { applyClinicalModeSwitch, applyEhrImportToForm, modeSwitchWouldDiscard } from "@/lib/clinical-mode-switch"
 import { EgnAgeNote } from "@/components/forms/EgnAgeNote"
 import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -12,7 +12,6 @@ import { useTranslations, useLocale } from "next-intl"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { EhrImportOffer } from "@/components/EhrImportOffer"
-import { PatientEgnField } from "@/components/forms/PatientEgnField"
 import { HospitalPatientNumberField } from "@/components/forms/HospitalPatientNumberField"
 import { validEgnOrNull } from "@/lib/egn-field"
 import { ehrFieldLabel } from "@/lib/ehr-field-labels"
@@ -91,7 +90,7 @@ function numberOrNull(value: unknown): number | null {
 type Icd10SearchItem = { code: string; description: string; descriptionBg?: string }
 
 
-export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "scroll", caseId, rejectedFields, onEhrAcceptedBeforeCase, submitting = false, submitError, onClinicalInput, preopProfile: profiles, focus, stages }: {
+export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "scroll", caseId, rejectedFields, onEhrAcceptedBeforeCase, addedNationalId = null, submitting = false, submitError, onClinicalInput, preopProfile: profiles, focus, stages }: {
   /** Where the case is, for the case panel (sidebar layout). */
   stages?: CaseStages
   defaultValues?: Partial<PreopData>
@@ -111,6 +110,11 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
   rejectedFields?: Map<string, string>
   /** Records an EHR acceptance made before the case existed. */
   onEhrAcceptedBeforeCase?: (importId: string, appliedKeys: string[]) => Promise<void>
+  /**
+   * The national number just added to this case from the header, valid and accepted by the server. Held here, never
+   * saved: it is what lets the age and sex be read from an ЕГН, and nothing is read from a number that did not pass.
+   */
+  addedNationalId?: { digits: string; kind: "EGN" | "LNCH" } | null
   submitting?: boolean
   /** Shown above the submit action when the gated submit rejects the case. */
   submitError?: string | null
@@ -169,6 +173,11 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     watch(["heightCm", "weightKg", "sex", "ageYears", "smoking", "highRiskSurgery", "emergencySurgery",
            "allergies", "familyAnesthesiaProblems", "difficultAirwayHistory", "comorbidities", "bloodType", "rhFactor",
            "clinicalMode", "ageValue", "ageUnit", "procedureUndetermined"])
+  useEffect(() => {
+    if (!addedNationalId) return
+    setValue("patientNationalId", addedNationalId.digits)
+    setValue("patientNationalIdType", addedNationalId.kind)
+  }, [addedNationalId, setValue])
   const nationalIdKind: "EGN" | "LNCH" = watch("patientNationalIdType") === "LNCH" ? "LNCH" : "EGN"
   const isPediatric = clinicalMode === "PEDIATRIC"
   const preopMode = isPediatric ? "PEDIATRIC" : "ADULT"
@@ -498,18 +507,17 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
             <HospitalPatientNumberField registration={register("patientId")} number={watch("patientId")} year={watch("patientIdYear")}
               onYearChange={year => setValue("patientIdYear", year, { shouldDirty: false })} locale={locale === "bg" ? "bg" : "en"}
               inputClassName={fe("patientId")} missing={fieldErrors.has("patientId")} />
-            {/* The ЕГН joins this patient's admissions across years; the
-                record number restarts every January. Optional, and only where
-                the site permits national identifiers. */}
+            {/* The ЕГН/ЛНЧ is added once the case exists (the header), so only the ИЗ № is typed here. What the header accepts
+                is handed back (addedNationalId) and the age and sex are read from it. */}
             {ehrImportCapability.egnPermitted && (
-              <PatientEgnField
-                registration={register("patientNationalId")}
-                value={watch("patientNationalId")}
-                kind={nationalIdKind}
-                onKindChange={kind => setValue("patientNationalIdType", kind, { shouldDirty: true })}
+              <EgnAgeNote
+                control={control}
+                setValue={setValue}
+                onSwitchMode={pediatricCapability.enabled ? next => applyClinicalModeSwitch(next,
+                  { ageYears: getValues("ageYears"), ageValue: getValues("ageValue"), ageUnit: getValues("ageUnit") }, setValue as never) : undefined}
+                modeSwitchWouldDiscard={() => modeSwitchWouldDiscard(field => getValues(field as never))}
               />
             )}
-            {ehrImportCapability.egnPermitted && <EgnAgeNote control={control} setValue={setValue} />}
           </div>
         )}
         {/* Directly under the number, because that is what it answers. */}

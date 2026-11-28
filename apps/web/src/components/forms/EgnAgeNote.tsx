@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { useWatch, type Control, type UseFormSetValue } from "react-hook-form"
+import { toast } from "sonner"
 import { displayPediatricAge } from "@lospor/core/pediatric"
 import type { PreopData } from "@/components/forms/preopSchema"
 import { validEgnOrNull } from "@/lib/egn-field"
@@ -17,16 +18,23 @@ type SetPlan = Extract<EgnAgePlan, { kind: "set" }>
  * ("Use the ЕГН's age"). Editing the age afterwards is not undone: only a new ЕГН or mode is acted on. The case's mode is
  * never changed here, only named: a child's ЕГН in an adult case says so.
  */
-export function EgnAgeNote({ control, setValue }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> }) {
+type ModeProps = {
+  /** Switches the case's clinical mode (what the Adult / Paediatric toggle does); absent where the mode cannot be changed. */
+  onSwitchMode?: (mode: "ADULT" | "PEDIATRIC") => void
+  /** True when switching now would discard entered vitals, scores, a fasting plan or the AI consent. */
+  modeSwitchWouldDiscard?: () => boolean
+}
+
+export function EgnAgeNote({ control, setValue, onSwitchMode, modeSwitchWouldDiscard }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> } & ModeProps) {
   return (
     <>
-      <EgnAgeOnly control={control} setValue={setValue} />
+      <EgnAgeOnly control={control} setValue={setValue} onSwitchMode={onSwitchMode} modeSwitchWouldDiscard={modeSwitchWouldDiscard} />
       <EgnSexNote control={control} setValue={setValue} />
     </>
   )
 }
 
-function EgnAgeOnly({ control, setValue }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> }) {
+function EgnAgeOnly({ control, setValue, onSwitchMode, modeSwitchWouldDiscard }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> } & ModeProps) {
   const t = useTranslations("patientReference")
   const locale = useLocale() === "bg" ? "bg" : "en"
   const [egn, mode, ageYears, ageValue, ageUnit, kind] = useWatch({ control, name: ["patientNationalId", "clinicalMode", "ageYears", "ageValue", "ageUnit", "patientNationalIdType"] })
@@ -53,6 +61,18 @@ function EgnAgeOnly({ control, setValue }: { control: Control<PreopData>; setVal
     if (formHasNoAge(now) || heldLast) write(plan)
   }, [plan, ageYears, ageValue, ageUnit, write])
 
+  // The ЕГН says the patient belongs to the other mode (a child in an adult case, or the reverse): the case is switched, as
+  // the Adult / Paediatric toggle does, when that discards nothing the clinician entered. Otherwise the note below says so
+  // and offers the switch. Acted on once per plan, so a switch the clinician reverses is not made again.
+  const switchedFor = useRef<EgnAgePlan | null>(null)
+  useLayoutEffect(() => {
+    if (plan?.kind !== "other-mode" || !onSwitchMode || switchedFor.current === plan) return
+    if (modeSwitchWouldDiscard?.()) return
+    switchedFor.current = plan
+    onSwitchMode(plan.mode)
+    toast.info(t("egnModeSwitched", { mode: t(plan.mode === "PEDIATRIC" ? "egnModePediatric" : "egnModeAdult"), age: displayPediatricAge(plan.age, locale) }))
+  }, [plan, onSwitchMode, modeSwitchWouldDiscard, t, locale])
+
   // Switched to ЛНЧ: the age this note read from the digits is not the patient's (the number was never an ЕГН), so it
   // goes, but only while the form still holds exactly what was written. An age the clinician typed or changed stays.
   const previousKind = useRef(kind)
@@ -74,6 +94,12 @@ function EgnAgeOnly({ control, setValue }: { control: Control<PreopData>; setVal
     return (
       <p role="status" data-testid="egn-age-other-mode" className="text-xs font-medium text-amber-700 dark:text-amber-400">
         {t(plan.mode === "PEDIATRIC" ? "egnAgeChild" : "egnAgeAdult", { age: shown(plan.age) })}
+        {onSwitchMode ? (
+          <button type="button" data-testid="egn-switch-mode" onClick={() => onSwitchMode(plan.mode)}
+            className="ml-2 min-h-11 rounded-lg border border-amber-300 px-3 font-semibold hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30">
+            {t("egnSwitchModeButton", { mode: t(plan.mode === "PEDIATRIC" ? "egnModePediatric" : "egnModeAdult") })}
+          </button>
+        ) : null}
       </p>
     )
   }

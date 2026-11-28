@@ -165,4 +165,51 @@ describe("the age a valid ЕГН gives, with no hospital system", () => {
     type(changed, "patientNationalIdType", "LNCH")
     expect(changed.current!.values()).toMatchObject({ ageYears: 33, sex: "MALE" })
   })
+
+  describe("the clinical mode the ЕГН says", () => {
+    function ModeHarness({ defaults, onSwitchMode, discard, onApi }: { defaults?: Partial<PreopData>; onSwitchMode: (mode: "ADULT" | "PEDIATRIC") => void; discard: boolean; onApi: (api: Api) => void }) {
+      const { control, setValue, getValues } = useForm<PreopData>({ defaultValues: defaults as PreopData })
+      useEffect(() => { onApi({ setValue: (field, value) => setValue(field, value as never), values: () => getValues() }) })
+      return <EgnAgeNote control={control} setValue={setValue} onSwitchMode={onSwitchMode} modeSwitchWouldDiscard={() => discard} />
+    }
+    function modeMount(discard: boolean, defaults: Partial<PreopData> = { clinicalMode: "ADULT" }) {
+      vi.useFakeTimers({ toFake: ["Date"] })
+      vi.setSystemTime(NOW)
+      const onSwitchMode = vi.fn()
+      const api: { current: Api | null } = { current: null }
+      render(<ModeHarness defaults={defaults} onSwitchMode={onSwitchMode} discard={discard} onApi={value => { api.current = value }} />)
+      return { api, onSwitchMode }
+    }
+
+    it("switches a case to paediatric by itself when the ЕГН is a child's and nothing entered would be lost", () => {
+      const { api, onSwitchMode } = modeMount(false)
+      type(api, "patientNationalId", egnFor(2018, 3, 1))
+      expect(onSwitchMode).toHaveBeenCalledWith("PEDIATRIC")
+      expect(onSwitchMode).toHaveBeenCalledTimes(1)
+    })
+
+    it("switches to adult for an adult's ЕГН in a paediatric case", () => {
+      const { api, onSwitchMode } = modeMount(false, { clinicalMode: "PEDIATRIC" })
+      type(api, "patientNationalId", egnFor(1975, 3, 16))
+      expect(onSwitchMode).toHaveBeenCalledWith("ADULT")
+    })
+
+    it("does not switch by itself when that would discard entered vitals, scores, fasting or the AI consent: it says so and offers the switch", () => {
+      const { api, onSwitchMode } = modeMount(true)
+      type(api, "patientNationalId", egnFor(2018, 3, 1))
+      expect(onSwitchMode).not.toHaveBeenCalled()
+      expect(screen.getByTestId("egn-age-other-mode").textContent).toContain("egnAgeChild")
+      fireEvent.click(screen.getByTestId("egn-switch-mode"))
+      expect(onSwitchMode).toHaveBeenCalledWith("PEDIATRIC")
+    })
+
+    it("never switches for an ЛНЧ, or for a number that is not a valid ЕГН", () => {
+      const lnch = modeMount(false, { clinicalMode: "ADULT", patientNationalIdType: "LNCH" })
+      type(lnch.api, "patientNationalId", egnFor(2018, 3, 1))
+      expect(lnch.onSwitchMode).not.toHaveBeenCalled()
+      const bad = modeMount(false)
+      type(bad.api, "patientNationalId", "2503010000")
+      expect(bad.onSwitchMode).not.toHaveBeenCalled()
+    })
+  })
 })

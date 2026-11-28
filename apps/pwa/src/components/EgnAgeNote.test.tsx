@@ -26,17 +26,17 @@ function egnOf(sex: "MALE" | "FEMALE"): string {
 }
 
 type Api = { setValue: (field: keyof PreopFormInput, value: unknown) => void; values: () => Partial<PreopFormInput> }
-function Harness({ defaults, onApi, language }: { defaults?: Partial<PreopFormInput>; onApi: (api: Api) => void; language: string }) {
+function Harness({ defaults, onApi, language, onSwitchMode, discard }: { defaults?: Partial<PreopFormInput>; onApi: (api: Api) => void; language: string; onSwitchMode?: (mode: "ADULT" | "PEDIATRIC") => void; discard?: boolean }) {
   const { control, setValue, getValues } = useForm<PreopFormInput>({ defaultValues: defaults as PreopFormInput })
   useEffect(() => { onApi({ setValue: (field, value) => setValue(field, value as never), values: () => getValues() }) })
-  return <EgnAgeNote control={control} setValue={setValue} language={language} />
+  return <EgnAgeNote control={control} setValue={setValue} language={language} onSwitchMode={onSwitchMode} modeSwitchWouldDiscard={() => discard === true} />
 }
 
-function mount(defaults?: Partial<PreopFormInput>, language = "en") {
+function mount(defaults?: Partial<PreopFormInput>, language = "en", extra: { onSwitchMode?: (mode: "ADULT" | "PEDIATRIC") => void; discard?: boolean } = {}) {
   vi.useFakeTimers({ toFake: ["Date"] })
   vi.setSystemTime(new Date(Date.UTC(2026, 10, 24, 12)))
   const api: { current: Api | null } = { current: null }
-  const tree: ReactTestRenderer = render(<Harness defaults={defaults} onApi={value => { api.current = value }} language={language} />)
+  const tree: ReactTestRenderer = render(<Harness defaults={defaults} onApi={value => { api.current = value }} language={language} {...extra} />)
   return { api, tree }
 }
 const type = (api: { current: Api | null }, field: keyof PreopFormInput, value: unknown) => act(() => api.current!.setValue(field, value))
@@ -118,5 +118,30 @@ describe("the age a valid ЕГН gives, on the phone", () => {
     type(typed.api, "patientNationalId", egnOf("FEMALE"))
     type(typed.api, "patientNationalIdType", "LNCH")
     expect(typed.api.current!.values()).toMatchObject({ ageYears: 40, sex: "MALE" })
+  })
+
+  it("switches the case to the other mode by itself when the ЕГН says so and nothing entered would be lost", () => {
+    const onSwitchMode = vi.fn()
+    const { api } = mount({ clinicalMode: "ADULT" }, "en", { onSwitchMode })
+    type(api, "patientNationalId", egnFor(2018, 3, 1))
+    expect(onSwitchMode).toHaveBeenCalledWith("PEDIATRIC")
+    expect(onSwitchMode).toHaveBeenCalledTimes(1)
+  })
+
+  it("asks instead of switching when that would discard entered values, and switches on the button", () => {
+    const onSwitchMode = vi.fn()
+    const { api, tree } = mount({ clinicalMode: "ADULT" }, "en", { onSwitchMode, discard: true })
+    type(api, "patientNationalId", egnFor(2018, 3, 1))
+    expect(onSwitchMode).not.toHaveBeenCalled()
+    expect(has(tree, "egn-age-other-mode")).toBe(true)
+    act(() => tree.root.findByProps({ testID: "egn-switch-mode" }).props.onPress())
+    expect(onSwitchMode).toHaveBeenCalledWith("PEDIATRIC")
+  })
+
+  it("never switches the mode for an ЛНЧ", () => {
+    const onSwitchMode = vi.fn()
+    const { api } = mount({ clinicalMode: "ADULT", patientNationalIdType: "LNCH" }, "en", { onSwitchMode })
+    type(api, "patientNationalId", egnFor(2018, 3, 1))
+    expect(onSwitchMode).not.toHaveBeenCalled()
   })
 })
