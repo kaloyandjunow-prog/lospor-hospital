@@ -36,17 +36,16 @@ export type NationalIdKind = "EGN" | "LNCH"
 // ── Telling the two apart ─────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The other kind a complete number belongs to, when it is valid as that and not as the one the clinician chose. Never
- * switches anything: the field says so and offers the switch. A number valid as both (about one in ten) is taken as
- * what the clinician chose.
+ * The other kind a complete number could be, when it is valid as that kind (whether or not it is valid as the one chosen).
+ * Never switches anything: the field says so and offers the switch. A number valid as both (about one in ten) gets the
+ * hint too, because nothing in the digits can tell an ЕГН from an ЛНЧ then; it stays what the clinician chose.
  */
 export function looksLikeOtherKind(value: string | null | undefined, chosen: NationalIdKind): NationalIdKind | null {
   const digits = (value ?? "").replace(/\s+/g, "")
   if (!/^\d{10}$/.test(digits)) return null
   const validEgn = egnBirthDate(digits) !== null
   const validLnch = isValidLnchChecksum(digits)
-  if (chosen === "EGN") return !validEgn && validLnch ? "LNCH" : null
-  return !validLnch && validEgn ? "EGN" : null
+  return chosen === "EGN" ? (validLnch ? "LNCH" : null) : (validEgn ? "EGN" : null)
 }
 
 /**

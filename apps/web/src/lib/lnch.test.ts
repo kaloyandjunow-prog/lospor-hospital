@@ -53,8 +53,8 @@ describe("telling an ЕГН from an ЛНЧ", () => {
     expect(looksLikeOtherKind("7501020018", "LNCH")).toBe("EGN")
   })
   it("says nothing for a number that is right for its kind, unfinished, or wrong as both", () => {
-    expect(looksLikeOtherKind("7501020018", "EGN")).toBeNull()
-    expect(looksLikeOtherKind("7111042925", "LNCH")).toBeNull()
+    expect(looksLikeOtherKind("7501020018", "EGN")).toBeNull()      // valid as an ЕГН only
+    expect(looksLikeOtherKind("7111042925", "LNCH")).toBeNull()     // valid as an ЛНЧ only
     expect(looksLikeOtherKind("71110", "EGN")).toBeNull()
     expect(looksLikeOtherKind("7111042922", "EGN")).toBeNull()
     expect(looksLikeOtherKind("", "LNCH")).toBeNull()
@@ -68,4 +68,9 @@ describe("telling an ЕГН from an ЛНЧ", () => {
     expect(acceptNationalIdTyping("LNCH", "", "7513").reason).toBeNull()
   })
 
+
+  it("gives the hint to a number valid as both, in either mode: nothing in the digits can tell", () => {
+    expect(looksLikeOtherKind("7501020070", "EGN")).toBe("LNCH")
+    expect(looksLikeOtherKind("7501020070", "LNCH")).toBe("EGN")
+  })
 })
