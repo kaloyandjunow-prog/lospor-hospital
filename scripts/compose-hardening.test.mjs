@@ -241,6 +241,8 @@ test("the guided default locale reaches every server-rendered application", () =
   assert.match(apiEnvironment, /PEDIATRIC_MODE_ENABLED: "true"/)
   assert.match(apiEnvironment, /LOSPOR_DEFAULT_LOCALE: \$\{LOSPOR_DEFAULT_LOCALE:-bg\}/)
   assert.match(apiEnvironment, /LOSPOR_SUPPORT_URL: \$\{HOSPITAL_SUPPORT_URL:-\}/)
+  // Hospital 1.15: the API declares the hospital's one time zone to the clients, Sofia when none is set.
+  assert.match(apiEnvironment, /LOSPOR_CLOCK_TIMEZONE: \$\{HOSPITAL_UPDATE_TIMEZONE:-Europe\/Sofia\}/)
   assert.match(apiEnvironment, /LOSPOR_DEPLOYMENT_MODE: hospital/)
   assert.match(apiEnvironment, /LOSPOR_ACCOUNT_ADMINISTRATION_ENABLED: "true"/)
   assert.match(apiEnvironment, /LOSPOR_ADMIN_MFA_REQUIRED: "true"/)

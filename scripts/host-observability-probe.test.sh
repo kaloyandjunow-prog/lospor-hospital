@@ -450,4 +450,36 @@ run_probe
 grep -Fq '"packages":[]' "$packages_signal"
 printf 'ok 16 - package folders with a manifest are listed by safe name, without links or folders lacking one\n'
 
-echo 'host observability probe tests passed (16)'
+# The clock in detail (Hospital 1.15): its own signal, from chronyc, beside the observation above.
+clock_signal="$site/.data/runtime/update/state/host-clock.v1.json"
+check_clock() {
+  node - "$clock_signal" "$@" <<'JS'
+const fs = require("node:fs")
+const [path, source, synchronized, offsetMs, lastSyncAt] = process.argv.slice(2)
+const value = JSON.parse(fs.readFileSync(path, "utf8"))
+const keys = JSON.stringify(Object.keys(value).sort())
+if (keys !== JSON.stringify(["lastSyncAt", "observedAt", "offsetMs", "schemaVersion", "signalType", "source", "synchronized"])) throw new Error("keys " + keys)
+if (value.schemaVersion !== 1 || value.signalType !== "host-clock") throw new Error("identity")
+if (value.source !== source) throw new Error("source " + value.source)
+if (value.synchronized !== synchronized) throw new Error("synchronized " + value.synchronized)
+if (String(value.offsetMs) !== offsetMs) throw new Error("offset " + value.offsetMs)
+if (String(value.lastSyncAt) !== lastSyncAt) throw new Error("last sync " + value.lastSyncAt)
+JS
+}
+cat > "$mock_bin/chronyc" <<'MOCK'
+#!/bin/sh
+[ "${MOCK_CHRONY:-}" = none ] && exit 1
+printf '%s\n' "${MOCK_CHRONY:-50484330,PHC0,1,1795000000.123456,-0.000004500,0.000001,0.000002,1.5,0.001,0.01,0.000000,0.000001,8.0,Normal}"
+MOCK
+chmod +x "$mock_bin/chronyc"
+run_probe
+check_clock hyperv-host yes 0 2026-11-18T11:06:40Z
+MOCK_CHRONY="C0A80001,192.168.0.1,3,1795000000.5,0.0123,0,0,0,0,0,0,0,64.0,Normal" run_probe
+check_clock network yes 12 2026-11-18T11:06:40Z
+MOCK_CLOCK=no MOCK_CHRONY="00000000,,0,0.000000000,0.000000000,0,0,0,0,0,0,0,0.0,Not synchronised" run_probe
+check_clock none no 0 null
+MOCK_CHRONY=none run_probe
+check_clock unknown yes null null
+printf 'ok 17 - the clock signal says where the time comes from, whether it is synchronized and how far it is\n'
+
+echo 'host observability probe tests passed (17)'

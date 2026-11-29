@@ -14,9 +14,10 @@ import type {
   OneTimeAccountLink,
 } from "./account-control.js"
 import { MEDICATION_CATALOG_ID, type ClinicalBaselineReadiness, type ControlPlaneView, type EhrFileCheck, type EhrFolderRejectReason, type MedicationCandidate, type PreopAdministrationView, type PreopPopulation } from "./control-plane.js"
-import type { TerminologyAgentSignal } from "./signals.js"
+import type { HostClockSignal, TerminologyAgentSignal } from "./signals.js"
 import {
   ADVANCED_SETTINGS,
+  CLOCK_ZONE_KEY,
   EDITABLE_SETTINGS,
   advancedDisplayValue,
   networkListsState,
@@ -2565,6 +2566,10 @@ export type MaintenanceView = {
   offhost: OffhostSignal | null
   hostOs: HostOsSignal | null
   supportBundle: SupportBundle | null
+  /** The clock in detail, from the host probe (Hospital 1.15). */
+  hostClock?: HostClockSignal | null
+  /** The server's clock when the page was made, for the browser to compare its own with. */
+  serverNowMs?: number
   /** The escrow copy on offer, whether this administrator made it, and whether Status is still open to every private network. */
   secretsEscrow?: { offer: SecretsEscrowOffer | null; mine: boolean; statusOpenToAllPrivate: boolean }
   mayManage: boolean
@@ -2696,10 +2701,11 @@ const SKIN_MAINTENANCE_PAGES: Record<string, readonly string[]> = {
   backups: ["backups", "offhost"], offhost: ["backups", "offhost"],
   escrow: ["escrow", "rotation"], rotation: ["escrow", "rotation"],
   support: ["support", "settings", "advanced"], settings: ["support", "settings", "advanced"], advanced: ["support", "settings", "advanced"],
+  clock: ["clock"],
 }
 
 export const MAINTENANCE_SECTIONS = [
-  "backups", "offhost", "host-os", "escrow", "support", "rotation", "settings", "advanced",
+  "backups", "offhost", "host-os", "escrow", "support", "rotation", "settings", "advanced", "clock",
 ] as const
 
 export function renderMaintenance(view: MaintenanceView, locale: StatusLocale = "bg", audience: StatusNavAudience = "password", section?: string): string {
@@ -2771,6 +2777,7 @@ export function renderMaintenance(view: MaintenanceView, locale: StatusLocale = 
     { slug: "rotation", label: localize(locale, "Credential rotation", "Смяна на вътрешните пароли"), html: rotationSection(view, disabledReason, locale) },
     { slug: "settings", label: localize(locale, "Site settings", "Настройки на инсталацията"), html: settingsSection(view, disabledReason, locale) },
     { slug: "advanced", label: localize(locale, "Advanced settings", "Разширени настройки"), html: advancedSection(view, disabledReason, locale) },
+    { slug: "clock", label: localize(locale, "Clock", "Часовник"), html: clockSection(view, disabledReason, locale) },
   ]
   const active = sections.find(entry => entry.slug === section) ?? sections[0]
   const subnav = `<nav class="statusnav subnav" aria-label="${escapeHtml(localize(locale, "Maintenance sections", "Раздели на поддръжката"))}">${
@@ -3054,6 +3061,83 @@ export function renderAdvancedConfirm(
   )
 }
 
+/**
+ * The Clock section (Hospital 1.15): the hospital's time zone, and how the server keeps its time.
+ *
+ * The zone is the one setting the appliance has for time: every new case is started in it, whatever the zone of the
+ * phone or the computer it is started from, and the update window is read in it. Its key keeps its old name,
+ * HOSPITAL_UPDATE_TIMEZONE, so an installation keeps the value it had; it is changed here, through the same review and
+ * confirmation as every site setting, and no longer on the site settings page.
+ */
+function clockSection(view: MaintenanceView, disabledReason: string, locale: StatusLocale): string {
+  const title = `<h2 id="maintenance-clock">${localize(locale, "Clock", "Часовник")}</h2>`
+  const zoneSetting = view.settings?.settings[CLOCK_ZONE_KEY]
+  const zone = zoneSetting?.value ?? ""
+  const zoneText = zone === "" ? localize(locale, "Not set: Europe/Sofia", "Не е зададена: Europe/Sofia") : zone
+  const explain = `<p class="component-detail">${localize(locale,
+    "Every new case is started in this zone, whatever the zone of the phone or computer it is started from; a case keeps the zone it was started in. Summer and winter time follow the zone's own rules. The update window is read in this zone too. Changing it near New Year changes the year a new ИЗ № belongs to.",
+    "Всеки нов случай започва в тази зона, независимо от зоната на телефона или компютъра, от който е започнат; започнатият случай запазва своята зона. Лятното и зимното часово време се сменят сами, по правилата на зоната. В тази зона е и прозорецът за обновявания. Смяна около Нова година променя годината, към която принадлежи нов ИЗ №.")}</p>`
+  let zoneControl: string
+  if (!view.settings || zoneSetting === undefined) {
+    zoneControl = `<div class="empty">${localize(locale, "The host has not reported the time zone.", "Часовата зона не може да се зареди.")}</div>`
+  } else if (!view.mayManage || zoneSetting.editable === false) {
+    zoneControl = `<div class="facts"><div class="fact"><b>${localize(locale, "Hospital time zone", "Часова зона на болницата")}</b>${escapeHtml(zoneText)}</div></div><p class="component-detail">${escapeHtml(disabledReason)}</p>`
+  } else {
+    const id = `setting-${CLOCK_ZONE_KEY}`
+    zoneControl = `<form method="post" action="/status/maintenance/settings/preview"><label for="${id}">${localize(locale, "Hospital time zone", "Часова зона на болницата")}</label>`
+      + `<input id="${id}" name="${CLOCK_ZONE_KEY}" list="${id}-zones" value="${escapeHtml(zone)}" maxlength="64" autocomplete="off" placeholder="Europe/Sofia">`
+      + `<datalist id="${id}-zones">${TIME_ZONES.map(candidate => `<option value="${escapeHtml(candidate)}"></option>`).join("")}</datalist>`
+      + `<button type="submit">${localize(locale, "Review the change", "Преглед на промяната")}</button></form>`
+  }
+
+  const clock = view.hostClock ?? null
+  const source = !clock ? localize(locale, "Not reported yet", "Още не е отчетено")
+    : clock.source === "hyperv-host" ? localize(locale, "The Hyper-V host's clock", "Часовникът на хоста (Hyper-V)")
+      : clock.source === "network" ? localize(locale, "A time server on the network", "Сървър за време в мрежата")
+        : clock.source === "none" ? localize(locale, "None: the server keeps time on its own", "Няма: сървърът брои сам")
+          : localize(locale, "Unknown", "Неизвестно")
+  const synced = !clock || clock.synchronized === "unknown" ? `<span class="state unknown">${localize(locale, "Unknown", "Неизвестно")}</span>`
+    : clock.synchronized === "yes" ? `<span class="state operational">${localize(locale, "Synchronized", "Сверен")}</span>`
+      : `<span class="state outage">${localize(locale, "Not synchronized", "Не е сверен")}</span>`
+  const offset = clock?.offsetMs == null ? "—" : `${clock.offsetMs} ms`
+  const lastSync = clock?.lastSyncAt ? `${new Date(clock.lastSyncAt).toLocaleString(locale === "bg" ? "bg-BG" : "en-GB", { timeZone: zone || "Europe/Sofia" })}` : "—"
+  const advice = clock && (clock.synchronized === "no" || clock.source === "none")
+    ? `<p class="component-detail">${localize(locale,
+      "Under Hyper-V the server takes its time from the host: check on the host that it keeps its own time (w32tm /query /status). Elsewhere it needs a time server on UDP port 123. At the console: sudo chronyc sources.",
+      "Под Hyper-V сървърът взема часа от хоста: проверете на хоста, че часът му е верен (w32tm /query /status). Иначе е нужен сървър за време на UDP порт 123. От конзолата: sudo chronyc sources.")}</p>`
+    : ""
+  // Filled in by /status/clock.js (Status sends script-src 'self'): this browser's clock against the server's, which
+  // catches a host whose own time or zone is wrong while it still reports itself as synchronized.
+  const browser = `<p class="component-detail" id="clock-browser" data-server-ms="${view.serverNowMs ?? ""}"
+    data-same="${escapeHtml(localize(locale, "This computer's clock agrees with the server's.", "Часовникът на този компютър съвпада със сървъра."))}"
+    data-ahead="${escapeHtml(localize(locale, "This computer's clock is {s} s ahead of the server's.", "Часовникът на този компютър избързва с {s} s спрямо сървъра."))}"
+    data-behind="${escapeHtml(localize(locale, "This computer's clock is {s} s behind the server's.", "Часовникът на този компютър изостава с {s} s спрямо сървъра."))}"
+    data-warn="${escapeHtml(localize(locale, "More than two minutes: check the time of the host and of this computer.", "Повече от две минути: проверете часа на хоста и на този компютър."))}"></p>`
+  const clockCard = `<div class="component"><div class="component-name">${localize(locale, "How the server keeps its time", "Как сървърът взема часа")}</div>`
+    + `<div class="facts"><div class="fact"><b>${localize(locale, "Source", "Източник")}</b>${escapeHtml(source)}</div>`
+    + `<div class="fact"><b>${localize(locale, "State", "Състояние")}</b>${synced}</div>`
+    + `<div class="fact"><b>${localize(locale, "From the source", "Разлика от източника")}</b>${escapeHtml(offset)}</div>`
+    + `<div class="fact"><b>${localize(locale, "Last agreed", "Последно сверен")}</b>${escapeHtml(lastSync)}</div></div>`
+    + advice + browser + `<script src="/status/clock.js" defer></script></div>`
+
+  return `<section class="section" aria-labelledby="maintenance-clock">${title}<div class="card"><div class="component"><div class="component-name">${localize(locale, "Hospital time zone", "Часова зона на болницата")}</div>${explain}${zoneControl}</div>${clockCard}</div></section>`
+}
+
+/** The script of the Clock section: this browser's clock against the server's, served from /status/clock.js. */
+export const CLOCK_SCRIPT = `(() => {
+  const line = document.getElementById("clock-browser")
+  if (!line) return
+  const server = Number(line.dataset.serverMs)
+  if (!Number.isFinite(server) || server <= 0) return
+  // The page was made on the server just after this browser asked for it: the browser's clock then is timeOrigin.
+  const difference = Math.round((performance.timeOrigin - server) / 1000)
+  const size = Math.abs(difference)
+  const text = size < 5 ? line.dataset.same : (difference > 0 ? line.dataset.ahead : line.dataset.behind).replace("{s}", String(size))
+  line.textContent = size > 120 ? text + " " + line.dataset.warn : text
+  if (size > 120) line.classList.add("error")
+})()
+`
+
 function settingsSection(view: MaintenanceView, disabledReason: string, locale: StatusLocale): string {
   const title = `<h2 id="maintenance-settings">${localize(locale, "Site settings", "Настройки на инсталацията")}</h2>`
   if (!view.settings) {
@@ -3091,7 +3175,7 @@ function settingsSection(view: MaintenanceView, disabledReason: string, locale: 
     // them here reveals nothing new; what it removes is a page that answers
     // "what is configured?" with silence.
     const shown = EDITABLE_SETTINGS
-      .filter(setting => settings[setting.key]?.editable !== false)
+      .filter(setting => setting.key !== CLOCK_ZONE_KEY && settings[setting.key]?.editable !== false)
       .map(setting => {
         const value = settings[setting.key]?.value ?? ""
         const text = value === "" ? localize(locale, "Not set", "Не е зададено") : value
@@ -3108,7 +3192,7 @@ function settingsSection(view: MaintenanceView, disabledReason: string, locale: 
     // "Restart after Ubuntu updates (manual or window)", which is the tell that
     // the control could not express them. kind has always known; only the
     // renderer did not ask.
-    const fields = EDITABLE_SETTINGS.filter(setting => settings[setting.key]?.editable !== false).map(setting => {
+    const fields = EDITABLE_SETTINGS.filter(setting => setting.key !== CLOCK_ZONE_KEY && settings[setting.key]?.editable !== false).map(setting => {
       const value = settings[setting.key]?.value ?? ""
       const id = `setting-${setting.key}`
       const label = `<label for="${id}">${escapeHtml(localize(locale, setting.en, setting.bg))}</label>`

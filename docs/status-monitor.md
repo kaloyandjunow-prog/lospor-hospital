@@ -45,7 +45,7 @@ layout differ. The new skins group the pages by job:
 | System communication | Hospital information system (HIS), Codes, Terminology, AI assistance |
 | Research | Research access, LOSPOR Central |
 | Accounts | Accounts and Status administrators, Colleagues' cases, Change history |
-| Maintenance | Updates, Backups, Server, Security, Installation settings, Going live |
+| Maintenance | Updates, Backups, Server, Security, Installation settings, Clock, Going live |
 
 "Using it now" counts people with a session active in the last ten minutes;
 cases per day are totals. Neither names a person, patient or case.
@@ -138,9 +138,17 @@ updates and terminology.
   database, migrates and validates it, then removes the copy. The live database
   and clinical services are not touched. The last ten results stay on the page;
   record a passed drill on **Go-live**.
+- **Clock** (1.15) holds the hospital's one time zone: every new case is started in it,
+  whatever the zone of the phone or computer it is started from, a case keeps the zone it
+  was started in, and the update window is read in it. It is changed through the same
+  review and confirmation as the site settings. Summer and winter time follow the zone's
+  rules. The page also shows where the server takes its time (the Hyper-V host's clock,
+  or a time server), whether it is synchronized, how far it is from that source, when it
+  last agreed with it, and how far this browser's clock is from the server's: more than
+  two minutes is shown as a warning, which catches a host whose own time or zone is wrong.
 - **Site settings** change the network lists, the clinicians' support contact,
   the sign-in e-mail sender, the certificate notice e-mail, the default
-  language, and the update route, window and time zone. The page shows the exact
+  language, and the update route and window. The page shows the exact
   change first. Applying it takes the administrator password, and the
   confirmation is bound to this session and to that exact change. A Status
   network list that would exclude the computer making the change is refused.

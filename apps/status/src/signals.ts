@@ -685,6 +685,45 @@ export async function readTerminologyPackagesSignal(
   )
 }
 
+/** The clock in detail (Hospital 1.15), from the host probe's own signal beside the observation. */
+export type HostClockSignal = {
+  observedAt: string
+  /** hyperv-host: the Hyper-V host's clock through the hypervisor; network: a time server; none: no source at all. */
+  source: "hyperv-host" | "network" | "none" | "unknown"
+  synchronized: "yes" | "no" | "unknown"
+  /** How far the server is from its source, in milliseconds; null when chrony did not say. */
+  offsetMs: number | null
+  /** When the server last agreed with its source; null when it never has or chrony did not say. */
+  lastSyncAt: string | null
+}
+
+const ISO_SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
+
+export function parseHostClockSignal(value: unknown, now = Date.now()): HostClockSignal | null {
+  if (!isRecord(value) || !hasExactKeys(value, ["schemaVersion", "signalType", "observedAt", "source", "synchronized", "offsetMs", "lastSyncAt"], [])) return null
+  if (value.schemaVersion !== 1 || value.signalType !== "host-clock" || !validObservedAt(value.observedAt, now)) return null
+  // The probe runs every minute; an older reading no longer says how the clock is now.
+  if (now - Date.parse(value.observedAt) > 10 * 60_000) return null
+  if (!["hyperv-host", "network", "none", "unknown"].includes(String(value.source))) return null
+  if (!["yes", "no", "unknown"].includes(String(value.synchronized))) return null
+  const offset = value.offsetMs
+  if (!(offset === null || (typeof offset === "number" && Number.isInteger(offset) && offset >= 0 && offset < 1e9))) return null
+  const last = value.lastSyncAt
+  if (!(last === null || (typeof last === "string" && ISO_SECOND.test(last) && Number.isFinite(Date.parse(last))))) return null
+  return {
+    observedAt: value.observedAt,
+    source: value.source as HostClockSignal["source"],
+    synchronized: value.synchronized as HostClockSignal["synchronized"],
+    offsetMs: offset as number | null,
+    lastSyncAt: last as string | null,
+  }
+}
+
+export async function readHostClockSignal(stateDir: string, now = Date.now()): Promise<HostClockSignal | null> {
+  return parseHostClockSignal(await readSignal(join(stateDir, "host-clock.v1.json")), now)
+}
+
+
 export async function readSignalObservations(
   signalsDir: string,
   now = Date.now(),

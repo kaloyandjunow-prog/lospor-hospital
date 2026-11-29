@@ -551,3 +551,43 @@ if [ ! -L "$packages_signal" ] && { [ ! -e "$packages_signal" ] || [ -f "$packag
     && update_durable_replace "$signal_tmp" "$packages_signal" \
     && signal_tmp="" || true
 fi
+
+# The clock in detail (Hospital 1.15), in its own signal so that the observation above keeps its exact shape for a Status
+# of either version: where the server takes its time, whether it is synchronized, how far it is from that source, and when
+# it last agreed with it. Under Hyper-V chrony reads the host's clock through the hypervisor (refclock PHC0); elsewhere a
+# time server. Read from `chronyc -c tracking` (reference id, name, stratum, reference time, system time offset in
+# seconds, ..., leap status). Never fatal: a problem reading chrony must not cost Status the observation above.
+clock_source=unknown
+clock_synced=unknown
+clock_offset_ms=null
+clock_last_sync=null
+case "$clock" in synchronized) clock_synced=yes ;; unsynchronized) clock_synced=no ;; esac
+if command -v chronyc >/dev/null 2>&1; then
+  tracking="$(timeout 5 chronyc -c tracking 2>/dev/null | head -n 1 || true)"
+  if [ -n "$tracking" ]; then
+    ref_name="$(printf '%s\n' "$tracking" | awk -F, '{ print $2 }')"
+    ref_time="$(printf '%s\n' "$tracking" | awk -F, '{ split($4, whole, "."); print whole[1] }')"
+    system_time="$(printf '%s\n' "$tracking" | awk -F, '{ print $5 }')"
+    leap="$(printf '%s\n' "$tracking" | awk -F, '{ print $NF }')"
+    case "$leap" in
+      "Not synchronised"|"") clock_source=none ;;
+      *) case "$ref_name" in PHC*) clock_source=hyperv-host ;; ?*) clock_source=network ;; *) clock_source=none ;; esac ;;
+    esac
+    # The size of the offset, in whole milliseconds; chrony's sign is not shown, only how far.
+    offset="$(awk -v s="$system_time" 'BEGIN { if (s ~ /^[-+]?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?$/) { v = s * 1000; if (v < 0) v = -v; printf "%d", v + 0.5 } }')"
+    printf '%s\n' "$offset" | grep -Eq '^[0-9]{1,9}$' && clock_offset_ms="$offset"
+    if printf '%s\n' "$ref_time" | grep -Eq '^[1-9][0-9]{8,10}$'; then
+      last_sync="$(date -u -d "@$ref_time" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || true)"
+      printf '%s\n' "$last_sync" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' && clock_last_sync="\"$last_sync\""
+    fi
+  fi
+fi
+clock_signal="$state_dir/host-clock.v1.json"
+if [ ! -L "$clock_signal" ] && { [ ! -e "$clock_signal" ] || [ -f "$clock_signal" ]; }; then
+  signal_tmp="$state_dir/.host-clock.v1.json.tmp.$$"
+  printf '{"schemaVersion":1,"signalType":"host-clock","observedAt":"%s","source":"%s","synchronized":"%s","offsetMs":%s,"lastSyncAt":%s}\n' \
+    "$observed_at" "$clock_source" "$clock_synced" "$clock_offset_ms" "$clock_last_sync" > "$signal_tmp" \
+    && chmod 0644 "$signal_tmp" \
+    && update_durable_replace "$signal_tmp" "$clock_signal" \
+    && signal_tmp="" || true
+fi

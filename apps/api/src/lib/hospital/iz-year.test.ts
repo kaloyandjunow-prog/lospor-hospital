@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 import { dayOfDepartmentYear, departmentYear, izNumberValue, izYearChoiceOpen, izYearFor, suggestIzYear } from "./iz-year"
 
 // 20 January 2027, 10:00 in Sofia.
@@ -76,5 +76,24 @@ describe("the number's value", () => {
     expect(izNumberValue("43233")).toBe(43233)
     expect(izNumberValue("0042-A")).toBe(42)
     expect(izNumberValue("A42")).toBeNull()
+  })
+})
+
+describe("the department's year in the hospital's zone (Hospital 1.15)", () => {
+  const original = process.env.LOSPOR_CLOCK_TIMEZONE
+  afterEach(() => {
+    if (original === undefined) delete process.env.LOSPOR_CLOCK_TIMEZONE
+    else process.env.LOSPOR_CLOCK_TIMEZONE = original
+  })
+
+  it("follows the zone set in Status, and Sofia when none is set", () => {
+    // 22:30 UTC on 31 December: already New Year in Sofia (UTC+2), still the old year in London.
+    const at = new Date("2026-12-31T22:30:00.000Z")
+    delete process.env.LOSPOR_CLOCK_TIMEZONE
+    expect(departmentYear(at)).toBe(2027)
+    process.env.LOSPOR_CLOCK_TIMEZONE = "Europe/London"
+    expect(departmentYear(at)).toBe(2026)
+    process.env.LOSPOR_CLOCK_TIMEZONE = "not a zone"
+    expect(departmentYear(at)).toBe(2027)
   })
 })
