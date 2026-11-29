@@ -203,18 +203,9 @@ function ConfiguredLoginForm({
                 autoComplete="username"
                 placeholder={t(usesUsername ? "auth.usernamePlaceholder" : "auth.emailPlaceholder")}
                 aria-invalid={Boolean(errors.identifier)}
-                aria-describedby={usesUsername
-                  ? `login-username-help${errors.identifier ? " login-identifier-error" : ""}`
-                  : errors.identifier ? "login-identifier-error" : undefined}
+                aria-describedby={errors.identifier ? "login-identifier-error" : undefined}
                 {...register("identifier")}
               />
-              {usesUsername && (
-                <div id="login-username-help" className="space-y-1 text-xs text-slate-500 dark:text-slate-400">
-                  <p>{t("auth.usernameRequirements")}</p>
-                  <p>{t("auth.usernameCasePolicy")}</p>
-                  <p>{t("auth.usernameDisplayNamePolicy")}</p>
-                </div>
-              )}
               {errors.identifier && (
                 <p id="login-identifier-error" className="text-xs text-red-500">
                   {t(usesUsername ? "auth.usernameInvalid" : "auth.emailInvalid")}

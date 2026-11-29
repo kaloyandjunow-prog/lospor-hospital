@@ -32,6 +32,9 @@
 
 ### Fixed
 
+- **Sign-in** no longer shows the username rules under the field; they belong where an account is made.
+- **Choosing a password from an administrator's link or QR code** shows the same rule-by-rule check (length, capital, number,
+  special character) as registration, ticking green as each is met.
 - **Linking the hospital system's ЕГН** touches only the case's own patient (the same record number, a verified identity), never a
   finalised case; a number that is not linked or not offered closes as declined; a reused import also gets the ЕГН.
 - **ЕГН/ЛНЧ field**: Add never does nothing silently: a number valid only as an ЛНЧ while ЕГН is chosen says it is not a
