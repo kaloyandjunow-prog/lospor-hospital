@@ -38,3 +38,12 @@ describe("validEgnOrNull", () => {
     expect(validEgnOrNull("")).toBeNull()
   })
 })
+
+describe("a typed ЛНЧ with spaces (Hospital 1.15)", () => {
+  it("is read without its spaces, as an ЕГН is", async () => {
+    const { validNationalIdOrNull } = await import("./egn-field")
+    expect(validNationalIdOrNull("7111 042 925", "LNCH")).toBe("7111042925")
+    expect(validNationalIdOrNull(" 7111042925 ", "LNCH")).toBe("7111042925")
+    expect(validNationalIdOrNull("7111 042 922", "LNCH")).toBeNull()
+  })
+})

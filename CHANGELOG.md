@@ -4,10 +4,20 @@
 
 ### Added
 
+- **ЛНЧ beside the ЕГН**: the national number may be an ЛНЧ, with its own check digit and its own identifier type (web, phone and
+  API; one migration, `20261125100000_lnch_identifier_type`). The ЕГН/ЛНЧ switch appears in the field only when the number looks
+  like an ЛНЧ. A number entered as the other kind is said so, with a button that switches it, also when it is valid as both.
+  Switching to ЛНЧ takes back the age and sex read from the digits, unless the clinician changed them.
+- **The ЕГН or ЛНЧ is added after the case exists**: only the ИЗ № is typed when the case is created. Entering it warns instead
+  of blocking, the clinical mode follows the ЕГН when nothing would be lost, and the note about the age, sex and mode stays
+  once the case exists.
+- **Sex from the ЕГН** (its ninth digit), filled or offered like the age (web and phone). The age is read from the local calendar
+  day, and a child under one month stays in days. Impossible ЕГН digits are refused while typing.
+- **The hospital system's ЕГН, age and sex are imported independently**: the FHIR pull finds the ЕГН under the site's national
+  identifier system and stages it sealed, as its own item, offered masked beside the review and linked to the admission only
+  when accepted, never repointing a person already linked.
 - **The ЕГН from the hospital system says what happened**: after "Link to this admission" the case says the number was linked
   (masked), or that it was not and why in plain words, and the offer stays so it can be added on the case instead.
-- **ЕГН/ЛНЧ field**: Add never does nothing silently: a number valid only as an ЛНЧ while ЕГН is chosen says it is not a
-  valid ЕГН once the field is left or Add is pressed. Spaces in a typed ЛНЧ are ignored, as in an ЕГН.
 
 - **Clock** under Status > Maintenance: the hospital's one time zone, and how the server keeps its time. Every new case is
   started in that zone whatever the zone of the phone or computer it is started from (the API declares it to the clients);
@@ -19,6 +29,18 @@
 - **Diagnoses and comorbidities typed as written**: a Status switch per population under the preoperative form's sections,
   off by default, beside the one for medications. A comma makes each part its own entry; research receives it as written text
   (concept 0). It appears once the 10.9.0 API is vendored, which stores it.
+
+### Fixed
+
+- **Linking the hospital system's ЕГН** touches only the case's own patient (the same record number, a verified identity), never a
+  finalised case; a number that is not linked or not offered closes as declined; a reused import also gets the ЕГН.
+- **ЕГН/ЛНЧ field**: Add never does nothing silently: a number valid only as an ЛНЧ while ЕГН is chosen says it is not a
+  valid ЕГН once the field is left or Add is pressed. Spaces in a typed ЛНЧ are ignored, as in an ЕГН.
+
+### Tests
+
+- Linking the hospital system's ЕГН (linked, not linked and why, an older Core's silence) in the web (`EhrImportOffer.national-id.test.tsx`,
+  `ehr-import-link-outcome.test.ts`); spaces in an ЛНЧ.
 
 ## [1.14.0] - 2026-11-23
 
