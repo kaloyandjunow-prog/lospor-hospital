@@ -1,5 +1,17 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased] (1.15.0)
+
+### Added
+
+- **Clock** under Status > Maintenance: the hospital's one time zone, and how the server keeps its time. Every new case is
+  started in that zone whatever the zone of the phone or computer it is started from (the API declares it to the clients);
+  a case keeps the zone it was started in; summer and winter time follow the zone's rules; the update window and the year
+  of the ИЗ № are read in it. The zone is the former update window zone (`HOSPITAL_UPDATE_TIMEZONE`), so an installation keeps
+  its value; it is no longer on the site settings page. The page shows the clock's source (the Hyper-V host or a time
+  server), whether it is synchronized, its offset from the source, when it last agreed, and how far the browser's clock is
+  from the server's (a warning above two minutes). The host probe writes this in its own signal, `host-clock.v1.json`.
+
 ## [1.14.0] - 2026-11-23
 
 Vendors Core, API, Web and PWA 10.8.0 and the Central exchange contract 2.9.2; Browser stays 0.11.2. **The database changes**
