@@ -2475,6 +2475,8 @@
     "nationalIdOffer": "The hospital system holds ЕГН {masked} for this patient.",
     "nationalIdLink": "Link it to this admission",
     "nationalIdDecline": "Not now",
+    "nationalIdLinked": "ЕГН {masked} is linked to this admission.",
+    "nationalIdNotLinked": "The ЕГН was not linked: it belongs to another admission or patient, or the case can no longer change. Add it on the case if it is right.",
     "fetchPatient": "Fetch patient data",
     "fetchPatientAgain": "Look again",
     "lookupFailed": "The draft could not be saved, so the hospital system was not asked. Try again.",

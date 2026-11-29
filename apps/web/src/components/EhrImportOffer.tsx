@@ -143,6 +143,8 @@ export function EhrImportOffer({
   const [state, setState] = useState<State>({ kind: "idle" })
   // The hospital system's ЕГН, once linked or put aside (Hospital 1.15): it is offered beside the review, never inside the case data.
   const [nationalIdDone, setNationalIdDone] = useState<string | null>(null)
+  // What the link answered (1.15): linked, with its masked number, or why not; the offer stays when it was not linked.
+  const [nationalIdNote, setNationalIdNote] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   // Items accepted on this screen, per import (1.4.11, narrowed in 1.4.17).
   // Accepting creates the case, and the new case asks again at once -- before
@@ -309,7 +311,9 @@ export function EhrImportOffer({
             className="font-semibold px-2.5 py-1 rounded-md border-2 border-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900/40"
             onClick={async () => {
               const offer = state.offer
-              await recordEhrDecisions(caseId, offer.importId, [offeredNationalId(offer)!.itemKey], [])
+              const outcome = await recordEhrDecisions(caseId, offer.importId, [offeredNationalId(offer)!.itemKey], [])
+              if (outcome && !outcome.linked) { setNationalIdNote(t("nationalIdNotLinked")); return }
+              setNationalIdNote(outcome?.linked ? t("nationalIdLinked", { masked: outcome.masked }) : null)
               setNationalIdDone(offer.importId)
             }}
           >
@@ -326,8 +330,12 @@ export function EhrImportOffer({
           >
             {t("nationalIdDecline")}
           </button>
+          {nationalIdNote ? <span role="status" className="basis-full font-semibold" data-testid="ehr-national-id-note">{nationalIdNote}</span> : null}
         </div>
       )}
+      {nationalIdNote && nationalIdDone === (state.kind === "offer" ? state.offer.importId : null) ? (
+        <p role="status" className="mt-2 text-xs font-semibold text-sky-800 dark:text-sky-300" data-testid="ehr-national-id-linked">{nationalIdNote}</p>
+      ) : null}
 
       {state.kind === "offer" && !open && (
         <button

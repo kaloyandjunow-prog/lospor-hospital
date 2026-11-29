@@ -32,7 +32,7 @@ export function nationalIdForCreate(typed: string | null | undefined, kind: Nati
 /** The number to send, valid for the kind the clinician chose, or null. */
 export function validNationalIdOrNull(value: string | null | undefined, kind: NationalIdKind): string | null {
   if (kind === "EGN") return validEgnOrNull(value)
-  const digits = (value ?? "").replace(/s+/g, "")
+  const digits = (value ?? "").replace(/\s+/g, "")
   return digits && isValidLnchChecksum(digits) ? digits : null
 }
 

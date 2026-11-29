@@ -44,7 +44,9 @@ export function HospitalPatientReference({
   // Checked while typed, with the server's rule, so a typo never needs a round trip.
   const issueOf = (value: string, left: boolean) => kind === "LNCH" ? lnchFieldIssue(value, left) : egnFieldIssue(value, left)
   const otherKind = looksLikeOtherKind(egn, kind)
-  const egnIssue = otherKind ? null : issueOf(egn, egnLeft)
+  // The "looks like an ЛНЧ" hint stands in for the error while typing; once the field is left or Add is pressed, a number
+  // that is not valid for the kind chosen says so too, so Add never silently does nothing (review of 1.15).
+  const egnIssue = otherKind && !egnLeft ? null : issueOf(egn, egnLeft)
   // The ЕГН/ЛНЧ choice appears only when the number looks like an ЛНЧ (or once ЛНЧ is chosen, so it can be undone).
   const showKindSwitch = otherKind === "LNCH" || kind === "LNCH"
   const chooseKind = (next: NationalIdKind) => { if (next !== kind) { setKind(next); setEgnRefused(null); setEgnLeft(false); setEgnError(null) } }

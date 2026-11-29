@@ -662,7 +662,7 @@ export default function NewCasePage() {
         onAddEgn={egnPermitted ? async (nationalId, kind) => {
           const result = await addPatientEgn(caseIdRef.current, nationalId, kind)
           // What the server accepted is held in the form (never saved) so the age and sex can be read from a valid ЕГН.
-          if (result.ok) setAddedNationalId({ digits: nationalId.replace(/s+/g, ""), kind })
+          if (result.ok) setAddedNationalId({ digits: nationalId.replace(/\s+/g, ""), kind })
           return result
         } : undefined}
         onPatientRelink={(n, reason, year) => relinkPatient(caseIdRef.current, n, reason, year)}
