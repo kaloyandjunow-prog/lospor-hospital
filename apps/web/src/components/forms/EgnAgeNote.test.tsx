@@ -203,6 +203,16 @@ describe("the age a valid ЕГН gives, with no hospital system", () => {
       expect(onSwitchMode).toHaveBeenCalledWith("PEDIATRIC")
     })
 
+    it("switches once for an ЕГН: the clinician who switches back keeps their choice (review 1.15)", () => {
+      const { api, onSwitchMode } = modeMount(false)
+      type(api, "patientNationalId", egnFor(2018, 3, 1))
+      expect(onSwitchMode).toHaveBeenCalledTimes(1)
+      // The case was made paediatric; the clinician presses Adult again.
+      type(api, "clinicalMode", "PEDIATRIC")
+      type(api, "clinicalMode", "ADULT")
+      expect(onSwitchMode).toHaveBeenCalledTimes(1)
+    })
+
     it("never switches for an ЛНЧ, or for a number that is not a valid ЕГН", () => {
       const lnch = modeMount(false, { clinicalMode: "ADULT", patientNationalIdType: "LNCH" })
       type(lnch.api, "patientNationalId", egnFor(2018, 3, 1))

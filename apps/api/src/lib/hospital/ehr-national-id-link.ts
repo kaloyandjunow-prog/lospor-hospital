@@ -7,7 +7,7 @@ import { EHR_NATIONAL_ID_ITEM_KEY, openImportNationalId } from "@/lib/hospital/e
 
 export type NationalIdLinkResult =
   | { linked: true; masked: string }
-  | { linked: false; reason: "not-staged" | "no-admission" | "already-linked" | "refused" }
+  | { linked: false; reason: "not-staged" | "no-admission" | "already-linked" | "refused" | "finalized" | "unverified" | "other-patient" }
 
 /**
  * Link the ЕГН the hospital system holds to the case's admission, as the clinician accepted it (Hospital 1.15).
@@ -27,17 +27,33 @@ export async function linkImportedNationalId(
       status: "PENDING",
       import: { institutionId: input.institutionId, status: "PENDING" },
     },
-    select: { proposedValue: true },
+    select: {
+      proposedValue: true,
+      import: { select: { identifierHash: true, identifierType: true, hashVersion: true, identityUnverified: true } },
+    },
   })
   const egn = staged ? openImportNationalId(input.institutionId, staged.proposedValue) : null
-  if (!egn) return { linked: false, reason: "not-staged" }
+  if (!staged || !egn) return { linked: false, reason: "not-staged" }
 
   const kase = await tx.case.findFirst({
     where: { id: input.caseId, institutionId: input.institutionId },
-    select: { patientLink: { select: { id: true, personLinkId: true } } },
+    select: {
+      status: true,
+      patientLink: { select: { id: true, personLinkId: true, institutionId: true, identifierHash: true, identifierType: true, hashVersion: true } },
+    },
   })
+  // A finalised case is never changed afterwards, its admission included: the same refusal as Add ЕГН (CASE_FINALIZED).
+  if (kase?.status === "COMPLETE") return { linked: false, reason: "finalized" }
   const admission = kase?.patientLink
-  if (!admission) return { linked: false, reason: "no-admission" }
+  if (!admission || admission.institutionId !== input.institutionId) return { linked: false, reason: "no-admission" }
+  // Only the hospital system's number for this case's own patient: the import was found for the same record number (the same
+  // hash, type and numbering), and its patient was matched by more than the record number alone. Anything else could put
+  // another patient's ЕГН on this admission and join the two.
+  if (staged.import.identityUnverified) return { linked: false, reason: "unverified" }
+  if (staged.import.identifierHash !== admission.identifierHash || staged.import.identifierType !== admission.identifierType
+    || staged.import.hashVersion !== admission.hashVersion) {
+    return { linked: false, reason: "other-patient" }
+  }
 
   let person
   try {

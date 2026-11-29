@@ -245,6 +245,26 @@ export async function recordEhrImport(
     const waiting = existing.status === "PENDING"
       && (existing.expiresAt == null || (existing.expiresAt as Date) > now)
     if (!input.reuseOnlyWhilePending || waiting || generation >= 100) {
+      // The same clinical payload, now with the hospital system's ЕГН where it had none (national numbers allowed since it
+      // was staged): the number is added to the waiting import, so it is offered (review of Hospital 1.15).
+      const sealedNow = waiting && input.nationalId ? sealImportNationalId(input.institutionId, input.nationalId) : null
+      if (sealedNow) {
+        const staged = await client.ehrImportField.findFirst({
+          where: { importId: String(existing.id), itemKey: EHR_NATIONAL_ID_ITEM_KEY },
+          select: { id: true },
+        })
+        if (!staged) {
+          await client.ehrImportField.create({
+            data: {
+              importId: String(existing.id),
+              section: EHR_IDENTITY_SECTION,
+              fieldKey: EHR_NATIONAL_ID_KEY,
+              itemKey: EHR_NATIONAL_ID_ITEM_KEY,
+              proposedValue: sealedNow as never,
+            },
+          })
+        }
+      }
       return { id: String(existing.id), created: false }
     }
     scope = `${scope ?? ""}#after:${String(existing.id)}`

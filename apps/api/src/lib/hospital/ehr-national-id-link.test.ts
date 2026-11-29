@@ -19,14 +19,24 @@ beforeAll(() => {
 const EGN = "7503169269"
 const input = { importId: "imp-1", institutionId: "inst-1", caseId: "case-1", userId: "u1" }
 
-function tx(over: { staged?: unknown; patientLink?: { id: string; personLinkId: string | null } | null; updated?: number } = {}) {
-  const staged = "staged" in over ? over.staged : { proposedValue: sealImportNationalId("inst-1", EGN) }
+const IMPORT = { identifierHash: "hash-42", identifierType: "IZ", hashVersion: 2, identityUnverified: false }
+const ADMISSION = { institutionId: "inst-1", identifierHash: "hash-42", identifierType: "IZ", hashVersion: 2 }
+
+function tx(over: {
+  staged?: unknown
+  patientLink?: { id: string; personLinkId: string | null; institutionId?: string; identifierHash?: string; identifierType?: string; hashVersion?: number } | null
+  updated?: number
+  status?: string
+  imported?: Partial<typeof IMPORT>
+} = {}) {
+  const staged = "staged" in over ? over.staged : { proposedValue: sealImportNationalId("inst-1", EGN), import: { ...IMPORT, ...over.imported } }
+  const patientLink = "patientLink" in over ? (over.patientLink ? { ...ADMISSION, ...over.patientLink } : null) : { id: "adm-1", personLinkId: null, ...ADMISSION }
   const updateMany = vi.fn(async () => ({ count: over.updated ?? 1 }))
   return {
     updateMany,
     client: {
       ehrImportField: { findFirst: vi.fn(async () => staged) },
-      case: { findFirst: vi.fn(async () => ({ patientLink: "patientLink" in over ? over.patientLink : { id: "adm-1", personLinkId: null } })) },
+      case: { findFirst: vi.fn(async () => ({ status: over.status ?? "IN_PROGRESS", patientLink })) },
       patientLink: { updateMany },
     } as never,
   }
@@ -77,5 +87,19 @@ describe("linking the ЕГН the hospital system holds (Hospital 1.15)", () => {
 
   it("loses to a concurrent link instead of overwriting it", async () => {
     expect(await linkImportedNationalId(tx({ updated: 0 }).client, input)).toEqual({ linked: false, reason: "already-linked" })
+  })
+
+  it("links only this case's own patient: the same record number, matched by more than the number alone (review 10.9.0)", async () => {
+    expect(await linkImportedNationalId(tx({ imported: { identifierHash: "hash-43" } }).client, input)).toEqual({ linked: false, reason: "other-patient" })
+    expect(await linkImportedNationalId(tx({ imported: { identifierType: "LNCH" } }).client, input)).toEqual({ linked: false, reason: "other-patient" })
+    expect(await linkImportedNationalId(tx({ imported: { hashVersion: 1 } }).client, input)).toEqual({ linked: false, reason: "other-patient" })
+    expect(await linkImportedNationalId(tx({ imported: { identityUnverified: true } }).client, input)).toEqual({ linked: false, reason: "unverified" })
+    expect(resolvePatientLinkMock).not.toHaveBeenCalled()
+  })
+
+  it("never changes a finalised case, as Add ЕГН refuses it", async () => {
+    const { client, updateMany } = tx({ status: "COMPLETE" })
+    expect(await linkImportedNationalId(client, input)).toEqual({ linked: false, reason: "finalized" })
+    expect(updateMany).not.toHaveBeenCalled()
   })
 })

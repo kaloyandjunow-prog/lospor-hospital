@@ -335,18 +335,28 @@ export async function POST(
     let personLink: NationalIdLinkResult | null = null
     const result = await prisma.$transaction(async tx => {
       let acceptedKeys = parsed.data.acceptedKeys
-      // Accepting the hospital system's ЕГН links the person to the admission. Where it cannot be linked, it stays waiting.
+      let declinedKeys = parsed.data.declinedKeys
+      // Accepting the hospital system'''s ЕГН links the person to the admission. Where it cannot be linked, or was never offered
+      // (a person already linked, or national numbers not allowed here), it is closed as declined, so the import can close
+      // when everything else is decided; the clinician can still add the number on the case.
+      const offerable = !!existing.patientLink && !existing.patientLink.personLinkId
+        && (await patientIdentifierCapabilityState(tx as never).catch(() => ({ egnPermitted: false }))).egnPermitted
       if (acceptedKeys.includes(EHR_NATIONAL_ID_ITEM_KEY)) {
         personLink = await linkImportedNationalId(tx, {
           importId: parsed.data.importId, institutionId: existing.institutionId, caseId: id, userId: user.id,
         })
-        if (!personLink.linked) acceptedKeys = acceptedKeys.filter(key => key !== EHR_NATIONAL_ID_ITEM_KEY)
+        if (!personLink.linked) {
+          acceptedKeys = acceptedKeys.filter(key => key !== EHR_NATIONAL_ID_ITEM_KEY)
+          declinedKeys = [...declinedKeys, EHR_NATIONAL_ID_ITEM_KEY]
+        }
+      } else if (!offerable && !declinedKeys.includes(EHR_NATIONAL_ID_ITEM_KEY)) {
+        declinedKeys = [...declinedKeys, EHR_NATIONAL_ID_ITEM_KEY]
       }
       return recordEhrDecisions(tx, {
         importId: parsed.data.importId,
         institutionId: existing.institutionId,
         acceptedKeys,
-        declinedKeys: parsed.data.declinedKeys,
+        declinedKeys,
         userId: user.id,
       })
     }, serializableTransaction)

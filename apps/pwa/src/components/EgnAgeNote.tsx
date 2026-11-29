@@ -80,17 +80,20 @@ function EgnAgeOnly({ control, setValue, language, onSwitchMode, modeSwitchWould
 
   // The ЕГН says the patient belongs to the other mode: the case is switched, as the Adult / Paediatric toggle does, when
   // that discards nothing the clinician entered. Otherwise the note below says so and offers the switch. Once per plan.
-  const switchedFor = useRef<EgnAgePlan | null>(null)
+  // Remembered by the number, not by the plan (a new object whenever the mode changes): once the ЕГН has switched the case,
+  // the clinician's own choice of mode for it stands, and pressing the other mode does not flip it straight back (review 1.15).
+  const switchedFor = useRef<string | null>(null)
   useLayoutEffect(() => {
-    if (plan?.kind !== "other-mode" || !onSwitchMode || switchedFor.current === plan) return
+    const number = validEgnOrNull(egn)
+    if (plan?.kind !== "other-mode" || !onSwitchMode || !number || switchedFor.current === number) return
     if (modeSwitchWouldDiscard?.()) return
-    switchedFor.current = plan
+    switchedFor.current = number
     onSwitchMode(plan.mode)
     const s = STRINGS[bg ? "bg" : "en"]
     notify("ЕГН", s.patientModeSwitched
       .replace("{mode}", plan.mode === "PEDIATRIC" ? s.patientModePediatric : s.patientModeAdult)
       .replace("{age}", displayPediatricAge(plan.age, bg ? "bg" : "en")))
-  }, [plan, onSwitchMode, modeSwitchWouldDiscard, bg])
+  }, [plan, egn, onSwitchMode, modeSwitchWouldDiscard, bg])
 
   // Switched to ЛНЧ: the age this note read from the digits is not the patient's (the number was never an ЕГН), so it
   // goes, but only while the form still holds exactly what was written. An age the clinician typed or changed stays.

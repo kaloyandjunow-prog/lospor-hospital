@@ -86,6 +86,12 @@ function client(seed: { imports?: Row[]; fields?: Row[] } = {}) {
     ehrImportField: {
       findMany: vi.fn(async (args: { where: Row }) =>
         fields.filter(row => matches(row, args.where))),
+      findFirst: vi.fn(async (args: { where: Row }) => fields.find(row => matches(row, args.where)) ?? null),
+      create: vi.fn(async (args: { data: Row }) => {
+        const row = { id: `f-${fields.length + 1}`, status: "PENDING", ...args.data }
+        fields.push(row)
+        return row
+      }),
       updateMany: vi.fn(async (args: { where: Row; data: Row }) => {
         const hit = fields.filter(row => matches(row, args.where))
         for (const row of hit) Object.assign(row, args.data)
@@ -824,6 +830,19 @@ describe("the ЕГН the hospital system holds (Hospital 1.15)", () => {
     expect(none.db.fields.some(row => row.section === "identity")).toBe(false)
     const invalid = await stagedWith("7503169260")
     expect(invalid.db.fields.some(row => row.section === "identity")).toBe(false)
+  })
+
+  it("adds the number to the waiting import when the same record comes again with it (review of 1.15)", async () => {
+    const db = client()
+    const payload = canonical({ weightKg: 80 })
+    const first = await recordEhrImport(db, { ...base, canonical: payload })
+    expect(db.fields.some(row => row.section === "identity")).toBe(false)
+    const again = await recordEhrImport(db, { ...base, canonical: payload, nationalId: EGN })
+    expect(again.id).toBe(first.id)
+    expect(db.fields.filter(row => row.section === "identity" && row.importId === first.id)).toHaveLength(1)
+    // A third time adds nothing more.
+    await recordEhrImport(db, { ...base, canonical: payload, nationalId: EGN })
+    expect(db.fields.filter(row => row.section === "identity")).toHaveLength(1)
   })
 
   it("does not change the payload hash: the same record redelivered, with or without the number, is one import", async () => {
