@@ -98,6 +98,8 @@ export type PreopSectionConfigView = {
   vitals?: PreopVitalsSettingsView
   /** Whether a current medication may be typed as written (1.11.0); absent is off. */
   medicationsFreeText?: boolean
+  /** Whether a diagnosis or comorbidity may be typed as written (1.15); absent is off. */
+  diagnosesFreeText?: boolean
 }
 
 /**
@@ -116,6 +118,8 @@ export type PreopSectionsView = {
   vitalsSwitches?: Array<{ key: keyof PreopVitalsSettingsView; labelEn: string; labelBg: string }>
   /** The typed-medication switch's label (1.11.0). */
   medicationsFreeText?: { labelEn: string; labelBg: string }
+  /** The typed-diagnosis switch's label (1.15), once the API stores it. */
+  diagnosesFreeText?: { labelEn: string; labelBg: string }
 }
 
 /** One population's whole configuration, as the API's preop-sections control takes it. */
@@ -126,6 +130,7 @@ export type PreopSectionsUpdate = {
   consultSpecialtyKeys: string[]
   vitals?: PreopVitalsSettingsView
   medicationsFreeText?: boolean
+  diagnosesFreeText?: boolean
   reason: string
 }
 
@@ -1307,12 +1312,14 @@ export function preopSectionsShape(value: unknown): value is PreopSectionsView {
     && Array.isArray(entry.orderOptions) && entry.orderOptions.length <= 200 && entry.orderOptions.every(option)
     && Array.isArray(entry.consultSpecialtyKeys) && entry.consultSpecialtyKeys.every(item => text(item, 20))
     && (entry.vitals === undefined || (isRecord(entry.vitals) && VITALS_KEYS.every(key => typeof (entry.vitals as Record<string, unknown>)[key] === "boolean")))
-    && (entry.medicationsFreeText === undefined || typeof entry.medicationsFreeText === "boolean"))
+    && (entry.medicationsFreeText === undefined || typeof entry.medicationsFreeText === "boolean")
+    && (entry.diagnosesFreeText === undefined || typeof entry.diagnosesFreeText === "boolean"))
   const labelled = (entry: unknown) => isRecord(entry) && text(entry.labelEn, 300) && text(entry.labelBg, 300)
   return Array.isArray(value.definitions) && value.definitions.every(definition)
     && (value.vitalsSwitches === undefined || (Array.isArray(value.vitalsSwitches) && value.vitalsSwitches.length === VITALS_KEYS.length
       && value.vitalsSwitches.every(entry => labelled(entry) && VITALS_KEYS.includes((entry as { key: unknown }).key as typeof VITALS_KEYS[number]))))
     && (value.medicationsFreeText === undefined || labelled(value.medicationsFreeText))
+    && (value.diagnosesFreeText === undefined || labelled(value.diagnosesFreeText))
     && Array.isArray(value.fixed) && value.fixed.every(fixedSection)
     && (value.postopFixed === undefined || (Array.isArray(value.postopFixed) && value.postopFixed.every(fixedSection)))
     && Array.isArray(value.specialties) && value.specialties.length <= 500 && value.specialties.every(item => isRecord(item)

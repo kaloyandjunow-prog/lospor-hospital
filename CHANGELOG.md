@@ -11,6 +11,9 @@
   its value; it is no longer on the site settings page. The page shows the clock's source (the Hyper-V host or a time
   server), whether it is synchronized, its offset from the source, when it last agreed, and how far the browser's clock is
   from the server's (a warning above two minutes). The host probe writes this in its own signal, `host-clock.v1.json`.
+- **Diagnoses and comorbidities typed as written**: a Status switch per population under the preoperative form's sections,
+  off by default, beside the one for medications. A comma makes each part its own entry; research receives it as written text
+  (concept 0). It appears once the 10.9.0 API is vendored, which stores it.
 
 ## [1.14.0] - 2026-11-23
 

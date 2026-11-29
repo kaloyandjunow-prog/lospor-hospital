@@ -45,7 +45,7 @@ function sectionSwitches(sections: PreopSectionsView, population: Population, an
     return `<label class="check"><input type="checkbox" name="section_${escapeHtml(definition.key)}" value="true" ${config.sections[definition.key] !== false ? "checked" : ""} data-testid="section-${escapeHtml(definition.key)}-${population.id}"> ${label(definition, locale)}${needsNote}</label>`
   }).join("")
   const part = form === "POSTOP" ? "postop" : "sections"
-  const extra = form === "PREOP" ? `${vitalsSwitches(sections, config, population, locale)}${medicationsSwitch(sections, config, population, locale)}` : ""
+  const extra = form === "PREOP" ? `${vitalsSwitches(sections, config, population, locale)}${medicationsSwitch(sections, config, population, locale)}${diagnosesSwitch(sections, config, population, locale)}` : ""
   return `<form method="post" action="/status/control/preop-sections#${anchor}"><input type="hidden" name="part" value="${part}"><input type="hidden" name="population" value="${population.id}"><div class="checks">${rows}</div>${extra}${confirm(locale)}<button type="submit">${localize(locale, "Save the sections for", "Запазване за")} ${localize(locale, population.en, population.bg).toLowerCase()}</button></form>`
 }
 
@@ -75,6 +75,15 @@ function medicationsSwitch(sections: PreopSectionsView, config: PreopSectionConf
   return `<fieldset class="checks" data-testid="medications-free-text-${population.id}"><legend>${localize(locale, "Current medications", "Хронични медикаменти")}</legend><label class="check"><input type="checkbox" name="medications_free_text" value="true" ${config.medicationsFreeText === true ? "checked" : ""} data-testid="medications-free-text-box-${population.id}"> ${label(entry, locale)}</label><p class="component-detail">${localize(locale,
     "A medication typed this way has no code: research receives it as written text, and the allergy check compares it by name only.",
     "Така въведеното лекарство няма код: към изследванията отива като написан текст, а проверката за алергии го сравнява само по име.")}</p></fieldset>`
+}
+
+/** Whether a diagnosis or comorbidity can be typed when it is not in the ICD-10 list (1.15); off by default. */
+function diagnosesSwitch(sections: PreopSectionsView, config: PreopSectionConfigView, population: Population, locale: StatusLocale): string {
+  const entry = sections.diagnosesFreeText
+  if (!entry) return ""
+  return `<fieldset class="checks" data-testid="diagnoses-free-text-${population.id}"><legend>${localize(locale, "Diagnoses and comorbidities", "Диагнози и придружаващи заболявания")}</legend><label class="check"><input type="checkbox" name="diagnoses_free_text" value="true" ${config.diagnosesFreeText === true ? "checked" : ""} data-testid="diagnoses-free-text-box-${population.id}"> ${label(entry, locale)}</label><p class="component-detail">${localize(locale,
+    "A diagnosis typed this way has no ICD-10 code: a comma makes each part its own entry, and research receives it as written text (concept 0).",
+    "Така въведената диагноза няма МКБ-10 код: запетая отделя всяка част като отделен запис, а към изследванията отива като написан текст (concept 0).")}</p></fieldset>`
 }
 
 /** Preoperative form · Sections. */

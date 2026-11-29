@@ -142,3 +142,29 @@ describe("the vitals and typed-medication switches (1.11.0)", () => {
     expect(preopSectionsUpdateFromForm(preopSectionsFixture(), "ADULT", "sections", {}, REASON).vitals).toBeUndefined()
   })
 })
+
+describe("the typed-diagnosis switch (1.15)", () => {
+  const withDiagnoses = () => {
+    const sections = preopSectionsFixture()
+    sections.diagnosesFreeText = { labelEn: "Typed diagnoses", labelBg: "Свободно въведени диагнози" }
+    sections.configs.ADULT = { ...sections.configs.ADULT!, diagnosesFreeText: true }
+    return sections
+  }
+
+  it("shows it on the preop form, as each population has it, and sends what was ticked", () => {
+    const html = renderPreopSectionsEditor(withDiagnoses(), "bg")
+    expect(html).toMatch(/name="diagnoses_free_text" value="true" checked data-testid="diagnoses-free-text-box-ADULT"/)
+    expect(html).toMatch(/name="diagnoses_free_text" value="true" {2}data-testid="diagnoses-free-text-box-PEDIATRIC"/)
+    expect(html).toContain("concept 0")
+    expect(preopSectionsShape(withDiagnoses())).toBe(true)
+    expect(preopSectionsUpdateFromForm(withDiagnoses(), "ADULT", "sections", { diagnoses_free_text: "true" }, REASON).diagnosesFreeText).toBe(true)
+    expect(preopSectionsUpdateFromForm(withDiagnoses(), "ADULT", "sections", {}, REASON).diagnosesFreeText).toBe(false)
+    expect(preopSectionsUpdateFromForm(withDiagnoses(), "ADULT", "orders", {}, REASON).diagnosesFreeText).toBeUndefined()
+  })
+
+  it("is not shown while the API does not offer it (before the 10.9.0 API is vendored)", () => {
+    const sections = preopSectionsFixture()
+    expect(renderPreopSectionsEditor(sections, "bg")).not.toContain("diagnoses_free_text")
+    expect(preopSectionsUpdateFromForm(sections, "ADULT", "sections", { diagnoses_free_text: "true" }, REASON).diagnosesFreeText).toBeUndefined()
+  })
+})

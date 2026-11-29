@@ -41,6 +41,7 @@ import { saveIntraopAutomation, readIntraopAutomation } from "@/lib/intraop-auto
 import { intraopAutomationControlView } from "./intraop-automation-control"
 import { readIndicatorConfig, saveIndicatorConfig } from "@/lib/indicators"
 import { DEFAULT_INDICATOR_CONFIG } from "@lospor/core/indicators"
+import * as preopOrders from "@lospor/core/preop-orders"
 import { MEDICATION_HOLD_HOURS, POSTOP_FIXED_SECTIONS, PREOP_FIXED_SECTIONS, PREOP_MEDICATIONS_FREE_TEXT_LABEL, PREOP_SWITCHABLE_SECTIONS, PREOP_VITALS_SETTING_LABELS, sectionForm } from "@lospor/core/preop-orders"
 import {
   BUNDLED_CONSENT_TEMPLATES,
@@ -467,6 +468,8 @@ export const preopSectionsUpdateSchema = z.object({
     respiratoryRate: z.boolean(),
   }).strict().optional(),
   medicationsFreeText: z.boolean().optional(),
+  // Whether a diagnosis or comorbidity may be typed as written (1.15). Left out, it stays as it is.
+  diagnosesFreeText: z.boolean().optional(),
   reason: z.string().trim().min(10).max(1000),
 }).strict()
 
@@ -1758,7 +1761,20 @@ async function preopSectionsControlView() {
     // Status has no Core: the labels of the 1.11.0 switches travel with the view.
     vitalsSwitches: PREOP_VITALS_SETTING_LABELS.map(entry => ({ ...entry })),
     medicationsFreeText: { ...PREOP_MEDICATIONS_FREE_TEXT_LABEL },
+    ...diagnosesSwitchView([configOf("ADULT"), configOf("PEDIATRIC")]),
   }
+}
+
+/**
+ * The typed-diagnosis switch (1.15), offered only once the vendored API stores it: Core 10.9.0 names it and its profile row,
+ * and a profile read by that API carries a boolean diagnosesFreeText. Before that, Status shows no switch rather than one that
+ * would save nothing. Read through the module so that this compiles against either Core.
+ */
+export function diagnosesSwitchView(configs: unknown[]): { diagnosesFreeText?: { labelEn: string; labelBg: string } } {
+  const label = (preopOrders as Record<string, unknown>).PREOP_DIAGNOSES_FREE_TEXT_LABEL as { labelEn?: unknown; labelBg?: unknown } | undefined
+  const stored = configs.some(config => typeof (config as { diagnosesFreeText?: unknown } | null)?.diagnosesFreeText === "boolean")
+  if (!stored || typeof label?.labelEn !== "string" || typeof label.labelBg !== "string") return {}
+  return { diagnosesFreeText: { labelEn: label.labelEn, labelBg: label.labelBg } }
 }
 
 /**
@@ -1775,6 +1791,8 @@ export async function updateHospitalPreopSections(input: z.infer<typeof preopSec
       consultSpecialtyKeys: parsed.consultSpecialtyKeys,
       vitals: parsed.vitals,
       medicationsFreeText: parsed.medicationsFreeText,
+      // Untyped on purpose: the vendored API before 10.9.0 does not know the key and ignores it.
+      ...(parsed.diagnosesFreeText === undefined ? {} : { diagnosesFreeText: parsed.diagnosesFreeText } as Record<string, unknown>),
     }, parsed.reason, parsed.population)
     await logAuditInTransaction(tx, actor.id, "HOSPITAL_PREOP_SECTIONS_UPDATE", profile.id, {
       reasonRecorded: Boolean(parsed.reason),
