@@ -4,6 +4,11 @@
 
 ### Added
 
+- **The ЕГН from the hospital system says what happened**: after "Link to this admission" the case says the number was linked
+  (masked), or that it was not and why in plain words, and the offer stays so it can be added on the case instead.
+- **ЕГН/ЛНЧ field**: Add never does nothing silently: a number valid only as an ЛНЧ while ЕГН is chosen says it is not a
+  valid ЕГН once the field is left or Add is pressed. Spaces in a typed ЛНЧ are ignored, as in an ЕГН.
+
 - **Clock** under Status > Maintenance: the hospital's one time zone, and how the server keeps its time. Every new case is
   started in that zone whatever the zone of the phone or computer it is started from (the API declares it to the clients);
   a case keeps the zone it was started in; summer and winter time follow the zone's rules; the update window and the year
