@@ -15,7 +15,7 @@ const functions = [...dockerfile.matchAll(/^    apt_retry\(\) \{ \\\n([\s\S]*?)^
 function run(failures, attemptsAllowed = 6) {
   const dir = mkdtempSync(join(tmpdir(), "apt-retry-")).split("\\").join("/")
   const sources = `${dir}/debian.sources`
-  writeFileSync(sources, "Types: deb\nURIs: http://snapshot.debian.org/archive/debian/20261003T000000Z\n")
+  writeFileSync(sources, "Types: deb\nURIs: http://snapshot.debian.org/archive/debian/20261126T000000Z\n")
   // Stubs are real executables: a function named apt-get is not valid in dash, which is what the image runs.
   const bin = `${dir}/bin`
   mkdirSync(bin)
@@ -60,7 +60,7 @@ test("a first failure is tried again on the same host, a second moves to the CDN
     "apt-get attempt 2 host snapshot.debian.org",
     "apt-get attempt 3 host snapshot-cloudflare.debian.org",
   ])
-  assert.match(result.sources, /snapshot-cloudflare\.debian\.org\/archive\/debian\/20261003T000000Z/, "the same snapshot, only the host changes")
+  assert.match(result.sources, /snapshot-cloudflare\.debian\.org\/archive\/debian\/20261126T000000Z/, "the same snapshot, only the host changes")
 })
 
 test("it waits longer after each failure and stops after the sixth", () => {
@@ -77,7 +77,7 @@ test("nothing is retried when the first try works", () => {
 })
 
 test("the pinned snapshot is still what the sources are checked against before anything is installed", () => {
-  for (const snapshot of ["archive/debian/20261003T000000Z", "archive/debian-security/20261003T000000Z"]) {
+  for (const snapshot of ["archive/debian/20261126T000000Z", "archive/debian-security/20261126T000000Z"]) {
     const check = dockerfile.indexOf(`grep -Fq 'snapshot.debian.org/${snapshot}'`)
     assert.ok(check > 0, `${snapshot} is no longer checked`)
     assert.ok(check < dockerfile.indexOf("apt_retry apt-get"), "the check comes before the first install")

@@ -11,7 +11,7 @@
     "trivy": "aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb"
   },
   "postgresSource": {
-    "debianSnapshot": "20261003T000000Z",
+    "debianSnapshot": "20261126T000000Z",
     "components": {
       "postgresql": {
         "version": "17.12",
@@ -25,7 +25,7 @@
       },
       "acl": {
         "version": "2.4.0",
-        "url": "http://snapshot.debian.org/archive/debian/20261003T000000Z/pool/main/a/acl/acl_2.4.0.orig.tar.xz",
+        "url": "http://snapshot.debian.org/archive/debian/20261126T000000Z/pool/main/a/acl/acl_2.4.0.orig.tar.xz",
         "sha256": "e661131456d2708a01c614a0f400e11d7d1bfaeb6f3e74b75bb980b72f0161a3"
       }
     },
@@ -48,10 +48,10 @@
       "CPPFLAGS=-I/opt/lospor-postgresql/include"
     ],
     "embeddedRecordSha256": {
-      "sources": "41d00a5e6f5393f52ea0741cafe304863ce8133a380a600cc001ba60e51f0461",
+      "sources": "d78b906b03f395bb50175ddfe919973a592ce7b1b19168bf7defda636b66f763",
       "configure": "0591215264a06703811a276adddab3cf3aa63ece18569ba2c3d418d6b2a003be",
       "compiler": "f6bedf270ea7b2a1362e83492cdfeffef404089b076d01594e2e386ed8db8da9",
-      "builderPackages": "c774cf85278caa74265768e1ca2b72937c2f6c6d30f72d914042d338b82a1060"
+      "builderPackages": "31b2597aa4c3ed162088e50e214148605a05f304ff368a2bf3f7f7ea9bd4f8d8"
     },
     "vulnerabilityReview": {
       "status": "accepted-provenance-only",
