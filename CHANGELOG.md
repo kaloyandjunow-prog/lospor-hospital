@@ -59,6 +59,17 @@ Hospital sends, but the order keeps Central and Hospital on one contract.
 - **ЕГН/ЛНЧ field**: Add never does nothing silently: a number valid only as an ЛНЧ while ЕГН is chosen says it is not a
   valid ЕГН once the field is left or Add is pressed. Spaces in a typed ЛНЧ are ignored, as in an ЕГН.
 
+### Security
+
+- **Seven unfixed findings are accepted for this release** (the maintainer, 2026-11-30, after checking that no update fixes them), as for 1.14.0:
+  go-jose/v3 CVE-2026-116587 in the Caddy image (3.0.5 is the latest v3 and has no fix; Caddy 2.11.9 still carries it), and
+  CVE-2026-107494 and CVE-2026-124709, denial of service in OpenSSL's QUIC stack, in the database image (no Debian trixie package is
+  fixed: 3.5.9-1~deb13u1 and 3.5.7-1~deb13u3 are both affected). PostgreSQL uses OpenSSL for TLS over TCP only and never starts a QUIC
+  client or server. They are accepted until Debian or go-jose publishes a fix, and no later than 2026-12-31 (OpenSSL) and 2027-01-31
+  (go-jose).
+- The release is built from the reviewed PostgreSQL base image by its digest; the tag `postgres:17.12-trixie` was rebuilt after 1.14.0 with
+  newer libraries, and a build from the tag no longer matches the pinned package versions.
+
 ### Changed
 
 - The research export carries a typed diagnosis or comorbidity as text, cleaned (see above), and one more LOSPOR concept; Central
