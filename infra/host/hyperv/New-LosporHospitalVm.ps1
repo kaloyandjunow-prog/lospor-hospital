@@ -633,9 +633,21 @@ if ($PSCmdlet.ShouldProcess($Name, "Create a Generation 2 VM ($MemoryGB GB, $Pro
     Write-Host "If you close it, do this yourself once the VM has switched off:"
     $manual | ForEach-Object { Write-Host $_ }
     $deadline = $started.AddMinutes($InstallTimeoutMinutes)
+    # A running install keeps writing to the system disk. If the file stops growing
+    # for a long time, the installer is stuck (usually: no network, so it cannot fetch
+    # packages, and it waits at an error prompt). Say so instead of "installing".
+    $lastSize = -1L; $lastGrowth = Get-Date; $stallReported = $false
     while ((Get-VM -Name $Name).State -ne "Off") {
       if ((Get-Date) -gt $deadline) {
         Stop-Kit "Ubuntu had not finished after $InstallTimeoutMinutes minutes. Nothing was removed; look at the VM console."
+      }
+      $size = (Get-Item -LiteralPath $systemDisk -ErrorAction SilentlyContinue).Length
+      if ($size -gt $lastSize) { $lastSize = $size; $lastGrowth = Get-Date; $stallReported = $false }
+      elseif (-not $stallReported -and ((Get-Date) - $lastGrowth).TotalMinutes -ge 8) {
+        $stallReported = $true
+        $stall = "The Ubuntu installation has written nothing for 8 minutes. It is probably stuck, most often because the VM has no network (a switch on Wi-Fi gives no DHCP address). Open the VM console: vmconnect localhost `"$Name`". If it shows an error, delete the VM and install again with a fixed IP address."
+        Write-Host ""; Write-Host $stall
+        Write-LosporProgress "ubuntu" $stall
       }
       Start-Sleep -Seconds 20
     }

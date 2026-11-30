@@ -731,6 +731,46 @@ test("IP mode asks for the address, prefix, gateway and DNS, and refuses a publi
   assert.match(answers, /^HOSPITAL_RESEARCH_DOMAIN=192\.168\.1\.50:8443$/m)
 })
 
+test("DNS names can come with a fixed address (1.15.2)", { skip: noPowershell }, () => {
+  const output = runPowershell([
+    '$base = @{ Locale = "bg"; AccessMode = "name"; ClinicalDomain = "lospor.hospital.bg"; ResearchDomain = "lospor-research.hospital.bg"; TlsMode = "acme"; AcmeEmail = "it@h.bg"; HospitalName = "H"; HospitalCity = "C"; AdminEmail = "a@h.bg"; AdminUsername = "admin"; AdminFirstName = "A"; AdminLastName = "B" }',
+    '"plain:" + (Test-LosporFixedAddress $base) + ":" + (Test-LosporInstallAnswers $base).Count',
+    '$fixed = $base.Clone(); $fixed.FixedAddress = $true',
+    '"empty:" + (Test-LosporFixedAddress $fixed) + ":" + (((Test-LosporInstallAnswers $fixed) | ForEach-Object { $_.Field }) -join ",")',
+    '$fixed.ServerAddress = "192.168.0.50"; $fixed.PrefixLength = "24"; $fixed.Gateway = "192.168.0.1"; $fixed.Dns = "192.168.0.1"',
+    '"ok:" + (Test-LosporInstallAnswers $fixed).Count',
+    'Set-LosporIpAddresses $fixed',
+    '"names kept:" + $fixed.ClinicalDomain + "," + $fixed.ResearchDomain',
+    '$ip = @{ AccessMode = "ip" }',
+    '"ip:" + (Test-LosporFixedAddress $ip)',
+  ].join("\n")).split("\n")
+  assert.equal(output[0], "plain:False:0")
+  assert.equal(output[1], "empty:True:ServerAddress,PrefixLength,Gateway,Dns")
+  assert.equal(output[2], "ok:0")
+  assert.equal(output[3], "names kept:lospor.hospital.bg,lospor-research.hospital.bg")
+  assert.equal(output[4], "ip:True")
+})
+
+test("a certificate with under 30 days left is read from a PEM before anything is created", { skip: noPowershell }, () => {
+  const output = runPowershell([
+    '$dir = Join-Path ([IO.Path]::GetTempPath()) ("lospor-pem-" + [guid]::NewGuid())',
+    'New-Item -ItemType Directory -Path $dir | Out-Null',
+    'try {',
+    '  $rsa = [System.Security.Cryptography.RSA]::Create(2048)',
+    '  $request = New-Object System.Security.Cryptography.X509Certificates.CertificateRequest("CN=lospor.test", $rsa, [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)',
+    '  $cert = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(18))',
+    '  $pem = "-----BEGIN CERTIFICATE-----`n" + [Convert]::ToBase64String($cert.RawData, "InsertLineBreaks") + "`n-----END CERTIFICATE-----`n"',
+    '  $path = Join-Path $dir "fullchain.pem"',
+    '  [IO.File]::WriteAllText($path, $pem)',
+    '  $notAfter = Get-LosporPemNotAfter $path',
+    '  "days:" + [int] ($notAfter - (Get-Date)).TotalDays',
+    '  "missing:" + [bool] (Get-LosporPemNotAfter (Join-Path $dir "none.pem"))',
+    '} finally { Remove-Item -LiteralPath $dir -Recurse -Force }',
+  ].join("\n")).split("\n")
+  assert.match(output[0], /^days:1[78]$/)
+  assert.equal(output[1], "missing:False")
+})
+
 test("name mode needs none of the IP-mode answers", { skip: noPowershell }, () => {
   const output = runPowershell([
     '$base = @{ Locale = "bg"; ClinicalDomain = "lospor.hospital.bg"; ResearchDomain = "lospor-research.hospital.bg"; TlsMode = "local"; HospitalName = "H"; HospitalCity = "C"; AdminEmail = "a@h.bg"; AdminUsername = "admin"; AdminFirstName = "A"; AdminLastName = "B" }',

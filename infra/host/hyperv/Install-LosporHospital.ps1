@@ -134,7 +134,7 @@ $a = @{
   Encrypt = $false; DiskPassphrase = ""; DiskPassphraseRepeat = ""
   ConsolePassword = ""; ConsolePasswordRepeat = ""; SshKey = ""
   ClinicalDomain = ""; ResearchDomain = ""; HospitalName = ""; HospitalCity = ""; Proxy = ""
-  AccessMode = "name"; ServerAddress = ""; PrefixLength = "24"; Gateway = ""; Dns = ""
+  AccessMode = "name"; FixedAddress = $false; ServerAddress = ""; PrefixLength = "24"; Gateway = ""; Dns = ""
   TlsMode = "operator"; CertificateFormat = "pfx"; PfxPath = ""; PfxPassword = ""
   FullchainPath = ""; KeyPath = ""; CaPath = ""; AcmeEmail = ""
   AdminEmail = ""; AdminUsername = ""; AdminFirstName = ""; AdminLastName = ""; AdminPassword = ""; AdminPasswordRepeat = ""
@@ -162,7 +162,7 @@ function Get-KitAnswers {
   Set-LosporIpAddresses $a
   return @{
     Locale = $a.Locale; ReleaseVersion = $a.ReleaseVersion; ClinicalDomain = $a.ClinicalDomain; ResearchDomain = $a.ResearchDomain
-    AccessMode = $a.AccessMode; ServerAddress = $a.ServerAddress; PrefixLength = $a.PrefixLength; Gateway = $a.Gateway; Dns = $a.Dns
+    AccessMode = $a.AccessMode; FixedAddress = $a.FixedAddress; ServerAddress = $a.ServerAddress; PrefixLength = $a.PrefixLength; Gateway = $a.Gateway; Dns = $a.Dns
     TlsMode = $a.TlsMode; AcmeEmail = $a.AcmeEmail; HospitalName = $a.HospitalName; HospitalCity = $a.HospitalCity; Proxy = $a.Proxy
     AdminEmail = $a.AdminEmail; AdminUsername = $a.AdminUsername; AdminFirstName = $a.AdminFirstName; AdminLastName = $a.AdminLastName
   }
@@ -213,8 +213,20 @@ function Test-LoginPage {
 function Test-HospitalPage {
   $check = New-Check
   Add-AnswerProblems $check @("ClinicalDomain", "ResearchDomain", "ServerAddress", "PrefixLength", "Gateway", "Dns", "HospitalName", "HospitalCity", "Proxy")
-  if ($check.Errors.Count -eq 0 -and $a.AccessMode -eq "ip") {
+  if ($check.Errors.Count -eq 0 -and (Test-LosporFixedAddress $a)) {
     $check.Warnings.Add((T "The server will get the fixed address $($a.ServerAddress). Make sure no other device uses it, and that this address is in the network of the switch you chose." "Сървърът ще получи постоянния адрес $($a.ServerAddress). Уверете се, че никое друго устройство не го ползва и че адресът е от мрежата на избрания комутатор."))
+  }
+  if ($check.Errors.Count -eq 0 -and -not (Test-LosporFixedAddress $a)) {
+    # A Hyper-V external switch on a Wi-Fi card cannot hand a VM its own DHCP lease
+    # (the access point sees one MAC address per client). The Ubuntu installer then
+    # has no network and stops, which looks like a very slow install.
+    $chosen = $switches | Where-Object { $_.Name -eq $a.Switch } | Select-Object -First 1
+    if ($chosen -and $chosen.SwitchType -eq "External" -and $chosen.NetAdapterInterfaceDescription) {
+      $adapter = Get-NetAdapter -InterfaceDescription $chosen.NetAdapterInterfaceDescription -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($adapter -and "$($adapter.PhysicalMediaType)" -match '802\.11|Wireless|Wi-?Fi') {
+        $check.Warnings.Add((T "'$($chosen.Name)' is bridged to a Wi-Fi card. A virtual machine usually gets no address (DHCP) through Wi-Fi, so the installation would stop without a network. Go back and tick 'The server gets a fixed IP address', or use a switch on a cable network." "'$($chosen.Name)' е свързан към Wi-Fi карта. През Wi-Fi виртуалната машина обикновено не получава адрес (DHCP) и инсталацията ще спре без мрежа. Върнете се и отметнете 'Сървърът получава постоянен IP адрес' или изберете комутатор към кабелна мрежа."))
+      }
+    }
   }
   if ($check.Errors.Count -eq 0 -and $a.AccessMode -ne "ip") {
     foreach ($name in @($a.ClinicalDomain, $a.ResearchDomain)) {
@@ -248,6 +260,12 @@ function Test-CertificatePage {
       foreach ($file in @(@($a.FullchainPath, "certificate", "сертификата"), @($a.KeyPath, "private key", "частния ключ"), @($a.CaPath, "authority (CA) certificate", "сертификата на удостоверителния център (CA)"))) {
         if (-not (Test-Path -LiteralPath $file[0] -PathType Leaf)) { $check.Errors.Add((T "Choose the $($file[1]) file." "Изберете файла на $($file[2]).")) }
         elseif ((Get-Content -Raw -LiteralPath $file[0]) -notmatch '-----BEGIN ') { $check.Errors.Add((T "$($file[0]) is not a PEM file. Give a .pfx instead, or convert it." "$($file[0]) не е PEM файл. Дайте .pfx или го преобразувайте.")) }
+      }
+      # The appliance's readiness check refuses a certificate with under 30 days left,
+      # but only after Ubuntu has installed (about 35 minutes in). Refuse it here.
+      if ($check.Errors.Count -eq 0) {
+        $notAfter = Get-LosporPemNotAfter $a.FullchainPath
+        if ($notAfter -and $notAfter -lt (Get-Date).AddDays(30)) { $check.Errors.Add((T "The certificate expires on $($notAfter.ToString('yyyy-MM-dd')); it needs at least 30 more days. Renew it first, or the installation stops after Ubuntu is installed." "Сертификатът изтича на $($notAfter.ToString('yyyy-MM-dd')); трябва да е валиден още поне 30 дни. Подновете го първо, иначе инсталацията спира след като Ubuntu е инсталиран.")) }
       }
     }
     if ($a.CaPath -and (Test-Path -LiteralPath $a.CaPath -PathType Leaf)) {
@@ -291,6 +309,7 @@ function Get-SummaryLines {
     $lines.Add((T "Fixed address: $($a.ServerAddress)/$($a.PrefixLength), gateway $($a.Gateway), DNS $($a.Dns)" "Постоянен адрес: $($a.ServerAddress)/$($a.PrefixLength), шлюз $($a.Gateway), DNS $($a.Dns)"))
     $lines.Add((T "Addresses: https://$($a.ServerAddress) (clinical), https://$($a.ResearchDomain) (research)" "Адреси: https://$($a.ServerAddress) (клиничен), https://$($a.ResearchDomain) (изследвания)"))
   } else {
+    if ($a.FixedAddress) { $lines.Add((T "Fixed address: $($a.ServerAddress)/$($a.PrefixLength), gateway $($a.Gateway), DNS $($a.Dns)" "Постоянен адрес: $($a.ServerAddress)/$($a.PrefixLength), шлюз $($a.Gateway), DNS $($a.Dns)")) }
     $lines.Add((T "Addresses: $($a.ClinicalDomain) (clinical), $($a.ResearchDomain) (research)" "Адреси: $($a.ClinicalDomain) (клиничен), $($a.ResearchDomain) (изследвания)"))
   }
   $lines.Add((T "Hospital: $($a.HospitalName), $($a.HospitalCity)" "Болница: $($a.HospitalName), $($a.HospitalCity)"))
@@ -375,6 +394,13 @@ function Read-TextPage([string] $Id) {
         $a.Dns = Read-Answer (T "DNS server(s), separated by a comma" "DNS сървър(и), разделени със запетая") $a.Dns
         Set-LosporIpAddresses $a
       } else {
+        $a.FixedAddress = (Read-Answer (T "Give the server a fixed IP address too, instead of DHCP? Needed on Wi-Fi (y/N)" "Да получи ли сървърът и постоянен IP адрес, вместо DHCP? Нужно е през Wi-Fi (y/N)") $(if ($a.FixedAddress) { "Y" } else { "N" })) -match '^[yYдД]'
+        if ($a.FixedAddress) {
+          $a.ServerAddress = Read-Answer (T "Fixed IPv4 address of the server" "Постоянен IPv4 адрес на сървъра") $a.ServerAddress
+          $a.PrefixLength = Read-Answer (T "Network prefix length (24 = 255.255.255.0)" "Дължина на мрежовия префикс (24 = 255.255.255.0)") $a.PrefixLength
+          $a.Gateway = Read-Answer (T "Gateway" "Шлюз") $a.Gateway
+          $a.Dns = Read-Answer (T "DNS server(s), separated by a comma" "DNS сървър(и), разделени със запетая") $a.Dns
+        }
         $a.ClinicalDomain = Read-Answer (T "Clinical address (web, phone app)" "Клиничен адрес (уеб, мобилно приложение)") $a.ClinicalDomain
         $a.ResearchDomain = Read-Answer (T "Research website address" "Адрес на сайта за изследвания") $a.ResearchDomain
       }
@@ -516,8 +542,11 @@ function Invoke-WindowWizard {
     }
     if ($script:ui.ContainsKey("AccessIp")) {
       $ip = $script:ui["AccessIp"].Checked
+      $fixed = $ip -or ($script:ui.ContainsKey("FixedAddress") -and $script:ui["FixedAddress"].Checked)
+      Set-RowsVisible @("FixedAddress") (-not $ip)
       Set-RowsVisible @("ClinicalDomain", "ResearchDomain") (-not $ip)
-      Set-RowsVisible @("ServerAddress", "PrefixLength", "Gateway", "Dns", "IpNote") $ip
+      Set-RowsVisible @("ServerAddress", "PrefixLength", "Gateway", "Dns") $fixed
+      Set-RowsVisible @("IpNote") $ip
     }
   }
   function New-TextBox([string] $Value, [switch] $Secret) {
@@ -622,6 +651,11 @@ function Invoke-WindowWizard {
         Add-Field "" (T "How people reach it" "Как се достъпва") $accessGroup $null -Wide -Row "Access"
         $script:ui["AccessName"] = $accessName; $script:ui["AccessIp"] = $accessIp
         foreach ($radio in @($accessName, $accessIp)) { $radio.Add_CheckedChanged({ Update-Rows }) }
+        $fixedBox = New-Object System.Windows.Forms.CheckBox
+        $fixedBox.Text = T "The server gets a fixed IP address (no DHCP). Needed on Wi-Fi" "Сървърът получава постоянен IP адрес (без DHCP). Нужно е през Wi-Fi"
+        $fixedBox.Checked = [bool] $a.FixedAddress
+        $fixedBox.Add_CheckedChanged({ Update-Rows })
+        Add-Field "FixedAddress" (T "Network address" "Мрежов адрес") $fixedBox $null -Wide
         Add-Field "ClinicalDomain" (T "Clinical address" "Клиничен адрес") (New-TextBox $a.ClinicalDomain) $null
         Add-Field "ResearchDomain" (T "Research website address" "Адрес за изследвания") (New-TextBox $a.ResearchDomain) $null
         Add-Field "ServerAddress" (T "Server IPv4 address" "IPv4 адрес на сървъра") (New-TextBox $a.ServerAddress) $null
@@ -785,7 +819,7 @@ try {
     InstallAnswersDirectory = $answersDirectory; ResultPath = $resultPath
   }
   if ($a.Encrypt) { $kitArguments.EncryptDisk = $true; $kitArguments.DiskPassphrase = (& $secure $a.DiskPassphrase) }
-  if ($a.AccessMode -eq "ip") {
+  if (Test-LosporFixedAddress $a) {
     $kitArguments.StaticAddress = ([string] $a.ServerAddress).Trim()
     $kitArguments.PrefixLength = [int] $a.PrefixLength
     $kitArguments.Gateway = ([string] $a.Gateway).Trim()
