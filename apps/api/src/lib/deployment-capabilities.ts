@@ -235,7 +235,8 @@ export function deploymentClockZone(): string | null {
   // device starts cases in its own zone.
   if (warnedZone !== configured) {
     warnedZone = configured
-    console.warn(`LOSPOR_CLOCK_TIMEZONE is not a valid IANA time zone and is ignored: ${JSON.stringify(String(configured).slice(0, 64))}`)
+    // A fixed code, not the value: the appliance's logs carry no configured text (verify:safe-runtime-logs).
+    console.warn("[clock] CLOCK_TIMEZONE_INVALID")
   }
   return null
 }

@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+// The Hospital's support configuration is server-only; the route is read here as a function.
+vi.mock("server-only", () => ({}))
+
 import { GET } from "./route"
 
 const original = process.env.LOSPOR_CLOCK_TIMEZONE
