@@ -3,7 +3,7 @@
 ## [1.15.1] - 2026-11-30
 
 Vendors Web and PWA 10.9.2; Core and API stay 10.9.1 and Browser stays 0.11.2. **No migration and no change to the API or the exchange
-contracts**: services can roll back to 1.15.0 without a restore, and Central needs no update.
+contracts**: Central needs no update. The update screen still asks for the verified backup first, as for every release.
 
 ### Fixed
 
