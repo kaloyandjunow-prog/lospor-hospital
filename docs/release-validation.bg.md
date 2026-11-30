@@ -486,7 +486,21 @@ run и SHA-256 на lock и иска literal confirmation `PUBLISH hospital-<ver
 Едва тогава стартира `publish-release.yml` с трите му входа:
 `candidate_run_id`, `release_signature_base64` и `confirm_publication`. Същите
 три полета могат да се въведат ръчно във формуляра GitHub Actions. Подписът е
-публичен; private key никога не се въвежда никъде. Rerun на candidate workflow е
+публичен; private key никога не се въвежда никъде.
+
+На собствената машина на maintainer трите стъпки могат да се пуснат като една:
+
+```powershell
+node .scriptspublish-release.mjs release 12345678901 --key D:offlinemaintainer.key
+```
+
+`release` пуска `prepare`, подписва lock със `sign-release-lock.sh` (ключът
+му се подава на standard input и никъде не се копира; ключ вътре в repository
+се отказва), пуска `publish` със същото въведено потвърждение, чака release да
+е публикуван и immutable и после изтрива candidate директорията. Всички
+проверки на `prepare` и `publish` важат без промяна.
+
+Rerun на candidate workflow е
 отделен candidate и изисква собствен `prepare`.
 
 Publication workflow извежда версията от tag на candidate run, attempt от run, а

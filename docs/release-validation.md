@@ -497,7 +497,21 @@ commit, run and lock SHA-256, and asks for the literal confirmation
 its three inputs: `candidate_run_id`, `release_signature_base64` and
 `confirm_publication`. The same three fields can be entered in the GitHub
 Actions form by hand. The signature is public; the private key is never entered
-anywhere. A rerun of the candidate workflow is a distinct candidate and needs
+anywhere.
+
+On the maintainer's own machine the three steps can run as one:
+
+```powershell
+node .scriptspublish-release.mjs release 12345678901 --key D:offlinemaintainer.key
+```
+
+`release` runs `prepare`, signs the lock with `sign-release-lock.sh` (the key
+goes to it on standard input and is never copied; a key file inside the
+repository is refused), runs `publish` with the same typed confirmation, waits
+until the release is published and immutable, and then deletes the candidate
+directory. Every check of `prepare` and `publish` applies unchanged.
+
+A rerun of the candidate workflow is a distinct candidate and needs
 its own `prepare`.
 
 The publication workflow derives the version from the candidate run's tag, the
