@@ -374,9 +374,18 @@ function main() {
       if (!VERSION.test(release ?? "")) refuse("Usage: node scripts/release-version.mjs check <X.Y.Z>")
       const problems = check(root, release)
       if (rest.includes("--lane")) {
-        if (option("lane") !== "patch") refuse("--lane takes the value patch.")
-        const lane = checkPatchLane(root, release, option("previous"))
-        for (const problem of lane.problems) problems.push(`Not a patch release against ${lane.tag}: ${problem}`)
+        const mode = option("lane")
+        if (mode !== "patch" && mode !== "auto") refuse("--lane takes the value patch or auto.")
+        const previous = option("previous") ?? previousReleaseTag(root, release)
+        // auto: a release on the previous release's line (1.15.0 -> 1.15.1) must
+        // be a patch; a new line (1.16.0) is a full release and is not checked.
+        if (mode === "patch" || releaseLine(previous) === releaseLine(release)) {
+          const lane = checkPatchLane(root, release, previous)
+          for (const problem of lane.problems) problems.push(`Not a patch release against ${lane.tag}: ${problem} Release it as a new minor version instead.`)
+          if (lane.problems.length === 0) console.log(`Patch release: ${release} changes no schema or contract since ${lane.tag}.`)
+        } else {
+          console.log(`Full release: ${release} starts a new line after hospital-${previous}.`)
+        }
       }
       if (problems.length > 0) {
         for (const problem of problems) console.error(problem)

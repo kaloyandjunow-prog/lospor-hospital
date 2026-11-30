@@ -45,9 +45,14 @@ test("reuses a previous image only from a provable lock, by digest and matching 
 })
 
 test("rejects a candidate workflow that does not check the release metadata first", () => {
+  // Checking the metadata without the patch lane is not enough either.
+  assert.throws(
+    () => assertReleaseWorkflowContract(candidate.replace(" --lane auto\n", "\n"), publisher, quality),
+    /patch release that moves a schema or contract/,
+  )
   assert.throws(
     () => assertReleaseWorkflowContract(
-      candidate.replace('        run: node scripts/release-version.mjs check "${{ steps.release.outputs.version }}"\n', ""),
+      candidate.replace('        run: node scripts/release-version.mjs check "${{ steps.release.outputs.version }}" --lane auto\n', ""),
       publisher,
       quality,
     ),

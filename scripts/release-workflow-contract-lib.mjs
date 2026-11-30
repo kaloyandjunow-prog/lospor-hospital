@@ -71,8 +71,8 @@ export function assertReleaseWorkflowContract(candidate, publisher, quality) {
   )
   requirePattern(
     metadataSection,
-    /node scripts\/release-version\.mjs check "\$\{\{ steps\.release\.outputs\.version \}\}"/,
-    "Candidate metadata must refuse release metadata that names another release or a changelog draft",
+    /node scripts\/release-version\.mjs check "\$\{\{ steps\.release\.outputs\.version \}\}" --lane auto\n/,
+    "Candidate metadata must refuse release metadata that names another release or a changelog draft, and a patch release that moves a schema or contract",
   )
   requirePattern(candidate, /\n\s*candidate:\s*\n/, "Tag workflow must produce a candidate")
   forbidPattern(candidate, /environment:\s*hospital-release|contents:\s*write|gh release/, "Candidate workflow must not publish a GitHub Release")

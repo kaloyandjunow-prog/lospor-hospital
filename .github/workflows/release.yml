@@ -110,8 +110,12 @@ jobs:
       # manifest versions, the vendored api/core pins, the rollback
       # justification, the client-pin sentence in the docs, and a changelog
       # entry that is written rather than the release:version draft (1.5.0).
+      # --lane auto: a release on the previous release's line (X.Y.Z after
+      # X.Y.W) must change no migration, API contract, exchange contract or
+      # release line since that release; a schema or contract change is a new
+      # minor version.
       - name: Require the release metadata to describe this release
-        run: node scripts/release-version.mjs check "${{ steps.release.outputs.version }}"
+        run: node scripts/release-version.mjs check "${{ steps.release.outputs.version }}" --lane auto
 
       # The tag sits on a commit that was pushed to main, and that push already
       # ran the full quality gate on these exact bytes. Running it a second time
