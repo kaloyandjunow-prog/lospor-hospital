@@ -1,6 +1,6 @@
 "use client"
 
-import { PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
+import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker, plannedGripHere } from "./PlannedStopMarker"
 import { SaveMark } from "./SaveMark"
 import { TOUCH_GRIP } from "./touch-drag"
 import { useTimetableMenu } from "./TimetableMenuHost"
@@ -19,6 +19,7 @@ import { LaneTotal, totalColumn } from "./lane-extras"
 import { intraopFluidTotalLabel } from "@lospor/core/intraop-run-totals"
 import { useLocale } from "next-intl"
 import { runsOnAt } from "@lospor/core/intraop-summary"
+import { serverNow } from "@/lib/intraop-clock"
 
 /**
  * One fluid lane: a single line running down the chart.
@@ -102,7 +103,7 @@ export function FluidLane({
   const currentLabel = runningNow ? [displayFluidName(runningNow.name), currentFluidRate(runningNow) != null ? `${currentFluidRate(runningNow)} mL/h` : null].filter(Boolean).join(" · ") : null
   const language = useLocale() === "bg" ? "bg" : "en"
   // Core's total: how much, in how long, at what rate -- the same words as the PWA's row.
-  const totalOf = (seg: TimetableFluid) => intraopFluidTotalLabel(seg, { now: new Date(), language }, seg.endCol)
+  const totalOf = (seg: TimetableFluid) => intraopFluidTotalLabel(seg, { now: serverNow(), language }, seg.endCol)
 
   return (
     <div {...ttLane(`fluid:${label}`)} className="flex min-h-[44px] border-t border-slate-100 dark:border-[#2a2a2a] relative">
@@ -259,7 +260,8 @@ export function FluidLane({
                 })()}
               </>
             )}
-            {showBarGrip(seg?.endCol ?? -1, isActualEnd, isDragPreview, colEnd) && !isRowExit && seg && (
+            {/* With a planned stop the handle is on the dashed line where it falls, not on the bar at now. */}
+            {showBarGrip(seg?.endCol ?? -1, isActualEnd, isDragPreview, colEnd) && !isRowExit && seg && !plannedGripHere(seg.plannedStopCol, colStart, colEnd) && (
               <div
                 draggable
                 onDragStart={e => { e.stopPropagation(); e.dataTransfer.setData("ext-fluid", seg.id); dragActions.fluidExtendStart(seg.id) }}
@@ -270,7 +272,16 @@ export function FluidLane({
                 <span className="text-white text-xs font-bold select-none">|</span>
               </div>
             )}
-            {segments.some(s => s.plannedStopCol === ci) && <PlannedStopMarker />}
+            {extendingFluid && extFluidHover === ci && !isDragPreview && <DragEndGhost />}
+            {(() => {
+              const planned = segments.find(s => s.plannedStopCol === ci)
+              return planned ? (
+                <PlannedStopMarker grip={{
+                  onDragStart: e => { e.dataTransfer.setData("ext-fluid", planned.id); dragActions.fluidExtendStart(planned.id) },
+                  onDragEnd: () => dragActions.fluidExtendEnd(),
+                }} />
+              ) : null
+            })()}
             {segments.flatMap(s => (s.rateChanges ?? []).filter(rc => rc.planned && rc.col === ci))
               .map(rc => <PlannedChangeMarker key={rc.eventId ?? rc.col} value={`${rc.rate} ${rc.unit}`} />)}
           </div>

@@ -2,7 +2,7 @@
 
 import { runsOnAt } from "@lospor/core/intraop-summary"
 import { TOUCH_GRIP } from "./touch-drag"
-import { PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
+import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker, plannedGripHere } from "./PlannedStopMarker"
 import { useTciLanePredictions } from "./TciLaneOverlay"
 import { SaveMark } from "./SaveMark"
 import { segmentEventIds } from "@lospor/core/intraop-save-state"
@@ -21,6 +21,7 @@ import { LaneTotal, totalColumn } from "./lane-extras"
 import { intraopInfusionTotalLabel } from "@lospor/core/intraop-run-totals"
 import type { TciPatient } from "@lospor/core/tci"
 import { useLocale } from "next-intl"
+import { serverNow } from "@/lib/intraop-clock"
 
 /** An infusion's applied rates as strip stretches, for the ghost drawn while it is dragged. */
 function infusionStretches(seg: TimetableInfusion): StripStretch[] {
@@ -148,7 +149,7 @@ export function InfusionLane({
   })() : null
   const language = useLocale() === "bg" ? "bg" : "en"
   // Core's total: the amount and how long, the same words as the PWA's row.
-  const totalOf = (seg: TimetableInfusion) => intraopInfusionTotalLabel(seg, { ibw: facts?.ibw ?? null, tbw: facts?.tbw ?? null, tciPatient: (facts?.tciPatient ?? null) as TciPatient | null, now: new Date(), language })
+  const totalOf = (seg: TimetableInfusion) => intraopInfusionTotalLabel(seg, { ibw: facts?.ibw ?? null, tbw: facts?.tbw ?? null, tciPatient: (facts?.tciPatient ?? null) as TciPatient | null, now: serverNow(), language })
 
   return (
     <div
@@ -197,6 +198,11 @@ export function InfusionLane({
             style={{ width: colW, minWidth: colW }}
             className="relative border-l border-slate-100 dark:border-[#2a2a2a]"
             {...ttCell(ci, seg ? { kind: "infusion", key: seg.id, col: ci } : null)}
+            onClick={e => {
+              // After a stopped infusion, its menu: Resume from now, or from the stop (10.9.1), as for a bag or an agent.
+              const stoppedSeg = !seg ? segments.find(s => s.stopped && s.endCol < ci) ?? null : null
+              if (stoppedSeg) openMenu({ segId: stoppedSeg.id, name: stoppedSeg.name, color, rect: e.currentTarget.getBoundingClientRect(), stopped: true, fromPillCol: ci })
+            }}
             onDragOver={e => {
               if (extendingInf) {
                 e.preventDefault(); e.stopPropagation()
@@ -233,7 +239,16 @@ export function InfusionLane({
               const total = totalOf(s)
               return total ? <LaneTotal key={s.id} text={total} color={color} testId="infusion-total" /> : null
             })}
-            {segments.some(s => s.plannedStopCol === ci) && <PlannedStopMarker />}
+            {extendingInf && extInfHover === ci && !rightPreviewSeg && <DragEndGhost />}
+            {(() => {
+              const planned = segments.find(s => s.plannedStopCol === ci)
+              return planned ? (
+                <PlannedStopMarker grip={{
+                  onDragStart: () => dragActions.infusionExtendStart(planned.id, "right"),
+                  onDragEnd: () => dragActions.infusionExtendEnd("right"),
+                }} />
+              ) : null
+            })()}
             {/* After now, a running infusion runs on (Core runsOnAt, the PWA's rule): dashed, and a
                 click opens its menu dated to this cell -- a planned change of this infusion,
                 never a second one of the same drug (9.13.1). */}
@@ -295,7 +310,7 @@ export function InfusionLane({
                     <span className="text-white text-xs font-bold select-none">|</span>
                   </div>
                 )}
-                {isActualEnd && !isRowExit && (
+                {isActualEnd && !isRowExit && !plannedGripHere(seg.plannedStopCol, colStart, colEnd) && (
                   <div
                     draggable
                     onDragStart={e => { e.stopPropagation(); dragActions.infusionExtendStart(seg.id, "right") }}

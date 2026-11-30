@@ -401,7 +401,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
     if (entry.sourceEventId && onEventOps) void onEventOps({ add: [], update: [], remove: [entry.sourceEventId] })
   }
   const smartProps = {
-    patient: smartPatient, startedAt: chartStartedAt ?? null, now: () => serverNow().toISOString(), timeZone: timelineZone ?? null,
+    patient: smartPatient, startedAt: chartStartedAt ?? null, endedAt: timelineEndedAt ?? null, now: () => serverNow().toISOString(), timeZone: timelineZone ?? null,
     difficultAirway: preop?.mallampati === "III" || preop?.mallampati === "IV", deviceLabel: airwayName, toolLabel: airwayName,
     availableDevices: airwayDeviceOptions.map(option => option.value), availableTools: airwayToolOptions.map(option => option.value),
   }

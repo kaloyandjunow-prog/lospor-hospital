@@ -1,5 +1,6 @@
 "use client"
 
+import { RefusalDialog } from "@/components/intraop/RefusalDialog"
 import { isServerRefusal } from "@/lib/server-refusal"
 import { FinalizeUndoBanner } from "./FinalizeUndoBanner"
 import { useCasePreopProfile } from "@/hooks/useCasePreopProfile"
@@ -44,7 +45,8 @@ import { onOutboxChange } from "@/lib/case-outbox"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { blockedSaveMessage, failedSaveMessage, withBlockedPreopRejection } from "@/lib/blocked-save-message"
 import { randomId } from "@/lib/random-id"
-import { canProgressAfterSave, type SaveOutcomeKind } from "@lospor/core/save-progression"
+import { canProgressAfterSave } from "@lospor/core/save-progression"
+import { saveOutcomeKind } from "@/lib/save-outcome-kind"
 import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
 import { useCaseEventLog } from "./useCaseEventLog"
@@ -150,7 +152,7 @@ export default function NewCasePage() {
   const caseIdRef  = useRef<string | null>(null)
   const caseLoadingRef = useStepUrlSync(caseId, step, router)
   const savingRef  = useRef(false)
-  const { eventLog, setEventLog, applyEventOps } =
+  const { eventLog, setEventLog, applyEventOps, refusal, dismissRefusal } =
     useCaseEventLog(caseIdRef, t)
   // One idempotency key per form session: a create retried after a network
   // blip (autosave re-fires while caseIdRef is still null) can't double-create.
@@ -428,13 +430,6 @@ export default function NewCasePage() {
     }
   }, [isWatching, saveSection])
 
-  /** `saveSection`'s own ad hoc result shape, read as what the shared decision expects. */
-  function saveOutcomeKind(saved: Awaited<ReturnType<typeof saveSection>>): SaveOutcomeKind {
-    if (saved === true) return "saved"
-    if (saved === "queued" || saved === "blocked") return saved
-    return "failed"
-  }
-
   // ── Manual submit handlers ────────────────────────────────────────────────
   // The step advances only once the shared decision says the save was good
   // enough to build on. It used to advance unconditionally, before the save
@@ -584,6 +579,7 @@ export default function NewCasePage() {
 
   return (
     <div className={`${step === 1 && caseLayout.sidebar ? "max-w-[1400px]" : step === 1 || (step < 3 && caseLayout.sidebar) ? "max-w-6xl" : step === 3 ? "max-w-[1200px]" : "max-w-4xl"} mx-auto space-y-8 transition-all`}>
+      <RefusalDialog message={refusal} title={t("intraop.timelineRules.refusedTitle")} okLabel={t("common.close")} onClose={dismissRefusal} />
       <FinalizeUndoBanner undoSecsLeft={undoSecsLeft} undoExpired={undoExpired} finalizedCaseId={finalizedCaseId} onUndo={handleUndo} />
 
       <CaseBanners isWatching={isWatching} holderName={holderName} onTakeover={takeover} caseId={caseId} presence={step < 3} />

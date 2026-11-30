@@ -16,6 +16,7 @@ import {
 import { LAB_CATEGORIES } from "@/lib/labs"
 import { randomId } from "@/lib/random-id"
 import { Button } from "@/components/ui/button"
+import { ToggleCard } from "@/components/forms/ToggleCard"
 import type { PreopData } from "@/components/forms/preopSchema"
 
 type WardOrder = PreopData["preopWardOrders"][number]
@@ -74,7 +75,7 @@ export function PreopWardOrdersSection({ config, value, onChange }: {
   return (
     <div className="space-y-2" data-testid="preop-ward-orders">
       {/* Two columns on a wide screen: nine rows in one were a screen of ticks (10.0.0). */}
-      <div className="grid gap-x-8 gap-y-1 md:grid-cols-2">
+      <div className="grid gap-2 md:grid-cols-2">
       {options.map(option => {
         const label = rowLabel(option, undefined, language)
         if (option.kind === "CONSULT" || (option.kind === "LAB" && !option.labTest)) {
@@ -91,15 +92,13 @@ export function PreopWardOrdersSection({ config, value, onChange }: {
           )
         }
         return (
-          <label key={option.key} className="flex min-h-9 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="h-4 w-4"
-              checked={ordered(option.key).length > 0}
-              onChange={event => toggle(option, event.target.checked)}
-            />
-            <span>{label}</span>
-          </label>
+          <ToggleCard
+            key={option.key}
+            testId={`preop-order-toggle-${option.key}`}
+            checked={ordered(option.key).length > 0}
+            onChange={next => toggle(option, next)}
+            label={label}
+          />
         )
       })}
       </div>
@@ -152,20 +151,17 @@ function ChoiceRow({ option, label, orders, onAdd, onRemove, specialtyKeys }: {
 
   return (
     <div className="space-y-1.5" data-testid={`preop-order-${option.key}`}>
-      <label className="flex min-h-9 items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="h-4 w-4"
-          checked={orders.length > 0 || open}
-          onChange={event => {
-            if (event.target.checked) setOpen(true)
-            else { setOpen(false); orders.forEach(onRemove) }
-          }}
-        />
-        <span>{label}{orders.length > 0 ? "…" : ""}</span>
-      </label>
+      <ToggleCard
+        testId={`preop-order-toggle-${option.key}`}
+        checked={orders.length > 0 || open}
+        onChange={next => {
+          if (next) setOpen(true)
+          else { setOpen(false); orders.forEach(onRemove) }
+        }}
+        label={<>{label}{orders.length > 0 ? "…" : ""}</>}
+      />
       {(orders.length > 0 || open) && (
-        <div className="ml-6 space-y-1.5">
+        <div className="ml-3 space-y-1.5">
           {orders.map(order => (
             <div key={wardOrderIdentity(order)} className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-2 py-1 text-sm dark:bg-[#1c1c1c]">
               <span>{chosen(order)}</span>

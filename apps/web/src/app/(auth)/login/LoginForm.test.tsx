@@ -109,7 +109,7 @@ describe("LoginForm", () => {
       .toContain("auth.authenticationSettingsUnavailable")
   })
 
-  it("renders the complete Hospital username policy and no public self-service links", () => {
+  it("asks for a username without the policy subtitles, and shows no public self-service links", () => {
     mocks.authenticationState.capability = {
       loginIdentifier: "USERNAME",
       selfRegistration: false,
@@ -119,9 +119,10 @@ describe("LoginForm", () => {
 
     expect(screen.getByLabelText("auth.username").getAttribute("type")).toBe("text")
     expect(screen.queryByLabelText("auth.email")).toBeNull()
-    expect(screen.getByText("auth.usernameRequirements")).toBeTruthy()
-    expect(screen.getByText("auth.usernameCasePolicy")).toBeTruthy()
-    expect(screen.getByText("auth.usernameDisplayNamePolicy")).toBeTruthy()
+    // The rules are for choosing a username, not for entering one: nothing is written under the field.
+    expect(screen.queryByText("auth.usernameRequirements")).toBeNull()
+    expect(screen.queryByText("auth.usernameCasePolicy")).toBeNull()
+    expect(screen.queryByText("auth.usernameDisplayNamePolicy")).toBeNull()
     expect(screen.getByText("auth.passwordRecoveryAdministratorOnly")).toBeTruthy()
     expect(screen.getByText("auth.registrationAdministratorOnly")).toBeTruthy()
     expect(screen.queryByRole("link", { name: "auth.forgotPassword" })).toBeNull()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { missingPreopFields } from "./preop-validation"
+import { missingPreopFields, stillMissingPreopFields } from "./preop-validation"
 import type { PreopData } from "@/components/forms/preopSchema"
 
 /**
@@ -93,5 +93,19 @@ describe("vitals a hospital has made optional (10.6.0)", () => {
   it("wants none when the section is optional, and only the readings left required otherwise", () => {
     expect(missingPreopFields(noVitals, NOTHING_UNOBTAINABLE, false, { bloodPressure: false, heartRate: false, respiratoryRate: false })).toEqual([])
     expect(missingPreopFields(noVitals, NOTHING_UNOBTAINABLE, false, { bloodPressure: false, heartRate: true, respiratoryRate: false })).toEqual(["heartRate"])
+  })
+})
+
+describe("the red markers after a failed submit (10.9.0)", () => {
+  it("keeps only the fields that are still missing, so a filled field goes back to normal at once", () => {
+    const marked = new Set(missingPreopFields(complete({ sex: undefined, asaScore: undefined }), NOTHING_UNOBTAINABLE, false))
+    expect([...marked].sort()).toEqual(["asaScore", "sex"])
+    expect([...stillMissingPreopFields(marked, complete({ asaScore: undefined }), NOTHING_UNOBTAINABLE, false)]).toEqual(["asaScore"])
+    expect(stillMissingPreopFields(marked, complete(), NOTHING_UNOBTAINABLE, false).size).toBe(0)
+  })
+
+  it("does not mark a field that was not marked, even when it is missing now", () => {
+    const marked = new Set(["sex"])
+    expect([...stillMissingPreopFields(marked, complete({ sex: undefined, asaScore: undefined }), NOTHING_UNOBTAINABLE, false)]).toEqual(["sex"])
   })
 })

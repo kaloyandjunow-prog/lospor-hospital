@@ -31,22 +31,22 @@ describe("the ward orders section", () => {
   it("lets 'no additional orders' stand alone, either way round", () => {
     const onChange = vi.fn()
     render(<Wrap><WardHarness onChange={onChange} /></Wrap>)
-    fireEvent.click(screen.getByRole("checkbox", { name: "Correct anaemia" }))
-    fireEvent.click(screen.getByRole("checkbox", { name: "No additional orders" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Correct anaemia" }))
+    fireEvent.click(screen.getByRole("switch", { name: "No additional orders" }))
     expect(onChange).toHaveBeenLastCalledWith([{ optionKey: "NO_ADDITIONAL_ORDERS" }])
-    fireEvent.click(screen.getByRole("checkbox", { name: "Correct water balance" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Correct water balance" }))
     expect(onChange).toHaveBeenLastCalledWith([{ optionKey: "CORRECT_WATER_BALANCE" }])
   })
 
   it("orders a consultation per specialty chosen, and an investigation per test", () => {
     const onChange = vi.fn()
     render(<Wrap><WardHarness onChange={onChange} /></Wrap>)
-    fireEvent.click(screen.getByRole("checkbox", { name: "Consultation with" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Consultation with" }))
     fireEvent.change(screen.getByRole("combobox", { name: "Choose a specialty" }), { target: { value: "1004" } })
     expect(onChange).toHaveBeenLastCalledWith([{ optionKey: "CONSULTATION", specialtyKey: "1004" }])
     expect(screen.getByText("Internal diseases")).toBeTruthy()
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Investigate" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Investigate" }))
     fireEvent.change(screen.getByRole("combobox", { name: "Choose a test" }), { target: { value: "INR" } })
     expect(onChange).toHaveBeenLastCalledWith([{ optionKey: "CONSULTATION", specialtyKey: "1004" }, { optionKey: "INVESTIGATE", labTest: "INR" }])
   })
@@ -54,7 +54,7 @@ describe("the ward orders section", () => {
   it("offers only the specialties the hospital has on", () => {
     const config = { ...defaultPreopSectionConfig("ADULT"), consultSpecialtyKeys: ["1004", "1062"] }
     render(<Wrap><WardHarness config={config} onChange={vi.fn()} /></Wrap>)
-    fireEvent.click(screen.getByRole("checkbox", { name: "Consultation with" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Consultation with" }))
     const options = within(screen.getByRole("combobox", { name: "Choose a specialty" })).getAllByRole("option").filter(option => !(option as HTMLOptionElement).disabled)
     expect(options.map(option => (option as HTMLOptionElement).value).sort()).toEqual(["1004", "1062"])
   })
@@ -63,14 +63,14 @@ describe("the ward orders section", () => {
     const config = defaultPreopSectionConfig("ADULT")
     config.orderOptions = config.orderOptions.map(option => option.key === "CORRECT_ANAEMIA" ? { ...option, enabled: false } : option)
     render(<Wrap><WardHarness config={config} initial={[{ optionKey: "CORRECT_ANAEMIA", labelEn: "Correct anaemia" }]} onChange={vi.fn()} /></Wrap>)
-    expect(screen.queryByRole("checkbox", { name: "Correct anaemia" })).toBeNull()
+    expect(screen.queryByRole("switch", { name: "Correct anaemia" })).toBeNull()
     expect(screen.getByText("Correct anaemia")).toBeTruthy()
   })
 
   it("is in Bulgarian, specialties included", () => {
     render(<Wrap locale="bg"><WardHarness onChange={vi.fn()} /></Wrap>)
-    expect(screen.getByRole("checkbox", { name: "Без допълнителни назначения" })).toBeTruthy()
-    fireEvent.click(screen.getByRole("checkbox", { name: "Консултация с" }))
+    expect(screen.getByRole("switch", { name: "Без допълнителни назначения" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("switch", { name: "Консултация с" }))
     expect(within(screen.getByRole("combobox", { name: "Изберете специалност" })).getByRole("option", { name: "Вътрешни болести" })).toBeTruthy()
   })
 })

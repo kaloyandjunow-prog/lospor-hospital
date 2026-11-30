@@ -13,6 +13,8 @@ export type LaneDialogs = {
   changeDose: (target: ContinuousTarget, planned: boolean) => void
   changeSyringe: (target: ContinuousTarget) => void
   switchAgent: (target: ContinuousTarget) => void
+  /** A second agent beside the one that runs (10.9.1): the agent picker, at this cell. */
+  secondAgent: (target: ContinuousTarget) => void
   /** Infusion and fluid stops ask for a volume or the pump's total. */
   stopWithData: (target: ContinuousTarget, finish: (extra?: Record<string, unknown>) => void) => boolean
   /** True when the lane opened its own editor (a drug's dose); otherwise Edit sets the time, as on the PWA. */

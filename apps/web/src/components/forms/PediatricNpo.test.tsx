@@ -20,18 +20,26 @@ function Harness({ onRows }: { onRows: (rows: PreopData["pediatricFasting"]) => 
   return <PediatricFastingFields control={control} setValue={setValue} />
 }
 
-const input = (category: string) => screen.getByTestId(`npo-${category}`).querySelector("input") as HTMLInputElement
+// The hours are chosen on a wheel in a floating card (10.9.0): the button shows the value, the card sets or clears it.
+const hours = (category: string) => screen.getByTestId(`npo-${category}-hours`).textContent
+function pick(category: string, value: string) {
+  fireEvent.click(screen.getByTestId(`npo-${category}-hours`))
+  const options = Array.from(screen.getByTestId(`npo-${category}-wheel`).querySelectorAll("[role=option]"))
+  fireEvent.click(options.find(option => option.textContent === value)!)
+  fireEvent.click(screen.getByTestId(`npo-${category}-set`))
+}
 
 describe("the nil-by-mouth assignment", () => {
   it("assigns hours before surgery, starting from APAGBI 2023, and warns below the minimum", () => {
     render(<NextIntlClientProvider locale="en" messages={enMessages}><Harness onRows={report} /></NextIntlClientProvider>)
     expect(screen.queryByText(/last intake/i)).toBeNull()
     fireEvent.click(screen.getByText("Assign APAGBI 2023 hours"))
-    expect(["CLEAR_FLUIDS", "BREAST_MILK", "INFANT_FORMULA_UNDER_1_YEAR", "SOLID_FOOD_OR_COW_MILK"].map(c => input(c).value)).toEqual(["1", "3", "4", "6"])
-    fireEvent.change(input("SOLID_FOOD_OR_COW_MILK"), { target: { value: "4" } })
+    expect(["CLEAR_FLUIDS", "BREAST_MILK", "INFANT_FORMULA_UNDER_1_YEAR", "SOLID_FOOD_OR_COW_MILK"].map(hours)).toEqual(["1", "3", "4", "6"])
+    pick("SOLID_FOOD_OR_COW_MILK", "4")
     expect(screen.getByText("Shorter than the APAGBI minimum of 6 h")).toBeTruthy()
     expect(latest?.find(row => row.category === "SOLID_FOOD_OR_COW_MILK")?.hoursBefore).toBe(4)
-    fireEvent.change(input("BREAST_MILK"), { target: { value: "" } })
+    fireEvent.click(screen.getByTestId("npo-BREAST_MILK-hours"))
+    fireEvent.click(screen.getByTestId("npo-BREAST_MILK-clear"))
     expect(latest?.some(row => row.category === "BREAST_MILK")).toBe(false)
   })
 })

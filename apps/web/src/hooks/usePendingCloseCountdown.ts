@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { pendingCloseState } from "@lospor/core/case-close-window"
+import { serverNow } from "@/lib/intraop-clock"
 
 /**
  * Ticks once a second while a case sits in AWAITING_REVIEW, reading the
@@ -28,7 +29,7 @@ export function usePendingCloseCountdown(
         setSecsLeft(null)
         return false
       }
-      const state = pendingCloseState({ awaitingReviewAt, finalizedAt }, new Date())
+      const state = pendingCloseState({ awaitingReviewAt, finalizedAt }, serverNow())
       if (state.kind === "counting-down") {
         setSecsLeft(Math.ceil(state.remainingMs / 1000))
         return true

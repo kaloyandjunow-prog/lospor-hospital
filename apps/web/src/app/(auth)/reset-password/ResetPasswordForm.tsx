@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { passwordResetErrorKey } from "@/lib/public-api-errors"
+import { PasswordStrength } from "@/components/auth/PasswordStrength"
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const t = useTranslations()
@@ -78,6 +79,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
               <div className="space-y-1">
                 <Label htmlFor="reset-password">{t("auth.password")}</Label>
                 <Input id="reset-password" type="password" autoComplete="new-password" required value={password} onChange={event => setPassword(event.target.value)} />
+                {password && <PasswordStrength value={password} />}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="reset-confirm-password">{t("auth.confirmPassword")}</Label>

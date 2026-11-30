@@ -33,6 +33,8 @@ import { ContextLinkPanel } from "./ContextLinkPanel"
 export type SuggestionSheets = {
   nowIso: () => string
   timeOf: (iso: string) => string
+  /** A clock time typed on a card, as the instant it means in this case (10.9.0): the first such time after the case started, not later than now. */
+  instantOf?: (hhmm: string) => string | null
   openDrug: (args: { name: string; mode: "bolus" | "infusion"; rect: DOMRect; host?: HTMLElement | null; amount: number | "catalogue" | null; unit?: string; route?: string; suggestion: string }) => void
   openFluid: (args: { name?: string; category?: string; rect: DOMRect; host?: HTMLElement | null; amount: number | "catalogue" | null; mode?: "VOLUME" | "RATE"; concentration?: string; suggestion: string }) => void
   openShock: (suggestion: string) => void
@@ -151,6 +153,7 @@ export function SuggestionHost({ attention, sheets }: { attention: WebIntraopAtt
           locale={locale}
           now={() => new Date(sheets.nowIso())}
           timeOf={sheets.timeOf}
+          instantOf={sheets.instantOf}
           stopTargets={row => stopRowTargets(row, context).map(event => ({ event, label: sheets.displayName(event) }))}
           onRow={onRow}
           onStop={(event, row) => sheets.stop(event, cardSuggestionTag(card.complication.label ?? "", row.id))}

@@ -54,7 +54,7 @@ async function tapTwice(target: ReturnType<Page["locator"]>) {
   await target.tap()
 }
 
-test("continuing a stopped agent: two taps open the menu, Continue writes a new start, Undo takes it back", async ({ page }) => {
+test("resuming a stopped agent from now: two taps open the menu, Resume writes a new start, Undo takes it back", async ({ page }) => {
   const id = await seed(page, stoppedSevo)
   try {
     const chart = await openChart(page, id)
@@ -66,15 +66,47 @@ test("continuing a stopped agent: two taps open the menu, Continue writes a new 
     expect(await starts()).toBe(1)
     await cell.tap()
     await page.getByTestId("cell-menu-resume").tap()
-    // Continue puts the agent back to running: a new start, or the stop taken away.
+    // Resume from now writes a new start at the cell; the stop stays, with the gap between (10.9.1).
     const stops = async () => (await log(page, id)).filter(e => e.type === "agent_stop").length
-    const running = async () => (await starts()) === 2 || (await stops()) === 0
+    const running = async () => (await starts()) === 2
+    await expect.poll(running, { timeout: 15_000 }).toBe(true)
+    expect(await stops()).toBe(1)
     await expect.poll(running, { timeout: 15_000 }).toBe(true)
 
     await page.getByTestId("timetable-undo").tap()
     await expect.poll(async () => !(await running()), { timeout: 15_000 }).toBe(true)
     await page.getByTestId("timetable-redo").tap()
     await expect.poll(running, { timeout: 15_000 }).toBe(true)
+  } finally { await page.request.delete(`/api/cases/${id}`, { headers: { Origin: ORIGIN } }) }
+})
+
+// 10.9.1: Resume from the stop takes the stop away, so the agent runs on as if it had not stopped.
+test("resuming a stopped agent from the stop takes the stop away and writes no new start", async ({ page }) => {
+  const id = await seed(page, stoppedSevo)
+  try {
+    const chart = await openChart(page, id)
+    const starts = async () => (await log(page, id)).filter(e => e.type === "agent_start").length
+    const stops = async () => (await log(page, id)).filter(e => e.type === "agent_stop").length
+    await tapTwice(chart.locator("[data-agent-cell]").nth(5))
+    await page.getByTestId("cell-menu-resume_from_stop").tap()
+    await expect.poll(stops, { timeout: 15_000 }).toBe(0)
+    expect(await starts()).toBe(1)
+    await page.getByTestId("timetable-undo").tap()
+    await expect.poll(stops, { timeout: 15_000 }).toBe(1)
+  } finally { await page.request.delete(`/api/cases/${id}`, { headers: { Origin: ORIGIN } }) }
+})
+
+// 10.9.1: a second agent is started from the running agent's menu; no empty agent row sits beside it.
+test("a running agent's menu starts a second agent, and there is no empty agent row beside it", async ({ page }) => {
+  const id = await seed(page, at => [{ type: "agent_start", ts: at(-35), name: "Sevoflurane", value: "2", agentMode: "concurrent" }])
+  try {
+    const chart = await openChart(page, id)
+    await expect(chart.locator("[data-agent-cell]").first()).toBeVisible()
+    // The empty row used to be labelled "+ Inh. Agent": while an agent is started there is none.
+    await expect(chart.getByText(/^\+ Inh/)).toHaveCount(0)
+    await tapTwice(chart.locator("[data-agent-cell]").nth(3))
+    await page.getByTestId("cell-menu-second_agent").tap()
+    await expect(page.getByText(/start agent here/i)).toBeVisible()
   } finally { await page.request.delete(`/api/cases/${id}`, { headers: { Origin: ORIGIN } }) }
 })
 

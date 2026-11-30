@@ -1,6 +1,7 @@
 import type { RefObject } from "react"
 import type { TimetableData, TimetableFluid } from "@/components/IntraopTimetable"
 import { calculateFluidVolumeMl, normalizeFluidEntryMode } from "@lospor/core/intraop-fluids"
+import { serverNow } from "@/lib/intraop-clock"
 
 // Same start/extend/resume/continue lifecycle as infusions. Exact fluid-rate
 // changes are applied by the timetable UI, which owns the action timestamp.
@@ -21,7 +22,7 @@ export function useFluidHandlers(
   function extendFluid(id: string, newEnd: number, terminate = false) {
     const d = dataRef.current
     const segment = d.fluids?.find(fluid => fluid.id === id)
-    const endTs = terminate ? new Date().toISOString() : undefined
+    const endTs = terminate ? serverNow().toISOString() : undefined
     const actualVolumeMl = segment && endTs
       ? calculateFluidVolumeMl({
           fluidEntryMode: segment.fluidEntryMode,
@@ -70,7 +71,7 @@ export function useFluidHandlers(
     const startCol = col
     const endCol   = Math.max(nowCol ?? col, col)
     const fluidEntryMode = normalizeFluidEntryMode(source.fluidEntryMode)
-    const startTs = new Date().toISOString()
+    const startTs = serverNow().toISOString()
     const latestRateChange = [...(source.rateChanges ?? [])]
       .sort((left, right) => Date.parse(left.ts) - Date.parse(right.ts))
       .at(-1)

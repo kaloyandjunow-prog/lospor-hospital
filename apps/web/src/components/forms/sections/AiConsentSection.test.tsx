@@ -30,7 +30,7 @@ function show(ai: ClinicalAiCapabilities, pediatric: boolean, consent = false) {
   )
 }
 
-const consentBox = () => screen.queryByLabelText(enMessages.preop.aiOptInLabel)
+const consentBox = () => screen.queryByRole("switch", { name: enMessages.preop.aiOptInLabel })
 
 // 9.14.3: the consent moved out of the adult advisor so a paediatric case can
 // scan. With AI off in Status nothing new may appear.

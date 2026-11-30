@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { isTypedMedication } from "@lospor/core/preop-orders"
 import { TagInput, type Tag } from "./TagInput"
+import { diagnosisFreeTextRow } from "@/components/forms/diagnosis-free-text"
 
 /**
  * A current medication not in the list, typed as written (10.6.0). Where the
@@ -77,5 +78,45 @@ describe("typing a medication that is not in the list", () => {
     expect(screen.queryByTestId("tag-input-typed-row")).toBeNull()
     fireEvent.keyDown(input, { key: "Enter" })
     expect(onChange).not.toHaveBeenCalled()
+  })
+})
+
+describe("several entries typed or pasted with commas (10.9.0)", () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  function free(onChange: (tags: Tag[]) => void, value: Tag[] = []) {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => [] })))
+    return render(<TagInput<Drug> value={value} onChange={onChange} searchUrl="/api/search/drugs" renderSuggestion={item => ({ label: item.name })} allowFreeText />)
+  }
+
+  it("makes each part before a comma its own pill, as written, and keeps the last part to finish", () => {
+    const onChange = vi.fn()
+    free(onChange)
+    const input = screen.getByRole("textbox") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "Хипертония, Диабет тип 2,  астма" } })
+    expect(onChange).toHaveBeenCalledWith([{ label: "Хипертония" }, { label: "Диабет тип 2" }])
+    expect(input.value).toBe("астма")
+  })
+
+  it("skips empty parts and what is already there", () => {
+    const onChange = vi.fn()
+    free(onChange, [{ label: "Астма" }])
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: ",, Астма, Ново, " } })
+    expect(onChange).toHaveBeenCalledWith([{ label: "Астма" }, { label: "Ново" }])
+  })
+
+  it("does nothing with a comma where free text is not allowed", () => {
+    const onChange = vi.fn()
+    render(<TagInput<Drug> value={[]} onChange={onChange} searchUrl="/api/search/icd10" renderSuggestion={item => ({ label: item.name })} allowFreeText={false} />)
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "I10, E11" } })
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("splits at commas where the field has the typed-as-written row too: drugs and diagnoses, coded lists that the hospital opened", () => {
+    const onChange = vi.fn()
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => [] })))
+    render(<TagInput<Drug> value={[]} onChange={onChange} searchUrl="/api/search/icd10" renderSuggestion={item => ({ label: item.name })} allowFreeText={false} freeTextRow={diagnosisFreeTextRow(key => key)} />)
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "I10 plus, rare syndrome, " } })
+    expect(onChange).toHaveBeenCalledWith([{ label: "I10 plus" }, { label: "rare syndrome" }])
   })
 })

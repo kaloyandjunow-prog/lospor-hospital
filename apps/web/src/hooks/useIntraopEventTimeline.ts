@@ -1,5 +1,6 @@
 "use client"
 
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { useTranslations } from "next-intl"
@@ -14,7 +15,7 @@ import {
 } from "@lospor/core/intraop-timetable-edit"
 import { parseLogEvents, type LogEvent as CoreLogEvent } from "@lospor/core/intraop-types"
 import { gridOriginMs, serverNow } from "@/lib/intraop-clock"
-import { isValidTimeZone, resolvedTimeZone, startInstantForWallClock } from "@lospor/core/intraop-time"
+import { startInstantForWallClock } from "@lospor/core/intraop-time"
 import { randomId } from "@/lib/random-id"
 import type { LogEvent, TimetableData } from "@/types/timetable"
 
@@ -67,7 +68,7 @@ export function timelineStartInstant({ startedAt, startTime, timezone, log, now 
 }): string | null {
   if (startedAt && Number.isFinite(Date.parse(startedAt))) return startedAt
   if (!startTime || !/^\d{2}:\d{2}$/.test(startTime)) return null
-  const zone = isValidTimeZone(timezone) ? timezone : resolvedTimeZone()
+  const zone = clinicalTimeZone(timezone)
   if (!zone) return null
   const first = log.reduce<number | null>((min, event) => {
     const ms = Date.parse(event.ts)

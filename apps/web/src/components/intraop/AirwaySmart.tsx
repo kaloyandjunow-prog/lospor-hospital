@@ -14,7 +14,7 @@ import { AirwaySmartPanel, type AirwaySmartChartEvent, type AirwaySmartRequest }
  * sizes and the saving are Core's (airway-smart).
  */
 export function AirwaySmart({
-  entries, onChange, onEvent, onAtomicSave, onRemove, patient, techniques, availableDevices, availableTools, startedAt, now, timeZone, difficultAirway, deviceLabel, toolLabel, describe, timeOf,
+  entries, onChange, onEvent, onAtomicSave, onRemove, patient, techniques, availableDevices, availableTools, startedAt, endedAt, now, timeZone, difficultAirway, deviceLabel, toolLabel, describe, timeOf,
 }: {
   entries: readonly AirwayDeviceEntry[]
   onChange: (next: AirwayDeviceEntry[]) => void
@@ -26,6 +26,8 @@ export function AirwaySmart({
   availableDevices?: readonly string[]
   availableTools?: readonly string[]
   startedAt: string | null
+  /** The case end (10.9.0): a picked time after it is outside the case, as the chart says. Absent while it runs. */
+  endedAt?: string | null
   now: () => string
   timeZone: string | null
   difficultAirway: boolean
@@ -65,7 +67,7 @@ export function AirwaySmart({
 
   const panel = request ? (
     <AirwaySmartPanel key={`${request.device}-${request.replaces?.id ?? ""}`} request={request} entries={entries} patient={patient}
-      startedAt={startedAt} now={now} timeZone={timeZone} difficultAirway={difficultAirway} deviceLabel={deviceLabel} toolLabel={toolLabel}
+      startedAt={startedAt} endedAt={endedAt} now={now} timeZone={timeZone} difficultAirway={difficultAirway} deviceLabel={deviceLabel} toolLabel={toolLabel}
       toolCodes={availableTools}
       onSave={(next, event) => {
         setRequest(null)

@@ -1,5 +1,100 @@
 # Changelog - LOSPOR Web App
 
+## [10.9.1] - 2026-11-30
+
+Released with Core and API 10.9.1. Core and the PWA were published as 10.9.0; the web app ships the 10.9.0 work (below) for the first time
+here. New in 10.9.1: resuming what was stopped, one agent row, and the agent's new name.
+
+### Added in 10.9.1
+
+- **Resume, for everything that continues** (agents, gas, jet, infusions, fluids): the menu of a stopped item has "Resume from now" (a new
+  start at the clicked cell) and "Resume from the stop" (the stop taken away, so it runs on as if it had not stopped). A bag starts again
+  with what was left in it; a rate at the same rate. A click in an empty cell after a stopped infusion opens its menu, as it does for a
+  bag and an agent.
+- **One row per agent**: the empty agent row is there only while no agent is started. A running agent's menu has "Start a second
+  agent", which opens the agent picker at that cell. A stopped agent keeps its row, with its cells empty.
+- **The agent is called "Инхалационен анестетик"** ("Инх. анестетик" where it is tight) in Bulgarian; "Inhalational Agent" in English.
+
+### Changed in 10.9.1
+
+- Resume's words: "Възобнови от сега" / "Възобнови от момента на спиране" (was "Продължи").
+
+### Tests in 10.9.1
+
+- The menu host for every kind (resume, resume from the stop, the bag, the rate, a second agent), the agent lanes, the infusion lane's
+  click after a stop; browser specs for both resumes and for a second agent.
+
+### 10.9.0 (first published here)
+
+### Added
+
+- **Who is on a case, on the dashboard row**: the doctor the case belongs to, then its anaesthesia nurses ("сестра"/"сестри"
+  and their names), under the diagnosis. The names come with the case list the API already sends.
+- **A time typed on the wheels**: the box above the time wheel is gone. With the wheel open, digits typed on a keyboard turn
+  it (2243 sets 22:43), Backspace takes the last digit back, and a pause starts a new time. A finger or the mouse turns it as
+  before.
+- **Start and end of the case are two chips, with no labels and no time picker beside them.** A chip opens one floating card with the
+  24-hour wheel (it takes no room in the page and does not clip at the section's edge); the end card also shows the case's duration.
+  The card closes with Escape, a press outside, and now a × for a touch screen.
+- **A case started 12 hours back or more asks whether it has ended**, in the end card: a question, not an assumption; closing it leaves
+  the case running. The chart's clock stops stretching it 48 hours past the start, so a case charted from days back does not draw
+  hundreds of empty cells. An end planned after now is allowed. The duration in the end card counts on the saved end's own day
+  (an end two days after the start is not shown as a few minutes).
+- **The wheel chooses while it scrolls** (no tap on the number), with a small buzz where a browser allows it. The mouse wheel speeds up
+  on a quick run of notches, up to eight steps at a time.
+- **A time typed on a suggestion card, a context link, an event edit and in the airway and vascular panels** is the first such time at
+  or after the case start (nothing in the future, nothing before the start), so a case that crosses midnight keeps its order.
+- **A field being typed in goes to the middle above the on-screen keyboard** (touch screens): the nearest scrolling container moves
+  first, including sheets and dialogs, with room added below a field near the end and taken away again when it is left.
+- **Diagnoses and comorbidities can be typed as written** where the hospital allows it, and typed or pasted text with commas becomes
+  several pills.
+- **Something still running at the end of the case** is worded in the intraop dialog, the case summary and the finalisation message;
+  unconfirmed stops are named.
+- **Fasting hours** on a scrolling wheel in a floating card; **FLACC answers** coloured green, yellow and red.
+- **Whole-card switches** for the AI consent, the ward orders and the COLDS "applicable" choice; the hint shows on hover or a first touch.
+
+### Changed
+
+- The history of a difficult airway and of difficult venous access is asked in the Anamnesis section. The history cards are named
+  Comorbidities and Anamnesis, share a height, and keep their columns when an answer changes an item's height.
+- The preoperative summary page has the case panel when the sidebar layout is on; the sheet buttons read Intraoperative sheet and
+  Postoperative sheet and wrap instead of clipping.
+- A field marked red goes back to normal as soon as it is filled. One thin scrollbar everywhere, in both themes. The settings dialog
+  keeps one size across its tabs; the screen choice has no tick. The login has no username subtitles, the password reset shows a live
+  checklist, and the event log has its heading.
+- A planned stop's handle sits on the dashed line and the end of the drag shows at once; empty cells after a running agent open its
+  menu; the event list scrolls.
+- The autofill prompts (case still running, fill missed vitals) go away when the intraop screen is left.
+
+### Fixed
+
+- The end card opened by a start 12 hours back cannot set an end at the start itself (a 0-minute case): it must be moved first.
+- **Review fixes:** a click after a running agent opens its menu even when an earlier agent on the lane was stopped; a field
+  marked red for an invalid value stays red until the next submit (only a missing one clears as it is filled); the two
+  anamnesis columns open grouped questions one by one; a typed time on a context or complication card of an older case with no
+  saved zone is taken; the button that opened a floating card closes it; a toggle card's hint shows on keyboard focus only; the
+  planned-stop grip is wider for a finger, and a bar keeps its own grip when the planned stop is beyond the drawn columns;
+  refusal dialogs queue; the hospital's zone is asked for again after a missed first answer; a fasting value off the half
+  hours opens the wheel on the nearest half hour, not 0; a decimal comma ("0,5 g") no longer cuts a typed entry in two; a
+  field in a fixed sheet never scrolls the page behind it; a tapped value on the wheel is one change and one tick; the airway and
+  vascular panels know the case end.
+- **An entry the server refuses by a timeline rule** (before the case start, after its end, ...) is said in a dialog that waits
+  for the clinician, not a toast that goes by; the entry leaves the chart as before. A later change made on another screen stays
+  a toast.
+- **A new case starts in the hospital's time zone** where the deployment declares one (Hospital), read once at start and kept in
+  the browser for a start without a network; a case keeps the zone it was started in; serverless is unchanged.
+- **Now comes from the server clock, in the case zone**, not this computer's: Start now, End now, the time the start and end cards
+  open on, a 12-hour-back start, fluid starts and ends, the totals and the pending-close countdown. A computer with a wrong clock
+  no longer moves the case.
+- **Times in the event log and the complications list, and in the agent card,** are shown in the case zone.
+- **End case's next-day flag** compares the end's wall clock in the case zone with the start, not this computer's clock.
+
+### Tests
+
+- Start/end card (chips, wheel, close ×, past-start question and duration, planned end), the wheel (live choice, accelerating notches),
+  the keyboard centring, the COLDS switch, the screen choice, the section card's overflow, midnight times on suggestion cards, the
+  timetable clock bound, the names of the two history cards; the keyboard typed on the wheels (`TimeWheel.keyboard.test.tsx`); the doctor and nurses on the dashboard row. Browser test `intraop-wheel-and-lane.authed.spec.ts` (2243 on the wheels, a case that has ended is still charted, an entry before the start is refused): written, not yet run, because it needs the e2e database.
+
 ## [10.8.0] - 2026-11-23
 
 Released with Core and API 10.8.0. The intraop chart is rebuilt around one menu and one cursor, and the whole app is

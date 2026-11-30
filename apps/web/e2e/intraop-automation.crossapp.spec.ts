@@ -158,7 +158,8 @@ for (const locale of LOCALES) {
       await late.page.getByTestId("end-case-mode-at").click()
       const back = late.page.getByLabel(locale === "bg" ? "Дата на край: −1" : "End date: −1")
       for (let i = 0; i < 3; i += 1) await back.click()
-      await late.page.getByTestId("end-case-at-time").fill("11:00")
+      // The time is a wheel (10.9.0), no box to type in: digits typed on the keyboard turn it, 1100 to 11:00.
+      await late.page.keyboard.type("1100")
       await shot(late.page, locale, "pwa-end-at")
       await late.page.getByTestId("end-case-finalize").click()
       const expectedEnd = new Date(start.getTime() + 2 * 3_600_000).toISOString()

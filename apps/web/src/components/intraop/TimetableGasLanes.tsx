@@ -1,6 +1,6 @@
 "use client"
 
-import { PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
+import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker, plannedGripHere } from "./PlannedStopMarker"
 import { SaveMark } from "./SaveMark"
 import { TOUCH_GRIP } from "./touch-drag"
 import { segmentEventIds } from "@lospor/core/intraop-save-state"
@@ -10,7 +10,7 @@ import { barContinues, barEntersRow, barLeftClass, barRightClass, showBarGrip } 
 import type { TimetableDragState } from "./use-timetable-drag"
 import type { TtSel } from "./timetable-types"
 import type { AgentSegment, GasSettingsSegment } from "@/types/timetable"
-import { gasSettingsAtColumn } from "@lospor/core/intraop-summary"
+import { gasSettingsAtColumn, runsOnAt } from "@lospor/core/intraop-summary"
 import { useIntraopUiCopy } from "./ui-copy"
 import { ChangeStripCell, stretchAt, stripStretches } from "./TimetableChangeStrip"
 import { ttCell, ttLane } from "./chart-cursor"
@@ -157,8 +157,17 @@ export function AgentLane({
             onDrop={e => onCellDrop(e, ci)}
             onClick={e => {
               const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-              const stopped = agents.find(a => a.stopped && a.endCol < ci)
+              // After now a running agent runs on (Core runsOnAt, as the fluid and infusion lanes): a click in an empty cell
+              // after its bar opens its menu, dated to that cell (Plan a stop, Plan a change), instead of the agent picker.
+              // The running agent comes first (10.9.0): an agent stopped earlier on the lane must not take the click meant for the
+              // one that runs on now.
+              const runningOn = !seg
+                ? agents.find(a => runsOnAt(a, ci) || (!a.planned && !a.stopped && a.plannedStopCol === ci && ci > a.endCol)) ?? null
+                : null
               if (seg && openAgentMenu(seg.name, ci, rect)) return
+              if (runningOn && openAgentMenu(runningOn.name, ci, rect)) return
+              // After a stopped agent, its own menu: Continue puts it back, from this cell.
+              const stopped = agents.find(a => a.stopped && a.endCol < ci)
               if (!seg && stopped && openAgentMenu(stopped.name, ci, rect)) return
               if (seg) openPickerForSeg(seg.startCol, seg, rect, ci)
               else if (!vacated) openPickerEmpty(ci, rect)
@@ -208,7 +217,7 @@ export function AgentLane({
                 </>
               )
             })()}
-            {showBarGrip(seg?.endCol ?? -1, isEnd, isDragPreview, colEnd) && style2 && seg && (
+            {showBarGrip(seg?.endCol ?? -1, isEnd, isDragPreview, colEnd) && style2 && seg && !plannedGripHere(seg.plannedStopCol, colStart, colEnd) && (
               <div
                 draggable
                 onDragStart={e => { e.stopPropagation(); onGripDragStart(e, seg.startCol) }}
@@ -219,7 +228,16 @@ export function AgentLane({
               </div>
             )}
             {agents.filter(a => !a.planned && totalColumn(a, nowCol) === ci).map(a => <LaneTotal key={a.startCol} text={laneDuration(a.startCol, a.stopped ? a.endCol : Math.min(a.endCol, nowCol ?? a.endCol))} testId="agent-total" />)}
-            {agents.some(a => a.plannedStopCol === ci) && <PlannedStopMarker />}
+            {extendingAgent !== null && extendHoverCol === ci && !isDragPreview && <DragEndGhost />}
+            {(() => {
+              const planned = agents.find(a => a.plannedStopCol === ci)
+              return planned ? (
+                <PlannedStopMarker grip={{
+                  onDragStart: e => onGripDragStart(e, planned.startCol),
+                  onDragEnd: onDragEnd,
+                }} />
+              ) : null
+            })()}
             {agents.flatMap(a => (a.percentChanges ?? []).filter(change => change.planned && change.col === ci))
               .map(change => <PlannedChangeMarker key={change.eventId ?? change.col} value={`${change.percent}%`} />)}
           </div>

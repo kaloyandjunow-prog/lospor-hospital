@@ -41,6 +41,7 @@ export function SuggestionCardPanel({
   locale,
   now,
   timeOf,
+  instantOf,
   stopTargets,
   onRow,
   onStop,
@@ -57,6 +58,8 @@ export function SuggestionCardPanel({
   now: () => Date
   /** An instant as the case's own wall clock, "14:05". */
   timeOf: (iso: string) => string
+  /** A typed "14:05" as the instant it means in this case (after its start); without it, the onset's own day. */
+  instantOf?: (hhmm: string) => string | null
   /** The running items each stop row would stop. */
   stopTargets: (row: ResolvedRow) => { event: LogEvent; label: string }[]
   onRow: (request: SuggestionRowRequest) => void
@@ -99,14 +102,14 @@ export function SuggestionCardPanel({
   }
   const nowIso = () => now().toISOString()
 
-  /** "14:05" typed against the onset's day, in the case's wall clock: the instant, or null. */
+  /** "14:05" typed: the instant it means inside the case, after the case started (a case from 23:50 and a typed 00:05 is the next day; 23:55 is five minutes after the start). */
   function typedInstant(value: string): string | null {
     const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim())
     if (!match) return null
-    const onset = new Date(card.onset)
-    const local = new Date(onset)
+    const hhmm = `${match[1]!.padStart(2, "0")}:${match[2]}`
+    if (instantOf) return instantOf(hhmm)
+    const local = new Date(card.onset)
     local.setHours(Number(match[1]), Number(match[2]), 0, 0)
-    // Typed in the screen's clock; the onset's own offset carries it to the case's instant.
     return Number.isFinite(local.getTime()) ? local.toISOString() : null
   }
 

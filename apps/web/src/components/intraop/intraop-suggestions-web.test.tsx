@@ -5,6 +5,7 @@ import { parseIntraopAutomation } from "@lospor/core/intraop-automation"
 import { applyIntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import type { SuggestionContext } from "@lospor/core/intraop-suggestions"
 import type { LogEvent } from "@lospor/core/intraop-types"
+import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
 import type { AirwayDeviceEntry } from "@lospor/core/airway-device-entries"
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key, useLocale: () => "en" }))
@@ -239,5 +240,44 @@ describe("a suggestion's prefill on the chart's own sheet", () => {
     expect(suggestionFluidPrefill(sheet({ mode: "fluid", fluidEntryModes: ["VOLUME", "RATE"] }), { amount: 150, mode: "RATE" }, "t")).toMatchObject({ fluidEntryMode: "RATE", fluidRate: "150" })
     expect(suggestionFluidFor("Crystalloids", [{ name: "NaCl 0.9%", category: "Crystalloids" }], [{ label: "Ringer", group: "Crystalloids" }])).toBe("NaCl 0.9%")
     expect(suggestionFluidFor("Crystalloids", [], [{ label: "Ringer", group: "Crystalloids" }])).toBe("Ringer")
+  })
+})
+
+describe("a time typed on a card around midnight (10.9.0)", () => {
+  // The case began 23:50 UTC the evening before; the arrest was logged at 23:58 and it is now 00:03.
+  const NOW2 = new Date("2026-11-02T00:03:00.000Z")
+  const START = new Date("2026-11-01T23:50:00.000Z")
+
+  function openAt(typed: string) {
+    vi.useFakeTimers({ now: NOW2 })
+    try {
+      const arrest: LogEvent = { id: "c1", ts: "2026-11-01T23:58:00.000Z", type: "complication", label: "Cardiac arrest", recordedAt: "2026-11-01T23:58:00.000Z" }
+      const onEventOps = vi.fn()
+      const hook = renderHook(() => useIntraopAttention({ log: [arrest], onEventOps, suggestions: { ...context(), startedAt: START.toISOString() } }))
+      act(() => hook.result.current.open("card:c1"))
+      const sheet: SuggestionSheets = {
+        ...sheets(),
+        nowIso: () => NOW2.toISOString(),
+        instantOf: hhmm => {
+          const clock = clockTimeFromHhmm(hhmm)
+          return clock ? instantWithinCase(clock, { timeZone: "UTC", startedAt: START, now: NOW2 })?.toISOString() ?? null : null
+        },
+      }
+      render(<SuggestionHost attention={hook.result.current} sheets={sheet} />)
+      fireEvent.change(screen.getByTestId("card-event-time-rosc"), { target: { value: typed } })
+      const button = screen.getByTestId("card-event-at-rosc") as HTMLButtonElement
+      if (!button.disabled) fireEvent.click(button)
+      return { disabled: button.disabled, ops: onEventOps.mock.calls.at(-1)?.[0] }
+    } finally { vi.useRealTimers() }
+  }
+
+  it("is the next day for a time after midnight, never twenty-three hours before the card", () => {
+    expect(openAt("00:01").ops.add[0]).toMatchObject({ label: "ROSC", ts: "2026-11-02T00:01:00.000Z" })
+  })
+  it("is the same evening for a time between the start and midnight", () => {
+    expect(openAt("23:55").ops.add[0]).toMatchObject({ label: "ROSC", ts: "2026-11-01T23:55:00.000Z" })
+  })
+  it("is refused for a time before the case started, which belongs to no day of it", () => {
+    expect(openAt("23:45").disabled).toBe(true)
   })
 })

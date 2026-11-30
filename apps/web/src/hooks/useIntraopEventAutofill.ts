@@ -44,6 +44,15 @@ export function useIntraopEventAutofill({ log, chartStartMs, endedAt, addEvents,
   const acknowledgedAtRef = useRef<number | null>(null)
   const pausePromptRef = useRef(false)
   const backfillOfferedRef = useRef(false)
+  // The prompts belong to this screen (10.9.0): "Is the case still running?" has no end of its own, and left in the toaster it
+  // stayed over every other page, the dashboard included. Leaving the screen takes them away.
+  const pausedToastRef = useRef<string | number | null>(null)
+  const backfillToastRef = useRef<string | number | null>(null)
+  useEffect(() => () => {
+    if (pausedToastRef.current != null) toast.dismiss(pausedToastRef.current)
+    if (backfillToastRef.current != null) toast.dismiss(backfillToastRef.current)
+    pausePromptRef.current = false
+  }, [])
 
   const plan = useCallback((fromCol: number, toCol: number) => {
     if (chartStartMs === null) return []
@@ -80,7 +89,7 @@ export function useIntraopEventAutofill({ log, chartStartMs, endedAt, addEvents,
       if (serverNow().getTime() >= pauseAt) {
         if (!pausePromptRef.current) {
           pausePromptRef.current = true
-          toast(t("autofillPausedTitle"), {
+          pausedToastRef.current = toast(t("autofillPausedTitle"), {
             description: t("autofillPausedMessage"),
             duration: Infinity,
             action: {
@@ -109,7 +118,7 @@ export function useIntraopEventAutofill({ log, chartStartMs, endedAt, addEvents,
     if (lastDataCol === null || currentCol === null || currentCol <= lastDataCol) return
     const planned = planRef.current(lastDataCol + 1, currentCol)
     if (planned.length === 0) return
-    toast(t("autofillBackfillTitle"), {
+    backfillToastRef.current = toast(t("autofillBackfillTitle"), {
       description: t("autofillBackfillMessage", { count: planned.length }),
       duration: 30_000,
       action: { label: t("autofillFill"), onClick: () => writeRef.current(planRef.current(lastDataCol + 1, currentCol)) },

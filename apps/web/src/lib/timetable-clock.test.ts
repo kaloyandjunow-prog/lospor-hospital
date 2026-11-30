@@ -24,4 +24,12 @@ describe("now marker geometry", () => {
   it("draws nothing before the case starts", () => {
     expect(nowMarkerGeometry({ gridStartMs: start, now: at(-5), intervalMinutes: 5, columnWidthPx: 80, colCount: 12, layout: "scroll", rowCols: 12 }).offsetPx).toBeNull()
   })
+
+  it("stops growing with the clock at the limit given, so a case started days back does not draw empty cells up to today", () => {
+    const limit = start + 48 * 60 * 60_000
+    const long = nowMarkerGeometry({ gridStartMs: start, now: new Date(start + 72 * 60 * 60_000), intervalMinutes: 5, columnWidthPx: 80, colCount: 12, layout: "scroll", rowCols: 12, growUntilMs: limit })
+    expect(long.requiredColCount).toBe(48 * 12 + 1 + HOUR_AHEAD_COLUMNS)
+    const short = nowMarkerGeometry({ gridStartMs: start, now: at(32), intervalMinutes: 5, columnWidthPx: 80, colCount: 12, layout: "scroll", rowCols: 12, growUntilMs: limit })
+    expect(short.requiredColCount).toBe(6 + 1 + HOUR_AHEAD_COLUMNS)
+  })
 })

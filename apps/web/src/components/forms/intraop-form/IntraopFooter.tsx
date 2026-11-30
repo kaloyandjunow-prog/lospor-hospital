@@ -26,7 +26,7 @@ export function IntraopFooter({ t, onBack, onSave, onContinue, showSave, saved }
           </Button>
         )}
         <Button type="button" size="lg" className="gap-2 bg-blue-600 hover:bg-blue-700" onClick={onContinue} data-tour="intraop-submit">
-          {t("intraop.continuePostop")} <ChevronRight className="h-4 w-4" />
+          <span className="leading-tight">{t("intraop.continuePostop")}</span> <ChevronRight className="h-4 w-4 shrink-0" />
         </Button>
       </div>
     </div>

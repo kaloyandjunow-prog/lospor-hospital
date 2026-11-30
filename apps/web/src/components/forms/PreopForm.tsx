@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from "react"
 import { preopFocusTab, preopSectionForErrors, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
 import { usePreopAutosave } from "@/lib/use-preop-autosave"
 import { missingPreopFields } from "@/lib/preop-validation"
+import { useFieldErrorClearing } from "@/components/forms/use-field-error-clearing"
 import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations, useLocale } from "next-intl"
@@ -54,6 +55,7 @@ import { LabResultsSection } from "@/components/forms/sections/LabResultsSection
 import { PreopMedicationInstructionsSection, PreopWardOrdersSection } from "@/components/forms/PreopOrdersSections"
 import { PreopPremedicationOrderSection } from "@/components/forms/PreopPremedicationOrder"
 import { preopSectionConfigFor, preopVitalsRequirementFor } from "@lospor/core/preop-orders"
+import { diagnosisFreeTextRow } from "@/components/forms/diagnosis-free-text"
 import { PreopMedicationsField } from "@/components/forms/PreopMedicationsField"
 import { PreopCaseSection, PreopDemographicsSection } from "@/components/forms/PreopPatientSections"
 import { PreopQuestionList, type PreopPendingSuggestion, type PreopQuestionAnswer } from "@/components/forms/PreopQuestionList"
@@ -342,6 +344,8 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     { value: "plan",    label: t("preop.tabs.plan")    },
   ]
 
+  const invalidFieldsRef = useFieldErrorClearing({ fieldErrors, setFieldErrors, watch, vitalsUTO, airwayUTO, vitalsRequired })
+
   function hasTabError(tab: string): boolean {
     if (fieldErrors.size === 0) return false
     switch (tab) {
@@ -355,6 +359,9 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
 
   /** Highlights the given (abstracted) field keys and jumps to wherever the first one lives. */
   function reportFieldErrorsAndJump(errs: string[]) {
+    // Which of these are missing, and which are filled but invalid: only the missing ones clear as they are filled.
+    const missingNow = new Set(missingPreopFields(getValues() as PreopData, vitalsUTO, airwayUTO, vitalsRequired))
+    invalidFieldsRef.current = new Set(errs.filter(key => !missingNow.has(key)))
     setFieldErrors(new Set(errs))
     // The same map a readiness "Go to" uses, so the two cannot disagree (1.5.0).
     const section = preopSectionForErrors(errs)
@@ -494,17 +501,16 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
 
       {/* ── Case tab ─────────────────────────────────────────────── */}
       <div className={layoutMode === "tabs" && activeTab !== "case" ? "hidden" : ""}>
-      <PreopCaseSection control={control} setValue={setValue} register={register} fieldErrors={fieldErrors} fe={fe} rejectionOf={rejectionOf} questionList={() => questionList("case_details")} shown={shown} shownField={shownField} locale={locale} procedureUndetermined={!!procedureUndetermined} />
+      <PreopCaseSection control={control} setValue={setValue} register={register} fieldErrors={fieldErrors} fe={fe} rejectionOf={rejectionOf} questionList={() => questionList("case_details")} shown={shown} shownField={shownField} locale={locale} procedureUndetermined={!!procedureUndetermined} diagnosesFreeText={!!sectionConfig.diagnosesFreeText} />
       </div>
 
       {/* ── History tab ──────────────────────────────────────────── */}
       <div data-readiness="medical_history current_medications anamnesis" className={layoutMode === "tabs" && activeTab !== "history" ? "hidden" : "space-y-6"}>
       {/* Medical history and medications side by side on a wide screen (10.0.0). */}
-      <div className={sidebar && sectionOn("MEDICAL_HISTORY") && sectionOn("CURRENT_MEDICATIONS") ? "grid gap-6 lg:grid-cols-2 lg:items-start" : "space-y-6"}>
+      <div className={sidebar && sectionOn("MEDICAL_HISTORY") && sectionOn("CURRENT_MEDICATIONS") ? "grid gap-6 lg:grid-cols-2 lg:items-stretch" : "space-y-6"}>
       {/* Medical History */}
       {sectionOn("MEDICAL_HISTORY") && (
       <SectionCard id="preop-sec-history" title={t("preop.historySection")}>
-        <p className="text-sm text-slate-500">{t("preop.historyDesc")}</p>
         <Controller name="comorbidities" control={control} render={({ field }) => (
           <>
             <TagInput
@@ -520,6 +526,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
                 labelBg: item.descriptionBg,
               })}
               allowFreeText={false}
+              freeTextRow={sectionConfig.diagnosesFreeText ? diagnosisFreeTextRow(t) : undefined}
               minSearchLength={2}
               placeholder={t("preop.historyPlaceholder")}
             />
@@ -760,13 +767,6 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
           </div>
         </div>
         )}
-        {!airwayUTO && difficultAirwayHistory && (
-          <div className="space-y-1">
-            <Label>{t("common.details")}</Label>
-            <Textarea maxLength={500} placeholder={t("preop.difficultAirwayDetails")} {...register("difficultAirwayNotes")} />
-            <RejectionNote msg={rejectionOf("difficultAirwayNotes")} />
-          </div>
-        )}
         {fieldErrors.has("airway") && !airwayUTO && (
           <p className="text-red-500 text-xs pt-1">{t("preop.mallampatiRequired")}</p>
         )}
@@ -927,7 +927,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
           disabled={pediatricRecordReadOnly}
           className="gap-2 bg-blue-600 hover:bg-blue-700"
         >
-          {t("preop.continueIntraop")} <ChevronRight className="h-4 w-4" />
+          <span className="leading-tight">{t("preop.continueIntraop")}</span> <ChevronRight className="h-4 w-4 shrink-0" />
         </Button>
       </div>
     </form>

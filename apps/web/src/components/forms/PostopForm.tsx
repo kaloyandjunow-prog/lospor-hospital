@@ -51,7 +51,7 @@ import { paedRiskBand } from "@lospor/core/risk"
 import { usePostopProcedurePrefill } from "@/components/forms/postop/usePostopProcedurePrefill"
 import { preopSectionConfigFor, type PreopSectionConfig } from "@lospor/core/preop-orders"
 import type { PediatricAgeUnit } from "@lospor/core/pediatric"
-import { ItemScale, ScaleTotal, SelfReportScale } from "@/components/forms/postop/PainScales"
+import { FLACC_POINT_TONE, ItemScale, ScaleTotal, SelfReportScale } from "@/components/forms/postop/PainScales"
 import { PostopSectionNav, type PostopNavSection, type PostopSectionId } from "@/components/forms/postop/PostopSectionNav"
 import { CaseSidebar, type CaseStages, type SidebarPatient } from "@/components/forms/CaseSidebar"
 import { broselowZone } from "@lospor/core/broselow"
@@ -289,7 +289,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
             {painScales.includes("FLACC") && (
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">FLACC</p>
-                <ItemScale items={FLACC_ITEMS} values={items} onChange={setItem} language={language} testId="flacc-scale" />
+                <ItemScale items={FLACC_ITEMS} values={items} onChange={setItem} language={language} testId="flacc-scale" pointTone={FLACC_POINT_TONE} />
                 <ScaleTotal label="FLACC" total={flacc} max={FLACC_TOTAL_MAX} band={flacc == null ? null : flaccBand(flacc)} language={language} />
               </div>
             )}
@@ -316,7 +316,6 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
 
         {showDelirium && (
           <SectionCard title={t("postop.delirium.title")}>
-            <p className="text-xs text-slate-400">{t("postop.delirium.hint")}</p>
             <ItemScale items={PAED_ITEMS} values={items} onChange={setItem} language={language} testId="paed-scale" />
             <ScaleTotal
               label="PAED"

@@ -14,7 +14,7 @@ import { VascularSmartPanel, type VascularClinicalEvent, type VascularSmartReque
  * Core's (vascular-smart).
  */
 export function VascularSmart({
-  lines, onChange, onEvent, onAtomicSave, patient, techniques, startedAt, now, timeZone, siteLabel, timeOf,
+  lines, onChange, onEvent, onAtomicSave, patient, techniques, startedAt, endedAt, now, timeZone, siteLabel, timeOf,
 }: {
   lines: readonly VascularLine[]
   onChange: (next: VascularLine[]) => void
@@ -23,6 +23,8 @@ export function VascularSmart({
   patient: VascularPatient
   techniques: readonly string[]
   startedAt: string | null
+  /** The case end (10.9.0): a picked time after it is outside the case, as the chart says. Absent while it runs. */
+  endedAt?: string | null
   now: () => string
   timeZone: string | null
   siteLabel: (code: string) => string
@@ -60,7 +62,7 @@ export function VascularSmart({
 
   const panel = request ? (
     <VascularSmartPanel key={`${request.type}-${request.site ?? ""}-${request.replacesIndex ?? ""}-${request.ward ? "w" : ""}`} request={request} lines={lines} patient={patient}
-      startedAt={startedAt} now={now} timeZone={timeZone} siteLabel={siteLabel}
+      startedAt={startedAt} endedAt={endedAt} now={now} timeZone={timeZone} siteLabel={siteLabel}
       onSave={(next, event) => {
         setRequest(null)
         if (event && onAtomicSave) onAtomicSave(next, event)

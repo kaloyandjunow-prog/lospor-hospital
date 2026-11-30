@@ -46,8 +46,9 @@ export function PreopSidebar({ sections, patient, broselow, scores, asa, disable
         ...scores.map(score => ({ label: score.label, value: score.value == null ? "—" : `${score.value} / ${score.max}` })),
       ]}
       action={(
-        <Button type="submit" disabled={disabled} className="w-full gap-2 bg-blue-600 hover:bg-blue-700">
-          {t("preop.continueIntraop")} <ChevronRight className="h-4 w-4" />
+        <Button type="submit" disabled={disabled} data-testid="preop-sidebar-continue" className="h-auto min-h-11 w-full min-w-0 gap-2 whitespace-normal bg-blue-600 py-2 hover:bg-blue-700">
+          <span className="min-w-0 text-center leading-tight">{t("preop.continueIntraop")}</span>
+          <ChevronRight className="h-4 w-4 shrink-0" />
         </Button>
       )}
       testId="preop-sidebar"

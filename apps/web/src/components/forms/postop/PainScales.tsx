@@ -26,6 +26,12 @@ const BAND_TONE: Record<PainBand, string> = {
 }
 const IDLE = "border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-[#3a3a3a] dark:text-slate-300 dark:hover:border-[#555] dark:hover:bg-[#1e1e1e]"
 const PICKED = "border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-600"
+const PICKED_GREEN = "border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-700"
+const PICKED_YELLOW = "border-amber-500 bg-amber-500 text-white dark:border-amber-500 dark:bg-amber-600"
+const PICKED_RED = "border-red-600 bg-red-600 text-white dark:border-red-500 dark:bg-red-700"
+
+/** FLACC's three answers by what they mean: 0 settled (green), 1 some (yellow), 2 marked (red). */
+export const FLACC_POINT_TONE = (points: number): string | undefined => points === 0 ? PICKED_GREEN : points === 1 ? PICKED_YELLOW : points === 2 ? PICKED_RED : undefined
 
 export function ScaleTotal({ label, total, max, band, language }: {
   label: string
@@ -49,7 +55,9 @@ export function ScaleTotal({ label, total, max, band, language }: {
 }
 
 /** A scale scored item by item: each row its behaviour, each button an answer with its points. */
-export function ItemScale<K extends string>({ items, values, onChange, language, testId }: {
+export function ItemScale<K extends string>({ items, values, onChange, language, testId, pointTone }: {
+  /** The colour a picked answer takes by its points; the scale's blue when absent. */
+  pointTone?: (points: number) => string | undefined
   items: readonly ScaleItem<K>[]
   values: Partial<Record<K, number | null | undefined>>
   onChange: (key: K, value: number | null) => void
@@ -70,7 +78,7 @@ export function ItemScale<K extends string>({ items, values, onChange, language,
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onChange(item.key, selected ? null : choice.points)}
-                  className={`min-h-11 rounded-lg border-2 px-1.5 py-1.5 text-center transition-colors ${selected ? PICKED : IDLE}`}
+                  className={`min-h-11 rounded-lg border-2 px-1.5 py-1.5 text-center transition-colors ${selected ? (pointTone?.(choice.points) ?? PICKED) : IDLE}`}
                 >
                   <div className="text-base font-bold leading-none">{choice.points}</div>
                   <div className="mt-1 text-xs leading-tight opacity-90">{scaleText(choice, language)}</div>
