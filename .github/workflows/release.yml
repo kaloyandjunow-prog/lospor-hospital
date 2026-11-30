@@ -422,9 +422,11 @@ jobs:
       # is pulled by that digest, and its label must equal this commit's
       # fingerprint. It then goes through every step below like a built image:
       # backup and restore, ledger, today's vulnerability scan, SBOM, push,
-      # lock, install. Reuse stops at MAX_AGE_DAYS (security updates that
-      # apk/apt would pull on a rebuild) and when release-image-reuse.json's
-      # rebuildEpoch moves.
+      # lock, install. Reuse stops after maxAgeDays (release-image-reuse.json;
+      # security updates that apk/apt would pull on a rebuild) and when its
+      # rebuildEpoch moves. A reused image is scanned again today, so a
+      # fixable HIGH or critical finding still fails the release; bump
+      # rebuildEpoch then to rebuild from source.
       - name: Reuse unchanged images from the previous published release
         shell: bash
         env:

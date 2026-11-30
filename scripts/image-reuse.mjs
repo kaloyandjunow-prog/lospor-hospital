@@ -119,9 +119,16 @@ function trackedFiles(root, path) {
   })
 }
 
-export function computeFingerprints(root, env = process.env) {
-  const { rebuildEpoch } = JSON.parse(readFileSync(join(root, "release-image-reuse.json"), "utf8"))
+/** release-image-reuse.json: the rebuild epoch and how old a previous release may be (default MAX_AGE_DAYS). */
+export function readReuseConfig(root) {
+  const { rebuildEpoch, maxAgeDays = MAX_AGE_DAYS } = JSON.parse(readFileSync(join(root, "release-image-reuse.json"), "utf8"))
   if (!Number.isSafeInteger(rebuildEpoch) || rebuildEpoch < 1) throw new Error("release-image-reuse.json needs a positive integer rebuildEpoch")
+  if (!Number.isSafeInteger(maxAgeDays) || maxAgeDays < 1 || maxAgeDays > 180) throw new Error("release-image-reuse.json maxAgeDays must be a whole number of days from 1 to 180")
+  return { rebuildEpoch, maxAgeDays }
+}
+
+export function computeFingerprints(root, env = process.env) {
+  const { rebuildEpoch } = readReuseConfig(root)
   const blob = path => git(root, "ls-files", "-s", "--", path).split(" ")[1] ?? null
   return Object.entries(IMAGES).map(([image, { dockerfile, target }]) => {
     const text = readFileSync(join(root, dockerfile), "utf8")
@@ -144,12 +151,12 @@ export function computeFingerprints(root, env = process.env) {
  * The previous release's images that may be reused, from its lock, while that
  * release is younger than MAX_AGE_DAYS.
  */
-export function previousImages({ lock, publishedAt, now = new Date() }) {
+export function previousImages({ lock, publishedAt, now = new Date(), maxAgeDays = MAX_AGE_DAYS }) {
   if (!lock.toString("utf8").startsWith("LOSPOR-HOSPITAL-RELEASE-LOCK-")) throw new Error("The previous release lock is not a release lock")
   const published = Date.parse(publishedAt)
   if (!Number.isFinite(published)) throw new Error(`'${publishedAt}' is not a publication time`)
   const ageDays = (now.getTime() - published) / 86_400_000
-  if (ageDays > MAX_AGE_DAYS) return { images: [], reason: `the previous release is ${Math.floor(ageDays)} days old (limit ${MAX_AGE_DAYS})` }
+  if (ageDays > maxAgeDays) return { images: [], reason: `the previous release is ${Math.floor(ageDays)} days old (limit ${maxAgeDays})` }
   const images = lock.toString("utf8").split("\n")
     .filter(line => line.startsWith("image\t"))
     .map(line => {
@@ -168,7 +175,8 @@ function main() {
   } else if (command === "env") {
     for (const { image, fingerprint: value } of computeFingerprints(root)) console.log(`${envName(image)}=${value}`)
   } else if (command === "previous" && args.length === 2) {
-    const result = previousImages({ lock: readFileSync(args[0]), publishedAt: args[1] })
+    const { maxAgeDays } = readReuseConfig(root)
+    const result = previousImages({ lock: readFileSync(args[0]), publishedAt: args[1], maxAgeDays })
     if (result.reason) console.error(`No image reuse: ${result.reason}.`)
     for (const image of result.images) console.log(`${image.name}\t${image.repository}@${image.digest}`)
   } else {
