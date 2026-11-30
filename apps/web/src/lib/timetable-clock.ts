@@ -41,6 +41,11 @@ export function nowMarkerGeometry(input: {
   colCount: number
   layout: "scroll" | "expand"
   rowCols: number
+  /**
+   * The latest instant the clock alone may stretch the table to (10.9.0): a case charted afterwards from days back does not
+   * draw hundreds of empty cells up to today. Entries charted later still grow it, elsewhere. Without it, to now.
+   */
+  growUntilMs?: number
 }): NowMarkerGeometry {
   const diffSecs = secondsFromGridOrigin(input.gridStartMs, input.now)
 
@@ -54,7 +59,8 @@ export function nowMarkerGeometry(input: {
 
   // 10.8.0: always an hour ahead of now (twelve five-minute cells), in both
   // layouts, so planning a stop or a change never needs a "+1 h" button.
-  const wanted = trueCol + 1 + HOUR_AHEAD_COLUMNS
+  const limitCol = input.growUntilMs == null ? trueCol : Math.max(0, Math.floor(secondsFromGridOrigin(input.gridStartMs, new Date(input.growUntilMs))! / secondsPerColumn))
+  const wanted = Math.min(trueCol, limitCol) + 1 + HOUR_AHEAD_COLUMNS
   const requiredColCount = wanted > input.colCount
     ? (input.layout === "scroll"
         ? wanted

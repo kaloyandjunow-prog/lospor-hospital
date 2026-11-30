@@ -14,6 +14,7 @@ export function CaseEditorHeader({
   saveError,
   maskedIdentifier,
   personMaskedIdentifier = null,
+  personIdentifierType = null,
   patientDisplay = null,
   onAddEgn,
   onPatientRelink,
@@ -26,8 +27,9 @@ export function CaseEditorHeader({
   saveError: string | null
   maskedIdentifier: string | null
   personMaskedIdentifier?: string | null
+  personIdentifierType?: "EGN" | "LNCH" | null
   patientDisplay?: PatientDisplay | null
-  onAddEgn?: (nationalId: string) => Promise<{ ok: true } | { ok: false; error: string }>
+  onAddEgn?: (nationalId: string, kind: "EGN" | "LNCH") => Promise<{ ok: true } | { ok: false; error: string }>
   onPatientRelink: (patientNumber: string, correctionReason: string, patientNumberYear?: number) => Promise<{ ok: true } | { ok: false; error: string }>
   patientRelinkDisabled: boolean
 }) {
@@ -44,6 +46,7 @@ export function CaseEditorHeader({
           <HospitalPatientReference
             maskedIdentifier={maskedIdentifier}
             personMaskedIdentifier={personMaskedIdentifier}
+            personIdentifierType={personIdentifierType}
             display={patientDisplay}
             onAddEgn={onAddEgn}
             onRelink={onPatientRelink}

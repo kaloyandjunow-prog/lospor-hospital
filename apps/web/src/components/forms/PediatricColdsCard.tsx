@@ -4,7 +4,7 @@ import { Controller, useWatch, type Control, type UseFormSetValue } from "react-
 import { useTranslations } from "next-intl"
 import { calculateColds } from "@lospor/core/pediatric"
 import { Badge } from "@/components/ui/badge"
-import { Checkbox } from "@/components/ui/checkbox"
+import { ToggleCard } from "@/components/forms/ToggleCard"
 import type { PreopData } from "@/components/forms/preopSchema"
 
 const COLDS_OPTIONS = {
@@ -51,12 +51,9 @@ export function PediatricColdsCard({ control, setValue }: {
 
   return (
     <div className="border-t border-slate-200 pt-4 dark:border-[#2e2e2e]">
-      <label className="flex items-center gap-2 text-sm font-semibold">
-        <Controller name="coldsApplicable" control={control} render={({ field }) => (
-          <Checkbox checked={!!field.value} onCheckedChange={field.onChange} />
-        )} />
-        {t("coldsApplicable")}
-      </label>
+      <Controller name="coldsApplicable" control={control} render={({ field }) => (
+        <ToggleCard testId="colds-applicable" checked={!!field.value} onChange={field.onChange} label={t("coldsApplicable")} />
+      )} />
       {coldsApplicable && (
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {(Object.keys(COLDS_OPTIONS) as ColdsField[]).map(field => (

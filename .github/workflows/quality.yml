@@ -191,7 +191,11 @@ jobs:
           docker compose -f compose.status-dev.yaml config --quiet
 
       - name: Build appliance images
-        run: docker compose --profile tools build api web pwa browser status migrate tools postgres delivery-worker caddy
+        run: |
+          # The reviewed base image is the digest in release-inputs.json. The tag moves: postgres:17.12-trixie was rebuilt
+          # after 1.14.0 with newer libraries than the Dockerfile's pinned snapshot, and the build then fails on a downgrade.
+          export POSTGRES_BASE_IMAGE="$(node -p "require('./release-inputs.json').images.postgres")"
+          docker compose --profile tools build api web pwa browser status migrate tools postgres delivery-worker caddy
 
       - name: Prove backup and restore with the hardened PostgreSQL image
         run: |

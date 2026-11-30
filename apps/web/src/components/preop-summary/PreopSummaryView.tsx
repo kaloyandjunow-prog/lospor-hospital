@@ -7,6 +7,8 @@ import { ArrowLeft, ArrowRight, FileText, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { HandoverButton } from "@/components/HandoverButton"
 import { PreopSummaryFirstPage } from "./PreopDocumentPages"
+import { CaseSidebar, sidebarPatientOf } from "@/components/forms/CaseSidebar"
+import { useCaseLayout } from "@/hooks/useCaseLayout"
 import type { PreopSummaryData } from "./facts"
 
 const TXT = {
@@ -18,6 +20,7 @@ const TXT = {
     print: "Print summary",
     printWithConsent: "Print summary and consent",
     startIntraop: "Start intraop",
+    sidebarTitle: "This case",
     handedOn: "This case is now with a colleague. You can still read and print it.",
   },
   bg: {
@@ -28,6 +31,7 @@ const TXT = {
     print: "Отпечатай обобщението",
     printWithConsent: "Отпечатай обобщението и съгласието",
     startIntraop: "Започни интраоперативния етап",
+    sidebarTitle: "Този случай",
     handedOn: "Случаят вече е при колега. Можете да го четете и отпечатвате.",
   },
 }
@@ -49,9 +53,34 @@ export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionR
   const [printedAt] = useState(() => new Date())
   const canWrite = data.userId === sessionUserId && data.status !== "COMPLETE"
   const consent = data.preopDocuments?.consentEnabled === true
+  // With the case panel on (the account's layout, as on preop, intraop and postop) the summary has it too (10.9.0): where the case
+  // is, the patient's key facts with the allergy warning, and the way on, instead of a page with no navigation.
+  const [caseLayout] = useCaseLayout()
+  const sidebar = caseLayout.sidebar
+  const preop = (data as { preop?: Parameters<typeof sidebarPatientOf>[0] & { asaScore?: string | null } }).preop ?? null
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4" data-testid="preop-summary-page">
+    <div className={sidebar ? "mx-auto max-w-6xl space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-x-6" : "max-w-4xl mx-auto space-y-4"} data-testid="preop-summary-page">
+      {sidebar ? (
+        <CaseSidebar
+          stages={{ current: 0 }}
+          sections={[]}
+          anchorPrefix="preop-summary-sec-"
+          patient={sidebarPatientOf(preop, locale)}
+          broselow={null}
+          factsTitle={T.sidebarTitle}
+          facts={preop?.asaScore ? [{ label: "ASA", value: preop.asaScore }] : []}
+          action={canWrite ? (
+            <Link href={`/cases/new?continue=${encodeURIComponent(caseId)}&step=1`}>
+              <Button className="h-auto min-h-11 w-full gap-2 whitespace-normal bg-blue-600 py-2 text-white hover:bg-blue-700" data-testid="preop-summary-sidebar-start">
+                <span className="min-w-0 text-center leading-tight">{T.startIntraop}</span><ArrowRight className="h-4 w-4 shrink-0" />
+              </Button>
+            </Link>
+          ) : undefined}
+          testId="preop-summary-sidebar"
+          stripTestId="preop-summary-strip"
+        />
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link href="/dashboard">

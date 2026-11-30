@@ -560,3 +560,18 @@ html[data-gesture="held"] * {
 }
 
 /* The guided tour's step counter ("1 of 7") is the library's 11.5 px: text is never under 12. */
+
+/* Our own scrollbars (10.9.0): one thin vertical and one thin horizontal, the same in every list, menu and sidebar, instead of
+   each browser's own. The standard properties only: where they are set, Chromium ignores the -webkit-scrollbar rules anyway. */
+:root {
+  --scroll-thumb: rgb(100 116 139 / 0.45);
+  --scroll-thumb-hover: rgb(100 116 139 / 0.7);
+}
+.dark {
+  --scroll-thumb: rgb(148 163 184 / 0.35);
+  --scroll-thumb-hover: rgb(148 163 184 / 0.6);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}

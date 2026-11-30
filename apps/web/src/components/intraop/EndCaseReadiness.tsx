@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react"
 import { caseReadiness, type CaseReadiness, type IntraopArea } from "@lospor/core/case-readiness"
 import { READINESS_COPY } from "@/components/case-summary/readiness-labels"
+import { serverNow } from "@/lib/intraop-clock"
 
 const TEXT = {
   en: {
@@ -41,7 +42,7 @@ export function useEndCaseCheck({ record, locale, onGo }: {
 
   function before(): boolean {
     const check = caseReadiness(
-      { clinicalMode: "ADULT", preop: {}, intraop: { ...record(), endedAt: new Date().toISOString() }, postop: null },
+      { clinicalMode: "ADULT", preop: {}, intraop: { ...record(), endedAt: serverNow().toISOString() }, postop: null },
       { omitPostop: true },
     )
     const blockers = check.blockers.filter(item => item.target.stage === "intraop")

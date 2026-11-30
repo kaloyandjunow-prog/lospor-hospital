@@ -1,5 +1,6 @@
 "use client"
 
+import { caseTeamLabel } from "@lospor/core/case-team"
 import { useState } from "react"
 import { isNurseAccountRole } from "@lospor/core/clinical-roles"
 import { useLocale, useTranslations } from "next-intl"
@@ -45,8 +46,10 @@ type CaseRow = {
   postop?: { disposition?: string | null } | null
   transfers: { id: string }[]
   capabilities?: { canWrite: boolean; canAssignNurses?: boolean } | null
-  /** The anaesthesia nurses on the case. */
-  nurses?: { userId: string }[]
+  /** The anaesthesia nurses on the case, with their names (10.9.0). */
+  nurses?: { userId: string; user?: { name?: string | null } | null }[]
+  /** The doctor the case belongs to. */
+  user?: { name?: string | null } | null
   theatre?: CaseTheatreView
 }
 
@@ -250,6 +253,11 @@ export function DashboardSearch({
                         {who.egnPrefix ? <span>{t("case.egnPrefixShort")} <span className="font-mono">{who.egnPrefix}</span></span> : null}
                       </p>
                     ) : null
+                  })()}
+                  {(() => {
+                    // Who is on the case: the doctor, then the anaesthesia nurses (10.9.0).
+                    const team = caseTeamLabel(c.user?.name, (c.nurses ?? []).map(nurse => nurse.user?.name), locale === "bg" ? "bg" : "en")
+                    return team ? <p className="text-xs text-slate-400 dark:text-slate-500 truncate" data-testid="case-row-team">{team}</p> : null
                   })()}
                   </div>
                 </Link>

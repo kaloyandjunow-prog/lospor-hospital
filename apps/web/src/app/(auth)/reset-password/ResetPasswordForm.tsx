@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
@@ -10,23 +10,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { passwordResetErrorKey } from "@/lib/public-api-errors"
-import { passwordLinkToken } from "@/lib/hospital-account-link"
+import { PasswordStrength } from "@/components/auth/PasswordStrength"
 
-export function ResetPasswordForm({ token: queryToken }: { token: string }) {
+export function ResetPasswordForm({ token }: { token: string }) {
   const t = useTranslations()
-  const [token, setToken] = useState(queryToken)
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
-
-  useEffect(() => {
-    // Hospital operator-issued links put their secret in the fragment. URL
-    // fragments never reach Caddy/Next.js access logs, so the server can only
-    // see (and pass down) the query-token variant used by email reset links.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setToken(current => passwordLinkToken(window.location.search, window.location.hash) || current)
-  }, [])
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -88,6 +79,7 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
               <div className="space-y-1">
                 <Label htmlFor="reset-password">{t("auth.password")}</Label>
                 <Input id="reset-password" type="password" autoComplete="new-password" required value={password} onChange={event => setPassword(event.target.value)} />
+                {password && <PasswordStrength value={password} />}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="reset-confirm-password">{t("auth.confirmPassword")}</Label>

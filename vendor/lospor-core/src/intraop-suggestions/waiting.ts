@@ -11,6 +11,7 @@ import { readingAnswerOps, readingQuestions, type ReadingQuestion } from "./read
 import { glucoseReminder, ponvReminder, reminderDismissOps, type GlucoseReminder, type PonvReminder } from "./reminders"
 import { reverseAnswerOps, reverseQuestions, type ReverseQuestion } from "./reverse"
 import { dueTimers, timerDismissOps, type TimerItem } from "./timers"
+import { withImpliedArrest } from "./implied-arrest"
 import { contextLinkDismissOps, contextLinkSuggestions, type ContextLinkItem } from "./context-links"
 
 /**
@@ -64,8 +65,10 @@ const answeredCard = (log: LogEvent[], complication: LogEvent) =>
  * yet (a checklist waits until Done or dismissed, whatever was given), and no
  * Not now or Done recorded.
  */
-export function waitingCards(log: LogEvent[], context: SuggestionContext): { card: ResolvedCard; complication: LogEvent }[] {
+export function waitingCards(rawLog: LogEvent[], context: SuggestionContext): { card: ResolvedCard; complication: LogEvent }[] {
   if (!automationGroupEnabled(context.settings, "treatmentSuggestions", context.user)) return []
+  // A CPR started without the arrest logged is an arrest: the card waits for it too.
+  const log = withImpliedArrest(rawLog)
   const cards: { card: ResolvedCard; complication: LogEvent }[] = []
   for (const complication of log.filter(event => event.type === "complication" && event.label)) {
     const def = suggestionCardFor(complication.label)

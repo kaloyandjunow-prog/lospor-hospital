@@ -1,5 +1,86 @@
 # Changelog - LOSPOR Hospital
 
+## [1.15.0] - 2026-11-30
+
+Vendors Core, API, Web and PWA 10.9.1 and the Central exchange contract 2.9.3; Browser stays 0.11.2. **The database changes** (one
+migration, `20261125100000_lnch_identifier_type`): the update screen asks for the verified backup first. **Update Central to 2.9.3
+first**: 2.9.3 changes no column and only carries one more row of the LOSPOR vocabulary, so a Central 2.9.2 still receives what this
+Hospital sends, but the order keeps Central and Hospital on one contract.
+
+### Added
+
+- **ЛНЧ beside the ЕГН**: the national number may be an ЛНЧ, with its own check digit and its own identifier type (web, phone and
+  API; one migration, `20261125100000_lnch_identifier_type`). The ЕГН/ЛНЧ switch appears in the field only when the number looks
+  like an ЛНЧ. A number entered as the other kind is said so, with a button that switches it, also when it is valid as both.
+  Switching to ЛНЧ takes back the age and sex read from the digits, unless the clinician changed them.
+- **The ЕГН or ЛНЧ is added after the case exists**: only the ИЗ № is typed when the case is created. Entering it warns instead
+  of blocking, the clinical mode follows the ЕГН when nothing would be lost, and the note about the age, sex and mode stays
+  once the case exists.
+- **Sex from the ЕГН** (its ninth digit), filled or offered like the age (web and phone). The age is read from the local calendar
+  day, and a child under one month stays in days. Impossible ЕГН digits are refused while typing.
+- **The hospital system's ЕГН, age and sex are imported independently**: the FHIR pull finds the ЕГН under the site's national
+  identifier system and stages it sealed, as its own item, offered masked beside the review and linked to the admission only
+  when accepted, never repointing a person already linked. After "Link to this admission" the case says the number was linked
+  (masked), or that it was not and why in plain words, and the offer stays so it can be added on the case instead.
+- **Clock** under Status > Maintenance: the hospital's one time zone, and how the server keeps its time. Every new case is
+  started in that zone whatever the zone of the phone or computer it is started from (the API declares it to the clients);
+  a case keeps the zone it was started in; summer and winter time follow the zone's rules; the update window and the year
+  of the ИЗ № are read in it. The zone is the former update window zone (`HOSPITAL_UPDATE_TIMEZONE`), so an installation keeps
+  its value; it is no longer on the site settings page. The page shows the clock's source (the Hyper-V host or a time
+  server), whether it is synchronized, its offset from the source, when it last agreed, and how far the browser's clock is
+  from the server's (a warning above two minutes). The host probe writes this in its own signal, `host-clock.v1.json`.
+- **Diagnoses and comorbidities typed as written**: a Status switch per population under the preoperative form's sections,
+  off by default, beside the one for medications. A comma makes each part its own entry; research receives it as written text
+  (concept 0), cleaned of ЕГН, long numbers, dates, e-mail and names, and withheld with the other free text when the export
+  policy says text may not leave.
+- **Resume, for everything that continues** (inhalational anaesthetic, gas, jet, infusions, fluids), on the web and the phone:
+  the menu of a stopped item has "Resume from now" (a new start at the clicked cell) and "Resume from the stop" (the stop taken
+  away, so it runs on as if it had not stopped). A bag starts again with what was left in it, a rate at the same rate.
+- **One row per inhalational anaesthetic**: the empty row is there only while none is started; a running one has "Start a second
+  agent" in its menu. In Bulgarian the agent is called **"Инхалационен анестетик"** ("Инх. анестетик" where it is tight).
+- **A case can be charted afterwards**: give the start and the end first, then fill in the rest. A time typed inside a case is
+  read inside the case (a case started at 23:50 and a time of 00:05 is the next day); an entry before the start is refused with
+  a dialog saying so; the time wheels take digits from the keyboard (2243 is 22:43); the clock behind every "now" is the
+  server's, in the hospital's zone. A case that ends with something still running cannot be finalised until it is stopped, or
+  marked as continuing after the case.
+- **The dashboard row names the doctor and the anaesthesia nurses of a case.**
+- **Arrests**: a CPR started without the arrest logged is an arrest (its card and timers wait for it); an arrest dose whose time
+  is reconstructed is exported over its arrest, with a new LOSPOR concept 2000000077 `LOSPOR:DRUG_TIME_APPROXIMATE` beside it.
+- Whole-card switches (AI consent, ward orders, COLDS), fasting hours on a wheel, FLACC answers coloured, PAED words, one thin
+  scrollbar everywhere and many smaller fixes of the screens; the upstream changelogs list them all.
+
+### Fixed
+
+- **Sign-in** no longer shows the username rules under the field; they belong where an account is made.
+- **Choosing a password from an administrator's link or QR code** shows the rule-by-rule check (length, capital, number, special
+  character) as registration does, ticking green as each is met.
+- **Linking the hospital system's ЕГН** touches only the case's own patient (the same record number, a verified identity), never a
+  finalised case; a number that is not linked or not offered closes as declined; a reused import also gets the ЕГН.
+- **ЕГН/ЛНЧ field**: Add never does nothing silently: a number valid only as an ЛНЧ while ЕГН is chosen says it is not a
+  valid ЕГН once the field is left or Add is pressed. Spaces in a typed ЛНЧ are ignored, as in an ЕГН.
+
+### Security
+
+- **Seven unfixed findings are accepted for this release** (the maintainer, 2026-11-30, after checking that no update fixes them), as for 1.14.0:
+  go-jose/v3 CVE-2026-116587 in the Caddy image (3.0.5 is the latest v3 and has no fix; Caddy 2.11.9 still carries it), and
+  CVE-2026-107494 and CVE-2026-124709, denial of service in OpenSSL's QUIC stack, in the database image (no Debian trixie package is
+  fixed: 3.5.9-1~deb13u1 and 3.5.7-1~deb13u3 are both affected). PostgreSQL uses OpenSSL for TLS over TCP only and never starts a QUIC
+  client or server. They are accepted until Debian or go-jose publishes a fix, and no later than 2026-12-31 (OpenSSL) and 2027-01-31
+  (go-jose).
+- The release is built from the reviewed PostgreSQL base image by its digest; the tag `postgres:17.12-trixie` was rebuilt after 1.14.0 with
+  newer libraries, and a build from the tag no longer matches the pinned package versions.
+
+### Changed
+
+- The research export carries a typed diagnosis or comorbidity as text, cleaned (see above), and one more LOSPOR concept; Central
+  takes it as it takes every `LOSPOR:` value. The Central vocabulary copy (`LOSPOR_CONCEPT.csv`) has the new row from 2.9.3.
+- Resume's words in Bulgarian are "Възобнови" (was "Продължи").
+
+### Tests
+
+- Linking the hospital system's ЕГН (linked, not linked and why, an older Core's silence) in the web; spaces in an ЛНЧ; the
+  password check on the administrator link page; typed diagnoses withheld by the export policy; the clock zone in the capabilities.
+
 ## [1.14.0] - 2026-11-23
 
 Vendors Core, API, Web and PWA 10.8.0 and the Central exchange contract 2.9.2; Browser stays 0.11.2. **The database changes**

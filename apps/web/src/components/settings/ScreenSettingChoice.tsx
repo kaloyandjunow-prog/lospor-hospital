@@ -34,12 +34,7 @@ export function ScreenSettingChoice({
                 ? "bg-white text-violet-700 shadow-sm ring-1 ring-violet-200 dark:bg-[#2a2540] dark:text-violet-200 dark:ring-violet-800"
                 : "text-slate-500 hover:bg-white/70 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-[#222] dark:hover:text-slate-200"}`}
             >
-              <span className="inline-flex items-center gap-2">
-                <span aria-hidden="true" className={`grid h-4 w-4 place-items-center rounded-full border-2 text-xs ${picked ? "border-violet-500 bg-violet-500 text-white" : "border-slate-300 dark:border-[#555]"}`}>
-                  {picked ? "✓" : ""}
-                </span>
-                {option.label}
-              </span>
+              {option.label}
             </button>
           )
         })}

@@ -7,7 +7,8 @@ import { ClinicalYesNo } from "@/components/ClinicalYesNo"
 import type { PreopData } from "@/components/forms/preopSchema"
 
 /**
- * The four airway features found on examining the patient.
+ * The three airway features found on examining the patient (the history of a difficult airway is an anamnesis question, 10.9.0, and
+ * is asked with the other history in the Anamnesis section).
  *
  * These were single toggle pills, which could say only "present" or "not
  * present" -- so a feature nobody looked for rendered identically to one that
@@ -24,7 +25,6 @@ export function AirwayFeatures({ control }: { control: Control<PreopData> }) {
     { id: "retrognathia", label: t("preop.retrognathia") },
     { id: "prominentIncisors", label: t("preop.prominentIncisors") },
     { id: "facialHair", label: t("preop.facialHair") },
-    { id: "difficultAirwayHistory", label: t("preop.difficultAirway") },
   ] as const
 
   return (

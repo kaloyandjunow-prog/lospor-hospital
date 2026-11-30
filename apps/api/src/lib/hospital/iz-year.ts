@@ -1,5 +1,5 @@
 import { calendarDayKey, DASHBOARD_TIMEZONE } from "@lospor/core/dashboard-date-scope"
-import { daysBetweenDateKeys } from "@lospor/core/intraop-time"
+import { daysBetweenDateKeys, isValidTimeZone } from "@lospor/core/intraop-time"
 
 /**
  * Which year an ИЗ № belongs to (hospital 1.9.2).
@@ -31,14 +31,23 @@ export type IzYearChoice = {
   reason: IzYearReason | null
 }
 
+/**
+ * The hospital's zone (Hospital 1.15): the one set in Status, which the API also declares to the clients; Sofia when none is
+ * set, as before. The year of the ИЗ № follows it.
+ */
+function departmentZone(): string {
+  const configured = process.env.LOSPOR_CLOCK_TIMEZONE?.trim()
+  return configured && isValidTimeZone(configured) ? configured : DASHBOARD_TIMEZONE
+}
+
 /** The department's calendar year at an instant. */
 export function departmentYear(at: Date): number {
-  return Number(calendarDayKey(at, DASHBOARD_TIMEZONE).slice(0, 4))
+  return Number(calendarDayKey(at, departmentZone()).slice(0, 4))
 }
 
 /** Days since 1 January in the department's calendar: 0 on New Year's Day. */
 export function dayOfDepartmentYear(at: Date): number {
-  const key = calendarDayKey(at, DASHBOARD_TIMEZONE)
+  const key = calendarDayKey(at, departmentZone())
   return daysBetweenDateKeys(`${key.slice(0, 4)}-01-01`, key) ?? 0
 }
 

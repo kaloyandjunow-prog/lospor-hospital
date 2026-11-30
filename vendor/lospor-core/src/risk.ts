@@ -1,3 +1,5 @@
+import { parseLabValue } from "./labs"
+
 export type CodedTag = { code?: string; sub?: string; label?: string }
 export type CodedMed = { inn?: string; atcCode?: string; label?: string }
 export type LabEntry = { test: string; value?: string; unit?: string }
@@ -124,8 +126,10 @@ export function suggestRcriInsulinDM(comorbidities: CodedTag[], medications: Cod
 export function suggestRcriCreatinine(labResults: LabEntry[]): boolean {
   const entry = labResults.find(lab => lab.test === "Creatinine")
   if (!entry?.value) return false
-  const value = parseFloat(entry.value)
-  if (!Number.isFinite(value)) return false
+  // A comma decimal as printed here ("2,5" mg/dL); parseFloat read it as 2 and lost the point (10.9.0). This is a
+  // suggestion the clinician confirms, so a value with a unit or a flag beside it ("250 H") still counts by its number.
+  const value = parseLabValue(entry.value) ?? leadingNumber(entry.value)
+  if (value == null) return false
   if (entry.unit === "mg/dL") return value > 2.0
   return value > 177
 }
@@ -164,4 +168,12 @@ export function suggestsDifficultAirwayEquipment(findings: AirwayFindings): bool
   if (findings.mouthOpeningCm != null && findings.mouthOpeningCm < 3) return true
   if (findings.cormackLehane && ["IIb", "III", "IV"].includes(findings.cormackLehane)) return true
   return false
+}
+
+/** The number a lab text starts with, a comma decimal included ("2,6 mg/dL" is 2.6); null when it starts with none. */
+function leadingNumber(text: string): number | null {
+  const match = /^\s*([+-]?\d+(?:[.,]\d+)?)/.exec(text)
+  if (!match) return null
+  const value = Number(match[1]!.replace(",", "."))
+  return Number.isFinite(value) ? value : null
 }

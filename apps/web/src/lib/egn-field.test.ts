@@ -24,9 +24,9 @@ describe("egnFieldIssue", () => {
 
 describe("nationalIdForCreate", () => {
   it("creates the case without a mistyped ЕГН and says so", () => {
-    expect(nationalIdForCreate("2402459943")).toEqual({ send: undefined, dropped: true })
-    expect(nationalIdForCreate("7501010010")).toEqual({ send: "7501010010", dropped: false })
-    expect(nationalIdForCreate("  ")).toEqual({ send: undefined, dropped: false })
+    expect(nationalIdForCreate("2402459943")).toEqual({ send: undefined, kind: "EGN", dropped: true })
+    expect(nationalIdForCreate("7501010010")).toEqual({ send: "7501010010", kind: "EGN", dropped: false })
+    expect(nationalIdForCreate("  ")).toEqual({ send: undefined, kind: "EGN", dropped: false })
   })
 })
 
@@ -36,5 +36,14 @@ describe("validEgnOrNull", () => {
     expect(validEgnOrNull("2402459943")).toBeNull()
     expect(validEgnOrNull("750101")).toBeNull()
     expect(validEgnOrNull("")).toBeNull()
+  })
+})
+
+describe("a typed ЛНЧ with spaces (Hospital 1.15)", () => {
+  it("is read without its spaces, as an ЕГН is", async () => {
+    const { validNationalIdOrNull } = await import("./egn-field")
+    expect(validNationalIdOrNull("7111 042 925", "LNCH")).toBe("7111042925")
+    expect(validNationalIdOrNull(" 7111042925 ", "LNCH")).toBe("7111042925")
+    expect(validNationalIdOrNull("7111 042 922", "LNCH")).toBeNull()
   })
 })

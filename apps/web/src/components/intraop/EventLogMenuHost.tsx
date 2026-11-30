@@ -1,5 +1,6 @@
 "use client"
 
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import type { ReactNode } from "react"
 import { serverNow } from "@/lib/intraop-clock"
 import type { WebIntraopAttention } from "@/lib/use-intraop-attention"
@@ -15,6 +16,7 @@ const NO_LANE_DIALOGS: LaneDialogs = {
   changeDose: () => {},
   changeSyringe: () => {},
   switchAgent: () => {},
+  secondAgent: () => {},
   stopWithData: () => false,
   editPoint: () => false,
   repeatDose: () => {},
@@ -29,7 +31,7 @@ export function EventLogMenuHost({ attention, locale, children }: { attention: W
       gridStartMs={null}
       startedAt={null}
       endedAt={null}
-      timeZone={attention.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
+      timeZone={clinicalTimeZone(attention.timeZone) ?? "UTC"}
       locale={locale === "bg" ? "bg" : "en"}
       readOnly={!attention.canAnswer}
       now={serverNow}

@@ -1,7 +1,7 @@
 import { buildPreopPayload } from "@/lib/preop-payload"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
 import { patientReferenceFromResponse, type PatientReference } from "@/lib/patient-reference"
-import { validEgnOrNull } from "@/lib/egn-field"
+import { validNationalIdOrNull } from "@/lib/egn-field"
 import { departmentYear } from "@/lib/iz-year"
 import type { ApiRequestInit } from "@/lib/api"
 import {
@@ -85,6 +85,7 @@ export async function postPreopServerCase(
     const acceptedPayload: Record<string, unknown> = { ...fullPayload }
     delete acceptedPayload.patientNumber
     delete acceptedPayload.patientNationalId
+    delete acceptedPayload.patientNationalIdType
     delete acceptedPayload.patientNumberYear
     // Sent only when it is last year: this year is the server's own default.
     const patientNumberYear = typeof values.patientNumberYear === "number" && values.patientNumberYear !== departmentYear()
@@ -94,7 +95,8 @@ export async function postPreopServerCase(
     // it is typed; the case is created without it and the ЕГН is added from the
     // patient reference once it is right. Sending it got "Invalid request" back
     // on every save, so nothing was saved until the form was done.
-    const patientNationalId = validEgnOrNull(values.patientNationalId) ?? undefined
+    const patientNationalIdType = values.patientNationalIdType === "LNCH" ? "LNCH" as const : "EGN" as const
+    const patientNationalId = validNationalIdOrNull(values.patientNationalId, patientNationalIdType) ?? undefined
     let firstBlocked: BlockedSaveIssue | undefined
     const maxAttempts = Object.keys(fullPayload).length + 1
 
@@ -109,7 +111,7 @@ export async function postPreopServerCase(
         body: JSON.stringify({
           patientNumber,
           ...(patientNumberYear ? { patientNumberYear } : {}),
-          ...(patientNationalId ? { patientNationalId } : {}),
+          ...(patientNationalId ? { patientNationalId, patientNationalIdType } : {}),
           clinicalMode: values.clinicalMode ?? "ADULT",
           preop: acceptedPayload,
         }),

@@ -1,6 +1,8 @@
 import "server-only"
 
 import { ehrAgeProposal } from "@lospor/core/ehr-age"
+import { fhirNationalId, sexFromEgn } from "@/lib/hospital/ehr-national-id"
+import { patientIdentifierCapabilityState } from "@/lib/hospital/patient-identifier-policy"
 import { normalizeEhrImport } from "@lospor/core/ehr-import"
 
 import { splitBodyObservations } from "./ehr-fhir-body"
@@ -357,15 +359,22 @@ export async function pullFhirImport(
   // birthday at seventeen, on the exact boundary the paediatric mode check sits
   // on. Core has done calendar arithmetic for the ЕГН case all along, so the
   // same patient got two different ages depending on which number a site typed.
+  // The ЕГН the hospital system holds, when this lookup was not by ЕГН (10.9.0, Hospital): it is offered for review as a link, and
+  // the age and the sex are proposed from whatever the system sends, each on its own. One contradicting another is no error.
+  // Only where the site lets national identifiers be linked at all: a policy that is off stages nothing of the kind.
+  const egnLinkable = input.identifierType !== "EGN" && (await patientIdentifierCapabilityState(client as never).catch(() => ({ egnPermitted: false }))).egnPermitted
+  const recordNationalId = egnLinkable ? fhirNationalId(patient.resource, input.nationalIdentifierSystem) : null
+  const knownEgn = input.identifierType === "EGN" ? input.identifier : fhirNationalId(patient.resource, input.nationalIdentifierSystem)
   const age = ehrAgeProposal({
-    egn: input.identifierType === "EGN" ? input.identifier : null,
+    egn: knownEgn,
     birthDate: mapFhirBirthDate(patient.resource) ?? null,
     asOf: now,
   })
+  const proposedSex = mapFhirSex(patient.resource) ?? sexFromEgn(knownEgn)
 
   const fields: Record<string, unknown> = {
     ...(age ? { ageValue: age.ageValue, ageUnit: age.ageUnit } : {}),
-    ...(mapFhirSex(patient.resource) ? { sex: mapFhirSex(patient.resource) } : {}),
+    ...(proposedSex ? { sex: proposedSex } : {}),
     ...body,
     ...vitals,
     ...(conditions.diagnoses.length ? { diagnoses: conditions.diagnoses } : {}),
@@ -405,6 +414,7 @@ export async function pullFhirImport(
     identifierType: input.identifierType,
     transport: "FHIR",
     canonical,
+    ...(recordNationalId ? { nationalId: recordNationalId } : {}),
     // Carried onto the staged row rather than reported only here: the
     // clinician reviews this minutes or hours later, and by then the search
     // that matched the patient is gone.

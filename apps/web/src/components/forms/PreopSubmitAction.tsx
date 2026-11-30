@@ -13,7 +13,7 @@ export function PreopSubmitAction({ submitting, error, disabled = false }: { sub
       ) : null}
       <div className="flex justify-end">
         <Button type="submit" size="lg" disabled={submitting || disabled} className="gap-2 bg-blue-600 hover:bg-blue-700">
-          {submitting ? t("case.savingDraft") : t("preop.continueIntraop")} <ChevronRight className="h-4 w-4" />
+          <span className="leading-tight">{submitting ? t("case.savingDraft") : t("preop.continueIntraop")}</span> <ChevronRight className="h-4 w-4 shrink-0" />
         </Button>
       </div>
     </div>

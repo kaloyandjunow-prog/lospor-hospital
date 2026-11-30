@@ -387,7 +387,7 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
               and the onboarding tour uses the same signal to hold off rather
               than popping up on top of an open dialog. */}
           <div role="dialog" aria-modal="true" aria-label={t("settings.accountSettings")}
-            className="bg-white dark:bg-[#1c1c1c] rounded-2xl shadow-2xl w-full max-w-xl max-h-[80vh] flex overflow-hidden"
+            className="bg-white dark:bg-[#1c1c1c] rounded-2xl shadow-2xl w-full max-w-xl h-[min(80vh,40rem)] flex overflow-hidden"
             onClick={e => e.stopPropagation()}>
 
             {/* Sidebar */}

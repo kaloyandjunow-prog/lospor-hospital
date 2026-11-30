@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { intraopRunningAtEnd } from "./intraop-menu"
 
-import { evaluateCaseFinalization } from "./clinical-validation"
+import { evaluateCaseFinalization, evaluateIntraopReadiness } from "./clinical-validation"
 import {
   intraopCanFinalise,
   intraopConfirmStop,
@@ -110,6 +111,23 @@ describe("a stop entered ahead of its time", () => {
     } as Parameters<typeof evaluateCaseFinalization>[0])
     expect(result.issues.map(issue => issue.code)).toContain("unconfirmed_stops")
   })
+
+  // Asked while still in intraop (10.9.0), where it can be settled, not first at finalising from the postoperative screen.
+  it("blocks leaving intraop while unconfirmed, and says so once, not twice at finalising", () => {
+    const intraop = { startedAt: start, endedAt: at(60), techniques: ["GENERAL"], keyEvents: { log: events } }
+    const blockers = evaluateIntraopReadiness(intraop).blockers.map(issue => issue.code)
+    expect(blockers).toContain("unconfirmed_stops")
+    const confirmed = events.map(event => event.id === "stop" ? intraopConfirmStop(event) : event)
+    expect(evaluateIntraopReadiness({ ...intraop, keyEvents: { log: confirmed } }).blockers.map(issue => issue.code)).not.toContain("unconfirmed_stops")
+    const finalising = evaluateCaseFinalization({ clinicalMode: "ADULT", intraop } as Parameters<typeof evaluateCaseFinalization>[0])
+    expect(finalising.issues.filter(issue => issue.code === "unconfirmed_stops")).toHaveLength(1)
+  })
+
+  it("blocks leaving intraop with a planned entry still dated after the end", () => {
+    const planned: LogEvent = { id: "late", ts: at(90), type: "drug", name: "Ondansetron", dose: "4", unit: "mg" }
+    const blockers = evaluateIntraopReadiness({ startedAt: start, endedAt: at(60), techniques: ["GENERAL"], keyEvents: { log: [...events, planned] } }).blockers.map(issue => issue.code)
+    expect(blockers).toContain("entries_after_case_end")
+  })
 })
 
 describe("an entry after the end, marked as having happened", () => {
@@ -190,5 +208,56 @@ describe("rows on the PWA chart", () => {
       expect.objectContaining({ name: "Remifentanil", stopUnconfirmed: true, stopEventId: "stop" }),
       expect.objectContaining({ name: "Nitroglycerin", rate: 60 }),
     ]))
+  })
+})
+
+describe("what is still running at the case end (10.9.0)", () => {
+  const infusionStart: LogEvent = { id: "i1", ts: at(5), type: "infusion_start", infId: "prop", name: "Propofol", rate: "4", unit: "mg/kg/hr" }
+  const infusionStop: LogEvent = { id: "i2", ts: at(40), type: "infusion_stop", infId: "prop" }
+  const intraop = (log: LogEvent[]) => ({ startedAt: start, endedAt: at(60), techniques: ["GENERAL"], keyEvents: { log } })
+
+  it("is a blocker for leaving intraop: it ran and was neither stopped nor marked as continuing", () => {
+    expect(intraopRunningAtEnd([infusionStart], at(60))).toEqual([{ kind: "infusion", key: "prop" }])
+    expect(evaluateIntraopReadiness(intraop([infusionStart])).blockers.map(issue => issue.code)).toContain("running_at_case_end")
+  })
+
+  it("is settled by a stop before the end, and by a stop at the end marked as continuing after the case", () => {
+    expect(intraopRunningAtEnd([infusionStart, infusionStop], at(60))).toEqual([])
+    const continuing: LogEvent = { ...infusionStop, ts: at(60), endCaseStop: true, continuesAfterEnd: true }
+    expect(intraopRunningAtEnd([infusionStart, continuing], at(60))).toEqual([])
+    expect(evaluateIntraopReadiness(intraop([infusionStart, continuing])).blockers.map(issue => issue.code)).not.toContain("running_at_case_end")
+  })
+
+  it("reads agents as the chart does: a switch ends the agent before it, and a stop with no name stops whatever runs", () => {
+    const sevo: LogEvent = { id: "a1", ts: at(5), type: "agent_start", name: "Sevoflurane" } as LogEvent
+    const des: LogEvent = { id: "a2", ts: at(20), type: "agent_start", name: "Desflurane" } as LogEvent
+    const stop: LogEvent = { id: "a3", ts: at(50), type: "agent_stop" } as LogEvent
+    expect(intraopRunningAtEnd([sevo, des, stop], at(60))).toEqual([])
+    expect(intraopRunningAtEnd([sevo, des], at(60))).toEqual([{ kind: "agent", key: "Desflurane" }])
+  })
+
+  it("does not ask about an item whose stop is planned after the end: that stop is its own question", () => {
+    const plannedStop: LogEvent = { ...infusionStop, ts: at(90) }
+    expect(intraopRunningAtEnd([infusionStart, plannedStop], at(60))).toEqual([])
+    const codes = evaluateIntraopReadiness(intraop([infusionStart, plannedStop])).blockers.map(issue => issue.code)
+    expect(codes).toContain("entries_after_case_end")
+    expect(codes).not.toContain("running_at_case_end")
+  })
+
+  it("leaves jet ventilation out: End case offers no stop for it, so it would block leaving for good", () => {
+    const jet: LogEvent = { id: "j1", ts: at(5), type: "jet_start" } as LogEvent
+    expect(intraopRunningAtEnd([jet], at(60))).toEqual([])
+    const gas: LogEvent = { id: "g1", ts: at(5), type: "gas_start" } as LogEvent
+    expect(intraopRunningAtEnd([gas], at(60))).toEqual([{ kind: "gas", key: "gas" }])
+  })
+
+  it("does not count what had not started by the end, and counts each item once", () => {
+    const later: LogEvent = { ...infusionStart, id: "i9", ts: at(70), infId: "other", name: "Remifentanil" }
+    expect(intraopRunningAtEnd([infusionStart, later], at(60))).toEqual([{ kind: "infusion", key: "prop" }])
+  })
+
+  it("is asked once when finalising, with the intraop issues", () => {
+    const result = evaluateCaseFinalization({ clinicalMode: "ADULT", intraop: intraop([infusionStart]) } as Parameters<typeof evaluateCaseFinalization>[0])
+    expect(result.issues.filter(issue => issue.code === "running_at_case_end")).toHaveLength(1)
   })
 })

@@ -241,3 +241,37 @@ describe("a current medication typed as written (10.6.0)", () => {
     expect(withheld.medications.map(row => row.nameRaw)).toEqual(["", "", ""])
   })
 })
+
+describe("a diagnosis or comorbidity typed as written (10.9.0)", () => {
+  const withTyped = {
+    ...row914,
+    preop: {
+      ...row914.preop,
+      diagnoses: [
+        { code: "I10", sourceCode: "I10", label: "Essential hypertension" },
+        { code: null, sourceCode: null, label: "синдром, пациент Иван Петров 8001011234" },
+      ],
+      comorbidityRows: [
+        { code: null, sourceCode: null, icd10Code: null, label: "family syndrome 8001011234", labelEn: null, labelBg: null },
+        { code: "E11", sourceCode: "E11", icd10Code: "E11", label: "Type 2 diabetes", labelEn: "Type 2 diabetes", labelBg: null },
+      ],
+    },
+  } as unknown as Row
+
+  it("is cleaned of an ЕГН and a name before it leaves, while a coded one passes through as it is", () => {
+    const preop = (redactExportRow(withTyped) as unknown as { preop: { diagnoses: { label: string }[]; comorbidityRows: { label: string }[] } }).preop
+    expect(preop.diagnoses[0]!.label).toBe("Essential hypertension")
+    expect(preop.diagnoses[1]!.label).not.toContain("8001011234")
+    expect(preop.diagnoses[1]!.label).not.toContain("Иван Петров")
+    expect(preop.comorbidityRows[0]!.label).not.toContain("8001011234")
+    expect(preop.comorbidityRows[1]!.label).toBe("Type 2 diabetes")
+  })
+
+  it("is withheld with the other text when the policy says text may not leave; a coded one still passes", () => {
+    const preop = (redactExportRow(withTyped, { includeRedactedText: false }) as unknown as { preop: { diagnoses: { label: string | null }[]; comorbidityRows: { label: string | null }[] } }).preop
+    expect(preop.diagnoses[0]!.label).toBe("Essential hypertension")
+    expect(preop.diagnoses[1]!.label).toBeNull()
+    expect(preop.comorbidityRows[0]!.label).toBeNull()
+    expect(preop.comorbidityRows[1]!.label).toBe("Type 2 diabetes")
+  })
+})

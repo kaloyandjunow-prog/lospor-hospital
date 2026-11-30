@@ -118,6 +118,13 @@ export type EditableSetting = {
   kind: "locale" | "email" | "optional-email" | "name" | "support" | "cidrs" | "supply" | "time" | "timezone" | "reboot-policy"
 }
 
+/**
+ * The hospital's one time zone (Hospital 1.15): changed under Maintenance > Clock, not with the site settings. The key keeps
+ * the name it had as the update window's zone, so an installation keeps its value; the update window and every new case
+ * are read in it, and the API declares it to the clients (LOSPOR_CLOCK_TIMEZONE).
+ */
+export const CLOCK_ZONE_KEY = "HOSPITAL_UPDATE_TIMEZONE"
+
 export const EDITABLE_SETTINGS: readonly EditableSetting[] = [
   { key: "HOSPITAL_STATUS_ALLOWED_CIDRS", en: "Networks that may open Status", bg: "Мрежи с достъп до Status", kind: "cidrs" },
   { key: "HOSPITAL_RESEARCH_ALLOWED_CIDRS", en: "Networks that may open Research", bg: "Мрежи с достъп до сайта за изследвания", kind: "cidrs" },
@@ -129,7 +136,7 @@ export const EDITABLE_SETTINGS: readonly EditableSetting[] = [
   { key: "HOSPITAL_UPDATE_SUPPLY_MODE", en: "Update route", bg: "Начин на обновяване", kind: "supply" },
   { key: "HOSPITAL_UPDATE_WINDOW_START", en: "Update window opens", bg: "Начало на прозореца за обновявания", kind: "time" },
   { key: "HOSPITAL_UPDATE_WINDOW_END", en: "Update window closes", bg: "Край на прозореца за обновявания", kind: "time" },
-  { key: "HOSPITAL_UPDATE_TIMEZONE", en: "Update window time zone", bg: "Часова зона на прозореца за обновявания", kind: "timezone" },
+  { key: "HOSPITAL_UPDATE_TIMEZONE", en: "Hospital time zone", bg: "Часова зона на болницата", kind: "timezone" },
   { key: "HOSPITAL_HOST_REBOOT_POLICY", en: "Restart after Ubuntu updates", bg: "Рестартиране на сървъра", kind: "reboot-policy" },
 ]
 

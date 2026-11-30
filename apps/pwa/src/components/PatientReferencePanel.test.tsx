@@ -78,17 +78,53 @@ describe("PatientReferencePanel", () => {
     const input = () => tree.root.findByProps({ testID: "add-patient-egn" })
     act(() => input().props.onChangeText("750101"))
     expect(() => getByText(tree, "ЕГН има 10 цифри.")).toThrow()
-    act(() => input().props.onChangeText("2402459943"))
+    act(() => input().props.onChangeText("7503169260"))
     expect(getByText(tree, "Това не е валидно ЕГН. Проверете цифрите.")).toBeTruthy()
-    await act(async () => { pressByText(tree, "Добави ЕГН") })
+    await act(async () => { pressByText(tree, "Добави ЕГН/ЛНЧ") })
     expect(onAddEgn).not.toHaveBeenCalled()
     act(() => { input().props.onChangeText("750101"); input().props.onBlur() })
     expect(getByText(tree, "ЕГН има 10 цифри.")).toBeTruthy()
     act(() => input().props.onChangeText("7501010010"))
-    await act(async () => { pressByText(tree, "Добави ЕГН") })
-    expect(onAddEgn).toHaveBeenCalledWith("7501010010")
+    await act(async () => { pressByText(tree, "Добави ЕГН/ЛНЧ") })
+    expect(onAddEgn).toHaveBeenCalledWith("7501010010", "EGN")
   })
-  it("offers last year for the corrected number, and sends it only when chosen", async () => {
+
+  it("adds an ЛНЧ with its kind: the switch appears only when the number looks like one", async () => {
+    const onAddEgn = vi.fn(async () => {})
+    const tree = render(<PatientReferencePanel reference={{ id: "link-1", maskedIdentifier: "HO•••11" }} language="en" onRelink={vi.fn()} onAddEgn={onAddEgn} />)
+    const input = () => tree.root.findByProps({ testID: "add-patient-egn" })
+    const has = (testID: string) => tree.root.findAll(node => node.props.testID === testID).length > 0
+    act(() => input().props.onChangeText("7111042922"))                   // wrong as both: no switch
+    expect(has("add-egn-kind")).toBe(false)
+    expect(getByText(tree, "This is not a valid ЕГН. Check the digits.")).toBeTruthy()
+    act(() => input().props.onChangeText("7111042925"))                   // a valid ЛНЧ, not an ЕГН
+    expect(getByText(tree, "This might be an ЛНЧ number and not an ЕГН.")).toBeTruthy()
+    expect(has("add-egn-kind")).toBe(true)
+    await act(async () => { pressByText(tree, "Add ЕГН/ЛНЧ") })
+    expect(onAddEgn).not.toHaveBeenCalled()                               // still an ЕГН until the clinician says otherwise
+    act(() => tree.root.findByProps({ testID: "add-egn-kind-lnch" }).props.onPress())
+    await act(async () => { pressByText(tree, "Add ЕГН/ЛНЧ") })
+    expect(onAddEgn).toHaveBeenCalledWith("7111042925", "LNCH")
+  })
+
+    it("labels the recorded number with its kind", () => {
+    const lnch = render(<PatientReferencePanel reference={{ id: "l", maskedIdentifier: "HO•••11", personMaskedIdentifier: "71******25", personIdentifierType: "LNCH" }} language="en" onRelink={vi.fn()} />)
+    expect(lnch.root.findByProps({ testID: "patient-egn-masked" }).props.children.join("")).toBe("ЛНЧ 71******25")
+    const egn = render(<PatientReferencePanel reference={{ id: "l", maskedIdentifier: "HO•••11", personMaskedIdentifier: "75******18", personIdentifierType: "EGN" }} language="en" onRelink={vi.fn()} />)
+    expect(egn.root.findByProps({ testID: "patient-egn-masked" }).props.children.join("")).toBe("ЕГН 75******18")
+  })
+
+  it("warns that the number does not look like an ЕГН, but never refuses a digit: it may be an ЛНЧ", () => {
+    const tree = render(<PatientReferencePanel reference={{ id: "link-1", maskedIdentifier: "HO•••11" }} language="en" onRelink={vi.fn()} onAddEgn={vi.fn(async () => {})} />)
+    const input = () => tree.root.findByProps({ testID: "add-patient-egn" })
+    act(() => input().props.onChangeText("7513"))
+    expect(input().props.value).toBe("7513")
+    expect(getByText(tree, "No such month: the month digits are 01-12, 21-32 or 41-52.")).toBeTruthy()
+    act(() => input().props.onChangeText("7512"))
+    expect(() => getByText(tree, "No such month: the month digits are 01-12, 21-32 or 41-52.")).toThrow()
+  })
+
+    it("offers last year for the corrected number, and sends it only when chosen", async () => {
     const onRelink = vi.fn(async () => {})
     const tree = render(
       <PatientReferencePanel reference={{ id: "link-1", maskedIdentifier: "HO•••11" }} language="en" onRelink={onRelink} />,
@@ -106,4 +142,16 @@ describe("PatientReferencePanel", () => {
     await act(async () => { pressByText(tree, "Confirm change") })
     expect(onRelink).toHaveBeenCalledWith("43233", "filed under the wrong year", lastYear)
   })
+
+  it("says when a number chosen as ЛНЧ is really an ЕГН, and goes back", () => {
+    const tree = render(<PatientReferencePanel reference={{ id: "link-1", maskedIdentifier: "HO•••11" }} language="bg" onRelink={vi.fn()} onAddEgn={vi.fn(async () => {})} />)
+    const input = () => tree.root.findByProps({ testID: "add-patient-egn" })
+    act(() => input().props.onChangeText("7111042925"))
+    act(() => tree.root.findByProps({ testID: "add-egn-kind-lnch" }).props.onPress())
+    act(() => input().props.onChangeText("7501020018"))
+    expect(getByText(tree, "Идентификационният номер е с вид на ЕГН, смени режима.")).toBeTruthy()
+    act(() => tree.root.findByProps({ testID: "add-patient-egn-switch-kind" }).props.onPress())
+    expect(tree.root.findAll(node => node.props.testID === "add-egn-kind").length).toBe(0)
+  })
+
 })

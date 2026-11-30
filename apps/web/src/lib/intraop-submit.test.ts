@@ -29,8 +29,20 @@ describe("intraopEndCaseValues", () => {
   })
 
   it("marks an end after midnight as the next day", () => {
-    // Local clock: 00:30 the morning after a 23:10 start.
-    expect(intraopEndCaseValues(new Date(2026, 8, 27, 0, 30), "UTC", "23:10").endTimeNextDay).toBe(true)
-    expect(intraopEndCaseValues(new Date(2026, 8, 26, 23, 50), "UTC", "23:10").endTimeNextDay).toBe(false)
+    // The case zone's clock: 00:30 the morning after a 23:10 start, whatever this computer's zone.
+    expect(intraopEndCaseValues(new Date("2026-09-27T00:30:00.000Z"), "UTC", "23:10").endTimeNextDay).toBe(true)
+    expect(intraopEndCaseValues(new Date("2026-09-26T23:50:00.000Z"), "UTC", "23:10").endTimeNextDay).toBe(false)
+  })
+})
+
+describe("End case's next-day flag in the case zone (10.9.0)", () => {
+  it("compares the end's wall clock in the case zone with the start, not this computer's clock", async () => {
+    const { intraopEndCaseValues } = await import("./intraop-submit")
+    // 21:30 UTC is 00:30 in Sofia: a 22:00 start ended after midnight there.
+    const values = intraopEndCaseValues(new Date("2026-10-15T21:30:00.000Z"), "Europe/Sofia", "22:00")
+    expect(values.endTime).toBe("00:30")
+    expect(values.endTimeNextDay).toBe(true)
+    // 23:30 in Sofia, the same evening.
+    expect(intraopEndCaseValues(new Date("2026-10-15T20:30:00.000Z"), "Europe/Sofia", "22:00").endTimeNextDay).toBe(false)
   })
 })

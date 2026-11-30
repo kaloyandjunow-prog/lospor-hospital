@@ -46,6 +46,10 @@ x-api-environment: &api-environment
   LOSPOR_WEB_URL: https://${HOSPITAL_CLINICAL_DOMAIN}
   NEXT_PUBLIC_APP_URL: https://${HOSPITAL_CLINICAL_DOMAIN}
   LOSPOR_SUPPORT_URL: ${HOSPITAL_SUPPORT_URL:-}
+  # The hospital's time zone (Hospital 1.15), set under Status > Maintenance > Clock. The key keeps its old name: it was the
+  # update window's zone and is now the one zone of the appliance, so an installation keeps the value it had. Every new
+  # case is started in it whatever the zone of the device; a case keeps the zone it was started in.
+  LOSPOR_CLOCK_TIMEZONE: ${HOSPITAL_UPDATE_TIMEZONE:-Europe/Sofia}
   LOSPOR_DATABASE_URL: https://${HOSPITAL_RESEARCH_DOMAIN}
   # The phone app is now same-origin with the web app and the API, so it needs
   # no cross-origin grant at all. Research is the only other origin left.
@@ -510,8 +514,8 @@ services:
       HOSPITAL_BACKUP_SITE_ID: ${HOSPITAL_BACKUP_SITE_ID}
       HOSPITAL_BACKUP_APPLIANCE_ID: ${HOSPITAL_BACKUP_APPLIANCE_ID}
       HOSPITAL_APPLIANCE_RELEASE: ${HOSPITAL_RELEASE:-source}
-      HOSPITAL_EXCHANGE_CONTRACT_VERSION: ${HOSPITAL_EXCHANGE_CONTRACT_VERSION:-2.9.2}
-      HOSPITAL_DATA_DICTIONARY_VERSION: ${HOSPITAL_DATA_DICTIONARY_VERSION:-2.9.2}
+      HOSPITAL_EXCHANGE_CONTRACT_VERSION: ${HOSPITAL_EXCHANGE_CONTRACT_VERSION:-2.9.3}
+      HOSPITAL_DATA_DICTIONARY_VERSION: ${HOSPITAL_DATA_DICTIONARY_VERSION:-2.9.3}
       HOSPITAL_BACKUP_TOOL_VERSION: ${HOSPITAL_BACKUP_TOOL_VERSION:-source}
       HOSPITAL_PATIENT_HMAC_KEY_FINGERPRINT: ${HOSPITAL_PATIENT_HMAC_KEY_FINGERPRINT}
       HOSPITAL_PATIENT_ENCRYPTION_KEY_FINGERPRINT: ${HOSPITAL_PATIENT_ENCRYPTION_KEY_FINGERPRINT}

@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}))
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 
 import { encryptPatientIdentifier } from "@/lib/hospital/patient-identity"
-import { admissionNumberVisible, patientDisplayOf } from "@/lib/hospital/patient-display"
+import { admissionNumberVisible, patientDisplayOf, patientReferenceOf } from "@/lib/hospital/patient-display"
 
 const KEY = Buffer.alloc(32, 7).toString("base64")
 process.env.HOSPITAL_PATIENT_ENCRYPTION_KEY = KEY
@@ -29,6 +29,22 @@ describe("patientDisplayOf", () => {
     } as never)
     expect(display).toEqual({ admissionNumber: "1234/2026", egnPrefix: "800101" })
     expect(JSON.stringify(display)).not.toContain("0008")
+  })
+
+  it("never cuts an ЛНЧ into a birth date: it has none, so the ЕГН prefix is empty", () => {
+    const display = patientDisplayOf({
+      id: "a", identifierType: "IZ", identifierYear: 2026, ...link("1234"),
+      personLink: link("7111042925", { identifierType: "LNCH" }),
+    } as never)
+    expect(display).toEqual({ admissionNumber: "1234/2026", egnPrefix: null })
+  })
+
+  it("names the person's number type in the reference, so a screen says ЛНЧ instead of guessing from its shape", () => {
+    expect(patientReferenceOf({ id: "a", maskedIdentifier: "12••", personLink: { maskedIdentifier: "71******25", identifierType: "LNCH" } }))
+      .toEqual({ id: "a", maskedIdentifier: "12••", personMaskedIdentifier: "71******25", personIdentifierType: "LNCH" })
+    expect(patientReferenceOf({ id: "a", maskedIdentifier: "12••", personLink: { maskedIdentifier: "75******18", identifierType: "EGN" } })?.personIdentifierType).toBe("EGN")
+    expect(patientReferenceOf({ id: "a", maskedIdentifier: "12••", personLink: null })?.personIdentifierType).toBeNull()
+    expect(patientReferenceOf(null)).toBeNull()
   })
 
   it("shows the number alone when no person is linked, and nothing when there is no link", () => {

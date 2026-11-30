@@ -61,6 +61,32 @@ describe("the web chart's event journal", () => {
     vi.unstubAllGlobals()
   })
 
+  it("an entry before the case start is refused in a dialog that waits, and leaves the chart (10.9.0)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ intraop: { keyEvents: { log: [ev("server")] } } }) })))
+    const { result } = renderHook(() => useCaseEventLog({ current: "case-1" }, key => key))
+    act(() => { calls.refusal?.({ caseId: "case-1", eventId: "mine", code: "BEFORE_CASE_START" }) })
+    expect(result.current.refusal).toBe("intraop.timelineRules.refused.BEFORE_CASE_START")
+    expect(toastError).not.toHaveBeenCalled()
+    await waitFor(() => expect(result.current.eventLog.map(event => event.id)).toEqual(["server"]))
+    act(() => { result.current.dismissRefusal() })
+    expect(result.current.refusal).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
+  it("shows two refusals one after the other, never the second over the first", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })))
+    const { result } = renderHook(() => useCaseEventLog({ current: "case-1" }, key => key))
+    act(() => { calls.refusal?.({ caseId: "case-1", eventId: "a", code: "BEFORE_CASE_START" }) })
+    act(() => { calls.refusal?.({ caseId: "case-1", eventId: "b", code: "AFTER_CASE_END" }) })
+    expect(result.current.refusal).toBe("intraop.timelineRules.refused.BEFORE_CASE_START")
+    const dismiss = result.current.dismissRefusal
+    act(() => { result.current.dismissRefusal() })
+    expect(result.current.refusal).toBe("intraop.timelineRules.refused.AFTER_CASE_END")
+    // The same function across renders, so the dialog does not take the focus again on each one.
+    expect(result.current.dismissRefusal).toBe(dismiss)
+    vi.unstubAllGlobals()
+  })
+
   it("an unknown refusal code gets the general message; another case's refusal is ignored", () => {
     renderHook(() => useCaseEventLog({ current: "case-1" }, key => key))
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })))

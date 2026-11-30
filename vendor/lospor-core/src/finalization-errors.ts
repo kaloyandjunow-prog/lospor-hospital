@@ -18,6 +18,7 @@ export type FinalizationErrorKind =
   | "invalid_intraop_times"
   | "entries_after_case_end"
   | "unconfirmed_stops"
+  | "running_at_case_end"
   | "already_finalized"
   | "generic"
 
@@ -80,6 +81,7 @@ export function classifyFinalizationError(body: unknown): FinalizationErrorKind 
     case "invalid_intraop_times": return "invalid_intraop_times"
     case "entries_after_case_end": return "entries_after_case_end"
     case "unconfirmed_stops": return "unconfirmed_stops"
+    case "running_at_case_end": return "running_at_case_end"
     default: return "generic"
   }
 }

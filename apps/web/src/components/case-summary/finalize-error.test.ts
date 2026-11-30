@@ -28,6 +28,7 @@ describe("finalization error messages", () => {
     ["missing_start_time", "finalizeMissingStartTime"],
     ["entries_after_case_end", "finalizeEntriesAfterEnd"],
     ["unconfirmed_stops", "finalizeUnconfirmedStops"],
+    ["running_at_case_end", "finalizeRunningAtEnd"],
   ] as const)("names what blocks finalization: %s", (reason, label) => {
     for (const locale of ["en", "bg"] as const) {
       expect(finalizeErrorMessage({ reason }, LABELS[locale])).toBe(LABELS[locale][label])

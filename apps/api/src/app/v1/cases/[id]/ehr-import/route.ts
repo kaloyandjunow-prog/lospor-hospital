@@ -14,7 +14,9 @@ import {
   importIdentityCandidates,
   recordEhrDecisions,
 } from "@/lib/hospital/ehr-import"
-import { assertEgnLinkingPermitted } from "@/lib/hospital/patient-identifier-policy"
+import { assertEgnLinkingPermitted, patientIdentifierCapabilityState } from "@/lib/hospital/patient-identifier-policy"
+import { EHR_NATIONAL_ID_ITEM_KEY } from "@/lib/hospital/ehr-national-id"
+import { linkImportedNationalId, type NationalIdLinkResult } from "@/lib/hospital/ehr-national-id-link"
 import { ehrTransportAccess } from "@/lib/hospital/ehr-transport-policy"
 import { folderRequestFor } from "@/lib/hospital/ehr-folder-requests"
 import { pullFhirImport, type FhirPullResult } from "@/lib/hospital/ehr-fhir-pull"
@@ -61,7 +63,7 @@ async function resolveCase(req: NextRequest, id: string) {
 
   const existing = await prisma.case.findFirst({
     where: caseWriteWhereForUser(user, id),
-    select: { id: true, institutionId: true, clinicalMode: true, preop: true },
+    select: { id: true, institutionId: true, clinicalMode: true, preop: true, patientLink: { select: { id: true, personLinkId: true } } },
   })
   if (!existing) return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) }
 
@@ -273,6 +275,11 @@ export async function GET(
       { status: 200, headers: corsHeaders(req) },
     )
   }
+  // The hospital system's ЕГН is offered only for an admission with no person yet, where the site lets national identifiers be linked.
+  const nationalId = built.nationalId && existing.patientLink && !existing.patientLink.personLinkId
+    && (await patientIdentifierCapabilityState(prisma).catch(() => ({ egnPermitted: false }))).egnPermitted
+    ? built.nationalId
+    : null
 
   // The actor is the hospital system, not this clinician: they are reading what
   // it proposed, and the provenance has to say so.
@@ -295,6 +302,8 @@ export async function GET(
     unreadSources: pending.unread,
       receivedAt: pending.receivedAt,
       plan: built.plan,
+      // Masked only, and only while it waits: the number is opened on the server when the clinician accepts the link.
+      nationalId,
     },
     { status: 200, headers: corsHeaders(req) },
   )
@@ -323,13 +332,34 @@ export async function POST(
     // import, or a client retrying, must not interleave into a half-recorded
     // decision — and the closing step reads the remaining count that the two
     // writes just changed.
-    const result = await prisma.$transaction(async tx => recordEhrDecisions(tx, {
-      importId: parsed.data.importId,
-      institutionId: existing.institutionId,
-      acceptedKeys: parsed.data.acceptedKeys,
-      declinedKeys: parsed.data.declinedKeys,
-      userId: user.id,
-    }), serializableTransaction)
+    let personLink: NationalIdLinkResult | null = null
+    const result = await prisma.$transaction(async tx => {
+      let acceptedKeys = parsed.data.acceptedKeys
+      let declinedKeys = parsed.data.declinedKeys
+      // Accepting the hospital system'''s ЕГН links the person to the admission. Where it cannot be linked, or was never offered
+      // (a person already linked, or national numbers not allowed here), it is closed as declined, so the import can close
+      // when everything else is decided; the clinician can still add the number on the case.
+      const offerable = !!existing.patientLink && !existing.patientLink.personLinkId
+        && (await patientIdentifierCapabilityState(tx as never).catch(() => ({ egnPermitted: false }))).egnPermitted
+      if (acceptedKeys.includes(EHR_NATIONAL_ID_ITEM_KEY)) {
+        personLink = await linkImportedNationalId(tx, {
+          importId: parsed.data.importId, institutionId: existing.institutionId, caseId: id, userId: user.id,
+        })
+        if (!personLink.linked) {
+          acceptedKeys = acceptedKeys.filter(key => key !== EHR_NATIONAL_ID_ITEM_KEY)
+          declinedKeys = [...declinedKeys, EHR_NATIONAL_ID_ITEM_KEY]
+        }
+      } else if (!offerable && !declinedKeys.includes(EHR_NATIONAL_ID_ITEM_KEY)) {
+        declinedKeys = [...declinedKeys, EHR_NATIONAL_ID_ITEM_KEY]
+      }
+      return recordEhrDecisions(tx, {
+        importId: parsed.data.importId,
+        institutionId: existing.institutionId,
+        acceptedKeys,
+        declinedKeys,
+        userId: user.id,
+      })
+    }, serializableTransaction)
 
     await logAudit(user.id, "EHR_IMPORT_REVIEWED", id, {
       importId: parsed.data.importId,
@@ -338,7 +368,7 @@ export async function POST(
       closed: result.closed,
     })
 
-    return NextResponse.json(result, { status: 200, headers: corsHeaders(req) })
+    return NextResponse.json({ ...result, ...(personLink ? { personLink } : {}) }, { status: 200, headers: corsHeaders(req) })
   } catch (error) {
     if (error instanceof EhrImportError) {
       return NextResponse.json(

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createPortal } from "react-dom"
 import { portalHost } from "@/lib/portal-host"
 import { intraopContinuousMenu, intraopPointMenu, type IntraopMenuAction } from "@lospor/core/intraop-menu"
+import { intraopResume, intraopResumeFromStop } from "@lospor/core/intraop-resume"
 import { ChartCursor } from "./chart-cursor"
 import { openLinkedSection } from "@/components/forms/shared/SectionCard"
 import { PairQuestion, StillRunningBar, TimeWheelDialog, UndoBar } from "./timetable-menu-overlays"
@@ -239,11 +240,15 @@ export function TimetableMenuHost({ children, log, applyOps, gridStartMs, starte
       case "plan_change": return dialogs.changeDose(target, future || action === "plan_change")
       case "change_syringe": return dialogs.changeSyringe(target)
       case "switch_agent": return dialogs.switchAgent(target)
+      case "second_agent": return dialogs.secondAgent(target)
+      case "resume_from_stop":
       case "resume": {
-        if (!start) return
+        // Core's (10.9.1): from now a new start at this cell (a bag with what was left); from the stop, the stop taken away.
         const ts = stampAt(target.col)
-        const { id: _id, recordedAt: _recordedAt, ...fields } = start
-        commit([...logRef.current, { ...fields, id: uid(), ts, recordedAt: now().toISOString() }], copy.done.resumed(target.title, timeOf(ts)))
+        const item = { kind: target.kind, key: target.key }
+        const resumed = action === "resume" ? intraopResume(logRef.current, item, ts, now(), uid) : intraopResumeFromStop(logRef.current, item)
+        if (!resumed.ok) { say(copy.resume[resumed.refusal], 6000); return }
+        commit(resumed.events, action === "resume" ? copy.done.resumed(target.title, timeOf(ts)) : copy.done.resumedFromStop(target.title))
         return
       }
       case "fix_start":

@@ -1,10 +1,9 @@
-import { useState } from "react"
-import { Text, View } from "react-native"
-import { egnFieldIssue } from "@/lib/egn-field"
+import { Text } from "react-native"
 import { Controller, type Control } from "react-hook-form"
 import { STRINGS } from "@/i18n/strings"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
 import { addCasePatientEgn, relinkCasePatientReference, type PatientReference } from "@/lib/patient-reference"
+import type { NationalIdKind } from "@/lib/lnch"
 import { colors } from "@/theme/colors"
 import { Field, StyledInput } from "./ui"
 import { PatientReferencePanel } from "./PatientReferencePanel"
@@ -18,11 +17,19 @@ type Props = {
   reference: PatientReference | null
   onReferenceChange: (reference: PatientReference) => void
   allowCorrection: boolean
-  /** Whether this site permits linking by national identifier (ЕГН) at all. */
+  /** Whether this site permits linking by national identifier (ЕГН/ЛНЧ) at all. */
   egnPermitted: boolean
+  /** The server accepted this national number for the case: the form holds it (never saved) so age and sex can be read from a valid ЕГН. */
+  onNationalIdAdded?: (digits: string, kind: NationalIdKind) => void
 }
 
-/** Keeps patient identity entry/relinking separate from the clinical form UI. */
+/**
+ * Keeps patient identity entry/relinking separate from the clinical form UI.
+ *
+ * Only the ИЗ № is typed here. The ЕГН/ЛНЧ is added once the case exists (the panel below), where it is checked and, if it
+ * looks like an ЛНЧ, the kind can be switched. Typing both at the start saved only the ИЗ № and the ЕГН had to be entered
+ * again to join the admissions.
+ */
 export function PatientIdentityField({
   caseId,
   control,
@@ -32,18 +39,18 @@ export function PatientIdentityField({
   onReferenceChange,
   allowCorrection,
   egnPermitted,
+  onNationalIdAdded,
 }: Props) {
-  // An unfinished ЕГН is only called unfinished once the field is left.
-  const [egnLeft, setEgnLeft] = useState(false)
   if (caseId) {
     return (
       <PatientReferencePanel
         reference={reference}
         language={language}
         allowCorrection={allowCorrection}
-        onAddEgn={egnPermitted ? async nationalId => {
-          const personMaskedIdentifier = await addCasePatientEgn(caseId, nationalId)
-          if (reference) onReferenceChange({ ...reference, personMaskedIdentifier })
+        onAddEgn={egnPermitted ? async (nationalId, kind) => {
+          const personMaskedIdentifier = await addCasePatientEgn(caseId, nationalId, undefined, kind)
+          if (reference) onReferenceChange({ ...reference, personMaskedIdentifier, personIdentifierType: kind })
+          onNationalIdAdded?.(nationalId.replace(/\s+/g, ""), kind)
         } : undefined}
         onRelink={async (patientNumber, correctionReason, patientNumberYear) => {
           onReferenceChange(await relinkCasePatientReference(
@@ -81,41 +88,6 @@ export function PatientIdentityField({
           )} />
         </>
       )} />
-      {/* The ЕГН joins this patient's admissions across years; the record
-          number restarts every January. Optional, and only where the site
-          permits national identifiers. */}
-      {egnPermitted ? (
-        <Controller control={control} name="patientNationalId" render={({ field }) => {
-          // A typo shows while it is typed (the server's rule), never as an
-          // "Invalid request" once the whole preop form is filled.
-          const issue = egnFieldIssue(field.value, egnLeft)
-          const s = STRINGS[language as "en" | "bg"]
-          return (
-            <View style={{ marginTop: 12 }}>
-              <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: "800", marginBottom: 4 }}>ЕГН</Text>
-              <StyledInput
-                value={field.value ?? ""}
-                onChangeText={field.onChange}
-                onBlur={() => { setEgnLeft(true); field.onBlur() }}
-                maxLength={12}
-                keyboardType="number-pad"
-                autoCorrect={false}
-                accessibilityLabel="ЕГН"
-                testID="patient-egn"
-              />
-              {issue ? (
-                <Text role="alert" testID="patient-egn-error" style={{ color: colors.danger, fontSize: 12, lineHeight: 16, marginTop: 6 }}>
-                  {issue === "invalid" ? s.patientEgnInvalid : s.patientEgnIncomplete}
-                </Text>
-              ) : (
-                <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 16, marginTop: 6 }}>
-                  {s.patientEgnHint}
-                </Text>
-              )}
-            </View>
-          )
-        }} />
-      ) : null}
     </Field>
   )
 }

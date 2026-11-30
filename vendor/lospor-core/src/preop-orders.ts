@@ -234,6 +234,11 @@ export type PreopSectionConfig = {
    * from an older server, it is off.
    */
   medicationsFreeText?: boolean
+  /**
+   * Whether a diagnosis or a comorbidity may be typed as written when it is not in the ICD-10 list (10.9.0). Off unless the
+   * hospital turns it on in Status; absent, from an older server, it is off.
+   */
+  diagnosesFreeText?: boolean
 }
 
 // ── Current medications typed as written (10.6.0) ──────────────────────────
@@ -249,6 +254,26 @@ export const PREOP_MEDICATIONS_FREE_TEXT_LABEL = Object.freeze({
   labelEn: "Current medications can be typed when not in the list",
   labelBg: "Хроничните медикаменти могат да се въвеждат свободно, когато ги няма в списъка",
 })
+
+/**
+ * The profile row the diagnoses switch is stored under (10.9.0), beside the medications one. No row is off: a typed diagnosis
+ * carries no code, so it reaches research as an unmapped text, and a hospital chooses that deliberately.
+ */
+export const PREOP_DIAGNOSES_FREE_TEXT_ROW = "DIAGNOSES_FREE_TEXT"
+
+export const PREOP_DIAGNOSES_FREE_TEXT_LABEL = Object.freeze({
+  labelEn: "Diagnoses and comorbidities can be typed when not in the ICD-10 list",
+  labelBg: "Диагнозите и придружаващите заболявания могат да се въвеждат свободно, когато ги няма в МКБ-10",
+})
+
+export function isDiagnosisFreeTextAllowed(config: Pick<PreopSectionConfig, "diagnosesFreeText"> | null | undefined): boolean {
+  return config?.diagnosesFreeText === true
+}
+
+/** A diagnosis or comorbidity that was typed: it has no ICD-10 code. */
+export function isTypedDiagnosis(item: { code?: unknown } | null | undefined): boolean {
+  return !(typeof item?.code === "string" && item.code.trim() !== "")
+}
 
 export function isMedicationFreeTextAllowed(config: Pick<PreopSectionConfig, "medicationsFreeText"> | null | undefined): boolean {
   return config?.medicationsFreeText === true
@@ -331,6 +356,7 @@ export function defaultPreopSectionConfig(population: PreopPopulation): PreopSec
     consultSpecialtyKeys: [...DEFAULT_CONSULT_SPECIALTY_KEYS],
     vitals: { ...DEFAULT_PREOP_VITALS_SETTINGS },
     medicationsFreeText: false,
+    diagnosesFreeText: false,
   }
 }
 
@@ -350,7 +376,7 @@ export function preopSectionConfigFor(
   for (const section of PREOP_SWITCHABLE_SECTIONS) {
     if (section.requires && !sections[section.requires]) sections[section.key] = false
   }
-  return { ...config, sections, vitals: preopVitalsSettingsOf(config), medicationsFreeText: isMedicationFreeTextAllowed(config) }
+  return { ...config, sections, vitals: preopVitalsSettingsOf(config), medicationsFreeText: isMedicationFreeTextAllowed(config), diagnosesFreeText: isDiagnosisFreeTextAllowed(config) }
 }
 
 export function isPreopSectionOn(config: PreopSectionConfig, key: PreopSectionKey): boolean {

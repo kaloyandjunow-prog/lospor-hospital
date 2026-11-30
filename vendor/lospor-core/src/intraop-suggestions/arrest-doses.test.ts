@@ -117,3 +117,65 @@ describe("doses tapped after the arrest already ended", () => {
     expect(approximateArrestDoses(log, arrest, "Epinephrine / Adrenaline").map(dose => dose.ts)).toEqual([at(0), at(5)])
   })
 })
+
+describe("an arrest dose moved by hand (10.9.0)", () => {
+  it("is exact from then on: it loses its approximate mark, and a later ROSC does not move it", async () => {
+    const { intraopMoveEvent } = await import("../intraop-edits")
+    const { arrestEndRespace } = await import("./arrest-doses")
+    const t0 = Date.parse("2026-11-02T10:00:00.000Z")
+    const at = (minutes: number) => new Date(t0 + minutes * 60_000).toISOString()
+    const arrest = { id: "arr", ts: at(0), type: "complication", label: "Cardiac arrest" } as never
+    const dose = { id: "arrest-dose-adrenaline-arr-1", ts: at(0), type: "drug", name: "Epinephrine / Adrenaline", dose: "1", unit: "mg", timeApproximate: true } as never
+    const moved = intraopMoveEvent([arrest, dose], "arrest-dose-adrenaline-arr-1", at(3), { now: at(20), startedAt: at(-30) } as never)
+    expect(moved.ok).toBe(true)
+    if (!moved.ok) return
+    const exact = moved.events.find(event => event.id === "arrest-dose-adrenaline-arr-1")!
+    expect(exact.timeApproximate).toBeUndefined()
+    expect(exact.ts).toBe(at(3))
+    const rosc = { id: "rosc", ts: at(12), type: "clinical_event", label: "ROSC" } as never
+    expect(arrestEndRespace(moved.events, [...moved.events, rosc]).update).toEqual([])
+  })
+
+  it("still spreads a dose left as it was, so the test above is not empty", async () => {
+    const { arrestEndRespace } = await import("./arrest-doses")
+    const t0 = Date.parse("2026-11-02T10:00:00.000Z")
+    const at = (minutes: number) => new Date(t0 + minutes * 60_000).toISOString()
+    const arrest = { id: "arr", ts: at(0), type: "complication", label: "Cardiac arrest" } as never
+    const first = { id: "arrest-dose-adrenaline-arr-1", ts: at(0), type: "drug", name: "Epinephrine / Adrenaline", dose: "1000", unit: "mcg", timeApproximate: true } as never
+    const second = { id: "arrest-dose-adrenaline-arr-2", ts: at(0.1), type: "drug", name: "Epinephrine / Adrenaline", dose: "1000", unit: "mcg", timeApproximate: true } as never
+    const rosc = { id: "rosc", ts: at(12), type: "clinical_event", label: "ROSC" } as never
+    const moved = arrestEndRespace([arrest, first, second], [arrest, first, second, rosc]).update.map(event => event.id)
+    expect(moved).toContain("arrest-dose-adrenaline-arr-2")
+  })
+
+  it("counts a moved dose for the next one: a new number, and amiodarone 150 mg after a 300 mg moved by hand", async () => {
+    const { arrestQuickDoseOps } = await import("./arrest-doses")
+    const t0 = Date.parse("2026-11-02T10:00:00.000Z")
+    const at = (minutes: number) => new Date(t0 + minutes * 60_000).toISOString()
+    const arrest = { id: "arr", ts: at(0), type: "complication", label: "Cardiac arrest" } as never
+    const exact300 = { id: "arrest-dose-amiodarone-arr-1", ts: at(4), type: "drug", name: "Amiodarone", dose: "300", unit: "mg" } as never
+    const next = arrestQuickDoseOps([arrest, exact300], arrest, "Amiodarone", { ageDays: 40 * 365, weightKg: 80 } as never, at(8)).add[0]!
+    expect(next.id).toBe("arrest-dose-amiodarone-arr-2")
+    expect(next.dose).toBe("150")
+  })
+
+  it("spreads the doses of a CPR charted without the arrest at ROSC, and keeps them when the arrest is logged after", async () => {
+    const { arrestEndRespace, arrestQuickDoseOps } = await import("./arrest-doses")
+    const { withImpliedArrest } = await import("./implied-arrest")
+    const t0 = Date.parse("2026-11-02T10:00:00.000Z")
+    const at = (minutes: number) => new Date(t0 + minutes * 60_000).toISOString()
+    const cpr = { id: "cpr", ts: at(0), type: "clinical_event", label: "CPR started" } as never
+    const card = withImpliedArrest([cpr]).find(event => event.id.startsWith("implied-arrest:"))!
+    let log: never[] = [cpr]
+    for (const minute of [1, 2, 3]) log = [...log, ...arrestQuickDoseOps(log, card, "Epinephrine / Adrenaline", { ageDays: 40 * 365, weightKg: 80 } as never, at(minute)).add] as never[]
+    // The arrest logged a minute in is the same one: the card and its count go on.
+    const logged = { id: "arr", ts: at(1), type: "complication", label: "Cardiac arrest" } as never
+    log = [...log, logged] as never[]
+    const sameCard = withImpliedArrest(log).filter(event => event.label === "Cardiac arrest")
+    expect(sameCard.map(event => event.id)).toEqual([card.id])
+    const fourth = arrestQuickDoseOps(log, card, "Epinephrine / Adrenaline", { ageDays: 40 * 365, weightKg: 80 } as never, at(4)).add[0]!
+    expect(fourth.id).toBe(`arrest-dose-adrenaline-${card.id}-4`)
+    const rosc = { id: "rosc", ts: at(20), type: "clinical_event", label: "ROSC" } as never
+    expect(arrestEndRespace(log, [...log, rosc]).update.length).toBeGreaterThan(0)
+  })
+})

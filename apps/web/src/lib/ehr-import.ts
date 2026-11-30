@@ -41,13 +41,27 @@ export function lookupEhrImport(
   return coreLookup(fetcher, { caseId, identifier, identifierType, ...ask })
 }
 
-export function recordEhrDecisions(
+/** What a decision answered about the offered national number (Core 10.9.0); null from an older Core or on failure. */
+export type NationalIdLinkOutcome = { linked: true; masked: string } | { linked: false; reason: string } | null
+
+export function linkOutcomeOf(answer: unknown): NationalIdLinkOutcome {
+  const link = answer && typeof answer === "object" ? (answer as { personLink?: unknown }).personLink : null
+  if (!link || typeof link !== "object") return null
+  const value = link as { linked?: unknown; masked?: unknown; reason?: unknown }
+  if (value.linked === true && typeof value.masked === "string") return { linked: true, masked: value.masked }
+  if (value.linked === false && typeof value.reason === "string") return { linked: false, reason: value.reason }
+  return null
+}
+
+export async function recordEhrDecisions(
   caseId: string,
   importId: string,
   acceptedKeys: string[],
   declinedKeys: string[],
-): Promise<void> {
-  return coreRecord(fetch, { caseId, importId, acceptedKeys, declinedKeys })
+): Promise<NationalIdLinkOutcome> {
+  // Read whatever Core gives back: nothing before 10.9.0, the decision's outcome since (Hospital 1.15).
+  const answer: unknown = await coreRecord(fetch, { caseId, importId, acceptedKeys, declinedKeys })
+  return linkOutcomeOf(answer)
 }
 
 /**

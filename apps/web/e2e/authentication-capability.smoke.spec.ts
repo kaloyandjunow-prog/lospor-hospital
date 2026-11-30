@@ -32,9 +32,10 @@ test("Hospital capability requires username and disables both public self-servic
   const username = page.getByLabel("Потребителско име")
   await expect(username).toHaveAttribute("type", "text")
   await expect(page.locator('input[type="email"]')).toHaveCount(0)
-  await expect(page.getByText(/3 до 64 знака/)).toBeVisible()
-  await expect(page.getByText(/проверката за уникалност не различават/)).toBeVisible()
-  await expect(page.getByText(/може да бъде изписано на кирилица/)).toBeVisible()
+  // The username rules are not repeated under every sign-in (10.9.0); they belong where an account is made.
+  await expect(page.getByText(/3 до 64 знака/)).toHaveCount(0)
+  await expect(page.getByText(/проверката за уникалност не различават/)).toHaveCount(0)
+  await expect(page.getByText(/може да бъде изписано на кирилица/)).toHaveCount(0)
   await expect(page.getByRole("link", { name: "Забравена парола?" })).toHaveCount(0)
   await expect(page.getByRole("link", { name: "Създайте акаунт" })).toHaveCount(0)
 

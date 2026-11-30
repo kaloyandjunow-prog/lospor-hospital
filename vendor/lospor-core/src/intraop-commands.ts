@@ -511,3 +511,39 @@ export function intraopResumeWindow(
     until: options.timeZone ? localTimeOf(new Date(closes), options.timeZone) : null,
   }
 }
+
+/**
+ * A start this long ago is a case being charted afterwards, not one that has just begun (10.9.0).
+ *
+ * It is no proof the case has ended: a long operation is still running 12 hours in. So starting a case that far back asks
+ * whether it has ended and offers the end card, and leaves the case running when that is dismissed.
+ */
+export const INTRAOP_PAST_START_ASKS_AFTER_MS = 12 * 60 * 60_000
+
+export function startAsksForEnd(startedAt: Date | string | number | null | undefined, now: Date | string | number): boolean {
+  if (startedAt == null) return false
+  return ms(now) - ms(startedAt) >= INTRAOP_PAST_START_ASKS_AFTER_MS
+}
+
+/**
+ * How far the clock alone may stretch the chart of a case that has not ended: to now, but not past the point where an
+ * abandoned case ends on its own (48 hours), unless entries were charted later. A case charted afterwards from days back
+ * does not draw hundreds of empty cells up to today.
+ */
+export function intraopClockSpanEnd(
+  startedAt: Date | string | number,
+  now: Date | string | number,
+  latestEntry?: Date | string | number | null,
+): number {
+  const limit = Math.max(ms(startedAt) + INTRAOP_AUTO_END_AFTER_MS, latestEntry == null ? -Infinity : ms(latestEntry))
+  return Math.min(ms(now), limit)
+}
+
+/** "2 h 15 min": a length of time for a case, in English units in every language. */
+export function formatCaseDuration(milliseconds: number): string {
+  const minutes = Math.max(0, Math.round(milliseconds / 60_000))
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) return `${rest} min`
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
+}

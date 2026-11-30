@@ -100,6 +100,14 @@ type Props = {
   onAcceptedBeforeCase?: (importId: string, appliedKeys: string[]) => Promise<void>
 }
 
+/** The ЕГН the hospital system holds, masked, when the appliance offers to link it. */
+function offeredNationalId(offer: unknown): { itemKey: string; masked: string } | null {
+  const value = (offer as { nationalId?: { itemKey?: unknown; masked?: unknown } | null }).nationalId
+  return value && typeof value.itemKey === "string" && typeof value.masked === "string"
+    ? { itemKey: value.itemKey, masked: value.masked }
+    : null
+}
+
 type State =
   | { kind: "idle" }
   | { kind: "asking" }
@@ -133,6 +141,10 @@ export function EhrImportOffer({
 }: Props) {
   const t = useTranslations("ehr")
   const [state, setState] = useState<State>({ kind: "idle" })
+  // The hospital system's ЕГН, once linked or put aside (Hospital 1.15): it is offered beside the review, never inside the case data.
+  const [nationalIdDone, setNationalIdDone] = useState<string | null>(null)
+  // What the link answered (1.15): linked, with its masked number, or why not; the offer stays when it was not linked.
+  const [nationalIdNote, setNationalIdNote] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   // Items accepted on this screen, per import (1.4.11, narrowed in 1.4.17).
   // Accepting creates the case, and the new case asks again at once -- before
@@ -290,6 +302,40 @@ export function EhrImportOffer({
           {state.kind === "idle" ? t("fetchPatient") : t("fetchPatientAgain")}
         </button>
       )}
+
+      {state.kind === "offer" && caseId && nationalIdDone !== state.offer.importId && offeredNationalId(state.offer) && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-900/20 px-3 py-2 text-xs text-sky-800 dark:text-sky-300" data-testid="ehr-national-id-offer">
+          <span>{t("nationalIdOffer", { masked: offeredNationalId(state.offer)!.masked })}</span>
+          <button
+            type="button"
+            className="font-semibold px-2.5 py-1 rounded-md border-2 border-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900/40"
+            onClick={async () => {
+              const offer = state.offer
+              const outcome = await recordEhrDecisions(caseId, offer.importId, [offeredNationalId(offer)!.itemKey], [])
+              if (outcome && !outcome.linked) { setNationalIdNote(t("nationalIdNotLinked")); return }
+              setNationalIdNote(outcome?.linked ? t("nationalIdLinked", { masked: outcome.masked }) : null)
+              setNationalIdDone(offer.importId)
+            }}
+          >
+            {t("nationalIdLink")}
+          </button>
+          <button
+            type="button"
+            className="px-2.5 py-1 rounded-md text-sky-700 dark:text-sky-400 hover:underline"
+            onClick={async () => {
+              const offer = state.offer
+              await recordEhrDecisions(caseId, offer.importId, [], [offeredNationalId(offer)!.itemKey])
+              setNationalIdDone(offer.importId)
+            }}
+          >
+            {t("nationalIdDecline")}
+          </button>
+          {nationalIdNote ? <span role="status" className="basis-full font-semibold" data-testid="ehr-national-id-note">{nationalIdNote}</span> : null}
+        </div>
+      )}
+      {nationalIdNote && nationalIdDone === (state.kind === "offer" ? state.offer.importId : null) ? (
+        <p role="status" className="mt-2 text-xs font-semibold text-sky-800 dark:text-sky-300" data-testid="ehr-national-id-linked">{nationalIdNote}</p>
+      ) : null}
 
       {state.kind === "offer" && !open && (
         <button

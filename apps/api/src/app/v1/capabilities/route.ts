@@ -5,6 +5,7 @@ import { pediatricCapabilities } from "@/lib/pediatric-mode"
 import {
   accountAdministrationCapability,
   authenticationCapabilities,
+  deploymentClockZone,
 } from "@/lib/deployment-capabilities"
 import { clinicalAiCapabilities } from "@/lib/hospital/ai-boundary"
 import { hospitalSupportConfiguration } from "@/lib/hospital/support-config"
@@ -49,6 +50,8 @@ export async function GET() {
       legacyWebProxy: "/api",
     },
     support: hospitalSupportConfiguration(),
+    // The hospital's zone for new cases (10.9.0), the one Status > Maintenance > Clock sets (LOSPOR_CLOCK_TIMEZONE).
+    clock: { zone: deploymentClockZone() },
     authentication: authenticationCapabilities(),
     features: {
       caseRevisions: true,

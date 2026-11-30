@@ -141,7 +141,7 @@ describe("recording decisions", () => {
     // The clinical value is already saved by this point; losing the bookkeeping
     // leaves the import pending, which self-corrects on the next look.
     const fetcher = vi.fn(async () => { throw new Error("offline") })
-    await expect(recordEhrDecisions(fetcher, { caseId: "c1", importId: "i1" })).resolves.toBeUndefined()
+    await expect(recordEhrDecisions(fetcher, { caseId: "c1", importId: "i1" })).resolves.toEqual({ saved: false, personLink: null })
   })
 })
 
@@ -163,5 +163,32 @@ describe("a request to the hospital system over the watched folder (1.5.0)", () 
       "/api/cases/c1/ehr-import?identifier=42&identifierType=IZ",
       "/api/cases/c1/ehr-import?identifier=42&identifierType=IZ&requestId=r-1",
     ])
+  })
+})
+
+describe("the national number offered with an import (Hospital 1.15)", () => {
+  const offer = (nationalId: unknown) => readEhrImportResponse(200, { pending: true, importId: "imp", maskedIdentifier: "***42", receivedAt: "2026-11-29T08:00:00Z", plan: { items: [] }, nationalId })
+  it("is carried to the review, its key and its masked number only", () => {
+    const read = offer({ itemKey: "identity:nationalId", masked: "******1234" })
+    expect(read.status === "offer" && read.offer.nationalId).toEqual({ itemKey: "identity:nationalId", masked: "******1234" })
+  })
+  it("is none when absent, malformed, or not masked", () => {
+    for (const value of [undefined, null, { itemKey: "" , masked: "******1234" }, { itemKey: "identity:nationalId", masked: "8001011234" }]) {
+      const read = offer(value)
+      expect(read.status === "offer" && read.offer.nationalId).toBeNull()
+    }
+  })
+})
+
+describe("what a decision answered (Hospital 1.15)", () => {
+  it("says whether the national number was linked, or why not", async () => {
+    const { recordEhrDecisions } = await import("./ehr-import-transport")
+    const answer = (status: number, body: unknown) => async () => ({ status, json: async () => body })
+    expect(await recordEhrDecisions(answer(200, { personLink: { linked: true, masked: "******1234" } }), { caseId: "c", importId: "i" }))
+      .toEqual({ saved: true, personLink: { linked: true, masked: "******1234" } })
+    expect(await recordEhrDecisions(answer(200, { personLink: { linked: false, reason: "already-linked" } }), { caseId: "c", importId: "i" }))
+      .toEqual({ saved: true, personLink: { linked: false, reason: "already-linked" } })
+    expect(await recordEhrDecisions(answer(500, null), { caseId: "c", importId: "i" })).toEqual({ saved: false, personLink: null })
+    expect(await recordEhrDecisions(async () => { throw new Error("offline") }, { caseId: "c", importId: "i" })).toEqual({ saved: false, personLink: null })
   })
 })

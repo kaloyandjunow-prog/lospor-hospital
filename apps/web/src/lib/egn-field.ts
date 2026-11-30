@@ -1,4 +1,5 @@
 import { isValidEgnChecksum } from "@lospor/core/ehr-age"
+import { isValidLnchChecksum, type NationalIdKind } from "@/lib/lnch"
 
 /**
  * What is wrong with an ЕГН while it is being typed, so the clinician sees a
@@ -23,9 +24,16 @@ export function egnFieldIssue(value: string | null | undefined, left: boolean): 
  * it got "Invalid request" back on every autosave, so nothing at all was
  * saved until the whole preop form was done.
  */
-export function nationalIdForCreate(typed: string | null | undefined): { send?: string; dropped: boolean } {
-  const send = validEgnOrNull(typed) ?? undefined
-  return { send, dropped: Boolean(typed?.trim() && !send) }
+export function nationalIdForCreate(typed: string | null | undefined, kind: NationalIdKind = "EGN"): { send?: string; kind: NationalIdKind; dropped: boolean } {
+  const send = validNationalIdOrNull(typed, kind) ?? undefined
+  return { send, kind, dropped: Boolean(typed?.trim() && !send) }
+}
+
+/** The number to send, valid for the kind the clinician chose, or null. */
+export function validNationalIdOrNull(value: string | null | undefined, kind: NationalIdKind): string | null {
+  if (kind === "EGN") return validEgnOrNull(value)
+  const digits = (value ?? "").replace(/\s+/g, "")
+  return digits && isValidLnchChecksum(digits) ? digits : null
 }
 
 /** The ЕГН to send, or null when the field is empty or not a valid ЕГН. */

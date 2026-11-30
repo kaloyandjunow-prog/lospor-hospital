@@ -1,6 +1,7 @@
 import type { LogEvent } from "../intraop-types"
 import { applyIntraopEventOps, type IntraopEventOps } from "../intraop-timetable-edit"
 import { isChild, type SuggestionPatient } from "./context"
+import { withImpliedArrest } from "./implied-arrest"
 
 /**
  * Drugs given during a cardiac arrest, charted afterwards (10.2.0).
@@ -32,6 +33,15 @@ export function approximateArrestDoses(log: readonly LogEvent[], arrest: LogEven
     .sort((a, b) => doseIndex(a.id) - doseIndex(b.id))
 }
 
+/**
+ * Every dose of this drug given on this arrest'''s card, exact or not (10.9.0): a dose moved by hand loses its approximate
+ * mark but was still given, so it counts for the next dose'''s number and amount.
+ */
+export function arrestDosesGiven(log: readonly LogEvent[], arrest: LogEvent, drug: ArrestDrug): LogEvent[] {
+  const prefix = `arrest-dose-${drugKey(drug)}-${arrest.id}-`
+  return log.filter(event => event.type === "drug" && event.name === drug && typeof event.id === "string" && event.id.startsWith(prefix))
+}
+
 const drugKey = (drug: ArrestDrug) => (drug === "Amiodarone" ? "amiodarone" : "adrenaline")
 const doseIndex = (id: string | undefined) => Number(id?.split("-").pop()) || 0
 
@@ -52,7 +62,8 @@ export function nextArrestDose(drug: ArrestDrug, given: number, patient: Suggest
  */
 export function arrestEndedAt(log: readonly LogEvent[], arrest: LogEvent): string | null {
   const start = ms(arrest.ts)
-  const nextArrest = log
+  // An arrest logged after a CPR charted alone is the same arrest, not the next one (10.9.0).
+  const nextArrest = withImpliedArrest(log)
     .filter(event => event.id !== arrest.id && (event.type === "complication" || event.type === "clinical_event") && event.label === ARREST_LABEL && ms(event.ts) > start)
     .reduce<number>((soonest, event) => Math.min(soonest, ms(event.ts)), Infinity)
   const end = log
@@ -70,14 +81,17 @@ export function arrestQuickDoseOps(
   now: Date | string | number,
   suggestion?: string,
 ): IntraopEventOps {
-  const given = approximateArrestDoses(log, arrest, drug).length
+  const doses = arrestDosesGiven(log, arrest, drug)
+  const given = doses.length
+  // The next number is after the highest one used, so an id is never given twice.
+  const nextIndex = doses.reduce((highest, dose) => Math.max(highest, doseIndex(dose.id)), 0) + 1
   const dose = nextArrestDose(drug, given, patient)
   if (!dose) return { add: [], update: [], remove: [] }
   // Amiodarone half a minute after the adrenaline slot, so two drugs never share one instant.
   const offset = drug === "Amiodarone" ? MIN / 2 : 0
   const at = Math.min(ms(now), ms(arrest.ts) + given * ARREST_DOSE_INTERVAL_MINUTES * MIN + offset)
   const added: LogEvent = {
-    id: `arrest-dose-${drugKey(drug)}-${arrest.id}-${given + 1}`,
+    id: `arrest-dose-${drugKey(drug)}-${arrest.id}-${nextIndex}`,
     ts: iso(at),
     type: "drug",
     name: drug,
@@ -119,7 +133,8 @@ export function arrestRespaceOps(log: readonly LogEvent[], arrest: LogEvent, end
 /** The arrest an ending event closes: the latest arrest before it with no other ROSC or Death in between. */
 function arrestClosedBy(log: readonly LogEvent[], end: LogEvent): LogEvent | null {
   const endAt = ms(end.ts)
-  const arrests = log.filter(event => (event.type === "complication" || event.type === "clinical_event") && event.label === ARREST_LABEL && ms(event.ts) <= endAt).sort((a, b) => ms(b.ts) - ms(a.ts))
+  // A CPR charted without the arrest is an arrest here too, the same one its card and its doses belong to (10.9.0).
+  const arrests = withImpliedArrest(log).filter(event => (event.type === "complication" || event.type === "clinical_event") && event.label === ARREST_LABEL && ms(event.ts) <= endAt).sort((a, b) => ms(b.ts) - ms(a.ts))
   const arrest = arrests[0]
   if (!arrest) return null
   const closedEarlier = log.some(event => event.id !== end.id && isClinical(event, ARREST_ENDS) && ms(event.ts) >= ms(arrest.ts) && ms(event.ts) < endAt)

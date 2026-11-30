@@ -210,8 +210,16 @@ function finish(before: LogEvent[], after: LogEvent[], changedId: string, contex
   return { ok: true, events: stampEnteredEvents(before, after, context.now), changedIds: [changedId] }
 }
 
+/**
+ * A clinician's new time for an entry. A time set by hand is exact (10.9.0): an arrest dose charted at a provisional time loses
+ * its approximate mark, so a later ROSC or Death no longer spreads it and the export carries its own time.
+ */
 function retime(events: LogEvent[], eventId: string, ts: string): LogEvent[] {
-  return events.map(event => event.id === eventId ? { ...event, ts } : event)
+  return events.map(event => {
+    if (event.id !== eventId) return event
+    const { timeApproximate: _approximate, ...exact } = event
+    return { ...exact, ts }
+  })
 }
 
 /**

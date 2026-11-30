@@ -3,6 +3,7 @@ import { calculateRateFluidVolumeMl } from "../intraop-fluids"
 import type { IntraopEventOps } from "../intraop-timetable-edit"
 import type { LogEvent } from "../intraop-types"
 import { isChild, lastEvent, type SuggestionPatient } from "./context"
+import { withImpliedArrest } from "./implied-arrest"
 import { dantroleneVialsOpened, dantroleneVialsView, type DantroleneVialsView } from "./dantrolene-vials"
 
 /**
@@ -269,7 +270,8 @@ function tourniquetTimers(log: LogEvent[], context: TimerContext): TimerItem[] {
 /* ---------- all ---------- */
 
 /** The follow-ups due now and not dismissed, earliest first. */
-export function dueTimers(log: LogEvent[], context: TimerContext): TimerItem[] {
+export function dueTimers(rawLog: LogEvent[], context: TimerContext): TimerItem[] {
+  const log = withImpliedArrest(rawLog)
   const now = ms(context.now)
   const items: TimerItem[] = []
   for (const complication of log.filter(event => event.type === "complication")) {

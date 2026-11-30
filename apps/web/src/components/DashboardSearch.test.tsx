@@ -342,3 +342,26 @@ describe("DashboardSearch — own cases first (1.9.2)", () => {
     expect(screen.queryByText("My cases")).toBeNull()
   })
 })
+
+describe("who is on the case, under the diagnosis (10.9.0)", () => {
+  const renderRow = (over: Record<string, unknown>) => render(
+    <DashboardSearch cases={[{ ...baseCase, ...over, capabilities: { canWrite: true } } as never]} userId="owner-1" role="CLINICIAN" />,
+  )
+  it("names the doctor and then the anaesthesia nurses", () => {
+    renderRow({ user: { name: "Иван Иванов" }, nurses: [{ userId: "n1", user: { name: "Мария Петрова" } }, { userId: "n2", user: { name: "Анна Дичева" } }] })
+    expect(screen.getByTestId("case-row-team").textContent).toBe("Иван Иванов · nurses Мария Петрова, Анна Дичева")
+  })
+
+  it("names the doctor alone when no nurse is on the case, and shows nothing when nobody is named", () => {
+    renderRow({ user: { name: "Иван Иванов" }, nurses: [] })
+    expect(screen.getByTestId("case-row-team").textContent).toBe("Иван Иванов")
+    cleanup()
+    renderRow({ user: null, nurses: [] })
+    expect(screen.queryByTestId("case-row-team")).toBeNull()
+  })
+
+  it("still accepts an older list that carries nurses without their names", () => {
+    renderRow({ user: { name: "Иван Иванов" }, nurses: [{ userId: "n1" }] })
+    expect(screen.getByTestId("case-row-team").textContent).toBe("Иван Иванов")
+  })
+})

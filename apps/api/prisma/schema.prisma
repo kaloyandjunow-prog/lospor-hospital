@@ -3113,6 +3113,9 @@ enum PatientIdentifierType {
   /// ЕГН, the Bulgarian national identifier. Opt-in per site; a site that never
   /// enables it never stores one.
   EGN
+  /// ЛНЧ, the personal number of a foreigner. No date of birth in it, so no age or sex
+  /// can be read from it. Under the same site policy as ЕГН.
+  LNCH
 }
 
 model PatientLink {

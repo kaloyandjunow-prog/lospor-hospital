@@ -65,7 +65,7 @@ describe("PreopForm Pediatric recovery boundary", () => {
     const writeBoundary = form.querySelector(":scope > fieldset") as HTMLFieldSetElement
     expect(writeBoundary.disabled).toBe(true)
 
-    const submitButton = screen.getByRole("button", { name: /Continue to intraoperative/i }) as HTMLButtonElement
+    const submitButton = screen.getByRole("button", { name: /Intraoperative sheet/i }) as HTMLButtonElement
     expect(submitButton.disabled).toBe(true)
     fireEvent.submit(form)
     expect(submit).not.toHaveBeenCalled()

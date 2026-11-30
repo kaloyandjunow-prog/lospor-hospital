@@ -1,4 +1,5 @@
 "use client"
+import { caseClockOf } from "@/lib/case-clock"
 import { Controller, type Control, type UseFormWatch } from "react-hook-form"
 import { SectionCard } from "@/components/forms/shared/SectionCard"
 import { Textarea } from "@/components/ui/textarea"
@@ -48,7 +49,9 @@ function ComplicationsSectionBody({ t, control, watch, eventLog, labResults = []
     ...(eventLog ?? []).filter(isChartedIntraopEvent).map(ev => ({ kind: "event" as const, ts: ev.ts ?? "", ev })),
     ...draws.map(draw => ({ kind: "lab" as const, ts: draw.takenAt!, draw })),
   ].sort((a, b) => new Date(a.ts || 0).getTime() - new Date(b.ts || 0).getTime())
-  const hhmmOf = (ts: string) => { const d = new Date(ts || 0); return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}` }
+  // In the case zone, not this computer's (10.9.0).
+  const caseZone = watch("timezone")
+  const hhmmOf = (ts: string) => caseClockOf(ts, caseZone)
   // One list from the timed entries and the old text's items (10.1.0): added
   // only from the chart, deleted here -- which deletes the entry everywhere.
   const language = locale === "bg" ? "bg" : "en"
@@ -138,7 +141,7 @@ function ComplicationsSectionBody({ t, control, watch, eventLog, labResults = []
           </div>
         </div>
       )}
-      {eventLogScreen === "smart" && <EventLogTimelineStream t={t} eventLog={eventLog} labResults={labResults} onDeleteEvent={onDeleteEvent} />}
+      {eventLogScreen === "smart" && <EventLogTimelineStream t={t} timeZone={caseZone} eventLog={eventLog} labResults={labResults} onDeleteEvent={onDeleteEvent} />}
     </SectionCard>
   )
 }

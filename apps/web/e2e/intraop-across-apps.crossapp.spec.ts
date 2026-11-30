@@ -506,6 +506,14 @@ test("Web and PWA alternate across an hour boundary with conflict, retry, correc
     // actually depends on it.
     revision = await settledRevision(web.request, caseId)
 
+    // Something still running at the end of the case stops it being finalised (10.9.0): the bag is stopped before the case ends.
+    const fluidStop = await phoneContext.request.post(`/v1/cases/${caseId}/events`, {
+      headers: { ...phoneHeaders, "x-lospor-intraop-revision": String(revision) },
+      data: { id: `crossapp-fluid-end-${caseId}`, type: "fluid_end", ts: sofiaIso(10, 4, 0), fluidId, administeredVolumeMl: 500 },
+    })
+    expect(fluidStop.status(), await fluidStop.text()).toBe(200)
+    revision = (await fluidStop.json() as { intraopRevision: number }).intraopRevision
+
     const completeSections = await web.request.patch(`/api/cases/${caseId}`, {
       headers: {
         ...JSON_HEADERS,

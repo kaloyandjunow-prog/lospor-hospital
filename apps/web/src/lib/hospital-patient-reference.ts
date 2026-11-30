@@ -3,6 +3,8 @@ export type HospitalPatientReference = {
   maskedIdentifier: string
   /** The person's ЕГН, masked, once it is recorded for this admission. */
   personMaskedIdentifier?: string | null
+  /** Which number that is: ЕГН, or ЛНЧ for a foreigner. Null until a person is recorded. */
+  personIdentifierType?: "EGN" | "LNCH" | null
   /** The full ИЗ № while the site shows it (Status switch, on by default). */
   display?: PatientDisplay | null
 }
@@ -48,5 +50,6 @@ export function readHospitalPatientReference(body: unknown): HospitalPatientRefe
 
   const person = (value as { personMaskedIdentifier?: unknown }).personMaskedIdentifier
   const personMaskedIdentifier = typeof person === "string" && person.includes("*") && person.length <= 128 ? person : null
-  return { id, maskedIdentifier, personMaskedIdentifier, display: readPatientDisplay((body as { patientDisplay?: unknown }).patientDisplay) }
+  const personIdentifierType = personMaskedIdentifier && (value as { personIdentifierType?: unknown }).personIdentifierType === "LNCH" ? "LNCH" as const : personMaskedIdentifier ? "EGN" as const : null
+  return { id, maskedIdentifier, personMaskedIdentifier, personIdentifierType, display: readPatientDisplay((body as { patientDisplay?: unknown }).patientDisplay) }
 }

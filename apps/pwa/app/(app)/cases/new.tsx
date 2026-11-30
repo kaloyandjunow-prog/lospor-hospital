@@ -25,11 +25,12 @@ import { autosaveDelayMs, isDiscreteTapChange } from "@/lib/preop-autosave-caden
 import { PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { patientReferenceFromResponse, type PatientReference } from "@/lib/patient-reference"
+import { EgnAgeNote } from "@/components/EgnAgeNote"
 import { PatientIdentityField } from "@/components/PatientIdentityField"
 import { EhrImportOffer } from "@/components/EhrImportOffer"
 import { recordEhrDecisions } from "@/lib/ehr-import"
 import { ehrFieldLabel } from "@/lib/ehr-field-labels"
-import { applyEhrImportToForm, toggleClinicalMode } from "@/lib/clinical-mode-switch"
+import { applyClinicalModeSwitch, applyEhrImportToForm, modeSwitchWouldDiscard, toggleClinicalMode } from "@/lib/clinical-mode-switch"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
 import { startIntraop } from "@/lib/start-intraop"
 import { usePreopDocumentSettings } from "@/lib/preop-documents"
@@ -252,6 +253,7 @@ export default function NewCaseScreen() {
   // read from getValues so the offer appears as soon as it is entered.
   const patientNumberWatch = useWatch({ control, name: "patientNumber" })
   const patientNationalIdWatch = useWatch({ control, name: "patientNationalId" })
+  const patientNationalIdTypeWatch = useWatch({ control, name: "patientNationalIdType" })
   const stopbangInputs = useWatch({ control, name: ["stopbangSnoring", "stopbangTired", "stopbangObserved", "stopbangBP", "stopbangNeck"] })
   // Not yet known (10.0.0): sets the procedure search aside.
   const procedureUndetermined = useWatch({ control, name: "procedureUndetermined" })
@@ -394,7 +396,7 @@ export default function NewCaseScreen() {
       return false
     }
     if (!localIdRef.current) localIdRef.current = makeLocalCaseId()
-    const { patientNumber, patientNationalId: _patientNationalId, ...clinicalValues } = values
+    const { patientNumber, patientNationalId: _patientNationalId, patientNationalIdType: _patientNationalIdType, ...clinicalValues } = values
     // A new case anchors its draft to the hospital patient number. Until one
     // is entered there is nothing to write -- a form not yet filled in, not a
     // fault -- so autosave stays silent and validation speaks at submit.
@@ -782,7 +784,8 @@ export default function NewCaseScreen() {
 
   // ИЗ № unless the site permits ЕГН and the clinician says so.
   // The ЕГН finds the patient across admissions; without one, the record number.
-  const identifierType: "IZ" | "EGN" = patientNationalIdWatch?.trim() ? "EGN" : "IZ"
+  // An ЛНЧ is not looked up in the hospital system: it has no ЕГН for it to match.
+  const identifierType: "IZ" | "EGN" = patientNationalIdTypeWatch !== "LNCH" && patientNationalIdWatch?.trim() ? "EGN" : "IZ"
 
   // Accepting is what brings the case into being: the imported values are
   // usually what make it saveable. ensureCaseForAi does that and returns the
@@ -1018,7 +1021,22 @@ export default function NewCaseScreen() {
                 reference={patientReference}
                 onReferenceChange={setPatientReference}
                 allowCorrection
+                onNationalIdAdded={(digits, kind) => {
+                  // Held in the form, never saved: what the server accepted is what age and sex may be read from.
+                  setValue("patientNationalId", digits)
+                  setValue("patientNationalIdType", kind)
+                }}
               />
+              {ehrImportCapability.egnPermitted ? (
+                <EgnAgeNote
+                  control={control}
+                  setValue={setValue}
+                  language={language}
+                  onSwitchMode={pediatricModeCapability.enabled ? next => applyClinicalModeSwitch(next,
+                    { ageYears: getValues("ageYears"), ageValue: getValues("ageValue"), ageUnit: getValues("ageUnit") }, setValue as never) : undefined}
+                  modeSwitchWouldDiscard={() => modeSwitchWouldDiscard(field => getValues(field as never))}
+                />
+              ) : null}
               {/* Directly under the number, because that is what it answers.
                   The offer only exists once the case has an id and this
                   deployment says it has a hospital system to ask. */}
@@ -1028,7 +1046,7 @@ export default function NewCaseScreen() {
                 onRequestModeChange={pediatricModeCapability.enabled
                   ? () => toggleClinicalMode(pediatricMode, getValues, setValue as never) : undefined}
                 identifierType={identifierType}
-                identifier={(patientNationalIdWatch?.trim() || patientNumberWatch) ?? null}
+                identifier={((patientNationalIdTypeWatch !== "LNCH" ? patientNationalIdWatch?.trim() : null) || patientNumberWatch) ?? null}
                 available={ehrImportCapability.enabled}
                 transport={ehrImportCapability.transport}
                 folderRequests={ehrImportCapability.folderRequests}

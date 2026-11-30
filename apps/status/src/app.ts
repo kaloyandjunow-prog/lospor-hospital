@@ -13,11 +13,13 @@ import {
   readTerminologyAgentSignal,
   readTerminologyPackagesSignal,
   readUpdateSignal,
+  readHostClockSignal,
 } from "./signals.js"
 import type { MaintenanceView, MedicationSearch, ReleaseView } from "./ui.js"
 import { PERIOP_LOGO_PNG } from "./brand.js"
 import { DEFAULT_SKIN, NAV_PATHS, STATUS_UI_SCRIPT, isLegacy, parseRange, parseSkin, parseTheme, ui, withUi } from "./ui-shell.js"
 import {
+  CLOCK_SCRIPT,
   PREOP_ORDER_SCRIPT,
   STATUS_NAV,
   renderAccounts,
@@ -548,6 +550,11 @@ export function createStatusApp({
   ))
   app.get("/status/unusual-readings.js", context => context.body(
     UNUSUAL_READINGS_SCRIPT,
+    200,
+    { "content-type": "text/javascript; charset=utf-8" },
+  ))
+  app.get("/status/clock.js", context => context.body(
+    CLOCK_SCRIPT,
     200,
     { "content-type": "text/javascript; charset=utf-8" },
   ))
@@ -2408,7 +2415,7 @@ export function createStatusApp({
     kind: "password" | "recovery",
     { sessionToken, ...extra }: { notice?: string; error?: string; sessionToken?: string } = {},
   ): Promise<MaintenanceView> => {
-    const [state, settings, offhost, hostOs, supportBundle, agent, installation, escrowOffer] = await Promise.all([
+    const [state, settings, offhost, hostOs, supportBundle, agent, installation, escrowOffer, hostClock] = await Promise.all([
       readMaintenanceAgentSignal(config.updateStateDir, now()),
       readSiteConfigSignal(config.updateStateDir),
       readOffhostSignal(config.updateStateDir, now()),
@@ -2417,6 +2424,7 @@ export function createStatusApp({
       readAgentSignal(config.updateStateDir, now()),
       readAgentInstallationSignal(config.updateStateDir, now()),
       readSecretsEscrowOffer(config.updateStateDir, now()),
+      readHostClockSignal(config.updateStateDir, now()),
     ])
     const agentFresh = agent !== null && now() - Date.parse(agent.observedAt) <= 10 * 60_000
     const agentMode = installation?.mode === "console-only" ? "console-only" as const
@@ -2431,6 +2439,8 @@ export function createStatusApp({
       offhost,
       hostOs,
       supportBundle,
+      hostClock,
+      serverNowMs: now(),
       secretsEscrow: {
         offer: escrowOffer,
         mine: escrowOffer !== null && escrowOffer.operatorRef === operatorRefOf(sessionToken),
@@ -2474,6 +2484,7 @@ export function createStatusApp({
   app.get("/status/maintenance/rotation", context => maintenanceGet(context, "rotation"))
   app.get("/status/maintenance/settings", context => maintenanceGet(context, "settings"))
   app.get("/status/maintenance/advanced", context => maintenanceGet(context, "advanced"))
+  app.get("/status/maintenance/clock", context => maintenanceGet(context, "clock"))
 
   /** The checks every maintenance POST shares, in order. A string is the refusal. */
   const maintenanceBody = async (

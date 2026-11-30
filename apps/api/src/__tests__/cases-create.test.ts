@@ -19,6 +19,12 @@ vi.mock("next/server", async importOriginal => {
 // The route now reaches the patient-identifier policy, which is server-only as
 // anything reading site policy from the database should be.
 vi.mock("server-only", () => ({}))
+// National identifiers are permitted for these tests; the policy has its own tests.
+vi.mock("@/lib/hospital/patient-identifier-policy", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/lib/hospital/patient-identifier-policy")>()),
+  patientIdentifierCapabilityState: vi.fn(async () => ({ egnPermitted: true })),
+  assertEgnLinkingPermitted: vi.fn(async () => {}),
+}))
 vi.mock("@/lib/mobile-auth", () => ({ getAuthUser: getAuthUserMock }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -37,7 +43,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/clinical-transaction", () => ({
   withDirectTransaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback({
     case: { findFirst: findFirstMock, findUnique: findUniqueMock, create: createMock },
-    patientLink: { createMany: patientCreateManyMock, findUnique: patientFindUniqueMock },
+    patientLink: { createMany: patientCreateManyMock, findUnique: patientFindUniqueMock, updateMany: vi.fn(async () => ({ count: 1 })) },
     caseCodeSequence: { upsert: caseCodeSequenceUpsertMock },
     caseStaffLog: { createMany: vi.fn() },
   })),
@@ -298,6 +304,34 @@ describe("POST /api/cases", () => {
     expect(createMock).toHaveBeenCalled()
   })
 
+  // 7501020018 is a valid ЕГН, 7111042925 a valid ЛНЧ (python-stdnum's example); each fails the other's check digit.
+  it("takes an ЛНЧ when the clinician says it is one, and looks the person up under the ЛНЧ type", async () => {
+    patientFindUniqueMock.mockReset()
+    patientFindUniqueMock.mockResolvedValue({ id: "patient-link-1", maskedIdentifier: "HO****01" })
+    const res = await POST(makeRequest({ patientNumber: "HOSP-LNCH-001", patientNationalId: "7111042925", patientNationalIdType: "LNCH", preop: MINIMAL_PREOP }))
+    expect(res.status).toBe(201)
+    const types = patientFindUniqueMock.mock.calls.map(([arg]) => arg.where.institutionId_identifierType_identifierYear_identifierHash.identifierType)
+    expect(types).toContain("LNCH")
+    expect(types).toContain("IZ")
+    expect(types).not.toContain("EGN")
+  })
+
+  it("refuses an ЕГН given as an ЛНЧ and an ЛНЧ given as an ЕГН, with the code of the kind it was said to be", async () => {
+    const asLnch = await POST(makeRequest({ patientNumber: "HOSP-1", patientNationalId: "7501020018", patientNationalIdType: "LNCH", preop: MINIMAL_PREOP }))
+    expect(asLnch.status).toBe(400)
+    await expect(asLnch.json()).resolves.toMatchObject({ code: "INVALID_LNCH" })
+    const asEgn = await POST(makeRequest({ patientNumber: "HOSP-2", patientNationalId: "7111042925", preop: MINIMAL_PREOP }))
+    expect(asEgn.status).toBe(400)
+    await expect(asEgn.json()).resolves.toMatchObject({ code: "INVALID_EGN" })
+    expect(createMock).not.toHaveBeenCalled()
+  })
+
+  it("refuses a kind that is neither ЕГН nor ЛНЧ", async () => {
+    const res = await POST(makeRequest({ patientNumber: "HOSP-3", patientNationalId: "7111042925", patientNationalIdType: "PASSPORT", preop: MINIMAL_PREOP }))
+    expect(res.status).toBe(400)
+    await expect(res.json()).resolves.toMatchObject({ code: "INVALID_NATIONAL_ID_TYPE" })
+  })
+
   it("creates the patient link and case in the same transaction without putting the number in clinical JSON", async () => {
     const patientNumber = "HOSP-PRIVATE-001"
     const res = await POST(makeRequest({ patientNumber, preop: MINIMAL_PREOP }))
@@ -311,6 +345,36 @@ describe("POST /api/cases", () => {
       }),
     }))
     expect(JSON.stringify(createMock.mock.calls[0])).not.toContain(patientNumber)
+  })
+
+  // The page offered "Add ЕГН" for a number that was already stored until the case was reopened: the create answer carried the
+  // admission's masked number only. It now carries the person's as well, as the detail route does.
+  it("answers a case created with an ЕГН with the person's masked number, so the page does not ask for it again", async () => {
+    createMock.mockResolvedValue({
+      id: "new-case-2",
+      caseCode: "2026-0002",
+      status: "DRAFT",
+      patientLink: { id: "patient-link-1", maskedIdentifier: "****-001", personLink: { maskedIdentifier: "******4321" } },
+      preop: { id: "preop-1", updatedAt: new Date(), syncRevision: 1 },
+    })
+    const res = await POST(makeRequest({ patientNumber: "HOSP-PRIVATE-002", nationalId: "7523169263", preop: MINIMAL_PREOP }))
+    expect(res.status).toBe(201)
+    await expect(res.json()).resolves.toMatchObject({
+      patientReference: { id: "patient-link-1", maskedIdentifier: "****-001", personMaskedIdentifier: "******4321" },
+    })
+  })
+
+  it("answers a case created without an ЕГН with no person number", async () => {
+    createMock.mockResolvedValue({
+      id: "new-case-3",
+      caseCode: "2026-0003",
+      status: "DRAFT",
+      patientLink: { id: "patient-link-1", maskedIdentifier: "****-001", personLink: null },
+      preop: { id: "preop-1", updatedAt: new Date(), syncRevision: 1 },
+    })
+    const res = await POST(makeRequest({ patientNumber: "HOSP-PRIVATE-003", preop: MINIMAL_PREOP }))
+    expect(res.status).toBe(201)
+    await expect(res.json()).resolves.toMatchObject({ patientReference: { personMaskedIdentifier: null } })
   })
 
   it("fails closed when an offline mobile draft does not match the clinician's current hospital", async () => {

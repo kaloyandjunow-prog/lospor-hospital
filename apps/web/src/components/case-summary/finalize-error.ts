@@ -23,6 +23,7 @@ export function finalizeErrorMessage(body: unknown, L: Labels): string {
     missing_end_time:       L.finalizeMissingEndTime,
     entries_after_case_end: L.finalizeEntriesAfterEnd,
     unconfirmed_stops:      L.finalizeUnconfirmedStops,
+    running_at_case_end:    L.finalizeRunningAtEnd,
     invalid_intraop_times:  L.finalizeInvalidTimes,
     already_finalized:      L.finalizeAlreadyFinalized,
     generic:                L.finalizeFailed,

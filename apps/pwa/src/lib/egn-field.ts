@@ -1,4 +1,5 @@
 import { isValidEgnChecksum } from "@lospor/core/ehr-age"
+import { isValidLnchChecksum, type NationalIdKind } from "@/lib/lnch"
 
 /**
  * What is wrong with an ЕГН while it is being typed, so the clinician sees a
@@ -20,4 +21,11 @@ export function egnFieldIssue(value: string | null | undefined, left: boolean): 
 export function validEgnOrNull(value: string | null | undefined): string | null {
   const digits = (value ?? "").replace(/\s+/g, "")
   return digits && egnFieldIssue(digits, true) === null ? digits : null
+}
+
+/** The number to send, valid for the kind the clinician chose (ЕГН unless they chose ЛНЧ), or null. */
+export function validNationalIdOrNull(value: string | null | undefined, kind: NationalIdKind): string | null {
+  if (kind === "EGN") return validEgnOrNull(value)
+  const digits = (value ?? "").replace(/\s+/g, "")
+  return digits && isValidLnchChecksum(digits) ? digits : null
 }

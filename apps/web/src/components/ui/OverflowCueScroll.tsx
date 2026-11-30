@@ -74,10 +74,12 @@ export function OverflowCueScroll({
   const buttonBase = "absolute z-20 flex items-center justify-center text-slate-500 dark:text-slate-300 bg-white/85 dark:bg-[#111]/85 hover:text-slate-900 dark:hover:text-white"
 
   return (
-    <div data-testid={testId} className={`relative min-w-0 min-h-0 ${className}`} style={style}>
+    // Vertical: a column the scroller fills, so a max-height given in `style` (the event list) limits the scroller itself. Without
+    // it the scroller grew to its content, the popover clipped it, and nothing could be scrolled, wheel or arrows.
+    <div data-testid={testId} className={`relative min-w-0 min-h-0 ${horizontal ? "" : "flex flex-col"} ${className}`} style={style}>
       <div
         ref={ref}
-        className={`min-w-0 min-h-0 ${horizontal ? "overflow-x-auto overflow-y-hidden" : "overflow-x-hidden overflow-y-auto"} [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${contentClassName}`}
+        className={`min-w-0 min-h-0 ${horizontal ? "" : "flex-1"} ${horizontal ? "overflow-x-auto overflow-y-hidden" : "overflow-x-hidden overflow-y-auto"} [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${contentClassName}`}
         style={scrollStyle}
       >
         {children}

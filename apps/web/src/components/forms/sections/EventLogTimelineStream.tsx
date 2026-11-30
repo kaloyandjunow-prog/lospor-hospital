@@ -1,5 +1,6 @@
 "use client"
 
+import { caseClockOf } from "@/lib/case-clock"
 import { useMemo, useState } from "react"
 import { intraopComplicationList } from "@lospor/core/complication-events"
 import { isChartedIntraopEvent, describeIntraopEvent } from "@lospor/core/intraop-summary"
@@ -13,8 +14,10 @@ import { useLogEntryMenu } from "@/components/intraop/EventLogMenuHost"
 type Filter = "all" | "vitals" | "events" | "labs" | "complications"
 const FILTERS: readonly Filter[] = ["all", "vitals", "events", "labs", "complications"]
 
-export function EventLogTimelineStream({ t, eventLog = [], labResults = [], onDeleteEvent }: {
+export function EventLogTimelineStream({ t, timeZone = null, eventLog = [], labResults = [], onDeleteEvent }: {
   t: (key: string, values?: Record<string, string | number>) => string
+  /** The case zone: times are shown on the hospital's clock (10.9.0). */
+  timeZone?: string | null
   eventLog?: IntraopLogEvent[]
   labResults?: LabResult[]
   onDeleteEvent?: (id: string) => void
@@ -39,13 +42,13 @@ export function EventLogTimelineStream({ t, eventLog = [], labResults = [], onDe
       <div className="space-y-0">
         {entries.length === 0 && <p className="py-5 text-sm text-slate-500">{t("intraop.noEventsYet")}</p>}
         {entries.map(entry => {
-          if (entry.kind === "lab") return <div key={`lab-${entry.ts}`} data-testid="event-log-lab-draw" className="flex items-center gap-2.5 py-1.5 border-b border-slate-50 dark:border-[#1e1e1e] last:border-0"><span className="text-xs text-slate-400 dark:text-[#666] tabular-nums pt-0.5 w-10 shrink-0">{hhmmOf(entry.ts)}</span><div className="w-0.5 h-5 rounded-full shrink-0 bg-teal-500" /><span className="text-[12px] text-slate-700 dark:text-slate-300 font-medium leading-snug flex-1">{t("intraop.timetable.labs")} · {entry.draw.results.length}<span className="block text-xs font-normal text-slate-400">{labDrawSummary(entry.draw)}</span></span></div>
+          if (entry.kind === "lab") return <div key={`lab-${entry.ts}`} data-testid="event-log-lab-draw" className="flex items-center gap-2.5 py-1.5 border-b border-slate-50 dark:border-[#1e1e1e] last:border-0"><span className="text-xs text-slate-400 dark:text-[#666] tabular-nums pt-0.5 w-10 shrink-0">{caseClockOf(entry.ts, timeZone)}</span><div className="w-0.5 h-5 rounded-full shrink-0 bg-teal-500" /><span className="text-[12px] text-slate-700 dark:text-slate-300 font-medium leading-snug flex-1">{t("intraop.timetable.labs")} · {entry.draw.results.length}<span className="block text-xs font-normal text-slate-400">{labDrawSummary(entry.draw)}</span></span></div>
           const described = describeIntraopEvent(entry.ev, { language: locale })
           const descriptor = entry.ev.type === "clinical_event" ? { ...described, text: resolveIntraopEventLabel(described.text, locale === "bg" ? "bg" : "en") } : described
           const tagged = entry.ev.autoFilled ? `${descriptor.text} · ${t("intraop.timelineRules.autoFilledTag")}` : descriptor.text
           // A dose tapped during an arrest and spread across it afterwards: its time is approximate.
           const text = entry.ev.timeApproximate ? `${tagged} · ${t("intraop.timelineRules.approximateTimeTag")}` : tagged
-          return <div key={entry.ev.id} data-testid="event-log-entry" onClick={openMenu ? event => { openMenu(entry.ev.id, text, event.currentTarget) } : undefined} className={`flex items-center gap-2.5 py-1.5 border-b border-slate-50 dark:border-[#1e1e1e] last:border-0 group ${openMenu ? "cursor-pointer min-h-11 hover:bg-slate-50 dark:hover:bg-[#1e1e1e]" : ""}`}><span className="text-xs text-slate-400 dark:text-[#666] tabular-nums pt-0.5 w-10 shrink-0" data-testid={entry.ev.timeApproximate ? "event-log-time-approximate" : undefined}>{entry.ev.timeApproximate ? "≈" : ""}{hhmmOf(entry.ts)}</span><div className="w-0.5 h-5 rounded-full shrink-0" style={{ backgroundColor: descriptor.color }} /><span className="text-[12px] text-slate-700 dark:text-slate-300 font-medium leading-snug flex-1">{text}</span>{onDeleteEvent && !openMenu && <button type="button" onClick={() => onDeleteEvent(entry.ev.id)} className="opacity-60 group-hover:opacity-100 transition-opacity text-slate-500 hover:text-red-500 text-xs font-semibold leading-none px-2 py-1.5 rounded" title={t("intraop.deleteEvent")} aria-label={t("intraop.deleteEvent")}>{t("intraop.deleteEvent")}</button>}</div>
+          return <div key={entry.ev.id} data-testid="event-log-entry" onClick={openMenu ? event => { openMenu(entry.ev.id, text, event.currentTarget) } : undefined} className={`flex items-center gap-2.5 py-1.5 border-b border-slate-50 dark:border-[#1e1e1e] last:border-0 group ${openMenu ? "cursor-pointer min-h-11 hover:bg-slate-50 dark:hover:bg-[#1e1e1e]" : ""}`}><span className="text-xs text-slate-400 dark:text-[#666] tabular-nums pt-0.5 w-10 shrink-0" data-testid={entry.ev.timeApproximate ? "event-log-time-approximate" : undefined}>{entry.ev.timeApproximate ? "≈" : ""}{caseClockOf(entry.ts, timeZone)}</span><div className="w-0.5 h-5 rounded-full shrink-0" style={{ backgroundColor: descriptor.color }} /><span className="text-[12px] text-slate-700 dark:text-slate-300 font-medium leading-snug flex-1">{text}</span>{onDeleteEvent && !openMenu && <button type="button" onClick={() => onDeleteEvent(entry.ev.id)} className="opacity-60 group-hover:opacity-100 transition-opacity text-slate-500 hover:text-red-500 text-xs font-semibold leading-none px-2 py-1.5 rounded" title={t("intraop.deleteEvent")} aria-label={t("intraop.deleteEvent")}>{t("intraop.deleteEvent")}</button>}</div>
         })}
       </div>
     </div>
@@ -60,4 +63,4 @@ function matches(entry: { kind: "event"; ev: LogEvent } | { kind: "lab"; draw: u
   return filter === "events" && entry.ev.type !== "vital"
 }
 
-function hhmmOf(ts: string) { const d = new Date(ts || 0); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` }
+

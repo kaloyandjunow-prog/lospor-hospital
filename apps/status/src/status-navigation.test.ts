@@ -108,6 +108,7 @@ describe("the navigation registry", () => {
       "/status/hospital-logo",
       "/status/brand/periop-laboratories.png",
       "/status/preop-order.js",
+      "/status/clock.js",
       "/status/maintenance/support-bundle",
       "/status/maintenance/escrow/download",
     ])

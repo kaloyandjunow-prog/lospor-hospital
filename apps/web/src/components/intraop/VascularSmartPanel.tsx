@@ -16,7 +16,9 @@ import {
   type VascularTimeChoice,
   type VascularType,
 } from "@lospor/core/vascular-smart"
-import { instantFromLocalTime, localTimeOf } from "@lospor/core/intraop-time"
+import { localTimeOf } from "@lospor/core/intraop-time"
+import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
+import { CaseTimeWheel } from "@/components/time/CaseTimeWheel"
 import { clinicalRecordId } from "@lospor/core/clinical-record-id"
 
 /**
@@ -46,12 +48,14 @@ export type VascularSmartRequest = {
 export type VascularClinicalEvent = { id?: string; label: string; ts: string; intraopPatch?: Record<string, unknown> }
 
 export function VascularSmartPanel({
-  request, lines, patient, startedAt, now, timeZone, siteLabel, onSave, onClose,
+  request, lines, patient, startedAt, endedAt, now, timeZone, siteLabel, onSave, onClose,
 }: {
   request: VascularSmartRequest
   lines: readonly VascularLine[]
   patient: VascularPatient
   startedAt: string | null
+  /** The case end (10.9.0): a picked time after it is outside the case, as the chart says. Absent while it runs. */
+  endedAt?: string | null
   now: () => string
   timeZone: string | null
   /** A site's name in the screen's language. */
@@ -72,8 +76,11 @@ export function VascularSmartPanel({
   const clock = (iso: string | null | undefined) => (iso && timeZone ? localTimeOf(new Date(iso), timeZone) : null) ?? iso?.slice(11, 16) ?? ""
   const [picked, setPicked] = useState<string>(() => clock(request.at ?? now()))
   const replaced = request.replacesIndex != null ? lines[request.replacesIndex] : null
-  const pickedInstant = timeZone && /^\d{1,2}:\d{2}$/.test(picked)
-    ? instantFromLocalTime(new Date(startedAt ?? now()), picked, timeZone)?.toISOString() ?? null
+  const pickedClock = clockTimeFromHhmm(picked)
+  // The first such time at or after the start of the case (not the day of the start): 23:55 after a 23:50 start is five
+  // minutes in, 00:05 is the next day, and 23:45 is before the case and is refused.
+  const pickedInstant = timeZone && pickedClock
+    ? instantWithinCase(pickedClock, { timeZone, startedAt: startedAt ? new Date(startedAt) : null, endedAt: endedAt ? new Date(endedAt) : null, now: new Date(now()) })?.toISOString() ?? null
     : null
   const timeMissing = origin === "here" && (((choice === "start" || choice === "now") && startedAt == null)
     || (choice === "timeline" && !request.at)
@@ -197,8 +204,7 @@ export function VascularSmartPanel({
             <button key={key} type="button" data-testid={`vascular-smart-time-${key}`} className={pill(choice === key)} onClick={() => setChoice(key)}>{text}</button>
           ))}
           {choice === "pick" && (
-            <input type="time" step={300} value={picked} aria-label={t("time")} data-testid="vascular-smart-time-input" onChange={event => setPicked(event.target.value)}
-              className="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent font-mono text-sm" />
+            <CaseTimeWheel value={picked} onChange={setPicked} outside={pickedClock != null && !pickedInstant} testId="vascular-smart-time-input" />
           )}
         </div>
       </div>

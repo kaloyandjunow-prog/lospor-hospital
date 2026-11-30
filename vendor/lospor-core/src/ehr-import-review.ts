@@ -352,7 +352,11 @@ export function buildEhrReviewPlan(input: EhrReviewInput): EhrReviewPlan {
 
   return {
     items,
-    preselectedKeys: items.filter(i => i.state === "preselected").map(i => i.itemKey),
+    // The hospital system's sex is the first choice even over one already typed (10.9.0): the row stays a conflict, so what the
+    // case holds is shown beside it, but it arrives ticked. Everything else that differs still needs a deliberate reach.
+    preselectedKeys: items
+      .filter(i => i.state === "preselected" || (i.state === "conflict" && i.field === "sex"))
+      .map(i => i.itemKey),
     supersededCountByTest,
     discardedOlderByTest,
   }

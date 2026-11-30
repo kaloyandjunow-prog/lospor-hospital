@@ -116,6 +116,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     { id: "server", path: "/status/maintenance/host-os", en: "Server", bg: "Сървър", descEn: "The Ubuntu server and the host agent that carries out maintenance.", descBg: "Сървърът с Ubuntu и услугата за поддръжка.", audiences: BOTH },
     { id: "security", path: "/status/maintenance/escrow", also: ["/status/maintenance/rotation"], en: "Security", bg: "Сигурност", descEn: "Installation secrets escrow and credential rotation.", descBg: "Копие на ключовете и паролите и смяна на данните за достъп.", audiences: BOTH },
     { id: "support", path: "/status/maintenance/support", also: ["/status/maintenance/settings", "/status/maintenance/advanced"], en: "Installation settings", bg: "Настройки на инсталацията", descEn: "Support bundle, site settings and advanced settings.", descBg: "Пакет за поддръжка, настройки на инсталацията и разширени настройки.", audiences: BOTH },
+    { id: "clock", path: "/status/maintenance/clock", en: "Clock", bg: "Часовник", descEn: "The hospital's time zone, and how the server keeps its time.", descBg: "Часовата зона на болницата и как сървърът взема часа.", audiences: BOTH },
     { id: "golive", path: "/status/go-live", en: "Going live", bg: "Пускане в работа", descEn: "Everything to check and sign before clinical use.", descBg: "Всичко, което трябва да се провери и подпише преди клинична употреба.", audiences: BOTH },
   ] },
 ]

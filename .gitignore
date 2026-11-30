@@ -64,3 +64,6 @@ Thumbs.db
 candidate-*/
 apps/*/AGENTS.md
 apps/*/CLAUDE.md
+
+# Local agent instructions and plans stay out of the repository
+AGENTS.md

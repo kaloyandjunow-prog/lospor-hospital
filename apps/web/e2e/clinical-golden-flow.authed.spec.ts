@@ -61,14 +61,17 @@ test("synthetic preop to finalised record remains visible and research-safe", as
         response.request().method() === "POST"
         && new URL(response.url()).pathname === "/api/cases",
       )
-      await form.getByRole("button", { name: "Continue to Intraoperative" }).last().click()
+      await form.getByRole("button", { name: "Intraoperative sheet" }).last().click()
       const created = await createdResponsePromise
       expect(created.status(), await created.text()).toBe(201)
       const identity = await created.json()
       caseId = identity.id
       expect(caseId).toBeTruthy()
       expect(identity.patientReference?.maskedIdentifier).toBeTruthy()
-      expect(JSON.stringify(identity)).not.toContain(patientNumber)
+      // The create answer carries the display of an open case (the ИЗ №, 1.15) and nothing else of the number.
+      const { patientDisplay: createdDisplay, ...identityWithoutDisplay } = identity
+      expect(createdDisplay?.admissionNumber).toContain(patientNumber)
+      expect(JSON.stringify(identityWithoutDisplay)).not.toContain(patientNumber)
       await expect.poll(() => new URL(page.url()).searchParams.get("continue")).toBe(caseId)
       await expect(page.getByTestId("masked-patient-identifier")).toHaveText(identity.patientReference.maskedIdentifier)
 

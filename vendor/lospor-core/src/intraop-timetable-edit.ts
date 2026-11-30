@@ -113,7 +113,8 @@ export function timetableEditToEventOps(context: TimetableEditContext): IntraopE
   ops.add = ops.add.map(event => ({ ...event, recordedAt }))
   ops.update = ops.update.map(event => {
     const before = byId.get(event.id)
-    const { stopConfirmed: _confirmed, ...rest } = event
+    // A time moved by hand is exact (10.9.0): an arrest dose loses its approximate mark, as from the menu.
+    const { stopConfirmed: _confirmed, timeApproximate: _approximate, ...rest } = event
     return before && before.ts !== event.ts ? { ...rest, recordedAt } : { ...event, recordedAt }
   })
   return ops

@@ -5,7 +5,17 @@ describe("readHospitalPatientReference", () => {
   it("accepts the narrow masked reference returned by the Hospital API", () => {
     expect(readHospitalPatientReference({
       patientReference: { id: "patient-link-1", maskedIdentifier: "00****45" },
-    })).toEqual({ id: "patient-link-1", maskedIdentifier: "00****45", personMaskedIdentifier: null, display: null })
+    })).toEqual({ id: "patient-link-1", maskedIdentifier: "00****45", personMaskedIdentifier: null, personIdentifierType: null, display: null })
+  })
+
+  it("reads which kind of national number the person is known by, ЕГН unless the server says ЛНЧ", () => {
+    const read = (personIdentifierType?: string) => readHospitalPatientReference({
+      patientReference: { id: "p", maskedIdentifier: "00****45", personMaskedIdentifier: "71******25", ...(personIdentifierType ? { personIdentifierType } : {}) },
+    })?.personIdentifierType
+    expect(read("LNCH")).toBe("LNCH")
+    expect(read("EGN")).toBe("EGN")
+    expect(read()).toBe("EGN")
+    expect(read("PASSPORT")).toBe("EGN")
   })
 
   it.each([

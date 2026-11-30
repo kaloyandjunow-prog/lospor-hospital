@@ -1,5 +1,6 @@
 "use client"
 
+import { RefusalDialog } from "@/components/intraop/RefusalDialog"
 import { isServerRefusal } from "@/lib/server-refusal"
 import { FinalizeUndoBanner } from "./FinalizeUndoBanner"
 import { useCasePreopProfile } from "@/hooks/useCasePreopProfile"
@@ -51,9 +52,10 @@ import { useEhrImportCapability } from "@/lib/deployment-capabilities"
 import { usePreopSubmitGate } from "@/hooks/usePreopSubmitGate"
 import { useUnsavedCaseWarning } from "@/hooks/useUnsavedCaseWarning"
 import { useRejectedFields } from "@/hooks/useRejectedFields"
+import { saveOutcomeKind } from "@/lib/save-outcome-kind"
 import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
-import { canProgressAfterSave, type SaveOutcomeKind } from "@lospor/core/save-progression"
+import { canProgressAfterSave } from "@lospor/core/save-progression"
 import { useCaseEventLog } from "./useCaseEventLog"
 import { intraopAutosaveValues } from "@/lib/intraop-submit"
 import { PendingCloseBanner } from "./PendingCloseBanner"
@@ -104,6 +106,7 @@ export default function NewCasePage() {
   const [preopNeedsReview, setPreopNeedsReview] = useState(false)
   const egnPermitted = useEhrImportCapability().egnPermitted
   const { reference: patientReference, acceptResponse: acceptPatientReference, relink: relinkPatient, addEgn: addPatientEgn } = useHospitalPatientReference()
+  const [addedNationalId, setAddedNationalId] = useState<{ digits: string; kind: "EGN" | "LNCH" } | null>(null)
   const { error: preopSubmitError, run: runPreopSubmit } = usePreopSubmitGate(setSubmitting)
   useUnsavedCaseWarning(preopHasInput && (!caseId || preopNeedsReview))
   const markPreopInput = useCallback(() => setPreopHasInput(true), [])
@@ -142,7 +145,7 @@ export default function NewCasePage() {
   const caseIdRef  = useRef<string | null>(null)
   const caseLoadingRef = useRef(false)
   const savingRef  = useRef(false)
-  const { eventLog, setEventLog, applyEventOps } =
+  const { eventLog, setEventLog, applyEventOps, refusal, dismissRefusal } =
     useCaseEventLog(caseIdRef, t)
   // One idempotency key per form session: a create retried after a network
   // blip (autosave re-fires while caseIdRef is still null) can't double-create.
@@ -297,7 +300,7 @@ export default function NewCasePage() {
       if (!caseIdRef.current) {
         const patientNumber = section === "preop" ? (data as PreopData).patientId?.trim() : undefined
         if (!patientNumber) throw new Error("Hospital patient number is required")
-        const egn = nationalIdForCreate(section === "preop" ? (data as PreopData).patientNationalId : undefined)
+        const egn = nationalIdForCreate(section === "preop" ? (data as PreopData).patientNationalId : undefined, section === "preop" ? (data as PreopData).patientNationalIdType ?? "EGN" : "EGN")
         const acceptedPayload = { ...payload }
         let firstBlocked: BlockedSaveIssue | null = null
         let createdBody: Record<string, unknown> | null = null
@@ -308,7 +311,7 @@ export default function NewCasePage() {
             : "ADULT"
           const res = await fetch("/api/cases", { method: "POST",
             headers: { "Content-Type": "application/json", [IDEMPOTENCY_HEADER]: createDraftIdRef.current },
-            body: JSON.stringify({ patientNumber, ...izYearForCreate(section === "preop" ? (data as PreopData).patientIdYear : undefined), ...(egn.send ? { patientNationalId: egn.send } : {}), clinicalMode: selectedMode, preop: acceptedPayload }),
+            body: JSON.stringify({ patientNumber, ...izYearForCreate(section === "preop" ? (data as PreopData).patientIdYear : undefined), ...(egn.send ? { patientNationalId: egn.send, patientNationalIdType: egn.kind } : {}), clinicalMode: selectedMode, preop: acceptedPayload }),
           })
           const body = await res.json().catch(() => ({})) as Record<string, unknown>
           if (res.ok) {
@@ -492,13 +495,6 @@ export default function NewCasePage() {
     handleAutoSave("postop", data),
   [handleAutoSave])
 
-  /** `saveSection`'s own ad hoc result shape, read as what the shared decision expects. */
-  function saveOutcomeKind(saved: Awaited<ReturnType<typeof saveSection>>): SaveOutcomeKind {
-    if (saved === true) return "saved"
-    if (saved === "queued" || saved === "blocked") return saved
-    return "failed"
-  }
-
   // ── Manual submit handlers ───────────────────────────────────────────────────
   // Intraop and postop advance on the shared decision. Preop does not: it goes
   // through this appliance's own submit gate, which is deliberately stricter --
@@ -646,6 +642,7 @@ export default function NewCasePage() {
 
   return (
     <div className={`${step === 1 && caseLayout.sidebar ? "max-w-[1400px]" : step === 1 || (step < 3 && caseLayout.sidebar) ? "max-w-6xl" : step === 3 ? "max-w-[1200px]" : "max-w-4xl"} mx-auto space-y-8 transition-all`}>
+      <RefusalDialog message={refusal} title={t("intraop.timelineRules.refusedTitle")} okLabel={t("common.close")} onClose={dismissRefusal} />
       <FinalizeUndoBanner undoSecsLeft={undoSecsLeft} undoExpired={undoExpired} finalizedCaseId={finalizedCaseId} onUndo={handleUndo} />
 
       <CaseBanners isWatching={isWatching} holderName={holderName} onTakeover={takeover} caseId={caseId} presence={step < 3} />
@@ -657,8 +654,13 @@ export default function NewCasePage() {
         saveStatus={saveStatus}
         saveError={autoSaveErrMsg}
         maskedIdentifier={patientReference?.maskedIdentifier ?? null}
-        personMaskedIdentifier={patientReference?.personMaskedIdentifier ?? null} patientDisplay={patientReference?.display ?? null}
-        onAddEgn={egnPermitted ? nationalId => addPatientEgn(caseIdRef.current, nationalId) : undefined}
+        personMaskedIdentifier={patientReference?.personMaskedIdentifier ?? null} personIdentifierType={patientReference?.personIdentifierType ?? null} patientDisplay={patientReference?.display ?? null}
+        onAddEgn={egnPermitted ? async (nationalId, kind) => {
+          const result = await addPatientEgn(caseIdRef.current, nationalId, kind)
+          // What the server accepted is held in the form (never saved) so the age and sex can be read from a valid ЕГН.
+          if (result.ok) setAddedNationalId({ digits: nationalId.replace(/\s+/g, ""), kind })
+          return result
+        } : undefined}
         onPatientRelink={(n, reason, year) => relinkPatient(caseIdRef.current, n, reason, year)}
         patientRelinkDisabled={isWatching}
       />
@@ -710,6 +712,7 @@ export default function NewCasePage() {
             stages={caseStages}
             caseId={caseId}
             onEhrAcceptedBeforeCase={onEhrAcceptedBeforeCase}
+            addedNationalId={addedNationalId}
             submitting={submitting}
             submitError={preopSubmitError}
             onClinicalInput={markPreopInput}

@@ -96,6 +96,11 @@ export function redactExportRow(c: ExportRow, options: ExportRedactionOptions = 
           ? (includeText ? redactText(row.nameRaw, { nameHeuristic: !startsWithKnownMedicine(medicationRows(), row.nameRaw) }) : "")
           : codedRequiredText(row.nameRaw),
       })),
+      // A diagnosis or comorbidity typed as written (10.9.0) has no code and can say anything, a name or an ЕГН included: it is
+      // cleaned the same way, and withheld with the other text when the policy says text may not leave. A coded one is vocabulary and
+      // passes through. (The typed medications above are the Hospital's own, from 1.11.0.)
+      diagnoses: (c.preop.diagnoses ?? []).map(row => isTypedCondition(row) ? redactConditionLabels(row, includeText) : row),
+      comorbidityRows: (c.preop.comorbidityRows ?? []).map(row => isTypedCondition(row) ? redactConditionLabels(row, includeText) : row),
     } : c.preop,
     events: (c.events ?? []).map(e => ({
       ...e,
@@ -123,6 +128,17 @@ export function redactExportRow(c: ExportRow, options: ExportRedactionOptions = 
       })),
     } : c.intraop,
   }
+}
+
+/** A diagnosis or comorbidity with no code of any kind: typed as written. */
+function isTypedCondition(row: { code?: unknown; sourceCode?: unknown; icd10Code?: unknown }): boolean {
+  const filled = (value: unknown) => typeof value === "string" && value.trim() !== ""
+  return !filled(row.code) && !filled(row.sourceCode) && !filled(row.icd10Code)
+}
+
+function redactConditionLabels<T extends { label?: string | null; labelEn?: string | null; labelBg?: string | null }>(row: T, includeText: boolean): T {
+  const clean = (text: string | null | undefined) => (text ? (includeText ? redactText(text) : null) : text)
+  return { ...row, label: clean(row.label), labelEn: clean(row.labelEn), labelBg: clean(row.labelBg) }
 }
 
 /**

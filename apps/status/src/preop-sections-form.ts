@@ -146,6 +146,9 @@ export function preopSectionsUpdateFromForm(
     if (part === "sections" && sections.medicationsFreeText) {
       next.medicationsFreeText = ticked(body, "medications_free_text")
     }
+    if (part === "sections" && sections.diagnosesFreeText) {
+      next.diagnosesFreeText = ticked(body, "diagnoses_free_text")
+    }
   } else if (part === "orders") {
     next.orderOptions = orderRows(current, body, newKey)
   } else {

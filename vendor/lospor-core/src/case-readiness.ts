@@ -63,6 +63,7 @@ export type ReadinessKind =
   | "invalid_intraop_times"
   | "entries_after_case_end"
   | "unconfirmed_stops"
+  | "running_at_case_end"
   | "missing_technique"
   | "missing_airway_documentation"
   | "missing_position"
@@ -89,6 +90,7 @@ export const READINESS_KINDS: readonly ReadinessKind[] = [
   "invalid_intraop_times",
   "entries_after_case_end",
   "unconfirmed_stops",
+  "running_at_case_end",
   "missing_technique",
   "missing_airway_documentation",
   "missing_position",
@@ -127,6 +129,7 @@ const INTRAOP_AREA: Partial<Record<ClinicalIssueCode, IntraopArea>> = {
   invalid_intraop_times: "times",
   entries_after_case_end: "events",
   unconfirmed_stops: "events",
+  running_at_case_end: "events",
   missing_technique: "technique",
   missing_airway_documentation: "airway",
   missing_position: "position",

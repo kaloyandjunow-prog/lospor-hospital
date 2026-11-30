@@ -37,7 +37,10 @@ export function maskPatientIdentifier(value: string): string {
 }
 
 /** The numbering space an identifier belongs to. */
-export type PatientIdentifierTypeName = "IZ" | "EGN"
+export type PatientIdentifierTypeName = "IZ" | "EGN" | "LNCH"
+
+/** The two national numbers that identify a person (not an admission). */
+export type NationalIdTypeName = "EGN" | "LNCH"
 
 /**
  * Version 1 hashed institution and identifier only.
@@ -218,4 +221,21 @@ export function isValidEgn(value: string): boolean {
   const sum = weights.reduce((total, weight, index) => total + weight * Number(digits[index]), 0)
   const check = sum % 11 === 10 ? 0 : sum % 11
   return check === Number(digits[9])
+}
+
+/**
+ * Whether a string is a well-formed ЛНЧ, the personal number of a foreigner: ten digits whose last is the checksum of the
+ * first nine (weights 21 19 17 13 11 9 7 3 1, modulo 10). It carries no date of birth. Spaces are ignored.
+ */
+export function isValidLnch(value: string): boolean {
+  const digits = value.replace(/\s+/g, "")
+  if (!/^\d{10}$/.test(digits)) return false
+  const weights = [21, 19, 17, 13, 11, 9, 7, 3, 1]
+  const sum = weights.reduce((total, weight, index) => total + weight * Number(digits[index]), 0)
+  return sum % 10 === Number(digits[9])
+}
+
+/** Whether the number is well-formed for the kind the clinician said it is. */
+export function isValidNationalId(value: string, kind: NationalIdTypeName): boolean {
+  return kind === "LNCH" ? isValidLnch(value) : isValidEgn(value)
 }

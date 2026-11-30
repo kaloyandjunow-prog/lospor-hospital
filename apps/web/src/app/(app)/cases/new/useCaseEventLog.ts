@@ -1,5 +1,5 @@
 import { serverNow } from "@/lib/intraop-clock"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import type { LogEvent } from "@/types/timetable"
 import { autosaveManager, onEventRefused } from "@/lib/autosave-manager"
@@ -40,13 +40,20 @@ export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: 
   const [eventLog, setEventLog] = useState<LogEvent[]>([])
   // The log as last written, for the edit that follows before a re-render.
   const logRef = useRef<LogEvent[]>([])
+  // Refusals by a timeline rule, shown in a dialog one after another until each is closed: a second one never hides the first.
+  const [refusals, setRefusals] = useState<string[]>([])
+  const dismissRefusal = useCallback(() => setRefusals(queue => queue.slice(1)), [])
   useEffect(() => { logRef.current = eventLog }, [eventLog])
 
   // A refused entry is said so and taken off the chart; an edit or removal the
   // server refused is undone by reading the saved log back (9.12.1).
   useEffect(() => onEventRefused(({ caseId, eventId, code }) => {
     if (caseId !== caseIdRef.current) return
-    toast.error(code && TIMELINE_RULE_CODES.has(code) ? t(`intraop.timelineRules.refused.${code}`) : t("case.timelineEditFailed"))
+    // A timeline rule is said in a dialog that waits for the clinician (10.9.0); anything else stays a toast.
+    // A later change made on another screen is not a mistake to correct: a toast says it.
+    if (code === "SUPERSEDED") toast.error(t(`intraop.timelineRules.refused.${code}`))
+    else if (code && TIMELINE_RULE_CODES.has(code)) setRefusals(queue => [...queue, t(`intraop.timelineRules.refused.${code}`)])
+    else toast.error(t("case.timelineEditFailed"))
     fetch(`/api/cases/${caseId}`)
       .then(response => response.ok ? response.json() : null)
       .then(record => {
@@ -116,5 +123,5 @@ export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: 
     }
   }
 
-  return { eventLog, setEventLog, applyEventOps }
+  return { eventLog, setEventLog, applyEventOps, refusal: refusals[0] ?? null, dismissRefusal }
 }

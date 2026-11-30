@@ -1,11 +1,14 @@
 "use client"
 
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { useMemo, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { contextLinkAnswerOps, type ContextLinkAnswer } from "@lospor/core/intraop-suggestions"
 import { airwayDeviceEntriesOf, airwayPrimaryConflict, isPrimaryAirwayDevice } from "@lospor/core/airway-device-entries"
 import { techniqueHasSide, type TechniqueSide } from "@lospor/core/technique-smart"
-import { instantFromDateKey, isValidTimeZone, localDateKey, localTimeOf } from "@lospor/core/intraop-time"
+import { isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
+import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
+import { CaseTimeWheel } from "@/components/time/CaseTimeWheel"
 import type { WebIntraopAttention } from "@/lib/use-intraop-attention"
 import { type SuggestionSheets } from "./SuggestionHost"
 
@@ -27,24 +30,20 @@ export function ContextLinkPanel({ entry, attention, sheets, onClose }: {
   const [technique, setTechnique] = useState<string | null>(null)
   const [replaceArrivalTube, setReplaceArrivalTube] = useState<boolean | null>(null)
   const [timeConfirmed, setTimeConfirmed] = useState(() => link?.startedAt != null)
-  const [at, setAt] = useState(() => {
+  // The hours and minutes only: the case has a start, so the day follows from it (the first such time at or after it).
+  const [picked, setPicked] = useState(() => {
     const instant = new Date(link?.suggestedAt ?? sheets.nowIso())
     const zone = link?.timeZone
-    const date = zone && isValidTimeZone(zone) ? localDateKey(instant, zone) : null
-    const time = zone && isValidTimeZone(zone) ? localTimeOf(instant, zone) : null
-    return date && time ? `${date}T${time}` : instant.toISOString().slice(0, 16)
+    return (zone && isValidTimeZone(zone) ? localTimeOf(instant, zone) : null) ?? instant.toISOString().slice(11, 16)
   })
+  const pickedClock = clockTimeFromHhmm(picked)
   const timeIso = useMemo<string | null>(() => {
-    if (!at.trim()) return null
-    const zone = link?.timeZone
-    if (zone && isValidTimeZone(zone)) {
-      const [date, time] = at.split("T")
-      const parsed = date && time ? instantFromDateKey(date, time, zone) : null
-      return parsed?.toISOString() ?? null
-    }
-    const parsed = new Date(at)
-    return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null
-  }, [at, link?.timeZone])
+    // The case's zone, or the hospital's (or this device's) for an older case that has none (10.9.0).
+    const zone = clinicalTimeZone(link?.timeZone)
+    if (!pickedClock || !zone) return null
+    return instantWithinCase(pickedClock, { timeZone: zone, startedAt: link?.startedAt ? new Date(link.startedAt) : null, now: new Date(sheets.nowIso()) })?.toISOString() ?? null
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked, link?.timeZone, link?.startedAt])
   if (!link) return null
 
   const commit = (answer: ContextLinkAnswer) => {
@@ -158,7 +157,10 @@ export function ContextLinkPanel({ entry, attention, sheets, onClose }: {
       {step === "airway-device" && (
         <div className="mt-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("contextChooseAirway")}</p><div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">{link.airwayChoices.map(choice => <button key={choice.value} type="button" className="rounded-lg border border-indigo-400 px-3 py-2 text-left text-sm text-indigo-700 dark:text-indigo-200" onClick={() => commit({ type: "induction", code: technique!, airwayDevice: choice.value, at: timeIso ?? undefined, timeConfirmed, ...(replaceArrivalTube === true ? { replaceArrivalTube: true } : {}) })}>{label(choice)}</button>)}</div></div>
       )}
-      <label className="mt-4 block text-xs text-slate-500">{t("contextTime")}<input type="datetime-local" value={at} onChange={event => { setAt(event.target.value); setTimeConfirmed(true) }} className="mt-1 block w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-[#444]" /></label>
+      <div className="mt-4 text-xs text-slate-500">
+        <p className="mb-1">{t("contextTime")}</p>
+        <CaseTimeWheel value={picked} onChange={hhmm => { setPicked(hhmm); setTimeConfirmed(true) }} outside={pickedClock != null && !timeIso} testId="context-link-time" />
+      </div>
       <div className="mt-4 flex justify-end gap-2 border-t border-slate-200 pt-3 dark:border-[#333]">
         <button type="button" className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-600" onClick={() => { attention.answer(entry.key, "dismiss"); onClose() }}>{t("dismiss")}</button>
       </div>

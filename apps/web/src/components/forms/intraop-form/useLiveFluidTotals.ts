@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import type { TimetableData } from "@/components/IntraopTimetable"
 import { infusionsVolumeMl, tciPatientFrom } from "@/lib/intraop-drug-totals"
 import { fluidDeliveredVolumeMl } from "@/lib/fluid-entry-ui"
+import { serverNow } from "@/lib/intraop-clock"
 
 export type LiveFluidTotals = Partial<Record<"crystalloidsMl" | "colloidsMl" | "bloodMl" | "infusionsMl", number | null>>
 
@@ -19,7 +20,7 @@ export function useLiveFluidTotals(timetable: TimetableData, preop: Parameters<t
   const [totals, setTotals] = useState<LiveFluidTotals | null>(null)
   useEffect(() => {
     function updateFluidTotals() {
-      const asOf = new Date()
+      const asOf = serverNow()
       let crystalloids = 0, colloids = 0, blood = 0
       for (const fluid of timetable.fluids ?? []) {
         const volume = fluidDeliveredVolumeMl(fluid, asOf)

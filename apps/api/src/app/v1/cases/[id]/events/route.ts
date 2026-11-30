@@ -162,6 +162,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         select: {
           updatedAt: true,
           syncRevision: true,
+          startedAt: true,
           airwayDeviceEntries: true,
           airwayDevices: true,
           airwayTools: true,
@@ -227,7 +228,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       // The same timeline rules the apps apply (Core), on the log this write
       // would produce. A refusal is a 400, which the outbox records and drops.
       const next = [...current.filter(item => item.id !== eventToWrite.id), eventToWrite]
-      const refused = timelineRefusal(timelineIssuesFor(current, next))
+      const refused = timelineRefusal(timelineIssuesFor(current, next, new Date(), existingIntraop?.startedAt ?? null))
       if (refused) return refused
 
       const revisionReserved = revision != null && !!existing.intraop && !revisionConflictDetected

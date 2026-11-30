@@ -32,6 +32,13 @@ describe("@lospor/core", () => {
 
   it("derives coded clinical suggestions", () => {
     expect(suggestRcriCreatinine([{ test: "Creatinine", value: "220", unit: "umol/L" }])).toBe(true)
+    // A comma decimal, as Bulgarian results are printed: 2,5 mg/dL is above 2.0, not 2 (10.9.0).
+    expect(suggestRcriCreatinine([{ test: "Creatinine", value: "2,5", unit: "mg/dL" }])).toBe(true)
+    // A suggestion, confirmed by the clinician: a unit or flag beside the number still counts by its number.
+    expect(suggestRcriCreatinine([{ test: "Creatinine", value: "2,6 mg/dL", unit: "mg/dL" }])).toBe(true)
+    expect(suggestRcriCreatinine([{ test: "Creatinine", value: "250 H", unit: "umol/L" }])).toBe(true)
+    expect(suggestRcriCreatinine([{ test: "Creatinine", value: "1,1", unit: "mg/dL" }])).toBe(false)
+    expect(suggestRcriCreatinine([{ test: "Creatinine", value: "negative", unit: "mg/dL" }])).toBe(false)
     expect(suggestStopBangBP([{ code: "I10" }], [])).toBe(true)
     expect(getIcd10BodySystem("K35")).toBe("Gastrointestinal / Hepatic")
   })

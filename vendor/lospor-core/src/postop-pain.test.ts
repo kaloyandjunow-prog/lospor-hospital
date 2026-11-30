@@ -68,6 +68,15 @@ describe("item-scored totals", () => {
     expect(paedTotal({ paedEyeContact: 4, paedPurposeful: 4, paedAware: 4, paedRestless: 4, paedInconsolable: 4 })).toBe(20)
   })
 
+  it("words the PAED answers Не / Леко / Умерено / Силно / Изключително, and the items plainly (10.9.0)", () => {
+    for (const item of PAED_ITEMS) {
+      expect(item.choices.map(choice => choice.labelBg)).toEqual(["Не", "Леко", "Умерено", "Силно", "Изключително"])
+      expect(item.choices.map(choice => choice.labelEn)).toEqual(["Not at all", "Just a little", "Quite a bit", "Very much", "Extremely"])
+    }
+    expect(PAED_ITEMS.find(item => item.key === "paedEyeContact")!.labelBg).toBe("Осъществява зрителен контакт")
+    expect(PAED_ITEMS.find(item => item.key === "paedPurposeful")!.labelBg).toBe("Целенасочено движение на крайниците")
+  })
+
   it("has every label in both languages", () => {
     for (const item of [...FLACC_ITEMS, ...NIPS_ITEMS, ...PAED_ITEMS]) {
       expect(item.labelEn && item.labelBg).toBeTruthy()

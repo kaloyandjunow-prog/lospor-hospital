@@ -16,7 +16,7 @@ import { caseVisibilityCapabilityState, isHospitalWideCaseViewer } from "@/lib/h
 import { generateCaseCode, isPrismaUniqueError } from "@/lib/case-code"
 import { corsHeaders } from "@/lib/cors"
 import { resolvePatientIdentity, resolvePatientLink } from "@/lib/hospital/patient-link"
-import { isValidEgn } from "@/lib/hospital/patient-identity"
+import { isValidNationalId } from "@/lib/hospital/patient-identity"
 import { izYearFor } from "@/lib/hospital/iz-year"
 import { patientIdentifierCapabilityState } from "@/lib/hospital/patient-identifier-policy"
 import { z } from "zod"
@@ -28,7 +28,7 @@ import { evaluateCaseFinalization } from "@lospor/core/clinical-validation"
 import { findCasesByPriority } from "@/lib/priority-case-list"
 import { caseTheatreView } from "@lospor/core/operating-theatres"
 import { operatingTheatresEnabled } from "@/lib/operating-theatres"
-import { admissionNumberVisible, patientDisplayOf, patientDisplaySelect } from "@/lib/hospital/patient-display"
+import { admissionNumberVisible, patientDisplayOf, patientDisplaySelect, patientReferenceOf, patientReferenceSelect } from "@/lib/hospital/patient-display"
 import { logCaseStaff } from "@/lib/case-staff-log"
 
 const CORS = (req: NextRequest) => corsHeaders(req)
@@ -43,7 +43,7 @@ async function findIdempotentCase(userId: string, idempotencyKey: string) {
     select: {
       id: true,
       caseCode: true,
-      patientLink: { select: { id: true, maskedIdentifier: true } },
+      patientLink: { select: patientReferenceSelect },
       preop: { select: { updatedAt: true, syncRevision: true } },
     },
   })
@@ -88,6 +88,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           id: existing.id,
           caseCode: existing.caseCode,
+          patientReference: patientReferenceOf(existing.patientLink),
+          patientDisplay: (await admissionNumberVisible(prisma)) ? patientDisplayOf(existing.patientLink) : null,
           preopUpdatedAt: existing.preop?.updatedAt,
           preopRevision: existing.preop?.syncRevision,
         }, { status: 200 })
@@ -215,12 +217,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid request", code: "INVALID_EGN" }, { status: 400 })
     }
     const nationalId = typeof rawNationalId === "string" && rawNationalId.trim() ? rawNationalId.replace(/\s+/g, "") : null
+    // ЕГН unless the clinician says it is an ЛНЧ (a foreigner's number: no date in it, a different check digit).
+    const rawKind = body.patientNationalIdType
+    if (rawKind != null && rawKind !== "EGN" && rawKind !== "LNCH") {
+      return NextResponse.json({ error: "Invalid request", code: "INVALID_NATIONAL_ID_TYPE" }, { status: 400 })
+    }
+    const nationalIdType: "EGN" | "LNCH" = rawKind === "LNCH" ? "LNCH" : "EGN"
     if (nationalId) {
       if (!patientNumber?.trim()) {
         return NextResponse.json({ error: "Invalid request", code: "NO_PATIENT_NUMBER" }, { status: 400 })
       }
-      if (!isValidEgn(nationalId)) {
-        return NextResponse.json({ error: "Invalid request", code: "INVALID_EGN" }, { status: 400 })
+      if (!isValidNationalId(nationalId, nationalIdType)) {
+        return NextResponse.json({ error: "Invalid request", code: nationalIdType === "LNCH" ? "INVALID_LNCH" : "INVALID_EGN" }, { status: 400 })
       }
       if (!(await patientIdentifierCapabilityState(prisma)).egnPermitted) {
         return NextResponse.json({ error: "Forbidden", code: "EGN_DISABLED_BY_POLICY" }, { status: 403 })
@@ -242,7 +250,7 @@ export async function POST(req: NextRequest) {
         caseRecord = await withDirectTransaction(async tx => {
           const patientReference = patientNumber && user.institutionId
             ? nationalId
-              ? (await resolvePatientIdentity(tx, user.institutionId, { recordNumber: patientNumber, nationalId, recordYear: recordYear.year }, userId)).admission
+              ? (await resolvePatientIdentity(tx, user.institutionId, { recordNumber: patientNumber, nationalId, nationalIdType, recordYear: recordYear.year }, userId)).admission
               : await resolvePatientLink(tx, user.institutionId, patientNumber, userId, "IZ", new Date(), recordYear.year)
             : null
           const created = await tx.case.create({
@@ -262,7 +270,7 @@ export async function POST(req: NextRequest) {
               ...(postop  ? { postop:  { create: { ...mapPostop(postop), syncRevision: 1 } } } : {}),
             },
             include: {
-              patientLink: { select: { id: true, maskedIdentifier: true } },
+              patientLink: { select: patientReferenceSelect },
               preop: { select: { id: true, updatedAt: true, syncRevision: true } },
             },
           })
@@ -296,7 +304,8 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({
               id: existing.id,
               caseCode: existing.caseCode,
-              patientReference: existing.patientLink,
+              patientReference: patientReferenceOf(existing.patientLink),
+              patientDisplay: (await admissionNumberVisible(prisma)) ? patientDisplayOf(existing.patientLink) : null,
               preopUpdatedAt: existing.preop?.updatedAt,
               preopRevision: existing.preop?.syncRevision,
             }, { status: 200 })
@@ -316,7 +325,9 @@ export async function POST(req: NextRequest) {
       clinicalMode: pediatricDecision.clinicalMode,
       clinicalRulesVersion: pediatricDecision.clinicalRulesVersion,
       caseCode: caseRecord.caseCode,
-      patientReference: caseRecord.patientLink,
+      patientReference: patientReferenceOf(caseRecord.patientLink),
+      // The same display the detail route sends, so the header reads the same before and after the case is reopened.
+      patientDisplay: (await admissionNumberVisible(prisma)) ? patientDisplayOf(caseRecord.patientLink) : null,
       preopUpdatedAt: caseRecord.preop?.updatedAt,
       preopRevision: caseRecord.preop?.syncRevision,
       ...(rejectedFields.length ? { rejectedFields } : {}),

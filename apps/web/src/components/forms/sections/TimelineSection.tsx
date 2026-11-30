@@ -1,12 +1,16 @@
 "use client"
-import { useEffect, useState, useRef } from "react"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
+import { useCallback, useEffect, useState } from "react"
 import { useLocale } from "next-intl"
 import { Controller, type Control, type UseFormWatch, type UseFormSetValue, type UseFormGetValues } from "react-hook-form"
 import { SectionCard } from "@/components/forms/shared/SectionCard"
-import { TimePicker } from "@/components/forms/shared/TimePicker"
+import { TimeWheel } from "@/components/time/TimeWheel"
+import { TIMETABLE_MENU_COPY } from "@/components/intraop/timetable-menu-copy"
+import { clockTimeFromHhmm, formatClockTime, type ClockTime } from "@lospor/core/time-entry"
+import { formatCaseDuration, startAsksForEnd } from "@lospor/core/intraop-commands"
+import { CasePopover } from "./CasePopover"
 import { DayStepper } from "@/components/forms/shared/DayStepper"
 import { EndCorrectionReasons } from "./EndCorrectionReasons"
-import { Label } from "@/components/ui/label"
 import type { IntraopFormFields, IntraopData } from "@/components/forms/IntraopForm"
 import {
   buildIntraopEndTiming,
@@ -18,19 +22,20 @@ import {
   endInstantForWallClock,
   formatDateKeyShort,
   instantFromDateKey,
-  isValidTimeZone,
   localDateKey,
+  localTimeOf,
   monthYearOf,
-  resolvedTimeZone,
   shiftDateKey,
   startInstantForWallClock,
 } from "@/lib/intraop-time"
 import { TEMPLATES, type Template } from "./timeline-templates"
 import { AIRWAY_DEVICES_WITH_SUBOPTIONS } from "@lospor/core/intraop"
+import { serverNow } from "@/lib/intraop-clock"
 
-function nowHHMM() {
-  const now = new Date()
-  return `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`
+/** Now on the server clock, in the case zone (10.9.0): never the clock or the zone of this computer. */
+function nowHHMM(zone: string | null) {
+  const now = serverNow()
+  return (zone ? localTimeOf(now, zone) : null) ?? `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`
 }
 
 export function TimelineSection({
@@ -53,12 +58,19 @@ export function TimelineSection({
 }) {
   const locale = useLocale()
   const [showTemplates, setShowTemplates]   = useState(false)
-  const [showStartPrompt, setShowStartPrompt] = useState(false)
-  const [showEndPrompt, setShowEndPrompt]     = useState(false)
-  const [showStartAt, setShowStartAt]         = useState(false)
-  const [startAtInput, setStartAtInput]       = useState("")
-  const startHourRef = useRef<HTMLButtonElement>(null)
-  const endHourRef   = useRef<HTMLButtonElement>(null)
+  // The start and the end are each set from one floating card with the 24-hour wheel (10.9.0), not beside the button and again
+  // in a prompt under it: one place to choose a time, and it takes no room in the page.
+  const [popover, setPopover] = useState<"start" | "end" | null>(null)
+  const [wheel, setWheel] = useState<ClockTime>({ hour: 0, minute: 0 })
+  // The end card opened by itself because the start was 12 hours back or more: it asks whether the case has ended.
+  const [askedForEnd, setAskedForEnd] = useState(false)
+  const closePopover = useCallback(() => { setPopover(null); setAskedForEnd(false) }, [])
+  const wheelCopy = TIMETABLE_MENU_COPY[locale === "bg" ? "bg" : "en"].wheel
+  const openPopover = (which: "start" | "end", initial: string) => {
+    if (popover === which) { closePopover(); return }
+    setWheel(clockTimeFromHhmm(initial) ?? { hour: 0, minute: 0 })
+    setPopover(which)
+  }
   // The start and end dates. Left at "Today", a typed start time keeps the
   // long-standing rule (a time ahead of now means yesterday); a stepped date
   // places the time on that date. The end date follows the start, the next
@@ -79,7 +91,8 @@ export function TimelineSection({
 
   function caseZone(): string | null {
     const saved = getValues("timezone")
-    return isValidTimeZone(saved) ? saved : resolvedTimeZone()
+    // The case's own zone; a new case is started in the hospital's zone where the deployment declares one (10.9.0).
+    return clinicalTimeZone(saved)
   }
 
   function saveFormNow(overrides: Partial<IntraopFormFields>) {
@@ -87,7 +100,7 @@ export function TimelineSection({
   }
 
   const zoneNow = caseZone()
-  const todayKey = (zoneNow && localDateKey(new Date(), zoneNow)) ?? new Date().toISOString().slice(0, 10)
+  const todayKey = (zoneNow && localDateKey(serverNow(), zoneNow)) ?? serverNow().toISOString().slice(0, 10)
   // Watched, not read once: the dates beside the times redraw when either changes.
   const watchedStart = watch("startedAt")
   const watchedEnd = watch("endedAt")
@@ -96,6 +109,18 @@ export function TimelineSection({
   const savedEnd = watchedEnd ? new Date(watchedEnd) : null
   const savedEndKey = savedEnd && zoneNow ? localDateKey(savedEnd, zoneNow) : null
   const chosenStartKey = startDayKey ?? todayKey
+  // The length the wheel's end time would give: shown in the end card, where the end is chosen.
+  const endPreview = (() => {
+    if (!savedStart || !zoneNow || Number.isNaN(savedStart.getTime())) return null
+    const hhmm = formatClockTime(wheel)
+    // The same day the end would be saved on: a saved end keeps its day (an end two days after the start stays there), a first
+    // end follows the start (the next day when its clock time is earlier).
+    const offset = savedStartKey && savedEndKey ? daysBetweenDateKeys(savedStartKey, savedEndKey) ?? 0 : defaultEndDayOffset(savedStart, hhmm, zoneNow)
+    return endInstantForWallClock(savedStart, hhmm, zoneNow, offset)
+  })()
+  const endDurationLabel = endPreview && savedStart ? formatCaseDuration(endPreview.getTime() - savedStart.getTime()) : null
+  // An end at the start itself is no end (10.9.0): the card opened on the start's own time must be moved before it can be set.
+  const endAtStart = !!endPreview && !!savedStart && endPreview.getTime() <= savedStart.getTime()
 
   function applyStartInstant(instant: Date) {
     const zone = caseZone()
@@ -109,13 +134,20 @@ export function TimelineSection({
     if (monthYear) setValue("monthYear", monthYear)
     setTimeErrors(e => ({ ...e, startTime: false }))
     saveFormNow({ ...timing, ...(monthYear ? { monthYear } : {}) })
+    // A case started 12 hours back or more is being charted afterwards: ask for its end at once, in the end card. This is a
+    // question and not an assumption: closing the card leaves the case running.
+    if (startAsksForEnd(instant, serverNow()) && !getValues("endTime")) {
+      setWheel(clockTimeFromHhmm(timing.startTime) ?? { hour: 0, minute: 0 })
+      setAskedForEnd(true)
+      setPopover("end")
+    }
   }
 
   function applyStartWallClock(hhmm: string) {
     const zone = caseZone()
     if (!zone) return
     const instant = chosenStartKey === todayKey
-      ? startInstantForWallClock(new Date(), hhmm, zone)
+      ? startInstantForWallClock(serverNow(), hhmm, zone)
       : instantFromDateKey(chosenStartKey, hhmm, zone)
     if (instant) applyStartInstant(instant)
   }
@@ -206,87 +238,50 @@ export function TimelineSection({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* Start date + time + START CASE */}
-        <div className="space-y-1">
-          <Label className={timeErrors.startTime ? "text-red-600 dark:text-red-400" : ""}>{t("intraop.startTime")} <span className="text-red-500">*</span> {timeErrors.startTime && <span className="font-normal">{t("intraop.timeline.required")}</span>}</Label>
+        {/* START CASE: one button; the time is chosen in the floating card it opens */}
+        <div className="relative space-y-1">
           <div className={`flex items-center gap-2 ${timeErrors.startTime ? "ring-2 ring-red-400 rounded-lg p-0.5" : ""}`}>
             <Controller name="startTime" control={control} render={({ field }) => (
               field.value
                 // Once start time is set the field is locked — show as read-only badge
-                ? <span data-testid="intraop-start-locked" className="text-sm font-semibold text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#2a2a2a] border border-slate-200 dark:border-[#3a3a3a] font-mono">{savedStartKey ? `${formatDay(savedStartKey)} · ` : ""}{field.value} <span className="text-xs font-normal text-slate-400 ml-1">{t("intraop.timeline.locked")}</span></span>
-                : <>
-                    <DayStepper value={chosenStartKey} onChange={setStartDayKey} todayKey={todayKey} min={shiftDateKey(todayKey, -14)} max={todayKey} locale={dateLocale} label={t("intraop.timeline.startDate")} testId="intraop-start-day" />
-                    <TimePicker ref={startHourRef} value={field.value} onChange={applyStartWallClock} />
-                  </>
+                ? <span data-testid="intraop-start-locked" className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-blue-500 bg-blue-500 text-white whitespace-nowrap font-mono">{t("intraop.timeline.startCase")} · {savedStartKey ? `${formatDay(savedStartKey)} · ` : ""}{field.value} <span className="text-xs font-normal opacity-70 ml-1">{t("intraop.timeline.locked")}</span></span>
+                : <></>
             )} />
             {!watch("startTime") && !watch("endTime") && (
-              <button type="button"
-                onClick={() => { setShowStartPrompt(v => !v); setShowEndPrompt(false) }}
+              <button type="button" data-popover-opener
+                onClick={() => openPopover("start", nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-blue-400 text-blue-500 hover:bg-blue-500 hover:text-white transition-colors whitespace-nowrap">
                 {t("intraop.timeline.startCase")}
               </button>
             )}
           </div>
-          {!watch("startTime") && !watch("endTime") && showStartPrompt && (
-            <div className="mt-1 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-3 space-y-2">
-              <div className="flex gap-2">
-                <button type="button"
-                  onClick={() => {
-                    applyStartInstant(new Date())
-                    setShowStartPrompt(false)
-                    setShowStartAt(false)
-                  }}
-                  className="flex-1 text-sm font-semibold px-3 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white transition-colors">
-                  {t("intraop.timeline.startNow")}
-                </button>
-                <button type="button"
-                  onClick={() => {
-                    setShowStartAt(v => !v)
-                    if (!showStartAt) setStartAtInput(nowHHMM())
-                  }}
-                  className={`flex-1 text-sm font-semibold px-3 py-2 rounded-lg border-2 transition-colors whitespace-nowrap
-                    ${showStartAt
-                      ? "bg-indigo-500 border-indigo-500 text-white"
-                      : "border-indigo-400 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500 hover:text-white dark:hover:bg-indigo-600"}`}>
-                  {t("intraop.timeline.startAt")}
-                </button>
-              </div>
-              {showStartAt && (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="time"
-                    value={startAtInput}
-                    onChange={e => setStartAtInput(e.target.value)}
-                    className="flex-1 text-sm bg-white dark:bg-[#2a2a2a] border border-indigo-300 dark:border-indigo-700 rounded-lg px-3 py-1.5 text-indigo-700 dark:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 font-mono"
-                  />
-                  <button type="button"
-                    disabled={!startAtInput}
-                    onClick={() => {
-                      if (!startAtInput) return
-                      applyStartWallClock(startAtInput)
-                      setShowStartPrompt(false)
-                      setShowStartAt(false)
-                    }}
-                    className="text-sm font-semibold px-4 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 text-white transition-colors">
-                    {t("intraop.timeline.confirm")}
-                  </button>
-                </div>
-              )}
-              <button type="button"
-                onClick={() => { setShowStartPrompt(false); setShowStartAt(false); setTimeout(() => startHourRef.current?.focus(), 50) }}
-                className="w-full text-xs text-center text-blue-500 dark:text-blue-400 hover:underline py-0.5">
-                {t("intraop.timeline.writeAbove")}
+          {timeErrors.startTime && <p className="text-xs font-semibold text-red-600 dark:text-red-400">{t("intraop.timeline.required")}</p>}
+          {!watch("startTime") && popover === "start" && (
+            <CasePopover onClose={closePopover} closeLabel={t("common.close")} testId="intraop-start-popover" tone="start">
+              <button type="button" data-testid="intraop-start-now"
+                onClick={() => { applyStartInstant(serverNow()); closePopover() }}
+                className="w-full min-h-11 text-sm font-semibold px-3 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white transition-colors">
+                {t("intraop.timeline.startNow")}
               </button>
-            </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-500">{t("intraop.timeline.startAt")}</span>
+                <DayStepper value={chosenStartKey} onChange={setStartDayKey} todayKey={todayKey} min={shiftDateKey(todayKey, -14)} max={todayKey} locale={dateLocale} label={t("intraop.timeline.startDate")} testId="intraop-start-day" />
+              </div>
+              <TimeWheel value={wheel} onChange={setWheel} labels={wheelCopy} />
+              <button type="button" data-testid="intraop-start-confirm"
+                onClick={() => { closePopover(); applyStartWallClock(formatClockTime(wheel)) }}
+                className="w-full min-h-11 text-sm font-semibold px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white transition-colors">
+                {t("intraop.timeline.confirm")}
+              </button>
+            </CasePopover>
           )}
         </div>
 
-        {/* End date + time + END CASE */}
-        <div className="space-y-1">
-          <Label className={timeErrors.endTime ? "text-red-600 dark:text-red-400" : ""}>{t("intraop.endTime")} <span className="text-red-500">*</span> {timeErrors.endTime && <span className="font-normal">{t("intraop.timeline.required")}</span>}</Label>
+        {/* END CASE: the same card; once ended, the end day and a time chip that opens it to change the end */}
+        <div className="relative space-y-1">
           <div className={`flex items-center gap-2 flex-wrap ${timeErrors.endTime ? "ring-2 ring-red-400 rounded-lg p-0.5" : ""}`}>
             {/* The end date: the start's, the next day when the end time is earlier. */}
-            <DayStepper
+            {watch("endTime") ? <DayStepper
               value={savedEndKey ?? savedStartKey ?? todayKey}
               onChange={stepEndDay}
               todayKey={todayKey}
@@ -296,18 +291,22 @@ export function TimelineSection({
               label={t("intraop.timeline.endDate")}
               disabled={!savedStartKey || !watch("endTime")}
               testId="intraop-end-day"
-            />
-            <Controller name="endTime" control={control} render={({ field }) => (
-              <TimePicker ref={endHourRef} value={field.value} onChange={hhmm => requestEndWallClock(hhmm)} />
-            )} />
+            /> : null}
+            {watch("endTime") ? (
+              <button type="button" data-popover-opener data-testid="intraop-end-time" onClick={() => openPopover("end", watch("endTime") ?? nowHHMM(caseZone()))}
+                className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-red-500 bg-red-500 text-white hover:bg-red-600 whitespace-nowrap font-mono transition-colors">
+                {t("intraop.timeline.endCase")} · {watch("endTime")}
+              </button>
+            ) : null}
             {!watch("endTime") && (
-              <button type="button"
-                onClick={() => { setShowEndPrompt(v => !v); setShowStartPrompt(false) }}
+              <button type="button" data-popover-opener
+                onClick={() => openPopover("end", nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-red-400 text-red-500 hover:bg-red-500 hover:text-white transition-colors whitespace-nowrap">
                 {t("intraop.timeline.endCase")}
               </button>
             )}
           </div>
+          {timeErrors.endTime && <p className="text-xs font-semibold text-red-600 dark:text-red-400">{t("intraop.timeline.required")}</p>}
           {pendingEnd && (
             <EndCorrectionReasons
               t={t}
@@ -318,37 +317,42 @@ export function TimelineSection({
           {(durationMinutesBetween(savedStart, savedEnd) ?? 0) > 24 * 60 && (
             <p className="text-xs font-semibold text-amber-600 dark:text-amber-400" data-testid="intraop-longer-than-day">{t("intraop.timeline.longerThanDay")}</p>
           )}
-          {!watch("endTime") && showEndPrompt && (
-            <div className="mt-1 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 flex gap-2">
-              <Controller name="endTime" control={control} render={({ field }) => (
-                <button type="button"
-                  onClick={() => {
-                    const now = new Date()
-                    const zone = caseZone()
-                    const timing = zone ? buildIntraopEndTiming(now, zone) : null
-                    const endTime = timing?.endTime ?? nowHHMM()
-                    const endKey = zone ? localDateKey(now, zone) : null
-                    const nextDay = !!savedStartKey && !!endKey && (daysBetweenDateKeys(savedStartKey, endKey) ?? 0) > 0
-                    field.onChange(endTime)
-                    setValue("endTimeNextDay", nextDay)
-                    if (timing) {
-                      setValue("endedAt", timing.endedAt)
-                      setValue("timezone", timing.timezone)
-                    }
-                    setTimeErrors(e => ({ ...e, endTime: false }))
-                    saveFormNow(timing ?? { endTime })
-                    setShowEndPrompt(false)
-                  }}
-                  className="flex-1 text-sm font-semibold px-3 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white transition-colors">
-                  {t("intraop.timeline.endNow")}
-                </button>
-              )} />
-              <button type="button"
-                onClick={() => { setShowEndPrompt(false); setTimeout(() => endHourRef.current?.focus(), 50) }}
-                className="flex-1 text-sm text-red-600 dark:text-red-400 font-medium px-3 py-2 rounded-lg border border-red-200 dark:border-red-800 bg-white dark:bg-[#2a2a2a] hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">
-                {t("intraop.timeline.writeManually")}
+          {popover === "end" && (
+            <CasePopover onClose={closePopover} closeLabel={t("common.close")} testId="intraop-end-popover" tone="end">
+              {!watch("endTime") ? (
+                <Controller name="endTime" control={control} render={({ field }) => (
+                  <button type="button" data-testid="intraop-end-now"
+                    onClick={() => {
+                      const now = serverNow()
+                      const zone = caseZone()
+                      const timing = zone ? buildIntraopEndTiming(now, zone) : null
+                      const endTime = timing?.endTime ?? nowHHMM(caseZone())
+                      const endKey = zone ? localDateKey(now, zone) : null
+                      const nextDay = !!savedStartKey && !!endKey && (daysBetweenDateKeys(savedStartKey, endKey) ?? 0) > 0
+                      field.onChange(endTime)
+                      setValue("endTimeNextDay", nextDay)
+                      if (timing) {
+                        setValue("endedAt", timing.endedAt)
+                        setValue("timezone", timing.timezone)
+                      }
+                      setTimeErrors(e => ({ ...e, endTime: false }))
+                      saveFormNow(timing ?? { endTime })
+                      closePopover()
+                    }}
+                    className="w-full min-h-11 text-sm font-semibold px-3 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white transition-colors">
+                    {t("intraop.timeline.endNow")}
+                  </button>
+                )} />
+              ) : null}
+              {askedForEnd ? <p data-testid="intraop-end-asked" className="text-xs font-semibold text-amber-700 dark:text-amber-400">{t("intraop.timeline.pastCaseAsk")}</p> : null}
+              <TimeWheel value={wheel} onChange={setWheel} labels={wheelCopy} />
+              {endDurationLabel ? <p data-testid="intraop-end-duration" className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{t("intraop.timeline.duration")}: {endDurationLabel}</p> : null}
+              <button type="button" data-testid="intraop-end-confirm" disabled={endAtStart}
+                onClick={() => { requestEndWallClock(formatClockTime(wheel)); closePopover() }}
+                className="w-full min-h-11 text-sm font-semibold px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white transition-colors disabled:cursor-not-allowed disabled:opacity-40">
+                {t("intraop.timeline.confirm")}
               </button>
-            </div>
+            </CasePopover>
           )}
         </div>
       </div>

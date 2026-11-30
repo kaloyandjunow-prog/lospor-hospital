@@ -45,7 +45,7 @@ export function SectionCard({ title, children, collapsible = false, defaultColla
     return () => window.removeEventListener(OPEN_SECTION_EVENT, onOpen)
   }, [anchor])
   return (
-    <Card data-readiness={readiness} id={anchor} className={anchor ? "scroll-mt-28" : undefined}>
+    <Card data-readiness={readiness} id={anchor} className={anchor ? "overflow-visible scroll-mt-28" : "overflow-visible"}>
       <CardHeader
         className={`pb-3 ${collapsible ? "cursor-pointer select-none" : ""}`}
         onClick={collapsible ? () => setOpen(v => !v) : undefined}
