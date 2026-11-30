@@ -109,7 +109,7 @@ describe("LoginForm", () => {
       .toContain("auth.authenticationSettingsUnavailable")
   })
 
-  it("asks for a username with no rules beneath it, and has no public self-service links", () => {
+  it("renders the complete Hospital username policy and no public self-service links", () => {
     mocks.authenticationState.capability = {
       loginIdentifier: "USERNAME",
       selfRegistration: false,
@@ -119,10 +119,9 @@ describe("LoginForm", () => {
 
     expect(screen.getByLabelText("auth.username").getAttribute("type")).toBe("text")
     expect(screen.queryByLabelText("auth.email")).toBeNull()
-    // The rules belong where an account is made, not under every sign-in (1.15).
-    expect(screen.queryByText("auth.usernameRequirements")).toBeNull()
-    expect(screen.queryByText("auth.usernameCasePolicy")).toBeNull()
-    expect(screen.queryByText("auth.usernameDisplayNamePolicy")).toBeNull()
+    expect(screen.getByText("auth.usernameRequirements")).toBeTruthy()
+    expect(screen.getByText("auth.usernameCasePolicy")).toBeTruthy()
+    expect(screen.getByText("auth.usernameDisplayNamePolicy")).toBeTruthy()
     expect(screen.getByText("auth.passwordRecoveryAdministratorOnly")).toBeTruthy()
     expect(screen.getByText("auth.registrationAdministratorOnly")).toBeTruthy()
     expect(screen.queryByRole("link", { name: "auth.forgotPassword" })).toBeNull()
