@@ -1,0 +1,79 @@
+name: security-watch
+
+# Nightly early warning, not a release gate (scripts/security-watch.mjs).
+# Scans the ten images of the latest published release, by the digests in its
+# lock, against today's vulnerability database, and checks the expiry dates of
+# the recorded risk exceptions. A failure is a GitHub notification that the next
+# release would fail on the same thing: a fixable HIGH, a CRITICAL, an unfixed
+# HIGH nobody accepted, or an exception that has run out. It changes nothing.
+
+on:
+  schedule:
+    # 04:00 UTC: 06:00 in Sofia in winter, 07:00 in summer.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-watch
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+
+      - name: Risk exceptions that expire within 21 days
+        id: expiry
+        continue-on-error: true
+        run: node scripts/security-watch.mjs expiry release-risk-exceptions.json --warn-days 21
+
+      - name: Scan the latest published release's images by digest
+        id: scan
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" \
+            --jq 'select(.immutable == true and (.tag_name | startswith("hospital-"))) | .tag_name')"
+          test -n "$tag"
+          version="${tag#hospital-}"
+          lock="$RUNNER_TEMP/release.lock"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            --pattern "lospor-hospital-$version-release.lock" --output "$lock"
+          gh release verify-asset "$tag" "$lock" --repo "$GITHUB_REPOSITORY"
+          trivy_image="$(node -e 'console.log(require("./release-inputs.json").images.trivy)')"
+          mkdir -p "$RUNNER_TEMP/reports" "$RUNNER_TEMP/trivy-cache"
+          reports=()
+          while IFS=$'\t' read -r kind name reference digest _; do
+            [ "$kind" = image ] || continue
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            image_ref="${reference%:*}@$digest"
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$RUNNER_TEMP/trivy-cache:/root/.cache" \
+              -v "$RUNNER_TEMP/reports:/reports" \
+              "$trivy_image" image --scanners vuln --severity HIGH,CRITICAL --format json \
+              --output "/reports/$name.json" "$image_ref"
+            reports+=("$RUNNER_TEMP/reports/$name.json")
+          done < "$lock"
+          test "${#reports[@]}" = 10
+          node scripts/security-watch.mjs findings "$version" release-risk-exceptions.json "${reports[@]}" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail when the next release would fail
+        if: steps.expiry.outcome != 'success' || steps.scan.outcome != 'success'
+        run: |
+          echo "Exceptions: ${{ steps.expiry.outcome }}; published images: ${{ steps.scan.outcome }}. See the steps above." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
