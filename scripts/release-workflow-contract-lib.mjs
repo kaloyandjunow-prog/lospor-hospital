@@ -153,14 +153,16 @@ export function assertReleaseWorkflowContract(candidate, publisher, quality) {
   // other skip as a pass.
   requirePattern(candidate, /node scripts\/quality-already-passed\.mjs "\$GITHUB_REPOSITORY" "\$GITHUB_SHA"/, "Metadata must decide quality reuse from the exact tagged commit")
   requirePattern(candidate, /\n  quality:\n(?:\s*#[^\n]*\n)*\s*needs: metadata\n\s*if: needs\.metadata\.outputs\.quality_reused != 'true'\n\s*uses: \.\/\.github\/workflows\/quality\.yml\n/, "Quality may be skipped only when the exact commit already passed it")
-  for (const job of ["clean-appliance", "candidate"]) {
+  for (const job of ["candidate"]) {
     const section = candidate.slice(candidate.indexOf(`\n  ${job}:\n`) + 1)
     const header = section.slice(0, section.indexOf("\n    runs-on:"))
     requirePattern(header, /needs\.metadata\.result == 'success'/, `${job} must require the metadata gates to pass`)
     requirePattern(header, /needs\.quality\.result == 'success' \|\| \(needs\.quality\.result == 'skipped' && needs\.metadata\.outputs\.quality_reused == 'true'\)/, `${job} must accept a skipped quality gate only when it was reused`)
     forbidPattern(header, /always\(\)/, `${job} must not run whatever the gates concluded`)
   }
-  requirePattern(candidate.slice(candidate.indexOf("\n  candidate:\n")), /^[\s\S]{0,400}needs\.clean-appliance\.result == 'success'/, "The candidate must require the clean-appliance proof to pass")
+  // The install proof is the exact candidate's (Prove the exact candidate ... above),
+  // not a separate source-built appliance that is never shipped.
+  forbidPattern(candidate, /\n  clean-appliance:\n/, "The install proof must run on the exact candidate images, not on a separate source build")
   // An image reused from the previous release (1.5.0) must come from a lock
   // this repository's release.yml provably built, by digest, with a label equal
   // to this commit's input fingerprint -- and be built otherwise. Everything

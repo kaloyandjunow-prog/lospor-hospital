@@ -150,58 +150,16 @@ jobs:
     permissions:
       contents: read
 
-  clean-appliance:
-    needs: [metadata, quality]
-    # quality is skipped only when this exact commit already passed it.
-    if: ${{ !cancelled() && needs.metadata.result == 'success' && (needs.quality.result == 'success' || (needs.quality.result == 'skipped' && needs.metadata.outputs.quality_reused == 'true')) }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-      # This job builds every image from source -- including compiling
-      # PostgreSQL -- and then takes a real backup. backup-once.sh refuses to
-      # write one unless 5 GiB remains free, which is a deliberate policy for a
-      # hospital and must not be lowered for CI. A stock runner does not have
-      # that margin left after the build, so the job began failing on
-      # BACKUP_CAPACITY_REFUSED: capacity, not anything it exists to test.
-      #
-      # These toolchains are preinstalled on the runner image and unused here.
-      # The free space is printed either side because the failure reported no
-      # numbers at all, which made a capacity problem look like a backup defect.
-      - name: Reclaim runner disk before the source build
-        run: |
-          set -eu
-          df -h / | awk 'NR == 2 { print "available before: " $4 }'
-          sudo rm -rf \
-            /usr/local/lib/android \
-            /usr/share/dotnet \
-            /usr/share/swift \
-            /usr/local/share/boost \
-            /usr/local/.ghcup \
-            /opt/ghc
-          df -h / | awk 'NR == 2 { print "available after:  " $4 }'
-
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: 24
-
-      - name: Exercise a source-built appliance from empty volumes
-        env:
-          HOSPITAL_ALLOW_UNSUPPORTED_TEST_HOST: "1"
-          # The reviewed base image by digest (release-inputs.json): the compose default is a tag, and postgres:17.12-trixie was
-          # rebuilt after 1.14.0 with newer libraries than the Dockerfile's pinned snapshot, so a build from the tag fails.
-          POSTGRES_BASE_IMAGE: postgres:17.12-trixie@sha256:223efeb196329b55b3b9a13db144956411dbc18e727e59f681c3e0aede6475cf
-        # Root, not the runner user: this exercises scripts/appliance-operator.sh
-        # (via test-install.sh's own operator-verify/rotate checks), which
-        # deliberately refuses non-root outside its own narrow, fixture-driven
-        # STATUS_FALLBACK_CERTIFICATE_TEST_ONLY harness -- the same requirement
-        # a real appliance install runs under. -E preserves setup-node's PATH.
-        run: sudo -E sh scripts/test-install.sh
+  # There is no separate source-built install before the candidate.
+  # quality's appliance job builds every image from source, and the candidate
+  # job installs the exact candidate images from empty volumes through a
+  # verified release transition (test-install.sh). The source-built install
+  # that used to sit between them repeated that install on images that are not
+  # shipped, and added ten minutes to every release.
 
   candidate:
-    needs: [metadata, quality, clean-appliance]
-    if: ${{ !cancelled() && needs.metadata.result == 'success' && needs.clean-appliance.result == 'success' && (needs.quality.result == 'success' || (needs.quality.result == 'skipped' && needs.metadata.outputs.quality_reused == 'true')) }}
+    needs: [metadata, quality]
+    if: ${{ !cancelled() && needs.metadata.result == 'success' && (needs.quality.result == 'success' || (needs.quality.result == 'skipped' && needs.metadata.outputs.quality_reused == 'true')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     permissions:
