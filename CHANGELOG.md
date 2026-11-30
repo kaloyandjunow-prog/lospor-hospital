@@ -1,5 +1,33 @@
 # Changelog - LOSPOR Hospital
 
+## [1.15.1] - 2026-11-30
+
+Vendors Web and PWA 10.9.2; Core and API stay 10.9.1 and Browser stays 0.11.2. **No migration and no change to the API or the exchange
+contracts**: Central needs no update. The update screen still asks for the verified backup first, as for every release.
+
+### Fixed
+
+- **The QR code and link an administrator creates in Status work again** (activation of a new account, recovery of a password). They open
+  the page to choose a new password; in 1.15.0 that page said the link was invalid and the button stayed off, because it read the secret
+  from the wrong part of the address. Nothing on the server changed; the secret still never reaches a server log. If a link from 1.15.0 was
+  edited by hand to work, create a new one.
+- **Continue to intraop after a COLDS answer was set back to "Choose"** (children's risk scores). The form refused an empty answer without
+  showing it, and scrolled to the risk scores with nothing marked.
+- **A field the form refuses is always named.** The box under the preoperative form lists any field that was refused but is not marked
+  where it is, and Continue scrolls to it, instead of to the risk scores.
+
+### Changed
+
+- **Preoperative form, web and phone: COLDS is answered with pills**; pressing the chosen pill clears it. Ventilation after the operation
+  in the planned anaesthesia is a pill, and the small print under the plan is gone.
+- **Phone, to match the web:** the AI consent, the ward orders and "COLDS applies" are whole-card switches; the hours of each fasting
+  intake are set on a wheel; FLACC answers are green, yellow and red; a difficult airway before is asked in the Anamnesis; the history
+  cards are named Comorbidities and Anamnesis; diagnoses and comorbidities can be typed as written where Status allows it, a comma
+  making each part its own pill; the sign-in has no subtitle under the username field.
+- **Release process (no effect on a running appliance):** a fix to one app can be released alone as a patch. The seven accepted unfixed
+  findings (OpenSSL in the database image, go-jose in Caddy) are accepted for the 1.15.x line until their dates (2026-12-31 and
+  2027-01-31); Debian and Caddy still have no fix.
+
 ## [1.15.0] - 2026-11-30
 
 Vendors Core, API, Web and PWA 10.9.1 and the Central exchange contract 2.9.3; Browser stays 0.11.2. **The database changes** (one

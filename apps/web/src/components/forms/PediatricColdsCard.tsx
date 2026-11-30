@@ -45,8 +45,11 @@ export function PediatricColdsCard({ control, setValue }: {
     coldsSurgery,
   }
 
+  // Back to "Choose" is no answer (undefined), never "": the schema allows only the
+  // listed values, and an "" failed the form with an error this card does not show,
+  // so Continue scrolled to the risk scores with nothing marked (10.9.2).
   function setColds(field: ColdsField, value: string) {
-    setValue(field, value as never, { shouldDirty: true })
+    setValue(field, (value === "" ? undefined : value) as never, { shouldDirty: true, shouldValidate: true })
   }
 
   return (
@@ -57,19 +60,24 @@ export function PediatricColdsCard({ control, setValue }: {
       {coldsApplicable && (
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {(Object.keys(COLDS_OPTIONS) as ColdsField[]).map(field => (
-            <label key={field} className="space-y-1 text-xs font-semibold text-slate-500">
-              <span>{t(`coldsFields.${field}`)}</span>
-              <select
-                value={coldsValues[field] ?? ""}
-                onChange={event => setColds(field, event.target.value)}
-                className="h-10 w-full border border-slate-300 bg-white px-2 text-sm font-normal text-slate-800 dark:border-[#3a3a3a] dark:bg-[#181818] dark:text-slate-100"
-              >
-                <option value="">{t("select")}</option>
-                {COLDS_OPTIONS[field].map(value => (
-                  <option key={value} value={value}>{t(`coldsValues.${value}`)}</option>
-                ))}
-              </select>
-            </label>
+            <div key={field} className="space-y-1.5 sm:col-span-2">
+              <div id={`colds-label-${field}`} className="text-xs font-semibold text-slate-500">{t(`coldsFields.${field}`)}</div>
+              {/* Pills, as in the planned anaesthesia (10.9.2): one tap chooses, a tap on the chosen one clears it. */}
+              <div role="radiogroup" aria-labelledby={`colds-label-${field}`} className="flex flex-wrap gap-2" data-testid={`colds-${field}`}>
+                {COLDS_OPTIONS[field].map(value => {
+                  const on = coldsValues[field] === value
+                  return (
+                    <button key={value} type="button" role="radio" aria-checked={on} data-testid={`colds-${field}-${value}`}
+                      onClick={() => setColds(field, on ? "" : value)}
+                      className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${on
+                        ? "border-blue-600 bg-blue-50 font-semibold text-blue-800 dark:border-blue-400 dark:bg-blue-950 dark:text-blue-200"
+                        : "border-slate-200 text-slate-600 hover:border-slate-300 dark:border-[#3a3a3a] dark:text-slate-400 dark:hover:border-[#555]"}`}>
+                      {t(`coldsValues.${value}`)}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           ))}
           <div className="flex items-end">
             <Badge variant="outline">{t("coldsScore")}: {colds?.score ?? "—"}/25</Badge>

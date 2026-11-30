@@ -17,12 +17,12 @@ import { deleteLocalCaseDraft, loadLocalCaseDraft, localDraftCanBeWritten, local
 import { useAuth } from "@/lib/auth-context"
 import { usePreopFormOpen } from "@/lib/preop-open-forms"
 import { buildPreopPayload } from "@/lib/preop-payload"
-import { medicationFreeTextRow, usePreopVitalsResolver, type PreopFormData as FormData, type PreopFormInput as FormInput, type PreopSection } from "@/lib/preop-form-schema"
+import { diagnosisFreeTextRow, diagnosisToTag, medicationFreeTextRow, typedTagsWithoutCode, usePreopVitalsResolver, type PreopFormData as FormData, type PreopFormInput as FormInput, type PreopSection } from "@/lib/preop-form-schema"
 import { buildPreopSectionItems, preopOverviewText } from "@/lib/preop-section-overview"
 import { localizedPreopSectionLabels } from "@/lib/preop-section-labels"
 import { valuesFromServerPreop, type ServerPreop } from "@/lib/preop-server-values"
 import { autosaveDelayMs, isDiscreteTapChange } from "@/lib/preop-autosave-cadence"
-import { PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
+import { coldsFieldLabels, PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { patientReferenceFromResponse, type PatientReference } from "@/lib/patient-reference"
 import { EgnAgeNote } from "@/components/EgnAgeNote"
@@ -238,11 +238,11 @@ export default function NewCaseScreen() {
 
   // Batched watch subscriptions — 4 groups instead of 17 individual calls
   const [clinicalMode, sex, smoking, ageYears, heightCm, weightKg, bloodType, rhFactor,
-         allergies, familyAnesthesiaProblems, airwayUnobtainable, difficultAirwayHistory,
+         allergies, familyAnesthesiaProblems, airwayUnobtainable,
          labResults, aiOptIn, highRiskSurgery, emergencySurgery, comorbidities, currentMedications,
          ageValue, ageUnit] =
     useWatch({ control, name: ["clinicalMode", "sex", "smoking", "ageYears", "heightCm", "weightKg", "bloodType", "rhFactor",
-               "allergies", "familyAnesthesiaProblems", "airwayUnobtainable", "difficultAirwayHistory",
+               "allergies", "familyAnesthesiaProblems", "airwayUnobtainable",
                "labResults", "aiOptIn", "highRiskSurgery", "emergencySurgery", "comorbidities", "currentMedications",
                "ageValue", "ageUnit"] })
 
@@ -856,6 +856,7 @@ export default function NewCaseScreen() {
   }
 
   const requiredFieldLabels = {
+    ...coldsFieldLabels(language),
     ageYears: tc("ageYears"),
     ageValue: tc("preciseAge"),
     sex: tc("sexLabel"),
@@ -1109,7 +1110,7 @@ export default function NewCaseScreen() {
 
             <SectionCard title={tc("sectionCaseDetails")} onLayout={(y) => { sectionY.current.case = y }} visible={showSection("case")}>
               <Controller control={control} name="diagnoses" render={({ field }) => (
-                <SearchTagInput kind="icd10" label={tc("diagnosisLabel")} value={(field.value ?? []).map((item) => ({ code: item.code ?? item.label, label: item.label, system: item.system, labelEn: item.labelEn, labelBg: item.labelBg }))} onChange={(items) => field.onChange(items.map((item) => ({ ...(item.vocabularyVersion ? { vocabularyVersion: item.vocabularyVersion } : {}), code: item.code, sub: item.code, label: item.label, system: item.system ?? "ICD-10", labelEn: item.labelEn, labelBg: item.labelBg })))} endpoint="/api/search/icd10" placeholder={tc("diagnosisPlaceholder")} onFocus={() => scrollToSection("case", 60)} required error={localizedPreopValidationMessage(errors.diagnoses?.message, tc) ?? blockedErrorFor("diagnoses")} />
+                <SearchTagInput kind="icd10" label={tc("diagnosisLabel")} value={(field.value ?? []).map(diagnosisToTag)} onChange={(items) => field.onChange(typedTagsWithoutCode(items, (item) => ({ ...(item.vocabularyVersion ? { vocabularyVersion: item.vocabularyVersion } : {}), code: item.code, sub: item.code, label: item.label, system: item.system ?? "ICD-10", labelEn: item.labelEn, labelBg: item.labelBg })))} freeTextRow={preopProfile.sectionConfig.diagnosesFreeText ? diagnosisFreeTextRow(tc) : undefined} endpoint="/api/search/icd10" placeholder={tc("diagnosisPlaceholder")} onFocus={() => scrollToSection("case", 60)} required error={localizedPreopValidationMessage(errors.diagnoses?.message, tc) ?? blockedErrorFor("diagnoses")} />
               )} />
               {/* Not yet known (10.0.0): decided during surgery. On, it stands for
                   the procedure and the search is set aside. */}
@@ -1136,10 +1137,10 @@ export default function NewCaseScreen() {
               {questionList("case_details")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionHistory")} subtitle={tc("historySubtitle")} onLayout={(y) => { sectionY.current.history = y }} visible={showSection("history")}>
+            <SectionCard title={tc("sectionHistory")} onLayout={(y) => { sectionY.current.history = y }} visible={showSection("history")}>
               <Controller control={control} name="comorbidities" render={({ field }) => (
                 <>
-                  <SearchTagInput kind="icd10" label={tc("activeComorbidities")} value={(field.value ?? []).map((item) => ({ code: item.code ?? item.label, label: item.label, system: item.system, labelEn: item.labelEn, labelBg: item.labelBg }))} onChange={(items) => field.onChange(items.map((item) => ({ ...(item.vocabularyVersion ? { vocabularyVersion: item.vocabularyVersion } : {}), code: item.code, sub: item.code, label: item.label, system: item.system ?? "ICD-10", labelEn: item.labelEn, labelBg: item.labelBg })))} endpoint="/api/search/icd10" placeholder={tc("searchComorbidities")} onFocus={() => scrollToSection("history", 80)} error={blockedErrorFor("comorbidities")} />
+                  <SearchTagInput kind="icd10" label={tc("activeComorbidities")} value={(field.value ?? []).map(diagnosisToTag)} onChange={(items) => field.onChange(typedTagsWithoutCode(items, (item) => ({ ...(item.vocabularyVersion ? { vocabularyVersion: item.vocabularyVersion } : {}), code: item.code, sub: item.code, label: item.label, system: item.system ?? "ICD-10", labelEn: item.labelEn, labelBg: item.labelBg })))} freeTextRow={preopProfile.sectionConfig.diagnosesFreeText ? diagnosisFreeTextRow(tc) : undefined} endpoint="/api/search/icd10" placeholder={tc("searchComorbidities")} onFocus={() => scrollToSection("history", 80)} error={blockedErrorFor("comorbidities")} />
                   <ComorbiditiesBySystem
                     items={field.value ?? []}
                     onRemove={(label) => field.onChange((field.value ?? []).filter((c: { label: string }) => c.label !== label))}
@@ -1233,11 +1234,6 @@ export default function NewCaseScreen() {
                   <Controller control={control} name="retrognathia" render={({ field }) => <ClinicalYesNoRow label={tc("retrognathia")} value={field.value ?? null} onValueChange={field.onChange} />} />
                   <Controller control={control} name="prominentIncisors" render={({ field }) => <ClinicalYesNoRow label={tc("prominentIncisors")} value={field.value ?? null} onValueChange={field.onChange} />} />
                   <Controller control={control} name="facialHair" render={({ field }) => <ClinicalYesNoRow label={tc("facialHair")} value={field.value ?? null} onValueChange={field.onChange} />} />
-                  <Controller control={control} name="difficultAirwayHistory" render={({ field }) => <ClinicalYesNoRow label={tc("difficultAirwayHx")} value={field.value ?? null} onValueChange={(value) => {
-                    field.onChange(value)
-                    if (!value) setValue("difficultAirwayNotes", "", { shouldDirty: true })
-                  }} activeColor={colors.danger} />} />
-                  {difficultAirwayHistory ? <Field label={tc("difficultAirwayNotes")} error={blockedErrorFor("difficultAirwayNotes")}><Controller control={control} name="difficultAirwayNotes" render={({ field }) => <StyledInput value={field.value ?? ""} onChangeText={field.onChange} maxLength={500} multiline placeholder={tc("difficultAirwayHint")} />} /></Field> : null}
                   {/* The conclusion the airway section builds to: the clinician's
                       overall judgement, kept last and separate from the bedside
                       predictors above so prediction can be paired against the

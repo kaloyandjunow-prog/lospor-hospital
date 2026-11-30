@@ -70,11 +70,10 @@ export function PlannedAnaesthesiaField({ value, onChange, bare = false }: {
         <div className={heading}>{t("intraop.vascularSection")}</div>
         <VascularAccessTree value={plan.vascularAccesses as VascularAccess[]} onChange={vascularAccesses => set({ vascularAccesses })} />
       </div>
-      <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-        <input type="checkbox" checked={plan.postopVentilation} onChange={event => set({ postopVentilation: event.target.checked })} data-testid="preop-planned-ventilation" />
-        {t("preop.plannedPostopVentilation")}
-      </label>
-      <p className="text-xs text-slate-500">{t("preop.plannedAnaesthesiaHint")}</p>
+      {/* A pill like the others in the plan (10.9.2), not a tick box. */}
+      <Chips options={[{ value: "postopVentilation", label: t("preop.plannedPostopVentilation") }]}
+        chosen={plan.postopVentilation ? ["postopVentilation"] : []}
+        onChange={next => set({ postopVentilation: next.length > 0 })} testId="preop-planned-ventilation" />
     </fieldset>
   )
 }

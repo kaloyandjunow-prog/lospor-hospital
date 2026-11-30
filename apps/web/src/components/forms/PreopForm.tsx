@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useCallback } from "react"
+import { PreopErrorSummary } from "@/components/forms/PreopErrorSummary"
 import { preopFocusTab, preopSectionForErrors, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
 import { usePreopAutosave } from "@/lib/use-preop-autosave"
 import { missingPreopFields } from "@/lib/preop-validation"
@@ -1087,24 +1088,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
 
       </div>
 
-      {fieldErrors.size > 0 && (
-        <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-          <p className="font-semibold mb-1">{t("preop.completeRequiredFields")}</p>
-          <ul className="list-disc list-inside space-y-0.5 text-xs">
-            {(fieldErrors.has("ageYears") || fieldErrors.has("ageValue")) && <li>{t("preop.fieldAge")}</li>}
-            {fieldErrors.has("sex")         && <li>{t("preop.sex")}</li>}
-            {fieldErrors.has("heightCm")    && <li>{t("preop.fieldHeight")}</li>}
-            {fieldErrors.has("weightKg")    && <li>{t("preop.fieldWeight")}</li>}
-            {fieldErrors.has("diagnoses")   && <li>{t("preop.fieldDiagnosis")}</li>}
-            {fieldErrors.has("procedures")  && <li>{t("preop.fieldPlannedProcedure")}</li>}
-            {fieldErrors.has("bp")          && <li>{t("preop.fieldBloodPressure")}</li>}
-            {fieldErrors.has("heartRate")   && <li>{t("preop.fieldHeartRate")}</li>}
-            {fieldErrors.has("respiratoryRate") && <li>{t("preop.fieldRespiratoryRate")}</li>}
-            {fieldErrors.has("airway")      && <li>{t("preop.fieldAirwayEvaluation")}</li>}
-            {fieldErrors.has("asaScore")    && <li>{t("preop.fieldAsaClass")}</li>}
-          </ul>
-        </div>
-      )}
+      <PreopErrorSummary fieldErrors={fieldErrors} />
       </fieldset>
 
       <PreopSubmitAction submitting={submitting} error={submitError} disabled={pediatricRecordReadOnly} />

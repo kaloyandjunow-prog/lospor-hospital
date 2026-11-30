@@ -191,6 +191,16 @@ export const STRUCTURAL_CONTRACTS = Object.freeze([
     forbidden: ["localStorage", "sessionStorage"],
   },
   {
+    // The page the Status QR code opens. Upstream reads only ?token=; without
+    // this the operator's activation and recovery links show "link invalid"
+    // (lost in the 10.9.1 vendoring, Hospital 1.15.0; restored in 1.15.1).
+    id: "web.reset-password-reads-fragment-token",
+    source: "web",
+    path: "apps/web/src/app/(auth)/reset-password/ResetPasswordForm.tsx",
+    required: ["passwordLinkToken", "window.location.hash", "PasswordStrength"],
+    forbidden: ["localStorage", "sessionStorage"],
+  },
+  {
     id: "web.e2e-local-api-command",
     source: "web",
     path: "apps/web/playwright.config.ts",
