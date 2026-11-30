@@ -597,6 +597,37 @@ reinstall или replacement USB месеци след публикацията 
 устройството за несвързани файлове. След installation и acceptance го изтрийте
 или архивирайте според release-retention policy.
 
+### Patch release на едно приложение
+
+Поправка на едно приложение (например телефонното) излиза като patch release:
+същата процедура, но се мести само това приложение и се преизграждат само
+неговите образи.
+
+1. Upstream пуснете само това repository:
+   `node scripts/upstream-train.mjs 10.9.2 --only lospor-mobile --yes`.
+   Core запазва своя pin; API и Web запазват версията си. Вендорираните api,
+   web и pwa трябва само да са от една линия (същия MAJOR.MINOR).
+2. Вендорирайте само това приложение (`npm run release:vendor -- pwa=10.9.2`),
+   после `release-version.mjs apply 1.15.1` и `check 1.15.1 --lane patch`.
+   Проверката отказва release, който мести миграция, договора на API
+   (`apps/api/src/generated/openapi.json`), exchange договора или линия спрямо
+   последния публикуван release: това е нова minor версия. Tag workflow пуска
+   същата проверка (`--lane auto`) за всеки release на линията на предишния.
+3. Quality и пълният клиничен end-to-end комплект се пускат както за всеки
+   release. Candidate преизползва по digest всеки образ, чиито входове не са
+   се променили спрямо предишния release, докато той е по-млад от
+   `maxAgeDays` в `release-image-reuse.json`; всеки образ се сканира отново
+   същия ден.
+4. Unfixed High, приета за линията (`"release": "1.15.x"` в
+   `release-risk-exceptions.json`), не изисква ново приемане; приета за точна
+   версия изисква. Fixable находка никога не се приема.
+5. Одобрете и публикувайте с една команда:
+   `node scripts/publish-release.mjs release <run-id> --key <ключ извън repository>`.
+
+Нощният workflow `security-watch` сканира образите на последния публикуван
+release и датите на exceptions и пада (с известие от GitHub) при всичко, на
+което би паднал следващият release, така че се знае преди деня на release.
+
 ## Автоматизиран gate
 
 Repository workflow трябва да премине:

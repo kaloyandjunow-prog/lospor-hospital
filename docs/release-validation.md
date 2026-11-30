@@ -614,6 +614,36 @@ media, the maintainer remains present and controls the release selection. Do
 not use the device for unrelated files. After installation and acceptance,
 erase or archive it according to the release-retention policy.
 
+### Patch release of one app
+
+A fix to one app (for example the phone app) ships as a patch release: the
+same procedure, but only that app moves and only its images are rebuilt.
+
+1. Upstream, release only that repository:
+   `node scripts/upstream-train.mjs 10.9.2 --only lospor-mobile --yes`.
+   Core keeps its pin; API and Web keep their version. The vendored api, web
+   and pwa only have to share a release line (the same MAJOR.MINOR).
+2. Vendor just that app (`npm run release:vendor -- pwa=10.9.2`), then
+   `release-version.mjs apply 1.15.1` and `check 1.15.1 --lane patch`.
+   The lane refuses a release that moves a migration, the API contract
+   (`apps/api/src/generated/openapi.json`), the exchange contract or a release
+   line since the last published release: that is a new minor version. The
+   tag workflow runs the same check (`--lane auto`) for every release on the
+   previous release's line.
+3. Quality and the full clinical end-to-end suite run as for any release. The
+   candidate reuses every image whose inputs did not change from the previous
+   release, by digest, while that release is younger than `maxAgeDays` in
+   `release-image-reuse.json`; every image is scanned again that day.
+4. An unfixed High accepted for the line (`"release": "1.15.x"` in
+   `release-risk-exceptions.json`) needs no new acceptance; one accepted for
+   an exact version does. A fixable finding is never accepted.
+5. Approve and publish with one command:
+   `node scripts/publish-release.mjs release <run-id> --key <key outside the repository>`.
+
+The nightly `security-watch` workflow scans the latest published release's
+images and the exception dates, and fails (with a GitHub notification) on
+anything the next release would fail on, so it is known before release day.
+
 ## Automated gate
 
 The repository workflow must pass:
