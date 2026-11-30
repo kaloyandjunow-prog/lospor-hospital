@@ -28,7 +28,7 @@ test("skips the release's own quality run only for a commit that already passed 
   reject("    if: needs.metadata.outputs.quality_reused != 'true'\n    uses: ./.github/workflows/quality.yml", "    if: false\n    uses: ./.github/workflows/quality.yml", /skipped only when the exact commit/)
   reject('node scripts/quality-already-passed.mjs "$GITHUB_REPOSITORY" "$GITHUB_SHA"', 'node scripts/quality-already-passed.mjs "$GITHUB_REPOSITORY" "$1"', /exact tagged commit/)
   reject("(needs.quality.result == 'skipped' && needs.metadata.outputs.quality_reused == 'true')", "needs.quality.result == 'skipped'", /accept a skipped quality gate only when it was reused/)
-  reject("!cancelled() && needs.metadata.result == 'success' && needs.clean-appliance.result == 'success'", "!cancelled() && needs.metadata.result == 'success'", /clean-appliance proof/)
+  reject("\n  candidate:\n", "\n  clean-appliance:\n    runs-on: ubuntu-24.04\n\n  candidate:\n", /exact candidate images, not on a separate source build/)
   reject("    if: ${{ !cancelled() && needs.metadata.result == 'success' && (needs.quality", "    if: ${{ always() && (needs.quality", /require the metadata gates/)
 })
 
@@ -45,9 +45,14 @@ test("reuses a previous image only from a provable lock, by digest and matching 
 })
 
 test("rejects a candidate workflow that does not check the release metadata first", () => {
+  // Checking the metadata without the patch lane is not enough either.
+  assert.throws(
+    () => assertReleaseWorkflowContract(candidate.replace(" --lane auto\n", "\n"), publisher, quality),
+    /patch release that moves a schema or contract/,
+  )
   assert.throws(
     () => assertReleaseWorkflowContract(
-      candidate.replace('        run: node scripts/release-version.mjs check "${{ steps.release.outputs.version }}"\n', ""),
+      candidate.replace('        run: node scripts/release-version.mjs check "${{ steps.release.outputs.version }}" --lane auto\n', ""),
       publisher,
       quality,
     ),

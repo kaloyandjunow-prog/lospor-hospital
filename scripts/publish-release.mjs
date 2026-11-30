@@ -12,6 +12,13 @@
 //     asks for PUBLISH hospital-X.Y.Z; and starts publish-release.yml with its
 //     three inputs.
 //
+//   node scripts/publish-release.mjs release <candidate-run-id> --key <private-key.pem>
+//     The two steps and the signature in one run, on the maintainer's machine:
+//     prepare, sign the lock with sign-release-lock.sh (the key goes to it on
+//     standard input and is never copied), publish after the same typed
+//     confirmation, wait until the release is immutable, then delete the
+//     candidate directory. The key file must live outside this repository.
+//
 // It never signs and never sees the private key: signing stays on the offline
 // machine, and only the public .sig comes back. It uses the maintainer's own gh
 // login, which can read the Immutable Releases setting the workflow token
@@ -19,8 +26,9 @@
 
 import { spawnSync } from "node:child_process"
 import { createHash, createPublicKey, verify } from "node:crypto"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { dirname, join, relative, resolve, isAbsolute } from "node:path"
+import { setTimeout as sleepFor } from "node:timers/promises"
 import { createInterface } from "node:readline/promises"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { summarizeReleaseDossier } from "./release-dossier-lib.mjs"
@@ -204,6 +212,55 @@ export async function publish(runId, deps) {
   return { dispatched: true }
 }
 
+/** True when `path` is inside the repository (where a private key must never be). */
+export function insideRepository(path, repositoryRoot = root) {
+  const from = relative(resolve(repositoryRoot), resolve(path))
+  return from === "" || (!from.startsWith("..") && !isAbsolute(from))
+}
+
+/**
+ * prepare, sign, publish, wait, clean up. `sign(lockPath, keyPem)` writes the
+ * .sig beside the lock; publish() verifies it against the committed public key
+ * before anything is dispatched, so a wrong key stops here.
+ */
+export async function release(runId, keyPath, deps) {
+  const { say, sign, readKey = path => readFileSync(path, "utf8"), wait = sleepFor, poll = 30_000, maxWait = 2 * 3_600_000 } = deps
+  if (!keyPath) refuse("Give the private signing key with --key <path>, outside this repository.")
+  if (insideRepository(keyPath, deps.repositoryRoot ?? root)) refuse("The signing key is inside the repository. Keep it outside, where it cannot be committed.")
+  if (!existsSync(keyPath)) refuse(`No signing key at ${keyPath}.`)
+  const { candidate, lockPath } = await prepare(runId, deps)
+  if (!existsSync(`${lockPath}.sig`)) {
+    sign(lockPath, readKey(keyPath))
+    say(`Signed ${candidate.lockName}.`)
+  } else {
+    say(`Using the signature already beside ${candidate.lockName}; publish checks it.`)
+  }
+  const published = await publish(runId, deps)
+  if (!published.dispatched) return { published: false }
+  say("Waiting for the release to be published and immutable...")
+  const deadline = Date.now() + maxWait
+  for (;;) {
+    let state = null
+    try {
+      state = json(deps.gh(["release", "view", candidate.tag, "--repo", REPOSITORY, "--json", "isDraft,isImmutable"]), "the release")
+    } catch (error) {
+      if (error.refusal) throw error
+    }
+    if (state?.isImmutable === true && state.isDraft !== true) break
+    if (Date.now() > deadline) refuse(`${candidate.tag} was not published within ${Math.round(maxWait / 60_000)} minutes. Check the publish-release run; the candidate directory is kept.`)
+    await wait(poll)
+  }
+  rmSync(resolve(deps.cwd, candidate.directory), { recursive: true, force: true })
+  say(`${candidate.tag} is published and immutable. Removed ${candidate.directory}.`)
+  return { published: true }
+}
+
+function realSign(lockPath, keyPem) {
+  const result = spawnSync("sh", [join(root, "scripts/sign-release-lock.sh"), lockPath], { input: keyPem, stdio: ["pipe", "inherit", "inherit"] })
+  if (result.error) refuse("sh is needed to run sign-release-lock.sh (Git Bash on Windows).")
+  if (result.status !== 0) refuse("sign-release-lock.sh did not sign the lock. Nothing was published.")
+}
+
 function realGh(args) {
   const result = spawnSync("gh", args, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "inherit"] })
   if (result.error) refuse("The GitHub CLI (gh) is not available. Install it and run: gh auth login")
@@ -228,14 +285,16 @@ async function realPrompt(question) {
 
 async function main() {
   const [command, runId, ...extra] = process.argv.slice(2)
-  const deps = { gh: realGh, node: realNode, prompt: realPrompt, say: line => console.log(line), cwd: process.cwd() }
-  if (extra.length > 0 || !["prepare", "publish"].includes(command)) {
-    console.error("Usage: node scripts/publish-release.mjs prepare <candidate-run-id>\n       node scripts/publish-release.mjs publish <candidate-run-id>")
+  const deps = { gh: realGh, node: realNode, prompt: realPrompt, sign: realSign, say: line => console.log(line), cwd: process.cwd() }
+  const keyed = command === "release" && extra.length === 2 && extra[0] === "--key"
+  if (!["prepare", "publish", "release"].includes(command) || (command === "release" ? !keyed : extra.length > 0)) {
+    console.error("Usage: node scripts/publish-release.mjs prepare <candidate-run-id>\n       node scripts/publish-release.mjs publish <candidate-run-id>\n       node scripts/publish-release.mjs release <candidate-run-id> --key <private-key.pem>")
     process.exit(2)
   }
   try {
     if (command === "prepare") await prepare(runId, deps)
-    else await publish(runId, deps)
+    else if (command === "publish") await publish(runId, deps)
+    else await release(runId, extra[1], deps)
   } catch (error) {
     console.error(error.refusal ? error.message : `Stopped: ${error.message}`)
     process.exit(1)

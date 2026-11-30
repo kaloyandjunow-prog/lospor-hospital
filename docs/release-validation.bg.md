@@ -486,7 +486,21 @@ run и SHA-256 на lock и иска literal confirmation `PUBLISH hospital-<ver
 Едва тогава стартира `publish-release.yml` с трите му входа:
 `candidate_run_id`, `release_signature_base64` и `confirm_publication`. Същите
 три полета могат да се въведат ръчно във формуляра GitHub Actions. Подписът е
-публичен; private key никога не се въвежда никъде. Rerun на candidate workflow е
+публичен; private key никога не се въвежда никъде.
+
+На собствената машина на maintainer трите стъпки могат да се пуснат като една:
+
+```powershell
+node .scriptspublish-release.mjs release 12345678901 --key D:offlinemaintainer.key
+```
+
+`release` пуска `prepare`, подписва lock със `sign-release-lock.sh` (ключът
+му се подава на standard input и никъде не се копира; ключ вътре в repository
+се отказва), пуска `publish` със същото въведено потвърждение, чака release да
+е публикуван и immutable и после изтрива candidate директорията. Всички
+проверки на `prepare` и `publish` важат без промяна.
+
+Rerun на candidate workflow е
 отделен candidate и изисква собствен `prepare`.
 
 Publication workflow извежда версията от tag на candidate run, attempt от run, а
@@ -583,6 +597,37 @@ reinstall или replacement USB месеци след публикацията 
 устройството за несвързани файлове. След installation и acceptance го изтрийте
 или архивирайте според release-retention policy.
 
+### Patch release на едно приложение
+
+Поправка на едно приложение (например телефонното) излиза като patch release:
+същата процедура, но се мести само това приложение и се преизграждат само
+неговите образи.
+
+1. Upstream пуснете само това repository:
+   `node scripts/upstream-train.mjs 10.9.2 --only lospor-mobile --yes`.
+   Core запазва своя pin; API и Web запазват версията си. Вендорираните api,
+   web и pwa трябва само да са от една линия (същия MAJOR.MINOR).
+2. Вендорирайте само това приложение (`npm run release:vendor -- pwa=10.9.2`),
+   после `release-version.mjs apply 1.15.1` и `check 1.15.1 --lane patch`.
+   Проверката отказва release, който мести миграция, договора на API
+   (`apps/api/src/generated/openapi.json`), exchange договора или линия спрямо
+   последния публикуван release: това е нова minor версия. Tag workflow пуска
+   същата проверка (`--lane auto`) за всеки release на линията на предишния.
+3. Quality и пълният клиничен end-to-end комплект се пускат както за всеки
+   release. Candidate преизползва по digest всеки образ, чиито входове не са
+   се променили спрямо предишния release, докато той е по-млад от
+   `maxAgeDays` в `release-image-reuse.json`; всеки образ се сканира отново
+   същия ден.
+4. Unfixed High, приета за линията (`"release": "1.15.x"` в
+   `release-risk-exceptions.json`), не изисква ново приемане; приета за точна
+   версия изисква. Fixable находка никога не се приема.
+5. Одобрете и публикувайте с една команда:
+   `node scripts/publish-release.mjs release <run-id> --key <ключ извън repository>`.
+
+Нощният workflow `security-watch` сканира образите на последния публикуван
+release и датите на exceptions и пада (с известие от GitHub) при всичко, на
+което би паднал следващият release, така че се знае преди деня на release.
+
 ## Автоматизиран gate
 
 Repository workflow трябва да премине:
@@ -640,7 +685,11 @@ configuration и ordered root filesystem на candidate. Всяка Critical и 
 fixable High vulnerability блокира candidate. Unfixed High се допуска само от
 точен entry в `release-risk-exceptions.json`, който посочва requested release,
 logical image, vulnerability, package, смислена justification и бъдеща expiry
-date. Stale, duplicate, inexact и unused exceptions водят до failure.
+date. Release е точна версия ("1.15.0") или линия ("1.15.x"): entry за линия
+покрива нейните patch releases до expiry date, така че поправка на едно
+приложение не изисква находката да се приема отново; нова minor версия изисква.
+Entry никога не покрива fixable находка. Stale, duplicate, inexact и unused
+exceptions водят до failure.
 
 Всяко външно GitHub Action в quality, candidate и publication workflows е
 фиксирано към прегледан full commit SHA с human-readable version до него.

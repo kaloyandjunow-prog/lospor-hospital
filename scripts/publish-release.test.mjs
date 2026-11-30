@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
-import { createHash, generateKeyPairSync, sign } from "node:crypto"
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { createHash, createPrivateKey, generateKeyPairSync, sign } from "node:crypto"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { REPOSITORY, prepare, publish, readCandidate } from "./publish-release.mjs"
+import { REPOSITORY, insideRepository, prepare, publish, readCandidate, release } from "./publish-release.mjs"
 
 const COMMIT = "0123456789abcdef0123456789abcdef01234567"
 const RUN = "34719828380"
@@ -48,7 +48,7 @@ function github(overrides = {}) {
     }
     throw new Error(`unexpected gh ${args.join(" ")}`)
   }
-  return { gh, calls }
+  return { gh, calls, answers }
 }
 
 const lock = Buffer.from("LOSPOR-HOSPITAL-RELEASE-LOCK-V2\nrelease\t1.4.0\n")
@@ -209,4 +209,59 @@ test("publish refuses a lock that no longer matches its sidecar", async () => {
   await signed(space)
   writeFileSync(join(directoryOf(space.cwd), "lospor-hospital-1.4.0-release.lock"), Buffer.concat([lock, Buffer.from("x")]))
   await assert.rejects(publish(RUN, { ...space, gh: github().gh, prompt: async () => "" }), /does not match its \.sha256 sidecar/)
+})
+
+function keyFile(space, privateKey = space.privateKey) {
+  const outside = mkdtempSync(join(tmpdir(), "hospital-key-"))
+  const path = join(outside, "maintainer.key")
+  writeFileSync(path, privateKey.export({ type: "pkcs8", format: "pem" }))
+  return path
+}
+
+/** A signer standing in for sign-release-lock.sh: Ed25519 over the lock with the PEM it is given. */
+const fakeSign = (lockPath, pem) => writeFileSync(`${lockPath}.sig`, sign(null, readFileSync(lockPath), createPrivateKey(pem)))
+
+test("release prepares, signs, publishes after the typed confirmation, waits for immutability and removes the candidate", async () => {
+  const space = workspace()
+  const world = github()
+  const gh = world.gh
+  // The publish workflow finishes on the second poll.
+  let polls = 0
+  const result = await release(RUN, keyFile(space), {
+    ...space, gh, sign: fakeSign, repositoryRoot: space.cwd + "-repo",
+    verifyDossier: async () => dossierSummary,
+    prompt: async () => "PUBLISH hospital-1.4.0",
+    wait: async () => { polls++; if (polls === 2) world.answers.release = { isDraft: false, isImmutable: true } },
+    poll: 1,
+  })
+  assert.equal(result.published, true)
+  assert.ok(world.calls.some(args => args[0] === "workflow"))
+  assert.equal(existsSync(directoryOf(space.cwd)), false)
+  assert.ok(space.lines.some(line => line.includes("published and immutable")))
+})
+
+test("release refuses a key inside the repository, a missing key, a wrong key, and keeps the candidate when not confirmed", async () => {
+  const space = workspace()
+  assert.equal(insideRepository(join(space.cwd, "k.pem"), space.cwd), true)
+  assert.equal(insideRepository(join(tmpdir(), "elsewhere", "k.pem"), space.cwd), false)
+  await assert.rejects(release(RUN, join(space.cwd, "k.pem"), { ...space, repositoryRoot: space.cwd, gh: github().gh }), /inside the repository/)
+  await assert.rejects(release(RUN, join(tmpdir(), "no-such-dir-xyz", "k.pem"), { ...space, repositoryRoot: space.cwd + "-repo", gh: github().gh }), /No signing key/)
+  await assert.rejects(release(RUN, undefined, { ...space, gh: github().gh }), /--key/)
+
+  const wrong = workspace()
+  const wrongWorld = github()
+  await assert.rejects(release(RUN, keyFile(wrong, generateKeyPairSync("ed25519").privateKey), {
+    ...wrong, gh: wrongWorld.gh, sign: fakeSign, repositoryRoot: wrong.cwd + "-repo",
+    verifyDossier: async () => dossierSummary, prompt: async () => "PUBLISH hospital-1.4.0",
+  }), /does not verify/)
+  assert.ok(!wrongWorld.calls.some(args => args[0] === "workflow"))
+
+  const declined = workspace()
+  const declinedWorld = github()
+  const result = await release(RUN, keyFile(declined), {
+    ...declined, gh: declinedWorld.gh, sign: fakeSign, repositoryRoot: declined.cwd + "-repo",
+    verifyDossier: async () => dossierSummary, prompt: async () => "no",
+  })
+  assert.equal(result.published, false)
+  assert.equal(existsSync(directoryOf(declined.cwd)), true)
 })

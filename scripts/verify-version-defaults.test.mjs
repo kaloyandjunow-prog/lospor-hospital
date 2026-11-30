@@ -87,10 +87,18 @@ test("test scripts and node_modules are not read", () => {
   assert.equal(result.ok, true, result.output)
 })
 
-test("the api, web and phone app must be vendored at one upstream version", () => {
+test("the api, web and phone app must be vendored from one upstream release line", () => {
   const split = run(tree({ versions: { pwa: { version: "9.12.2" } } }))
   assert.equal(split.ok, false)
-  assert.match(split.output, /same upstream version.*pwa 9\.12\.2/s)
+  assert.match(split.output, /same upstream release line.*pwa 9\.12\.2/s)
+
+  const minorApart = run(tree({ versions: { web: { version: "9.14.0" } } }))
+  assert.equal(minorApart.ok, false)
+  assert.match(minorApart.output, /web 9\.14\.0/)
+
+  // A patch release of one app alone is allowed: that is how a phone-only fix ships.
+  const patchApart = run(tree({ versions: { pwa: { version: "9.13.2" } } }))
+  assert.equal(patchApart.ok, true, patchApart.output)
 
   const missing = run(tree({ versions: { web: {} } }))
   assert.equal(missing.ok, false)

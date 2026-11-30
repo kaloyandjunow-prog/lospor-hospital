@@ -10,6 +10,7 @@ import {
   changelogHighlights,
   changelogSections,
   check,
+  patchLaneProblems,
   pinSentence,
   replacePinSentence,
 } from "./release-version.mjs"
@@ -142,4 +143,25 @@ test("changelog sections are taken strictly after the vendored version, and only
   const text = "## [9.14.0] - d\n\n- **A.** x\n- plain\n\n## [9.13.9] - d\n\n- **B**\n\n## [9.13.8] - d\n\n- **C**\n"
   assert.deepEqual(changelogSections(text, "9.13.8", "9.14.0").map(section => section.version), ["9.14.0", "9.13.9"])
   assert.deepEqual(changelogHighlights(changelogSections(text, "9.13.8", "9.14.0")[0].body), ["A."])
+})
+
+const lane = (over = {}) => ({
+  sources: { ...pins("10.9.1"), exchangeContract: { version: "2.9.3" } },
+  newestMigration: "20261125100000_lnch_identifier_type",
+  openapiOid: "abc",
+  ...over,
+})
+
+test("a patch of one app on the same line, with nothing else moved, is a patch release", () => {
+  const next = lane({ sources: { ...lane().sources, pwa: { version: "10.9.2" } } })
+  assert.deepEqual(patchLaneProblems({ current: next, previous: lane() }), [])
+})
+
+test("a new line, migration, API contract or exchange contract is not a patch release", () => {
+  const refused = over => patchLaneProblems({ current: lane(over), previous: lane() }).join("\n")
+  assert.match(refused({ sources: { ...lane().sources, web: { version: "10.10.0" } } }), /web moved release line \(10\.9\.1 -> 10\.10\.0\)/)
+  assert.match(refused({ sources: { ...lane().sources, core: { version: "11.0.0" } } }), /core moved release line/)
+  assert.match(refused({ newestMigration: "20261201000000_x" }), /needs the full release/)
+  assert.match(refused({ openapiOid: "def" }), /openapi\.json\) changed/)
+  assert.match(refused({ sources: { ...lane().sources, exchangeContract: { version: "2.10.0" } } }), /exchange contract moved \(2\.9\.3 -> 2\.10\.0\)/)
 })

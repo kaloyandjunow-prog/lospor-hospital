@@ -93,6 +93,10 @@ test("previous images come from the lock, by digest, only while the release is y
   const old = previousImages({ lock, publishedAt: new Date(now.getTime() - (MAX_AGE_DAYS + 1) * 86_400_000).toISOString(), now })
   assert.deepEqual(old.images, [])
   assert.match(old.reason, /days old/)
+  // The limit is the hospital's to set in release-image-reuse.json.
+  const gap = previousImages({ lock, publishedAt: new Date(now.getTime() - 40 * 86_400_000).toISOString(), now, maxAgeDays: 60 })
+  assert.equal(gap.images.length, 1)
+  assert.match(previousImages({ lock, publishedAt: new Date(now.getTime() - 40 * 86_400_000).toISOString(), now }).reason, /limit 14/)
   assert.throws(() => previousImages({ lock: Buffer.from("not a lock"), publishedAt: "2026-10-04T00:00:00Z", now }), /not a release lock/)
   assert.throws(() => previousImages({ lock, publishedAt: "yesterday", now }), /not a publication time/)
   assert.throws(() => previousImages({ lock: Buffer.from(lock.toString().replace(`sha256:${"a".repeat(64)}`, "latest")), publishedAt: "2026-10-04T00:00:00Z", now }), /no digest/)

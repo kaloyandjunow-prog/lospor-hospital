@@ -497,7 +497,21 @@ commit, run and lock SHA-256, and asks for the literal confirmation
 its three inputs: `candidate_run_id`, `release_signature_base64` and
 `confirm_publication`. The same three fields can be entered in the GitHub
 Actions form by hand. The signature is public; the private key is never entered
-anywhere. A rerun of the candidate workflow is a distinct candidate and needs
+anywhere.
+
+On the maintainer's own machine the three steps can run as one:
+
+```powershell
+node .scriptspublish-release.mjs release 12345678901 --key D:offlinemaintainer.key
+```
+
+`release` runs `prepare`, signs the lock with `sign-release-lock.sh` (the key
+goes to it on standard input and is never copied; a key file inside the
+repository is refused), runs `publish` with the same typed confirmation, waits
+until the release is published and immutable, and then deletes the candidate
+directory. Every check of `prepare` and `publish` applies unchanged.
+
+A rerun of the candidate workflow is a distinct candidate and needs
 its own `prepare`.
 
 The publication workflow derives the version from the candidate run's tag, the
@@ -600,6 +614,36 @@ media, the maintainer remains present and controls the release selection. Do
 not use the device for unrelated files. After installation and acceptance,
 erase or archive it according to the release-retention policy.
 
+### Patch release of one app
+
+A fix to one app (for example the phone app) ships as a patch release: the
+same procedure, but only that app moves and only its images are rebuilt.
+
+1. Upstream, release only that repository:
+   `node scripts/upstream-train.mjs 10.9.2 --only lospor-mobile --yes`.
+   Core keeps its pin; API and Web keep their version. The vendored api, web
+   and pwa only have to share a release line (the same MAJOR.MINOR).
+2. Vendor just that app (`npm run release:vendor -- pwa=10.9.2`), then
+   `release-version.mjs apply 1.15.1` and `check 1.15.1 --lane patch`.
+   The lane refuses a release that moves a migration, the API contract
+   (`apps/api/src/generated/openapi.json`), the exchange contract or a release
+   line since the last published release: that is a new minor version. The
+   tag workflow runs the same check (`--lane auto`) for every release on the
+   previous release's line.
+3. Quality and the full clinical end-to-end suite run as for any release. The
+   candidate reuses every image whose inputs did not change from the previous
+   release, by digest, while that release is younger than `maxAgeDays` in
+   `release-image-reuse.json`; every image is scanned again that day.
+4. An unfixed High accepted for the line (`"release": "1.15.x"` in
+   `release-risk-exceptions.json`) needs no new acceptance; one accepted for
+   an exact version does. A fixable finding is never accepted.
+5. Approve and publish with one command:
+   `node scripts/publish-release.mjs release <run-id> --key <key outside the repository>`.
+
+The nightly `security-watch` workflow scans the latest published release's
+images and the exception dates, and fails (with a GitHub notification) on
+anything the next release would fail on, so it is known before release day.
+
 ## Automated gate
 
 The repository workflow must pass:
@@ -657,7 +701,11 @@ Every Critical and every fixable High vulnerability blocks the candidate. An
 unfixed High is allowed only by an exact entry in
 `release-risk-exceptions.json` naming the requested release, logical image,
 vulnerability, package, meaningful justification, and future expiry date.
-Stale, duplicate, inexact, and unused exceptions fail.
+The release is either exact ("1.15.0") or a release line ("1.15.x"): a line
+entry covers that line's patch releases until it expires, so a one-app fix
+does not need the finding accepted again; a new minor release does. No entry
+ever covers a fixable finding. Stale, duplicate, inexact, and unused
+exceptions fail.
 
 Every external GitHub Action in the quality, candidate, and publication
 workflows is pinned to a reviewed full commit SHA, with its human-readable

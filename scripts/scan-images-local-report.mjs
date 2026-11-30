@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process"
 import { readFileSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { pathToFileURL } from "node:url"
+import { exceptionCoversRelease } from "./release-artifacts-lib.mjs"
 
 export function findingsOf(report, image) {
   const out = []
@@ -28,7 +29,7 @@ export function compare(findings, exceptions, release) {
   return {
     uncovered: findings.filter(finding => !recorded.has(key(finding))),
     unused: exceptions.filter(exception => !found.has(key(exception))),
-    stale: exceptions.filter(exception => found.has(key(exception)) && exception.release !== release),
+    stale: exceptions.filter(exception => found.has(key(exception)) && !exceptionCoversRelease(exception.release, release)),
   }
 }
 
