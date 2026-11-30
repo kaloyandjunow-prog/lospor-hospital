@@ -112,8 +112,10 @@ for (const file of targets) {
   })
 }
 
-// The API, the web app and the phone app are released upstream as one set, and
-// they share request/response contracts. Vendoring one without the others is how
+// The API, the web app and the phone app share request/response contracts, so
+// they must come from one upstream release line: the same MAJOR.MINOR. A patch
+// release (10.9.1 -> 10.9.2) never changes a contract, which is what lets one
+// app be fixed alone. Vendoring a different line is how
 // 1.2.3 shipped a candidate whose lab scanning was broken: apps/api moved to
 // 9.5.0, which had made per-case AI consent a required request field, while
 // apps/web and apps/pwa stayed at 9.4.0 and went on sending the old body. Every
@@ -124,14 +126,15 @@ for (const file of targets) {
 // verify-upstream already ties it down from the other side by requiring every
 // app lock to record the vendored core's version.
 const clientSet = ["api", "web", "pwa"]
+const releaseLine = version => /^(\d+)\.(\d+)\.\d+/.exec(version)?.slice(1, 3).join(".") ?? version
 const clientVersions = clientSet.map(name => [name, manifest.sources?.[name]?.version])
 const missing = clientVersions.filter(([, version]) => !version).map(([name]) => name)
 if (missing.length) {
   problems.push(`UPSTREAM_VERSIONS.json is missing a version for: ${missing.join(", ")}.`)
-} else if (new Set(clientVersions.map(([, version]) => version)).size !== 1) {
+} else if (new Set(clientVersions.map(([, version]) => releaseLine(version))).size !== 1) {
   problems.push(
-    "The vendored api, web and pwa must be the same upstream version -- they are "
-    + `released as one set and share request contracts. Found ${clientVersions.map(([name, version]) => `${name} ${version}`).join(", ")}.`,
+    "The vendored api, web and pwa must come from the same upstream release line (the same MAJOR.MINOR; "
+    + `patch versions may differ) -- they share request contracts. Found ${clientVersions.map(([name, version]) => `${name} ${version}`).join(", ")}.`,
   )
 }
 

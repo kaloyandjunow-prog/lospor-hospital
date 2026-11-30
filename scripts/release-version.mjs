@@ -15,6 +15,11 @@
 //     changelog entry is written, not a draft. Runs in release.yml's metadata
 //     job, so a forgotten step fails in seconds instead of after the build.
 //
+//   node scripts/release-version.mjs check <X.Y.Z> --lane patch [--previous <X.Y.Z>]
+//     As `check`, and the release is provably a patch of the last published one:
+//     same release lines, same newest migration, same API contract, same exchange
+//     contract. A fix to one app can then ship without the full release ceremony.
+//
 // Replaces the one-off metadata script written by hand for each release.
 
 import { execFileSync } from "node:child_process"
@@ -35,6 +40,7 @@ const PATHS = {
   compatibility: "release-compatibility.tsv",
   rollback: "release-rollback-justification.json",
   migrations: "apps/api/prisma/migrations",
+  openapi: "apps/api/src/generated/openapi.json",
   changelog: "CHANGELOG.md",
   validationEn: "docs/release-validation.md",
   validationBg: "docs/release-validation.bg.md",
@@ -279,6 +285,75 @@ export function check(root, release) {
   return problems
 }
 
+const releaseLine = version => /^(\d+)\.(\d+)\.\d+/.exec(version ?? "")?.slice(1, 3).join(".") ?? null
+
+/**
+ * The patch lane: a Hospital release that may skip the full release ceremony
+ * because it changes nothing a client or the database depends on.
+ *
+ * `current` and `previous` are { sources, newestMigration, openapiOid }, the
+ * first read from this tree and the second from the last published release's
+ * tag. A patch release keeps every app on its release line (same MAJOR.MINOR),
+ * the schema at the same newest migration, the API's request/response contract
+ * byte-identical, and the exchange contract at the same version. Anything else
+ * needs the full release, so the refusal says what moved.
+ */
+export function patchLaneProblems({ current, previous }) {
+  const problems = []
+  for (const key of ["api", "web", "pwa", "core"]) {
+    const was = previous.sources?.[key]?.version
+    const now = current.sources?.[key]?.version
+    if (releaseLine(was) === null || releaseLine(now) === null) { problems.push(`${key} has no comparable version (${was} -> ${now}).`); continue }
+    if (releaseLine(was) !== releaseLine(now)) problems.push(`${key} moved release line (${was} -> ${now}); a patch release keeps the line.`)
+  }
+  if (current.sources?.exchangeContract?.version !== previous.sources?.exchangeContract?.version) {
+    problems.push(`The exchange contract moved (${previous.sources?.exchangeContract?.version} -> ${current.sources?.exchangeContract?.version}).`)
+  }
+  if (current.newestMigration !== previous.newestMigration) {
+    problems.push(`The schema moved (${previous.newestMigration} -> ${current.newestMigration}); a migration needs the full release.`)
+  }
+  if (current.openapiOid !== previous.openapiOid) {
+    problems.push("The API request/response contract (apps/api/src/generated/openapi.json) changed; a contract change needs the full release.")
+  }
+  return problems
+}
+
+function gitOut(root, ...args) {
+  return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()
+}
+
+/** The highest published hospital-X.Y.Z tag below `release`. */
+export function previousReleaseTag(root, release) {
+  const higher = (a, b) => a.split(".").map(Number).reduce((r, n, i) => r || n - Number(b.split(".")[i]), 0)
+  const tags = gitOut(root, "tag", "--list", "hospital-*").split("\n")
+    .map(tag => /^hospital-(\d+\.\d+\.\d+)$/.exec(tag)?.[1]).filter(Boolean)
+    .filter(version => higher(version, release) < 0).sort(higher)
+  return tags.at(-1) ?? refuse(`No earlier hospital-* tag than ${release} to compare the patch lane with.`)
+}
+
+function laneSnapshot(root, tag) {
+  const at = path => `${tag}:${path}`
+  if (tag === null) {
+    return {
+      sources: readJson(root, PATHS.upstream).sources,
+      newestMigration: newestMigration(root),
+      openapiOid: gitOut(root, "hash-object", "--path", PATHS.openapi, join(root, PATHS.openapi)),
+    }
+  }
+  const migrations = gitOut(root, "ls-tree", "--name-only", tag, `${PATHS.migrations}/`).split("\n")
+    .map(line => line.split("/").at(-1)).filter(name => /^\d{14}_/.test(name)).sort()
+  return {
+    sources: JSON.parse(gitOut(root, "show", at(PATHS.upstream))).sources,
+    newestMigration: migrations.at(-1) ?? refuse(`${tag} lists no migrations.`),
+    openapiOid: gitOut(root, "rev-parse", at(PATHS.openapi)),
+  }
+}
+
+export function checkPatchLane(root, release, previousRelease) {
+  const tag = `hospital-${previousRelease ?? previousReleaseTag(root, release)}`
+  return { tag, problems: patchLaneProblems({ current: laneSnapshot(root, null), previous: laneSnapshot(root, tag) }) }
+}
+
 function main() {
   const [command, release, ...rest] = process.argv.slice(2)
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
@@ -298,6 +373,11 @@ function main() {
     } else if (command === "check") {
       if (!VERSION.test(release ?? "")) refuse("Usage: node scripts/release-version.mjs check <X.Y.Z>")
       const problems = check(root, release)
+      if (rest.includes("--lane")) {
+        if (option("lane") !== "patch") refuse("--lane takes the value patch.")
+        const lane = checkPatchLane(root, release, option("previous"))
+        for (const problem of lane.problems) problems.push(`Not a patch release against ${lane.tag}: ${problem}`)
+      }
       if (problems.length > 0) {
         for (const problem of problems) console.error(problem)
         process.exit(1)
