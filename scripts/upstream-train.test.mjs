@@ -173,3 +173,29 @@ test("the plan names every step, and the browser merge where main is protected",
   assert.ok(steps.some(step => step.startsWith("lospor-api: wait for CI, then wait for you to merge it in the browser")))
   assert.ok(steps.some(step => step.startsWith("lospor-core: wait for CI, then squash-merge")))
 })
+
+test("a narrowed train releases only the named repository and leaves Core's pin alone", async () => {
+  const w = world()
+  const lines = []
+  await runTrain({ version: VERSION, only: ["lospor-mobile"], root: ROOT, exec: w.exec, say: line => lines.push(line), poll: 1, maxWait: 2000, read: w.read, write: w.write, exists: w.exists })
+  for (const [repo, state] of w.repos) assert.equal(state.tags.has(`v${VERSION}`), repo === "lospor-mobile", repo)
+  assert.equal(w.repos.get("lospor-mobile").merges, 1)
+  assert.deepEqual(w.repos.get("lospor-mobile").commits, [])
+  assert.match(w.files.get(join(ROOT, "lospor-mobile", "package-lock.json")), /"version": "9\.13\.9"/)
+  assert.ok(w.calls.every(call => call.startsWith("lospor-mobile ")), w.calls.join("\n"))
+})
+
+test("a narrowed train that includes Core still pins it", async () => {
+  const w = world()
+  await runTrain({ version: VERSION, only: ["lospor-core", "lospor-app"], root: ROOT, exec: w.exec, say: () => {}, poll: 1, maxWait: 2000, read: w.read, write: w.write, exists: w.exists })
+  assert.deepEqual(w.repos.get("lospor-app").commits, [`Core dependency moved to ${VERSION}`])
+  assert.equal(w.repos.get("lospor-mobile").tags.size, 0)
+})
+
+test("--only refuses an unknown or empty repository list, and the plan follows it", () => {
+  assert.throws(() => plan(VERSION, ["lospor-nothing"]), TrainError)
+  assert.throws(() => plan(VERSION, []), TrainError)
+  const steps = plan(VERSION, ["lospor-mobile"])
+  assert.ok(steps.every(step => step.startsWith("lospor-mobile:")))
+  assert.ok(!steps.some(step => step.includes("pin @lospor/core")))
+})

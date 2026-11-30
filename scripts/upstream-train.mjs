@@ -3,6 +3,9 @@
 //
 //   node scripts/upstream-train.mjs <X.Y.Z>          print the plan, change nothing
 //   node scripts/upstream-train.mjs <X.Y.Z> --yes    run it
+//   node scripts/upstream-train.mjs <X.Y.Z> --only lospor-mobile[,lospor-app,...] [--yes]
+//                                                    release only those repositories
+//                                                    (a patch of one app; Core keeps its pin)
 //
 // Order: Core first, then Web and PWA, then docs, then API (whose tag starts
 // the cross-repository gate, so every other tag must already exist) -- each repo's PR
@@ -41,6 +44,17 @@ export const TRAIN = Object.freeze([
   { repo: "lospor-docs", pinsCore: false, protectedMain: true },
   { repo: "lospor-api", pinsCore: true, protectedMain: true },
 ])
+/** The Hospital vendoring key of each repository, for the "Next:" line. */
+export const VENDOR_KEY = Object.freeze({ "lospor-core": "core", "lospor-api": "api", "lospor-app": "web", "lospor-mobile": "pwa" })
+/** The train, narrowed to `only` (repository names) when given; order is kept. */
+export function selectTrain(only) {
+  if (!only) return TRAIN
+  const known = TRAIN.map(entry => entry.repo)
+  const unknown = only.filter(repo => !known.includes(repo))
+  if (unknown.length > 0) refuse(`Unknown repository in --only: ${unknown.join(", ")} (known: ${known.join(", ")})`)
+  if (only.length === 0) refuse("--only names no repository")
+  return TRAIN.filter(entry => only.includes(entry.repo))
+}
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 /** One word per check: a status context's state, or a check run's conclusion once complete. */
 const CHECK_STATES = '.statusCheckRollup | map(if .__typename == "StatusContext" then .state elif .status == "COMPLETED" then .conclusion else "PENDING" end) | join(",")'
@@ -63,23 +77,28 @@ export function pinCore(packageText, lockText, to, commit) {
 }
 
 /** The plan, as the steps a maintainer reads before approving it. */
-export function plan(version) {
-  return TRAIN.flatMap(({ repo, pinsCore, protectedMain }) => [
+export function plan(version, only) {
+  const train = selectTrain(only)
+  const corePinned = !only || only.includes("lospor-core")
+  return train.flatMap(({ repo, pinsCore, protectedMain }) => [
     `${repo}: check version ${version}, its changelog entry and a clean release branch`,
-    ...(pinsCore ? [`${repo}: pin @lospor/core to v${version} at Core's merged commit, and commit`] : []),
+    ...(pinsCore && corePinned ? [`${repo}: pin @lospor/core to v${version} at Core's merged commit, and commit`] : []),
     `${repo}: push the branch and open (or reuse) its PR`,
     `${repo}: wait for CI, then ${protectedMain ? "wait for you to merge it in the browser (protected main)" : "squash-merge"}`,
     `${repo}: tag the merged commit on main as v${version} and push the tag`,
   ])
 }
 
-export async function runTrain({ version, root, exec, say, poll = 30_000, maxWait = 6 * 3_600_000, read = readFileSync, write = writeFileSync, exists = existsSync }) {
+export async function runTrain({ version, only, root, exec, say, poll = 30_000, maxWait = 6 * 3_600_000, read = readFileSync, write = writeFileSync, exists = existsSync }) {
   if (!VERSION.test(version)) refuse(`'${version}' is not X.Y.Z`)
   const git = (repo, ...args) => exec("git", args, join(root, repo)).trim()
   const gh = (repo, ...args) => exec("gh", [...args, "--repo", `${OWNER}/${repo}`], join(root, repo)).trim()
   let coreCommit = null
+  const train = selectTrain(only)
+  // A narrowed train that leaves Core out keeps each app's existing Core pin.
+  const corePinned = !only || only.includes("lospor-core")
 
-  for (const { repo, pinsCore, protectedMain } of TRAIN) {
+  for (const { repo, pinsCore, protectedMain } of train) {
     const dir = join(root, repo)
     if (!exists(dir)) refuse(`${repo} is not cloned under ${root}`)
     const tag = `v${version}`
@@ -97,7 +116,7 @@ export async function runTrain({ version, root, exec, say, poll = 30_000, maxWai
     if (pkg.version !== version) refuse(`${repo} package.json is ${pkg.version}, not ${version}`)
     if (!read(join(dir, "CHANGELOG.md"), "utf8").includes(`## [${version}]`)) refuse(`${repo} CHANGELOG.md has no [${version}] entry`)
 
-    if (pinsCore) {
+    if (pinsCore && corePinned) {
       if (!coreCommit) refuse(`${repo} needs Core ${tag}, which is not released yet`)
       const pinned = pinCore(read(join(dir, "package.json"), "utf8"), read(join(dir, "package-lock.json"), "utf8"), version, coreCommit)
       write(join(dir, "package.json"), pinned.pkg)
@@ -173,20 +192,28 @@ function realExec(command, args, cwd) {
 }
 
 async function main() {
-  const [version, ...flags] = process.argv.slice(2)
+  const [version, ...rest] = process.argv.slice(2)
+  const onlyAt = rest.indexOf("--only")
+  const only = onlyAt === -1 ? undefined : (rest[onlyAt + 1] ?? "").split(",").filter(Boolean)
+  const flags = rest.filter((flag, index) => onlyAt === -1 || (index !== onlyAt && index !== onlyAt + 1))
   const root = process.env.LOSPOR_UPSTREAM_ROOT ?? join(fileURLToPath(new URL("..", import.meta.url)), "..", "LOSPOR")
   if (!version || flags.some(flag => flag !== "--yes")) {
-    console.error("Usage: node scripts/upstream-train.mjs <X.Y.Z> [--yes]")
+    console.error("Usage: node scripts/upstream-train.mjs <X.Y.Z> [--only repo[,repo]] [--yes]")
     process.exit(2)
   }
   if (!flags.includes("--yes")) {
     console.log(`The ${version} train (nothing is changed without --yes):`)
-    for (const step of plan(version)) console.log(`  ${step}`)
+    try { for (const step of plan(version, only)) console.log(`  ${step}`) } catch (error) {
+      if (!(error instanceof TrainError)) throw error
+      console.error(error.message)
+      process.exit(1)
+    }
     return
   }
   try {
-    await runTrain({ version, root, exec: realExec, say: line => console.log(line) })
-    console.log(`Upstream ${version} released. Next: npm run release:vendor -- core=${version} api=${version} web=${version} pwa=${version}`)
+    await runTrain({ version, only, root, exec: realExec, say: line => console.log(line) })
+    const keys = (only ?? Object.keys(VENDOR_KEY)).map(repo => VENDOR_KEY[repo])
+    console.log(`Upstream ${version} released. Next: npm run release:vendor -- ${keys.map(key => `${key}=${version}`).join(" ")}`)
   } catch (error) {
     if (!(error instanceof TrainError)) throw error
     console.error(error.message)
