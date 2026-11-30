@@ -61,7 +61,7 @@ test("synthetic preop to finalised record remains visible and research-safe", as
         response.request().method() === "POST"
         && new URL(response.url()).pathname === "/api/cases",
       )
-      await form.getByRole("button", { name: "Continue to Intraoperative" }).last().click()
+      await form.getByRole("button", { name: "Intraoperative sheet" }).last().click()
       const created = await createdResponsePromise
       expect(created.status(), await created.text()).toBe(201)
       const identity = await created.json()

@@ -24,6 +24,8 @@ async function seedCase(page: Page, opts: { ended?: boolean } = {}) {
   const local = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false }).format(startedAt)
   const headers = { Origin: ORIGIN, "Content-Type": "application/json" }
   const create = await page.request.post("/api/cases", { headers, data: {
+    // The Hospital opens a case with the hospital's own patient number.
+    patientNumber: `WHEEL-LANE-E2E-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
     preop: { ageYears: 41, sex: "MALE", heightCm: 178, weightKg: 82, clinicalMode: "ADULT" },
     intraop: { startTime: local, startedAt: startedAt.toISOString(), timezone: zone, techniques: ["GENERAL_INHALATION"], },
   } })
