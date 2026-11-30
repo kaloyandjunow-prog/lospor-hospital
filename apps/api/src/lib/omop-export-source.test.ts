@@ -244,9 +244,9 @@ describe("a current medication typed as written (10.6.0)", () => {
 
 describe("a diagnosis or comorbidity typed as written (10.9.0)", () => {
   const withTyped = {
-    ...row,
+    ...row914,
     preop: {
-      ...row.preop,
+      ...row914.preop,
       diagnoses: [
         { code: "I10", sourceCode: "I10", label: "Essential hypertension" },
         { code: null, sourceCode: null, label: "синдром, пациент Иван Петров 8001011234" },
@@ -264,6 +264,14 @@ describe("a diagnosis or comorbidity typed as written (10.9.0)", () => {
     expect(preop.diagnoses[1]!.label).not.toContain("8001011234")
     expect(preop.diagnoses[1]!.label).not.toContain("Иван Петров")
     expect(preop.comorbidityRows[0]!.label).not.toContain("8001011234")
+    expect(preop.comorbidityRows[1]!.label).toBe("Type 2 diabetes")
+  })
+
+  it("is withheld with the other text when the policy says text may not leave; a coded one still passes", () => {
+    const preop = (redactExportRow(withTyped, { includeRedactedText: false }) as unknown as { preop: { diagnoses: { label: string | null }[]; comorbidityRows: { label: string | null }[] } }).preop
+    expect(preop.diagnoses[0]!.label).toBe("Essential hypertension")
+    expect(preop.diagnoses[1]!.label).toBeNull()
+    expect(preop.comorbidityRows[0]!.label).toBeNull()
     expect(preop.comorbidityRows[1]!.label).toBe("Type 2 diabetes")
   })
 })
