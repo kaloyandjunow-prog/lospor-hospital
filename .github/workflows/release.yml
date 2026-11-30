@@ -185,6 +185,9 @@ jobs:
       - name: Exercise a source-built appliance from empty volumes
         env:
           HOSPITAL_ALLOW_UNSUPPORTED_TEST_HOST: "1"
+          # The reviewed base image by digest (release-inputs.json): the compose default is a tag, and postgres:17.12-trixie was
+          # rebuilt after 1.14.0 with newer libraries than the Dockerfile's pinned snapshot, so a build from the tag fails.
+          POSTGRES_BASE_IMAGE: postgres:17.12-trixie@sha256:223efeb196329b55b3b9a13db144956411dbc18e727e59f681c3e0aede6475cf
         # Root, not the runner user: this exercises scripts/appliance-operator.sh
         # (via test-install.sh's own operator-verify/rotate checks), which
         # deliberately refuses non-root outside its own narrow, fixture-driven
