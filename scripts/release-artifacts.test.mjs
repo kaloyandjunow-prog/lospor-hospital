@@ -189,3 +189,14 @@ test("checksum sidecar is bound to the exact safe release-lock filename", async 
   assert.throws(() => assertReleaseLockChecksum(bytes, checksum, "other.lock"), /canonical SHA-256 sidecar/)
   assert.throws(() => serializeReleaseLockChecksum(bytes, "../release.lock"), /unsafe/)
 })
+
+test("an exception covers its exact release or its release line only", async () => {
+  const { exceptionCoversRelease } = await import("./release-artifacts-lib.mjs")
+  assert.equal(exceptionCoversRelease("1.15.0", "1.15.0"), true)
+  assert.equal(exceptionCoversRelease("1.15.0", "1.15.1"), false)
+  assert.equal(exceptionCoversRelease("1.15.x", "1.15.7"), true)
+  assert.equal(exceptionCoversRelease("1.15.x", "1.16.0"), false)
+  assert.equal(exceptionCoversRelease("1.1.x", "1.15.0"), false)
+  assert.equal(exceptionCoversRelease("1.x", "1.15.0"), false)
+  assert.equal(exceptionCoversRelease("1.15.x", "1.15.x"), false)
+})

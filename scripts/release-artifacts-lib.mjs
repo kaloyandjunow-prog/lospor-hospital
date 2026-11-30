@@ -42,6 +42,22 @@ function strictKeys(value, expected, label) {
   }
 }
 
+/**
+ * Does a risk exception recorded for `key` cover Hospital `version`?
+ *
+ * `key` is an exact release ("1.15.0") or a release line ("1.15.x"). A line
+ * key lets the patch releases of one line (1.15.1, 1.15.2, ...) ship under the
+ * maintainer's single acceptance of an unfixed finding, until the exception's
+ * expiresAt; a new minor release needs a new acceptance. Fixable findings are
+ * never covered by an exception, whatever its key (verify-vulnerability-policy).
+ */
+export function exceptionCoversRelease(key, version) {
+  if (typeof key !== "string" || !VERSION.test(version)) return false
+  if (key === version) return true
+  const line = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.x$/.exec(key)
+  return line !== null && version.startsWith(`${line[1]}.${line[2]}.`)
+}
+
 export function validateVersion(version) {
   requireString(version, "version")
   if (!VERSION.test(version)) throw new Error(`Invalid release version '${version}'`)

@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto"
 import { readFile, stat } from "node:fs/promises"
 import { basename, join } from "node:path"
+import { exceptionCoversRelease } from "./release-artifacts-lib.mjs"
 
 export const DOSSIER_FILE = "release-dossier.json"
 const IMAGES = ["api", "browser", "caddy", "curl-worker", "migrate", "postgres", "pwa", "status", "tools", "web"]
@@ -106,7 +107,7 @@ export async function createReleaseDossier({
     })
   }
   const exceptions = riskExceptions.exceptions
-    .filter(exception => exception.release === version)
+    .filter(exception => exceptionCoversRelease(exception.release, version))
     .map(exception => ({ image: exception.image, vulnerabilityId: exception.vulnerabilityId, package: exception.package, expiresAt: exception.expiresAt }))
   const provenancePath = join(evidenceDirectory, "postgres-source-provenance", "postgres-source-provenance.json")
   // A vendored source is pinned by Git commit; a vendored package by the

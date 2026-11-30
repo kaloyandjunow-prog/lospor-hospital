@@ -657,7 +657,11 @@ Every Critical and every fixable High vulnerability blocks the candidate. An
 unfixed High is allowed only by an exact entry in
 `release-risk-exceptions.json` naming the requested release, logical image,
 vulnerability, package, meaningful justification, and future expiry date.
-Stale, duplicate, inexact, and unused exceptions fail.
+The release is either exact ("1.15.0") or a release line ("1.15.x"): a line
+entry covers that line's patch releases until it expires, so a one-app fix
+does not need the finding accepted again; a new minor release does. No entry
+ever covers a fixable finding. Stale, duplicate, inexact, and unused
+exceptions fail.
 
 Every external GitHub Action in the quality, candidate, and publication
 workflows is pinned to a reviewed full commit SHA, with its human-readable

@@ -640,7 +640,11 @@ configuration и ordered root filesystem на candidate. Всяка Critical и 
 fixable High vulnerability блокира candidate. Unfixed High се допуска само от
 точен entry в `release-risk-exceptions.json`, който посочва requested release,
 logical image, vulnerability, package, смислена justification и бъдеща expiry
-date. Stale, duplicate, inexact и unused exceptions водят до failure.
+date. Release е точна версия ("1.15.0") или линия ("1.15.x"): entry за линия
+покрива нейните patch releases до expiry date, така че поправка на едно
+приложение не изисква находката да се приема отново; нова minor версия изисква.
+Entry никога не покрива fixable находка. Stale, duplicate, inexact и unused
+exceptions водят до failure.
 
 Всяко външно GitHub Action в quality, candidate и publication workflows е
 фиксирано към прегледан full commit SHA с human-readable version до него.
