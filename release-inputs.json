@@ -55,9 +55,9 @@
     },
     "vulnerabilityReview": {
       "status": "accepted-provenance-only",
-      "release": "1.14.0",
-      "reviewedAt": "2026-11-23",
-      "rationale": "Fresh review for Hospital 1.14.0, recorded on 2026-11-23 under the maintainer's instruction. The PostgreSQL source moves from 17.11 to 17.12 (released 2026-11-12): the PostgreSQL security page for version 17 lists 97 advisories and every one has a fix in the 17 line; 17.12 contains the fixes of 47 of them, 30 of CVSS 8.8, which 17.11 did not. zlib moves from 1.3.2 to 1.4 (released 2026-11-04), whose notes list the security fixes of CVE-2026-85091 (a buffer overflow in a non-blocking gzwrite) and of the overruns in inflateGetDictionary, inflatePrime, deflatePrime, inflateBack and inflateSync; its breaking changes concern Windows and CMake builds and the z_off_t default, and the appliance links zlib only into PostgreSQL. ACL 2.4.0 is unchanged: the Debian tracker lists only CVE-2026-54369 and CVE-2026-54370, which the descriptor-relative API of 2.4.0 addresses, and a 2009 entry. The tarball checksums are the PostgreSQL project's published SHA-256 and the SHA-256 GitHub records for the zlib 1.4 release asset. The configure flags, the Debian snapshot and the compiler record (GCC 14.2.0-19) are unchanged; the postgres base image moves to 17.12-trixie (Debian 13.7), so the builder package manifest changes with it and its recorded hash is the one the verified build embeds (the image also carries the systemd package, which the runtime stage now removes). The built image was checked with Trivy 0.76.2 (no fixed HIGH or CRITICAL finding) and opens an existing PostgreSQL 17.6 data directory in place. Source-built PostgreSQL components remain provenance-only because Trivy does not vulnerability-map them; this review is the dated evidence the gate asks for, and the scanner findings without fixes are handled by the exact release-scoped vulnerability exceptions.",
+      "release": "1.15.0",
+      "reviewedAt": "2026-11-30",
+      "rationale": "Review for Hospital 1.15.0, recorded on 2026-11-30 under the maintainer's instruction. The source components are those reviewed for Hospital 1.14.0 on 2026-11-23, unchanged: PostgreSQL 17.12 (still the latest of the 17 line), zlib 1.4 (still the latest release) and ACL 2.4.0, with the same SHA-256 checksums, the same configure flags, the same compiler record and the same pinned base images; the 1.14.0 review of their advisories therefore stands. What moved is the Debian snapshot of the build tools and runtime packages, from 20261003T000000Z to 20261126T000000Z, and with it two package pins: libzstd (libzstd1 and libzstd-dev) to 1.5.7+dfsg-1+deb13u1, which fixes CVE-2026-124851 (Debian DSA-6657-1) that the candidate's vulnerability policy found in the database image, and ca-certificates to 20250419+deb13u1. The embedded source and builder-package records were rebuilt on 2026-11-30 and their hashes recorded; the configure and compiler records are byte-identical to 1.14.0.",
       "evidenceUrls": [
         "https://www.postgresql.org/support/security/17/",
         "https://www.postgresql.org/docs/17/release-17-12.html",
@@ -68,7 +68,7 @@
         "https://nvd.nist.gov/vuln/detail/CVE-2026-54370",
         "https://nvd.nist.gov/vuln/detail/CVE-2026-85091"
       ],
-      "reviewedSourceFingerprint": "sha256:4d4e2c071994f38d4aa2c4484e82981eb39b7236b7a7252144402b66dbb8b78c"
+      "reviewedSourceFingerprint": "sha256:06bd34caae95f67e39f5d55cac38fd63f87adf0879520f469669cbf81b3dc7c8"
     }
   }
 }
