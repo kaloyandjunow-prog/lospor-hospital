@@ -82,8 +82,8 @@
     "effect": "^3.22.5"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1175.0",
-    "@aws-sdk/lib-storage": "^3.1175.0",
+    "@aws-sdk/client-s3": "^3.1180.0",
+    "@aws-sdk/lib-storage": "^3.1180.0",
     "@lospor/core": "file:../../vendor/lospor-core",
     "@lospor/exchange-contract": "file:../../vendor/exchange-contract",
     "@prisma/adapter-pg": "7.10.1",
@@ -108,7 +108,7 @@
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^4.1.12",
     "cross-env": "^10.1.0",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "eslint-config-next": "16.4.6",
     "fflate": "0.8.3",
     "prisma": "7.10.1",
