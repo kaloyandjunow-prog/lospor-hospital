@@ -22,3 +22,6 @@ export * from "./context-links"
 export * from "./waiting"
 export * from "./arrest-doses"
 export * from "./succession-overview"
+
+// A CPR charted without the arrest is an arrest (10.9.0): read by the export as by the cards.
+export { IMPLIED_ARREST_PREFIX, withImpliedArrest } from "./implied-arrest"

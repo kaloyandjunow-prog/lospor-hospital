@@ -59,6 +59,11 @@ export type EhrImportOffer = {
    */
   unreadSources: EhrUnreadSource[]
   plan: EhrReviewPlan
+  /**
+   * The national number the hospital system holds for this patient, offered to link to the admission (Hospital 1.15): its
+   * review key and the number masked. Only the masked form ever reaches a client. Absent when none is offered.
+   */
+  nationalId?: { itemKey: string; masked: string } | null
 }
 
 export type EhrImportLookup =
@@ -143,6 +148,15 @@ function readUnreadSources(value: unknown): EhrUnreadSource[] {
   return out
 }
 
+/** The offered national number, only in its exact shape: a review key and a masked number (never more than its last digits). */
+function readNationalIdOffer(value: unknown): { itemKey: string; masked: string } | null {
+  if (!value || typeof value !== "object") return null
+  const { itemKey, masked } = value as { itemKey?: unknown; masked?: unknown }
+  if (typeof itemKey !== "string" || !itemKey || itemKey.length > 100) return null
+  if (typeof masked !== "string" || !masked || masked.length > 20 || /\d{5,}/.test(masked)) return null
+  return { itemKey, masked }
+}
+
 export function readEhrImportResponse(
   status: number,
   body: Record<string, unknown> | null,
@@ -168,6 +182,7 @@ export function readEhrImportResponse(
       identityUnverified: body.identityUnverified === true,
       unreadSources: readUnreadSources(body.unreadSources),
       plan: body.plan as EhrReviewPlan,
+      nationalId: readNationalIdOffer(body.nationalId),
     },
   }
 }
@@ -237,8 +252,8 @@ export async function recordEhrDecisions(
     acceptedKeys?: string[]
     declinedKeys?: string[]
   },
-): Promise<void> {
-  await fetcher(ehrImportPath(input.caseId), {
+): Promise<EhrDecisionOutcome> {
+  const response = await fetcher(ehrImportPath(input.caseId), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -247,4 +262,24 @@ export async function recordEhrDecisions(
       declinedKeys: input.declinedKeys ?? [],
     }),
   }).catch(() => undefined)
+  if (!response || response.status < 200 || response.status >= 300) return { saved: false, personLink: null }
+  const body = await response.json().catch(() => null) as { personLink?: unknown } | null
+  return { saved: true, personLink: readPersonLink(body?.personLink) }
+}
+
+/**
+ * What a decision answered (Hospital 1.15): whether it was saved, and, when the national number was accepted, whether it was
+ * linked to the admission -- its masked form -- or why not. A client says so instead of letting the offer vanish either way.
+ */
+export type EhrDecisionOutcome = {
+  saved: boolean
+  personLink: { linked: true; masked: string } | { linked: false; reason: string } | null
+}
+
+function readPersonLink(value: unknown): EhrDecisionOutcome["personLink"] {
+  if (!value || typeof value !== "object") return null
+  const link = value as { linked?: unknown; masked?: unknown; reason?: unknown }
+  if (link.linked === true && typeof link.masked === "string" && link.masked.length <= 20 && !/\d{5,}/.test(link.masked)) return { linked: true, masked: link.masked }
+  if (link.linked === false && typeof link.reason === "string" && link.reason.length <= 40) return { linked: false, reason: link.reason }
+  return null
 }

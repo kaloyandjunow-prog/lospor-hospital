@@ -1,5 +1,85 @@
 # Changelog - LOSPOR Core
 
+## [10.9.1] - 2026-11-30
+
+Resuming what was stopped, one rule for everything that continues. Nothing here changes a stored column.
+
+### Added
+
+- **`intraop-resume`**: `intraopResume` (Resume from now: a new start of the same at the clicked cell, with what it started with; the gap
+  stays) and `intraopResumeFromStop` (the stop taken away, so it runs on as if it had not stopped), for an agent, the gas, jet
+  ventilation, an infusion and a fluid. A fluid on a bag starts again with what was left in it (`intraopBagRemainingMl`: the bag less
+  what the stop says was given), not with the full bag; an empty bag is refused. A fluid on a rate starts again at the same rate.
+- **The menu of a stopped item** offers `resume_from_stop` after `resume`; **a running agent's menu** offers `second_agent` (start a
+  second agent beside it).
+
+### Changed
+
+- Resume's words are "Възобнови" / "Resume": "Resume from now" and "Resume from the stop" (was "Продължи").
+
+### Tests
+
+- `intraop-resume.test.ts` (both ways for every kind, the bag, the rate, the refusals); the menu tests follow the new actions.
+
+## [10.9.0] - 2026-11-29
+
+Rules for times inside a case, for a case charted afterwards, and for what may block leaving intraop. Nothing here changes a
+stored column.
+
+### Added
+
+- `@lospor/core/case-team`: `caseTeamLabel(doctor, nurses, locale)`, who is on a case as the dashboard row says it.
+
+- **`instantWithinCase`** (`time-entry`): a time of day typed inside a case is the first such time at or after the case start, and
+  not after its end (or, while it runs, not after now plus five minutes). A case that started at 23:50 and a time of 00:05 is the next
+  day; 23:55 is five minutes after the start, never a day later; a time before the start belongs to no day of the case and is `null`,
+  for the field to say so. Without a start it is the latest such time not after now.
+- **A case charted afterwards** (`intraop-commands`): `startAsksForEnd` (a start 12 hours back or more asks whether the case has ended;
+  closing the question leaves it running), `intraopClockSpanEnd` (the clock alone stretches the chart of an open case no further
+  than 48 hours past its start, an entry charted later still gives it its length) and `formatCaseDuration` ("2 h 15 min", English
+  units in every language).
+- **Something still running at the case end** is a blocker, `running_at_case_end`: an infusion, agent, fluid or the gas settings that
+  ran and were neither stopped nor marked as continuing after the case. Jet ventilation is left out, since End case offers no stop
+  for it on either client.
+- **`diagnosesFreeText`** in the preop section settings, with its profile row `DIAGNOSES_FREE_TEXT`, `isDiagnosisFreeTextAllowed` and
+  `isTypedDiagnosis`: a diagnosis or comorbidity may be typed as written when it is not in the ICD-10 list, where the hospital
+  turns it on. Off unless turned on.
+- **A CPR started without the arrest logged is an arrest** (`intraop-suggestions/implied-arrest`): the arrest card and its two-minute
+  rhythm check and adrenaline timers wait for it, at the CPR's own time, without storing anything in the record. An arrest logged
+  after the CPR, before ROSC or death, takes its place: one card and one set of timers, not two.
+
+- **`clinical-zone`**: the zone a case's wall clock is read and written in. `clinicalTimeZone(saved)` is the case's own saved
+  zone, else the zone the deployment declares (`setDeploymentClockZone`, read from `clock.zone` in the capabilities by
+  `parseClockZone`), else the device's. A case keeps the zone it was started in for good; on Hospital every new case starts in
+  the hospital's zone; serverless declares none, so nothing changes there.
+
+### Changed
+
+- Open stops and entries after the case end block leaving intraop, not only finalising.
+- **PAED answers** read Не / Леко / Умерено / Силно / Изключително, and the Bulgarian items are asked plainly ("Осъществява зрителен
+  контакт", "Целенасочено движение на крайниците").
+- **EHR import review:** the hospital system's sex is the first choice over a typed one.
+
+### Fixed
+
+- **Running at the case end** reads agents as the chart and End case do (a switch ends the agent before it, a stop with no
+  name stops whatever runs), so an older record is not blocked by an agent that is not running; an item whose stop is charted
+  after the end is asked about once, as an entry after the end.
+- **Arrest doses:** a dose moved by hand still counts for the next one (a new number, and amiodarone 150 mg after a 300 mg); a
+  chart drag makes it exact as the menu does; the doses of a CPR charted without the arrest are spread at ROSC or Death; an
+  arrest logged after the CPR is taken into it, so its card, its answers and its doses go on.
+- **A time typed at the case's start minute** is taken when the case was started with seconds (Start now).
+- **RCRI creatinine** counts a value with a unit or flag beside it ("250 H", "2,6 mg/dL") by its number again.
+- **An arrest dose moved by hand is exact**: moving it (`intraopMoveEvent`, Fix start/end) takes away its approximate mark, so a
+  later ROSC or Death no longer spreads it over the arrest and the export carries the time the clinician set.
+- **RCRI creatinine** reads a comma decimal as printed here: "2,5" mg/dL was read as 2 and lost the RCRI point; a value with text
+  beside it ("2.5 (H)") is no longer taken as a number (`parseLabValue`, as everywhere else).
+
+### Tests
+
+- New `intraop-commands.test.ts` (the three past-start functions), `implied-arrest.test.ts`, `time-entry-case.test.ts`; additions to
+  `intraop-planned-and-confirm`, `ehr-import-review`, `preop-orders` and `postop-pain` (the PAED words); `case-team.test.ts` (doctor and nurses on a row).
+
 ## [10.8.0] - 2026-11-23
 
 The intraop chart's rules move into Core, so the web, the phone and the API edit a case's timeline the same way. Core

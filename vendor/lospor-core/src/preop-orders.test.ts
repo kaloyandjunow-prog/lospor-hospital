@@ -13,7 +13,9 @@ import {
   preopSectionConfigFor,
   preopSectionsFor,
   preopVitalsRequirementFor,
+  isDiagnosisFreeTextAllowed,
   isMedicationFreeTextAllowed,
+  isTypedDiagnosis,
   isTypedMedication,
   wardOrderProblems,
   wardOrderText,
@@ -190,6 +192,24 @@ describe("which preoperative vitals are required (10.6.0)", () => {
     const config = adult()
     config.vitals = { required: true, bloodPressure: true, heartRate: false, respiratoryRate: false }
     expect(preopVitalsRequirementFor(config)).toEqual({ bloodPressure: true, heartRate: false, respiratoryRate: false })
+  })
+})
+
+describe("diagnoses and comorbidities typed as written (10.9.0)", () => {
+  it("is off by default and from a server that sends no setting, and is its own switch beside the medications one", () => {
+    expect(isDiagnosisFreeTextAllowed(adult())).toBe(false)
+    const { diagnosesFreeText: _omitted, ...older } = adult()
+    expect(preopSectionConfigFor({ ADULT: older as PreopSectionConfig }, "ADULT").diagnosesFreeText).toBe(false)
+    const on = preopSectionConfigFor({ ADULT: { ...adult(), diagnosesFreeText: true } }, "ADULT")
+    expect(on.diagnosesFreeText).toBe(true)
+    expect(on.medicationsFreeText).toBe(false)
+  })
+
+  it("tells a typed diagnosis from a coded one: it has no ICD-10 code", () => {
+    expect(isTypedDiagnosis({ code: "I10" })).toBe(false)
+    expect(isTypedDiagnosis({ code: "  " })).toBe(true)
+    expect(isTypedDiagnosis({})).toBe(true)
+    expect(isTypedDiagnosis(null)).toBe(true)
   })
 })
 

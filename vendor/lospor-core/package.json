@@ -1,6 +1,6 @@
 {
   "name": "@lospor/core",
-  "version": "10.8.0",
+  "version": "10.9.1",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
@@ -69,6 +69,7 @@
     "./intraop-commands": "./src/intraop-commands.ts",
     "./intraop-edits": "./src/intraop-edits.ts",
     "./intraop-menu": "./src/intraop-menu.ts",
+    "./intraop-resume": "./src/intraop-resume.ts",
     "./intraop-undo": "./src/intraop-undo.ts",
     "./time-entry": "./src/time-entry.ts",
     "./drug-colors-iso": "./src/drug-colors-iso.ts",
@@ -133,6 +134,8 @@
     "./gupta": "./src/gupta.ts",
     "./clinical-display": "./src/clinical-display.ts",
     "./deployment-capabilities": "./src/deployment-capabilities.ts",
+    "./clinical-zone": "./src/clinical-zone.ts",
+    "./case-team": "./src/case-team.ts",
     "./save-progression": "./src/save-progression.ts",
     "./case-close-window": "./src/case-close-window.ts",
     "./selector-pagination": "./src/selector-pagination.ts",
@@ -169,9 +172,9 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@vitest/coverage-v8": "^4.1.12",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.73.0",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12"
   },
   "overrides": {

@@ -1,5 +1,5 @@
 import { sortIntraopEvents } from "./intraop-engine"
-import { intraopItemRef, type IntraopItemKind } from "./intraop-commands"
+import { intraopItemRef, intraopRunningItemsAt, type IntraopItemKind } from "./intraop-commands"
 import type { LogEvent } from "./intraop-types"
 
 /**
@@ -15,9 +15,13 @@ export type IntraopMenuAction =
   | "change_dose"
   | "change_syringe"
   | "switch_agent"
+  // A second agent beside the one that runs (10.9.1).
+  | "second_agent"
   | "fix_start"
   | "fix_end"
   | "resume"
+  // Resume from the moment it was stopped, as if it had not been (10.9.1).
+  | "resume_from_stop"
   | "delete_here"
   | "delete_whole"
   // A cell after now.
@@ -81,7 +85,7 @@ function doseActions(kind: IntraopItemKind, run: Run): IntraopMenuAction[] {
   const fluidByVolume = kind === "fluid" && run.start.fluidEntryMode !== "RATE" && !run.start.rate
   if (!fluidByVolume) actions.push("change_dose")
   if (kind === "infusion") actions.push("change_syringe")
-  if (kind === "agent") actions.push("switch_agent")
+  if (kind === "agent") actions.push("switch_agent", "second_agent")
   return actions
 }
 
@@ -125,7 +129,7 @@ export function intraopContinuousMenu(
 
   if (stoppedBeforeCell || stopsInCell) {
     const actions: IntraopMenuAction[] = []
-    if (endMs == null) actions.push("resume")
+    if (endMs == null) actions.push("resume", "resume_from_stop")
     actions.push("fix_start", "fix_end", ...deleteHere, "delete_whole")
     return actions
   }
@@ -145,4 +149,24 @@ export function intraopPointMenu(event: LogEvent, context: Pick<IntraopMenuConte
 export function intraopMenuItemOf(event: LogEvent): { kind: IntraopItemKind; key: string } | null {
   const ref = intraopItemRef(event)
   return ref ? { kind: ref.kind, key: ref.key } : null
+}
+
+/**
+ * What is still running at the case end (10.9.0): an infusion, a fluid, an agent or the gas settings that started and has no
+ * stop by then. Read with the same rules as the chart and End case (`intraopRunningItemsAt`): an agent started without
+ * "concurrent" ends the one before it, and an agent stop with no name stops whatever agent runs, so an older record never
+ * shows an agent as running when nothing is. End case asks about each (stopped, or continuing after the case, flagged).
+ * Left out: jet ventilation, which End case offers no stop for, and an item whose stop is charted after the end -- that stop
+ * is its own question (an entry after the end), so the same item is not asked about twice.
+ */
+export function intraopRunningAtEnd(events: LogEvent[], endedAt: string | Date): { kind: IntraopItemKind; key: string }[] {
+  const endMs = ms(endedAt)
+  const stoppedAfterEnd = new Set<string>()
+  for (const event of events) {
+    const ref = intraopItemRef(event)
+    if (ref?.role === "stop" && ms(event.ts) > endMs) stoppedAfterEnd.add(`${ref.kind}:${ref.key}`)
+  }
+  return intraopRunningItemsAt(events, endedAt)
+    .filter(item => item.kind !== "jet" && !stoppedAfterEnd.has(`${item.kind}:${item.key}`))
+    .map(item => ({ kind: item.kind, key: item.key }))
 }

@@ -107,10 +107,10 @@ export const PAED_FIELDS = ["paedEyeContact", "paedPurposeful", "paedAware", "pa
 export type PaedField = (typeof PAED_FIELDS)[number]
 
 const PAED_ANSWERS = [
-  ["Not at all", "Изобщо не"],
-  ["Just a little", "Малко"],
-  ["Quite a bit", "Доста"],
-  ["Very much", "Много"],
+  ["Not at all", "Не"],
+  ["Just a little", "Леко"],
+  ["Quite a bit", "Умерено"],
+  ["Very much", "Силно"],
   ["Extremely", "Изключително"],
 ] as const
 
@@ -120,11 +120,11 @@ function paedChoices(reverse: boolean): ScaleItemChoice[] {
 }
 
 export const PAED_ITEMS: readonly ScaleItem<PaedField>[] = Object.freeze([
-  { key: "paedEyeContact", labelEn: "Makes eye contact with the caregiver", labelBg: "Осъществява зрителен контакт с придружителя", choices: paedChoices(true) },
-  { key: "paedPurposeful", labelEn: "Actions are purposeful", labelBg: "Действията са целенасочени", choices: paedChoices(true) },
+  { key: "paedEyeContact", labelEn: "Makes eye contact with the caregiver", labelBg: "Осъществява зрителен контакт", choices: paedChoices(true) },
+  { key: "paedPurposeful", labelEn: "Actions are purposeful", labelBg: "Целенасочено движение на крайниците", choices: paedChoices(true) },
   { key: "paedAware", labelEn: "Aware of the surroundings", labelBg: "Осъзнава обкръжението си", choices: paedChoices(true) },
-  { key: "paedRestless", labelEn: "Restless", labelBg: "Неспокойно", choices: paedChoices(false) },
-  { key: "paedInconsolable", labelEn: "Inconsolable", labelBg: "Неутешимо", choices: paedChoices(false) },
+  { key: "paedRestless", labelEn: "Restless", labelBg: "Неспокойство?", choices: paedChoices(false) },
+  { key: "paedInconsolable", labelEn: "Inconsolable", labelBg: "Неутешимо ли е детето?", choices: paedChoices(false) },
 ])
 
 // ── FPS-R (Hicks 2001): six faces, 0-10 in steps of 2 ─────────────────────

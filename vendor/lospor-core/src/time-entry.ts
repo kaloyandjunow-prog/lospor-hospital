@@ -120,3 +120,52 @@ export function instantForTimeInCase(
   const refMs = options.reference.getTime()
   return pool.reduce((best, instant) => (Math.abs(instant.getTime() - refMs) < Math.abs(best.getTime() - refMs) ? instant : best))
 }
+
+/**
+ * The instant a time of day means inside a case (10.9.0): the first moment with that clock time at or after the case
+ * started, and not after it ended (or, while it runs, not after now). A case does not need a date picker: it has a start.
+ *
+ * A case that started at 23:50 and a time of 00:05 is the next day; a time of 23:55 is five minutes after the start, never
+ * a day later; and a time before the start (23:45) belongs to no day of the case and is null, for the field to say so.
+ * Without a start (a case not begun) it is the latest such time not after now.
+ */
+export function instantWithinCase(
+  time: ClockTime,
+  options: {
+    timeZone: string
+    startedAt?: Date | null
+    endedAt?: Date | null
+    now: Date
+    /** Slack past the upper bound, for a clock a little ahead of the server. Default five minutes. */
+    slackMs?: number
+  },
+): Date | null {
+  const hhmm = formatClockTime(time)
+  const slack = options.slackMs ?? 5 * 60_000
+  const upper = (options.endedAt ?? options.now).getTime() + (options.endedAt ? 0 : slack)
+  const anchor = options.startedAt ?? options.now
+  const startKey = localDateKey(anchor, options.timeZone)
+  if (!startKey) return null
+  // A case runs for hours, but one left open overnight still has to resolve: look three days on from the start.
+  const days = options.startedAt ? [0, 1, 2, 3] : [-3, -2, -1, 0]
+  const candidates = days
+    .map(offset => shiftDateKey(startKey, offset))
+    .map(key => (key ? instantFromDateKey(key, hhmm, options.timeZone) : null))
+    .filter((instant): instant is Date => instant !== null)
+    .sort((a, b) => a.getTime() - b.getTime())
+  if (options.startedAt) {
+    // At minute precision: a case started with "now" at 23:50:37 starts in the minute 23:50, and 23:50 typed is in it.
+    const startMs = options.startedAt.getTime() - (((options.startedAt.getTime() % 60_000) + 60_000) % 60_000)
+    return candidates.find(instant => instant.getTime() >= startMs && instant.getTime() <= upper) ?? null
+  }
+  return [...candidates].reverse().find(instant => instant.getTime() <= upper) ?? null
+}
+
+/** "HH:MM" (or "H:MM") as a clock time; null when it is not one. */
+export function clockTimeFromHhmm(text: string): ClockTime | null {
+  const match = text.match(/^(\d{1,2}):(\d{2})$/)
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  return hour <= 23 && minute <= 59 ? { hour, minute } : null
+}

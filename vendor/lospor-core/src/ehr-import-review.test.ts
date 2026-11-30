@@ -337,14 +337,14 @@ describe("a value recorded as not known is not a conflict", () => {
     expect(result.preselectedKeys).toContain(ehrItemKey("sex"))
   })
 
-  it("still treats a real recorded value as a conflict", () => {
+  it("treats a real recorded value as a conflict, shown beside the hospital's sex, which is still the first choice (10.9.0)", () => {
     const result = buildEhrReviewPlan({
       canonical: normalizeEhrImport({ identifierType: "IZ", identifier: "42", fields: { sex: "FEMALE" } }).canonical,
       current: { sex: "MALE" },
     })
 
     expect(stateOf(result, ehrItemKey("sex"))).toBe("conflict")
-    expect(result.preselectedKeys).not.toContain(ehrItemKey("sex"))
+    expect(result.preselectedKeys).toContain(ehrItemKey("sex"))
   })
 
   it("leaves an unchanged value unchanged", () => {

@@ -24,13 +24,14 @@ describe("the menu of a running item", () => {
     expect(intraopContinuousMenu(running, prop, cell(25), { now })).toContain("delete_here")
   })
 
-  it("offers Resume, Fix start, Fix end in the stop cell and after it", () => {
-    expect(intraopContinuousMenu(stopped, prop, cell(40), { now })).toEqual(["resume", "fix_start", "fix_end", "delete_here", "delete_whole"])
-    expect(intraopContinuousMenu(stopped, prop, cell(50), { now })).toEqual(["resume", "fix_start", "fix_end", "delete_whole"])
+  it("offers Resume (from now), Resume from the stop, Fix start, Fix end in the stop cell and after it", () => {
+    expect(intraopContinuousMenu(stopped, prop, cell(40), { now })).toEqual(["resume", "resume_from_stop", "fix_start", "fix_end", "delete_here", "delete_whole"])
+    expect(intraopContinuousMenu(stopped, prop, cell(50), { now })).toEqual(["resume", "resume_from_stop", "fix_start", "fix_end", "delete_whole"])
   })
 
   it("does not offer Resume after the case end, and nothing past the end", () => {
     expect(intraopContinuousMenu(stopped, prop, cell(50), { now, endedAt: at(55) })).not.toContain("resume")
+    expect(intraopContinuousMenu(stopped, prop, cell(50), { now, endedAt: at(55) })).not.toContain("resume_from_stop")
     expect(intraopContinuousMenu(stopped, prop, cell(60), { now, endedAt: at(55) })).toEqual([])
   })
 
@@ -49,7 +50,7 @@ describe("the menu of a running item", () => {
 
   it("offers Switch agent for an agent, and nothing when read-only", () => {
     const sevo: LogEvent[] = [{ id: "a1", ts: at(10), type: "agent_start", name: "Sevoflurane", value: "2", agentMode: "concurrent" }]
-    expect(intraopContinuousMenu(sevo, { kind: "agent", key: "Sevoflurane" }, cell(30), { now })).toEqual(["stop", "change_dose", "switch_agent", "fix_start", "delete_whole"])
+    expect(intraopContinuousMenu(sevo, { kind: "agent", key: "Sevoflurane" }, cell(30), { now })).toEqual(["stop", "change_dose", "switch_agent", "second_agent", "fix_start", "delete_whole"])
     expect(intraopContinuousMenu(sevo, { kind: "agent", key: "Sevoflurane" }, cell(30), { now, readOnly: true })).toEqual([])
   })
 })
