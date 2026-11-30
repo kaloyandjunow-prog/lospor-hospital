@@ -1,5 +1,23 @@
 # Changelog - LOSPOR Web App
 
+## [10.9.2] - 2026-11-30
+
+A patch, released with the PWA 10.9.2; Core and API stay 10.9.1.
+
+### Changed
+
+- **COLDS is answered with pills**, as in the planned anaesthesia: one tap chooses, a tap on the chosen pill clears it. The drop-downs are
+  gone.
+- **Ventilation after the operation**, in the planned anaesthesia, is a pill like the rest of the plan; the small print under the plan
+  ("Optional. Prints on the summary...") is gone.
+
+### Fixed
+
+- **Continue to intraop works after a COLDS answer is cleared.** The card stored an empty text the form does not accept, so Continue
+  failed on an error that was shown nowhere and scrolled to the risk scores with nothing marked.
+- **An error with no place of its own is named.** The box under the form that lists the required fields now also lists any field the
+  form refused that is not marked where it is ("Check these fields"), and Continue scrolls to that box when it is the only error.
+
 ## [10.9.1] - 2026-11-30
 
 Released with Core and API 10.9.1. Core and the PWA were published as 10.9.0; the web app ships the 10.9.0 work (below) for the first time

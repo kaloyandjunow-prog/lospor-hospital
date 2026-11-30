@@ -64,14 +64,28 @@ export function useScrollToReadiness(focus: string | null | undefined): void {
 const FIELD_SECTION: Record<string, string> = {
   patientName: "demographics", patientId: "demographics",
   ageYears: "demographics", ageValue: "demographics", sex: "demographics",
+  heightCm: "demographics", weightKg: "demographics",
   diagnoses: "case_details", procedures: "case_details",
   bp: "physical_exam", heartRate: "physical_exam", respiratoryRate: "physical_exam",
   airway: "airway", asaScore: "risk_scores",
 }
 const FIELD_ORDER = Object.keys(FIELD_SECTION)
 
-/** The section of the first invalid field, in form order. */
+/** The marker of the error summary under the form, where a field with no place of its own is named. */
+export const PREOP_ERROR_SUMMARY = "error_summary"
+
+/** Whether the form marks this invalid field where it is (red) and lists it by its own name. */
+export function isPlacedPreopError(field: string): boolean {
+  return field in FIELD_SECTION
+}
+
+/**
+ * The section of the first invalid field, in form order. A field the form does
+ * not mark where it is goes to the error summary, which names it: landing on
+ * the risk scores with nothing marked (10.9.1, a COLDS answer set back to
+ * "Choose") left no way to tell what was wrong.
+ */
 export function preopSectionForErrors(errors: readonly string[]): string {
-  const first = FIELD_ORDER.find(field => errors.includes(field)) ?? errors[0]
-  return FIELD_SECTION[first] ?? "risk_scores"
+  const first = FIELD_ORDER.find(field => errors.includes(field))
+  return first ? FIELD_SECTION[first] : PREOP_ERROR_SUMMARY
 }
