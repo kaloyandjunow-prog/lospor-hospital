@@ -6,12 +6,12 @@ A Hospital release is acceptable only after the automated quality workflow and
 this Linux appliance drill both pass. The serverless demonstration is not part
 of the drill.
 
-For the 1.15.1 clinical candidate, the coordinated client pins are Core and API
-10.9.1 and Web and PWA 10.9.2; Browser is 0.11.2. Promote and review them in
-this order: Core, Web, PWA, Browser, API. API is deliberately last because its
-finalization routes consume the shared Core contract. The Hospital candidate
-must retain the local package overlays while `UPSTREAM_VERSIONS.json` records
-the exact commits and committed vendor tree IDs.
+For the 1.16.0 clinical candidate, the coordinated client pins are Core, API,
+Web and PWA 10.10.0; Browser is 0.11.3. Promote and review them in this order:
+Core, Web, PWA, Browser, API. API is deliberately last because its finalization
+routes consume the shared Core contract. The Hospital candidate must retain the
+local package overlays while `UPSTREAM_VERSIONS.json` records the exact commits
+and committed vendor tree IDs.
 
 The change-specific evidence is deliberately executable, not a checklist of
 green-looking unit tests:
@@ -377,9 +377,10 @@ npm run release:version -- 1.5.0 --justification "<why this rollback policy>"
 
 - `release:train` releases the upstream repositories in order (Core, Web, PWA,
   API, docs): it pins Core's merged commit in Web, PWA and API, pushes, opens
-  each PR, waits for CI, merges (API and docs: you merge in the browser, it
-  waits), and tags the merged commit on `main`. Without `--yes` it only prints
-  the plan. A stopped run resumes where it stopped.
+  every PR that can be open at once (so their CI runs together; Web, PWA and the API follow as soon as Core is
+  tagged), waits until every check is green and every check branch protection requires has appeared, merges (docs: you merge in the browser, it
+  waits), and tags the merged commit on `main`. The API is last: its tag starts the cross-repository gate. A temporary GitHub error is retried.
+  `--only repo[,repo]` releases some repositories alone. Without `--yes` it only prints the plan. A stopped run resumes where it stopped.
 - `release:vendor` checks every source before changing any, stamps Hospital
   edits inside vendored paths first, and resolves only the conflicts its rules
   cover (`scripts/vendor-conflict-rules.mjs`: package identity and Core link,
