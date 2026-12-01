@@ -118,7 +118,7 @@ release_directory="$(cd "$home/current" && pwd -P)"
 
 # ── 2. A synthetic clinician and the checks, which must pass BEFORE the new schema (the control) ─
 log "creating the synthetic clinician"
-dc --profile tools run --rm -T tools ./node_modules/.bin/tsx scripts/seed-e2e-user.ts >/dev/null
+dc --profile tools run --rm -T tools ./node_modules/.bin/tsx scripts/seed-e2e-user.ts 2>&1 | tail -n 12
 
 token_of() { sed -n 's/.*"access_token" *: *"\([^"]*\)".*/\1/p'; }
 id_of() { sed -n 's/.*"id" *: *"\([^"]*\)".*/\1/p' | head -n 1; }
@@ -127,6 +127,23 @@ http_status() { curl -sk -o /dev/null -w '%{http_code}' --max-time 30 "$@" 2>/de
 login() {
   printf '{"username":"%s","password":"%s"}' "$CLINICIAN_USERNAME" "$CLINICIAN_PASSWORD" \
     | curl -sk --max-time 30 -H 'Content-Type: application/json' --data-binary @- "https://$CLINICAL/v1/auth/token" | token_of
+}
+
+doctor_run() {
+  (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" HOSPITAL_RELEASE="$previous"     POSTGRES_IMAGE="$registry-postgres:$previous" CADDY_IMAGE="$registry-caddy:$previous"     CURL_WORKER_IMAGE="$registry-curl-worker:$previous" sh scripts/doctor.sh 2>&1)
+}
+
+# What to look at when a gate fails: the sign-in answer and the end of doctor's output. The clinician's
+# password is a test constant of the repository, so printing the answer is safe.
+diagnose() {
+  log "diagnosis"
+  body="$work/login.body"
+  code="$(printf '{"username":"%s","password":"%s"}' "$CLINICIAN_USERNAME" "$CLINICIAN_PASSWORD"     | curl -sk -o "$body" -w '%{http_code}' --max-time 30 -H 'Content-Type: application/json' --data-binary @- "https://$CLINICAL/v1/auth/token" 2>/dev/null || echo 000)"
+  log "sign-in as the synthetic clinician: http $code: $(cut -c1-300 "$body" 2>/dev/null)"
+  log "the synthetic clinician in the database:"
+  dc exec -T postgres psql -U lospor -d lospor -tAc "select \"usernameCanonical\", role, \"accountKind\", \"activatedAt\" is not null as activated from \"User\" where \"usernameCanonical\" ilike '%member-a%';" 2>&1 | head -5 || true
+  log "the end of doctor's output:"
+  doctor_run | tail -n 25 || true
 }
 
 gates="$work/gates"
@@ -164,7 +181,7 @@ run_gates() {
   fi
   gate clinical-write "$write_ok"
 
-  if (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" HOSPITAL_RELEASE="$previous"       POSTGRES_IMAGE="$registry-postgres:$previous" CADDY_IMAGE="$registry-caddy:$previous"       CURL_WORKER_IMAGE="$registry-curl-worker:$previous" sh scripts/doctor.sh >/dev/null 2>&1); then gate doctor true; else gate doctor false; fi
+  if doctor_run >/dev/null; then gate doctor true; else gate doctor false; fi
 }
 
 log "control: the previous release on its own schema"
@@ -172,6 +189,7 @@ run_gates
 if grep -q '=false' "$gates"; then
   echo "The control failed: the previous release does not pass its own gates on its own schema, so nothing below would mean anything." >&2
   cat "$gates" >&2
+  diagnose
   exit 1
 fi
 
@@ -249,6 +267,7 @@ fi
 
 if grep -q '=false' "$gates"; then
   echo "A gate failed on the new schema: the previous release is not service-compatible with it. No proof is written." >&2
+  diagnose
   exit 1
 fi
 proof="$out/rollback-compatibility-proof.json"
