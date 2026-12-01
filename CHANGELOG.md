@@ -8,7 +8,10 @@
   It installs a published release in the isolated test appliance, gives it a made-up clinician and case, applies a new schema, puts the old
   services back and checks seven gates; if all pass it writes `rollback-compatibility-proof.json`, which a release with a migration needs to
   declare `service-compatible`. A second run applies a deliberately incompatible schema and must fail, so the experiment is shown to tell the two
-  apart. Everything is synthetic and nothing is shipped. Not yet wired into the release gate.
+  apart. Everything is synthetic and nothing is shipped. Both runs passed on a pull request: the compatible schema change passes all seven gates and
+  writes a proof, the incompatible one fails `clinical-write` and writes none. Started by hand with `real` ticked on a release branch, the workflow
+  proves that branch's own new migrations instead and prints the digest to put in `release-compatibility.tsv`. The install-time check of the
+  proof (`verify-rollback-compatibility.sh`) already existed; a release only needs the proof when it has a migration.
 
 ## [1.16.0] - 2026-12-01
 
