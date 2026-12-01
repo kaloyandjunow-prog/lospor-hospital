@@ -130,8 +130,9 @@ login() {
 }
 
 doctor_run() {
-  (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" HOSPITAL_RELEASE="$previous"     POSTGRES_IMAGE="$registry-postgres:$previous" CADDY_IMAGE="$registry-caddy:$previous"     CURL_WORKER_IMAGE="$registry-curl-worker:$previous" sh scripts/doctor.sh 2>&1)
+  (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" HOSPITAL_RELEASE="$previous"     POSTGRES_IMAGE="$registry-postgres:$previous" CADDY_IMAGE="$registry-caddy:$previous"     CURL_WORKER_IMAGE="$registry-curl-worker:$previous" sh $doctor_flags scripts/doctor.sh 2>&1)
 }
+doctor_flags=""
 
 # What to look at when a gate fails: the sign-in answer and the end of doctor's output. The clinician's
 # password is a test constant of the repository, so printing the answer is safe.
@@ -142,8 +143,15 @@ diagnose() {
   log "sign-in as the synthetic clinician: http $code: $(cut -c1-300 "$body" 2>/dev/null)"
   log "the synthetic clinician in the database:"
   dc exec -T postgres psql -U lospor -d lospor -tAc "select \"usernameCanonical\", role, \"accountKind\", \"activatedAt\" is not null as activated from \"User\" where \"usernameCanonical\" ilike '%member-a%';" 2>&1 | head -5 || true
-  log "the end of doctor's output:"
-  doctor_run | tail -n 25 || true
+  log "creating a case as the synthetic clinician:"
+  token="$(login)"
+  create_body="$work/create.body"
+  create_code="$(printf '{"preop":{"ageYears":40,"sex":"MALE","heightCm":176,"weightKg":70}}'     | curl -sk -o "$create_body" -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data-binary @- "https://$CLINICAL/v1/cases" 2>/dev/null || echo 000)"
+  log "POST /v1/cases: http $create_code: $(cut -c1-500 "$create_body" 2>/dev/null)"
+  log "the end of doctor's trace:"
+  doctor_flags="-x"
+  doctor_run | tail -n 40 || true
+  doctor_flags=""
 }
 
 gates="$work/gates"
