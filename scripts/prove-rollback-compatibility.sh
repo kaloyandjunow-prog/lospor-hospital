@@ -129,7 +129,20 @@ operator_check() {
 }
 operator_check "right after the installation"
 log "creating the synthetic clinician"
+# The test seed also rewrites the installation's operator (the seeded administrator, generation 1). On this installation the
+# operator is the one the installer created, and Status holds its generation: the two stores would disagree and doctor would
+# fail for a reason that has nothing to do with the schema. The installation row is put back as it was.
+installation_sql() { dc exec -T postgres psql -v ON_ERROR_STOP=1 -U lospor -d lospor "$@"; }
+saved_operator="$(installation_sql -tA -F '|' -c "select \"applianceOperatorUserId\", \"operatorCredentialGeneration\" from \"HospitalInstallation\" where id = 'local'" | tr -d '\r')"
 dc --profile tools run --rm -T tools ./node_modules/.bin/tsx scripts/seed-e2e-user.ts 2>&1 | tail -n 12
+if [ -n "$saved_operator" ]; then
+  operator_user="${saved_operator%%|*}"; operator_generation="${saved_operator##*|}"
+  if [ -n "$operator_user" ]; then
+    installation_sql -c "update \"HospitalInstallation\" set \"applianceOperatorUserId\" = '$operator_user', \"operatorCredentialGeneration\" = $operator_generation where id = 'local'" >/dev/null
+  else
+    installation_sql -c "update \"HospitalInstallation\" set \"applianceOperatorUserId\" = null, \"operatorCredentialGeneration\" = $operator_generation where id = 'local'" >/dev/null
+  fi
+fi
 operator_check "after the synthetic clinician was created"
 
 token_of() { sed -n 's/.*"access_token" *: *"\([^"]*\)".*/\1/p'; }
