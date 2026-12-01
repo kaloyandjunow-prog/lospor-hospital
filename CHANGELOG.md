@@ -1,5 +1,22 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased]
+
+### Fixed
+
+- **Windows installation kit: three installations that stopped without saying why.**
+  - A certificate (PEM files) with under 30 days left is now refused on the certificate page. Before, the appliance refused it only after
+    Ubuntu had installed, about 35 minutes in.
+  - On a switch bridged to a Wi-Fi card, the wizard warns that a VM gets no DHCP address there, and says what to choose instead.
+  - If the Ubuntu installation writes nothing for 8 minutes, the progress window and the console say it is probably stuck (usually: no
+    network) and point to the VM console, instead of continuing to say "Ubuntu is installing".
+
+### Added
+
+- **A fixed IP address together with DNS names.** A new tick on the hospital page ("The server gets a fixed IP address") gives the server
+  its own address, gateway and DNS while the clinical and research addresses stay DNS names. Until now a fixed address meant IP mode, with
+  no names. Unattended runs use the answer `FixedAddress`.
+
 ## [1.15.1] - 2026-11-30
 
 Vendors Web and PWA 10.9.2; Core and API stay 10.9.1 and Browser stays 0.11.2. **No migration and no change to the API or the exchange
