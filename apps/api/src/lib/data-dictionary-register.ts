@@ -37,6 +37,8 @@ export const DICTIONARY_REGISTER: Record<string, RegisterEntry> = {
   "Case.closeAttemptCount": bookkeeping("Retry backoff of the automatic closing; workflow bookkeeping"),
   "Case.closeNextAttemptAt": bookkeeping("Retry backoff of the automatic closing; workflow bookkeeping"),
   "Case.clientDraftId": bookkeeping("The identifier a phone gave a draft before the server knew it; sync bookkeeping"),
+  // Appliance only: this column does not exist upstream, so upstream's register cannot name it.
+  "Case.patientLinkId": bookkeeping("Appliance only: the link from a case to the hospital's patient record, which carries identifiers; never crosses the research boundary"),
   "Case.clinicalRevision": bookkeeping("Edit counter used to detect conflicting edits"),
   "Case.eventRevision": bookkeeping("Edit counter used to detect conflicting edits"),
   "Case.relationalRevision": bookkeeping("Edit counter used to detect conflicting edits"),
