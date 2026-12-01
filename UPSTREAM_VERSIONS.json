@@ -1,12 +1,12 @@
 {
-  "importedAt": "2026-12-01T21:27:37.393Z",
+  "importedAt": "2026-12-01T21:28:16.667Z",
   "sources": {
     "api": {
       "repository": "kaloyandjunow-prog/lospor-api",
       "version": "10.10.0",
       "commit": "d0c5ffabb06819b1708cbd960432cb33c405c23b",
       "path": "apps/api",
-      "treeOid": "ca5e768166a89c0f67e3f87f3ff1407d8a0bffd3"
+      "treeOid": "33ad953d437d951310de2f3c797a3269f28415fb"
     },
     "web": {
       "repository": "kaloyandjunow-prog/lospor-app",
@@ -20,7 +20,7 @@
       "version": "10.10.1",
       "commit": "9568e193c23745e1e06c08e543dc84e6b0b759ef",
       "path": "apps/pwa",
-      "treeOid": "af8bbbd37623767e5268875db237aedd0eaabb19"
+      "treeOid": "2a39f24b6af0446acbcde791aa472fc2bc886ff7"
     },
     "browser": {
       "repository": "kaloyandjunow-prog/lospor-browser",
