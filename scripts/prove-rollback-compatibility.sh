@@ -123,11 +123,18 @@ test -L "$home/current" || { echo "The previous release did not install." >&2; e
 release_directory="$(cd "$home/current" && pwd -P)"
 
 # ── 2. A synthetic clinician and the checks, which must pass BEFORE the new schema (the control) ─
+# Where the operator-credential check of doctor starts to fail, if it does (exit 14: the two stores disagree).
+operator_check() {
+  if release_run sh scripts/appliance-operator.sh verify >/dev/null 2>&1; then log "operator-credential check $1: ok"; else log "operator-credential check $1: FAILS (exit $?)"; fi
+}
+operator_check "right after the installation"
 log "creating the synthetic clinician"
 dc --profile tools run --rm -T tools ./node_modules/.bin/tsx scripts/seed-e2e-user.ts 2>&1 | tail -n 12
+operator_check "after the synthetic clinician was created"
 
 token_of() { sed -n 's/.*"access_token" *: *"\([^"]*\)".*/\1/p'; }
-id_of() { sed -n 's/.*"id" *: *"\([^"]*\)".*/\1/p' | head -n 1; }
+# The case's own id is the first "id" of the body; a nested patient reference has an "id" of its own after it.
+id_of() { sed -n 's/^{ *"id" *: *"\([^"]*\)".*/\1/p' | head -n 1; }
 http_status() { curl -sk -o /dev/null -w '%{http_code}' --max-time 30 "$@" 2>/dev/null || echo 000; }
 
 login() {
