@@ -12,6 +12,9 @@
   writes a proof, the incompatible one fails `clinical-write` and writes none. Started by hand with `real` ticked on a release branch, the workflow
   proves that branch's own new migrations instead and prints the digest to put in `release-compatibility.tsv`. The install-time check of the
   proof (`verify-rollback-compatibility.sh`) already existed; a release only needs the proof when it has a migration.
+  **The release build runs it by itself** for a release whose compatibility row says `service-compatible`: the `rollback-proof` job proves that
+  release's own new migrations against the previous published release, and the candidate is not built if a gate fails. A `backup-required`
+  release skips it, as before; the row is still chosen in the release pull request, and the proof's digest is still committed with it.
 
 ## [1.16.0] - 2026-12-01
 

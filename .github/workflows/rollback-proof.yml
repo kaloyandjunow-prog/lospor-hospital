@@ -20,6 +20,20 @@ on:
       - ".github/workflows/rollback-proof.yml"
       - "scripts/prove-rollback-compatibility.sh"
       - "scripts/rollback-proof-*.mjs"
+  # Called by the release build (release.yml) for a release that declares service-compatible: the claim is
+  # proven again on that exact commit, and the candidate is not built if a gate fails.
+  workflow_call:
+    inputs:
+      previous:
+        required: true
+        type: string
+      release:
+        required: true
+        type: string
+      real:
+        required: false
+        type: boolean
+        default: true
   workflow_dispatch:
     inputs:
       previous:
