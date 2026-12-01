@@ -1,5 +1,9 @@
 # syntax=docker/dockerfile:1.7
 # Release CI replaces this default with the approved linux/amd64 digest.
+#
+# Rebuilt for 1.16.0 (changing this file changes the image's build fingerprint, so the release
+# builds it instead of reusing the 1.15.1 image): Alpine published openssl 3.5.9-r2 for
+# CVE-2026-124709 after that image was built. The `apk upgrade` below takes it.
 ARG CURL_BASE_IMAGE=curlimages/curl:8.23.0
 FROM ${CURL_BASE_IMAGE}
 
