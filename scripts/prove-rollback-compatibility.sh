@@ -107,7 +107,7 @@ ln -s "$home" "$bootstrap/.lospor-home"
 log "installing hospital-$previous in the isolated test appliance"
 HOSPITAL_ALLOW_UNSUPPORTED_TEST_HOST=1 HOSPITAL_RELEASE_TEST_ONLY=1 HOSPITAL_TEST_RETAIN_ON_SUCCESS=1 \
   sh "$bootstrap/scripts/run-online-release.sh" "$lock" "$lock.sha256" "$assets" -- \
-  sh -c 'set -e; sudo -E sh scripts/test-install.sh; ln -s "$LOSPOR_APPLIANCE_HOME/.env" .env'
+  sh -c 'set -e; sudo -E sh scripts/test-install.sh; [ -e .env ] || ln -s "$LOSPOR_APPLIANCE_HOME/.env" .env'
 test -L "$home/current" || { echo "The previous release did not install." >&2; exit 1; }
 release_directory="$(cd "$home/current" && pwd -P)"
 
