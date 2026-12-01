@@ -1,5 +1,32 @@
 # Changelog - LOSPOR API
 
+## [10.10.0] - 2026-12-01
+
+Released with Core 10.10.0, Web 10.10.0 and PWA 10.10.0. No migration.
+
+### Security
+
+- **`cross-spawn` 7.0.6 to 7.1.2** (a transitive dependency; advisory GHSA-ghv9-86vm-4v8m, CVE-2026-137199, published 2026-12-01). On Windows it could
+  be made to run commands through a batch file's arguments. It is not reachable on the Linux appliance; the dependency audit of the Hospital
+  appliance refuses a critical advisory all the same, so it is fixed here. The lock file changes in that one entry only.
+
+
+### Added
+
+- **The planned anaesthesia reaches the OMOP export.** The technique, airway devices and instruments, vascular lines and ventilation
+  planned after the operation, recorded at the preop visit in both apps, were stored but never exported. Each planned item is now one
+  `observation` row of "Planned procedure" (4226140), with the same concept as its performed counterpart, so a researcher can set
+  planned against performed. Free text never leaves: a hospital's own option exports as the bare code `OTHER`, and a line's size, depth
+  and typed label are left out. A cancelled case's plan is exported too.
+- **A guard against silent gaps.** A test now compares the database schema with the data dictionary: every stored clinical column must
+  have a dictionary entry, or be listed in `data-dictionary-register.ts` as described by an existing entry or as not exported, with the
+  reason. The columns the export deliberately leaves out are listed there with the reason (the software's ASA suggestion, the equipment checklist and how a coded row was recorded were decided on 2026-12-01: not exported).
+
+### Changed
+
+- **Data dictionary 4.14.0.** New entries for what the export already carried but the dictionary never mentioned: the research
+  identifier (`person_source_value`), a cancelled case and its coded reason, and the performed procedure; plus the planned anaesthesia.
+
 ## [10.9.1] - 2026-11-30
 
 Released with Core 10.9.1. No migration: the new setting is one more row of the existing preop profile table. Core and the PWA were
