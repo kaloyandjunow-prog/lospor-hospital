@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { mergeAppJson, mergeChangelog, mergePackageJson, mergeSizeBudget, resolveConflict } from "./vendor-conflict-rules.mjs"
+import { mergeAppJson, mergeChangelog, mergeDataDictionary, mergePackageJson, mergeSizeBudget, resolveConflict } from "./vendor-conflict-rules.mjs"
 
 const json = value => `${JSON.stringify(value, null, 2)}\n`
 
@@ -88,6 +88,50 @@ test("app.json leaves a field the appliance changed alone, and refuses when both
   assert.throws(() => mergeAppJson(baseApp, app(ourIdentity, { orientation: "landscape" }), app(upstreamIdentity("10.3.0"), { orientation: "default" })), /both sides changed expo.orientation/)
   assert.equal(resolveConflict("app.json", { base: baseApp, ours: app(ourIdentity, { orientation: "landscape" }), theirs: app(upstreamIdentity("10.3.0"), { orientation: "default" }) }), null)
   assert.equal(resolveConflict("app.json", { base: null, ours: "{}", theirs: "{}" }), null)
+})
+
+test("app.json keeps the appliance's own android package and versionCode when upstream bumps its own", () => {
+  const withAndroid = (pkg, code, extra = {}) => json({ expo: { orientation: "portrait", android: { package: pkg, versionCode: code, ...extra } } })
+  const baseApp = withAndroid("org.lospor.mobile", 43, { edgeToEdgeEnabled: true })
+  const mine = withAndroid("org.lospor.hospital", 1, { edgeToEdgeEnabled: true })
+  const upstream = withAndroid("org.lospor.mobile", 44, { edgeToEdgeEnabled: true, predictiveBackGestureEnabled: false })
+  const { text, notes } = mergeAppJson(baseApp, mine, upstream)
+  assert.deepEqual(JSON.parse(text).expo.android, { package: "org.lospor.hospital", versionCode: 1, edgeToEdgeEnabled: true, predictiveBackGestureEnabled: false })
+  assert.ok(notes.includes("expo.android.versionCode: appliance identity kept"))
+  assert.ok(notes.includes("expo.android.predictiveBackGestureEnabled: upstream taken"))
+  // a real clash inside the block still stops for a human
+  const clash = (value) => json({ expo: { orientation: "portrait", android: { package: "p", versionCode: 1, edgeToEdgeEnabled: value } } })
+  assert.throws(() => mergeAppJson(clash(true), clash(false), json({ expo: { orientation: "portrait", android: { package: "p", versionCode: 2, edgeToEdgeEnabled: "other" } } })), /both sides changed expo.android.edgeToEdgeEnabled/)
+})
+
+const dictionary = (...names) => "export const X = 1\nexport const DATA_DICTIONARY = [\n" + names.map(name => `  {\n    name: "${name}",\n    meaning: "m",\n  },\n`).join("") + "]\n"
+
+test("the data dictionary keeps the appliance's appended entries after upstream's new ones", () => {
+  const baseDict = dictionary("a", "b")
+  const mine = dictionary("a", "b", "own1", "own2")
+  const upstream = dictionary("a", "b", "up1").replace("X = 1", "X = 2")
+  const { text, notes } = mergeDataDictionary(baseDict, mine, upstream)
+  assert.equal(text, dictionary("a", "b", "up1", "own1", "own2").replace("X = 1", "X = 2"))
+  assert.deepEqual(notes, ["data-dictionary.ts: 2 appliance entries kept after upstream's"])
+  // nothing appended by the appliance: upstream's file as it is
+  assert.equal(mergeDataDictionary(baseDict, baseDict, upstream).text, upstream)
+  assert.equal(resolveConflict("src/lib/data-dictionary.ts", { base: baseDict, ours: mine, theirs: upstream }).rule, "data-dictionary-append")
+})
+
+test("the data dictionary stops for a human when the appliance changed anything but the end of the list", () => {
+  const baseDict = dictionary("a", "b")
+  const edited = dictionary("a", "b").replace('meaning: "m"', 'meaning: "changed"')
+  assert.equal(resolveConflict("src/lib/data-dictionary.ts", { base: baseDict, ours: edited + "", theirs: dictionary("a", "b", "up1") }), null)
+  assert.equal(resolveConflict("src/lib/data-dictionary.ts", { base: baseDict, ours: "no list here", theirs: dictionary("a") }), null)
+})
+
+test("a file the appliance does not ship stays removed, and is only conflict-free for the files named", () => {
+  const removed = resolveConflict("scripts/crossapp-ci-contract.test.mjs", { base: "b", ours: null, theirs: "t" })
+  assert.equal(removed.remove, true)
+  assert.equal(removed.rule, "appliance-removed")
+  // if the appliance does have the file, it is an ordinary conflict for a human
+  assert.equal(resolveConflict("scripts/crossapp-ci-contract.test.mjs", { base: "b", ours: "o", theirs: "t" }), null)
+  assert.equal(resolveConflict("scripts/other.test.mjs", { base: "b", ours: null, theirs: "t" }), null)
 })
 
 test("size budgets merge key by key: a key one side changed takes that side, a key both changed is estimated", () => {

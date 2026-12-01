@@ -76,6 +76,32 @@ export function mergePackageJson(base, ours, theirs) {
 
 /** The Expo identity of the appliance's phone app: LOSPOR Hospital, never upstream's LOSPOR (10.3.0). */
 const APP_IDENTITY = new Set(["name", "slug", "version", "scheme"])
+/**
+ * Identity inside a nested block (expo.android, expo.ios): the appliance's own package name, bundle identifier and
+ * its own build counter. Upstream bumps its versionCode every release; the appliance's is its own and is never
+ * taken from upstream.
+ */
+const APP_IDENTITY_NESTED = new Set(["package", "versionCode", "bundleIdentifier", "buildNumber"])
+
+function mergeNestedBlock(before, mine, theirsValue, path, notes) {
+  const merged = JSON.parse(JSON.stringify(mine))
+  const [b, o, t] = [before ?? {}, mine, theirsValue]
+  for (const key of new Set([...Object.keys(o), ...Object.keys(t)])) {
+    if (APP_IDENTITY_NESTED.has(key)) {
+      if (key in o) notes.push(`${path}.${key}: appliance identity kept`)
+      continue
+    }
+    if (same(o[key], t[key]) || same(b[key], t[key])) continue
+    if (same(b[key], o[key])) {
+      if (t[key] === undefined) delete merged[key]
+      else merged[key] = t[key]
+      notes.push(`${path}.${key}: upstream taken`)
+      continue
+    }
+    throw new RuleRefusal(`app.json: both sides changed ${path}.${key}, and no rule covers it`)
+  }
+  return merged
+}
 
 /**
  * `apps/pwa/app.json`: the appliance keeps its own name, slug, version and scheme, and takes whatever else upstream
@@ -98,12 +124,40 @@ export function mergeAppJson(base, ours, theirs) {
       notes.push(`expo.${key}: upstream taken`)
       continue
     }
+    if (isObject(mine) && isObject(theirsValue) && (before === undefined || isObject(before))) {
+      merged.expo[key] = mergeNestedBlock(before, mine, theirsValue, `expo.${key}`, notes)
+      continue
+    }
     throw new RuleRefusal(`app.json: both sides changed expo.${key}, and no rule covers it`)
   }
   return { text: `${JSON.stringify(merged, null, 2)}\n`, notes }
 }
 
 const SECTION = /^## \[([^\]]+)\][^\n]*$/gm
+
+const DICTIONARY_TAIL = "]\n"
+
+/**
+ * `apps/api/src/lib/data-dictionary.ts`: the dictionary is one list. The appliance adds entries at its end and
+ * upstream adds entries at its end, so every release collides there. When the appliance only appended (its file is
+ * the base plus extra entries), the result is upstream's file with the appliance's entries added before the list's
+ * closing bracket. Anything else the appliance changed in the file stops for a human.
+ */
+export function mergeDataDictionary(base, ours, theirs) {
+  for (const [label, text] of [["base", base], ["appliance", ours], ["upstream", theirs]]) {
+    if (!text.endsWith(DICTIONARY_TAIL)) throw new RuleRefusal(`data-dictionary.ts: the ${label} file does not end with the list's closing bracket`)
+  }
+  const body = text => text.slice(0, text.length - DICTIONARY_TAIL.length)
+  if (!body(ours).startsWith(body(base))) throw new RuleRefusal("data-dictionary.ts: the appliance changed more than the end of the list")
+  const added = body(ours).slice(body(base).length)
+  if (added.trim() === "") return { text: theirs, notes: [] }
+  if (!body(theirs).endsWith("},\n")) throw new RuleRefusal("data-dictionary.ts: upstream's list does not end with an entry")
+  const entries = (added.match(/^ {4}name: "/gm) ?? []).length
+  return { text: body(theirs) + added + DICTIONARY_TAIL, notes: [`data-dictionary.ts: ${entries} appliance entr${entries === 1 ? "y" : "ies"} kept after upstream's`] }
+}
+
+/** Files the appliance deliberately does not ship, that upstream still changes: they stay removed. */
+const APPLIANCE_REMOVED = new Set(["scripts/crossapp-ci-contract.test.mjs"])
 
 function sections(text) {
   const marks = [...text.matchAll(SECTION)]
@@ -188,6 +242,14 @@ export function resolveConflict(relativePath, { base, ours, theirs }) {
     if (relativePath === "app.json") {
       if (base === null || ours === null || theirs === null) return null
       return { ...mergeAppJson(base, ours, theirs), rule: "app-json" }
+    }
+    if (relativePath === "src/lib/data-dictionary.ts") {
+      if (base === null || ours === null || theirs === null) return null
+      return { ...mergeDataDictionary(base, ours, theirs), rule: "data-dictionary-append" }
+    }
+    if (APPLIANCE_REMOVED.has(relativePath)) {
+      if (ours !== null) return null
+      return { text: null, remove: true, rule: "appliance-removed", notes: [`${relativePath}: the appliance does not ship it; stays removed`] }
     }
     if (relativePath === "scripts/component-size-budget.json") {
       if (base === null || ours === null || theirs === null) return null
