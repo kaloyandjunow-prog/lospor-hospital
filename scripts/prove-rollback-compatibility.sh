@@ -88,9 +88,15 @@ trap cleanup EXIT INT TERM
 # The images the launcher chose, as it names them for compose (activate-verified-release.sh): without these
 # compose does not find the pulled images and tries to build them from source.
 registry="ghcr.io/${REPOSITORY%%/*}/lospor-hospital"
-dc() {
-  (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" HOSPITAL_RELEASE="$previous"     POSTGRES_IMAGE="$registry-postgres:$previous" CADDY_IMAGE="$registry-caddy:$previous"     CURL_WORKER_IMAGE="$registry-curl-worker:$previous" docker compose "$@")
+# Runs a command in the previous release's directory with the environment its installation had: the compose
+# project, the release, the pulled images, the appliance home and the test-host switch test-install.sh sets.
+release_run() {
+  (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" HOSPITAL_RELEASE="$previous" \
+    POSTGRES_IMAGE="$registry-postgres:$previous" CADDY_IMAGE="$registry-caddy:$previous" \
+    CURL_WORKER_IMAGE="$registry-curl-worker:$previous" LOSPOR_APPLIANCE_HOME="$home" \
+    HOSPITAL_ALLOW_UNSUPPORTED_TEST_HOST=1 "$@")
 }
+dc() { release_run docker compose "$@"; }
 
 # ── 1. The previous release, exactly as published ───────────────────────────────────────────
 log "downloading the published release hospital-$previous"
@@ -129,9 +135,7 @@ login() {
     | curl -sk --max-time 30 -H 'Content-Type: application/json' --data-binary @- "https://$CLINICAL/v1/auth/token" | token_of
 }
 
-doctor_run() {
-  (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" HOSPITAL_RELEASE="$previous"     POSTGRES_IMAGE="$registry-postgres:$previous" CADDY_IMAGE="$registry-caddy:$previous"     CURL_WORKER_IMAGE="$registry-curl-worker:$previous" sh $doctor_flags scripts/doctor.sh 2>&1)
-}
+doctor_run() { release_run sh $doctor_flags scripts/doctor.sh 2>&1; }
 doctor_flags=""
 
 # What to look at when a gate fails: the sign-in answer and the end of doctor's output. The clinician's
@@ -146,12 +150,14 @@ diagnose() {
   log "creating a case as the synthetic clinician:"
   token="$(login)"
   create_body="$work/create.body"
-  create_code="$(printf '{"preop":{"ageYears":40,"sex":"MALE","heightCm":176,"weightKg":70}}'     | curl -sk -o "$create_body" -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data-binary @- "https://$CLINICAL/v1/cases" 2>/dev/null || echo 000)"
+  create_code="$(printf '{"patientNumber":"ROLLBACK-PROOF-%s-D","preop":{"ageYears":40,"sex":"MALE","heightCm":176,"weightKg":70}}' "$(date +%s)" | curl -sk -o "$create_body" -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data-binary @- "https://$CLINICAL/v1/cases" 2>/dev/null || echo 000)"
   log "POST /v1/cases: http $create_code: $(cut -c1-500 "$create_body" 2>/dev/null)"
   log "the end of doctor's trace:"
   doctor_flags="-x"
-  doctor_run | tail -n 40 || true
+  doctor_run | tail -n 25 || true
   doctor_flags=""
+  log "the operator-credential check, traced:"
+  release_run sh -x scripts/appliance-operator.sh verify 2>&1 | tail -n 30 || true
 }
 
 gates="$work/gates"
@@ -170,7 +176,7 @@ run_gates() {
   read_ok=false
   if [ -n "$token" ]; then
     if [ -z "$case_id" ]; then
-      case_id="$(printf '{"preop":{"ageYears":40,"sex":"MALE","heightCm":176,"weightKg":70}}' \
+      case_id="$(printf '{"patientNumber":"ROLLBACK-PROOF-%s-1","preop":{"ageYears":40,"sex":"MALE","heightCm":176,"weightKg":70}}' "$(date +%s)" \
         | curl -sk --max-time 30 -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data-binary @- "https://$CLINICAL/v1/cases" | id_of)"
     fi
     [ -n "$case_id" ] && [ "$(http_status -H "Authorization: Bearer $token" "https://$CLINICAL/v1/cases/$case_id")" = 200 ] && read_ok=true
@@ -179,7 +185,7 @@ run_gates() {
 
   write_ok=false
   if [ -n "$token" ]; then
-    new_id="$(printf '{"preop":{"ageYears":52,"sex":"FEMALE","heightCm":165,"weightKg":64}}' \
+    new_id="$(printf '{"patientNumber":"ROLLBACK-PROOF-%s-2","preop":{"ageYears":52,"sex":"FEMALE","heightCm":165,"weightKg":64}}' "$(date +%s)" \
       | curl -sk --max-time 30 -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data-binary @- "https://$CLINICAL/v1/cases" | id_of)"
     if [ -n "$new_id" ]; then
       patched="$(printf '{"intraop":{"ecg":true,"timezone":"Europe/Sofia"}}' \
