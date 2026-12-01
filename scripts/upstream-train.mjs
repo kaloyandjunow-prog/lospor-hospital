@@ -8,18 +8,19 @@
 //                                                    (a patch of one app; Core keeps its pin)
 //
 // Order: Core first, then Web and PWA, then docs, then API (whose tag starts
-// the cross-repository gate, so every other tag must already exist) -- each repo's PR
-// merged before the next starts, because Web, PWA and API pin Core's tag and
-// the tag only exists once Core is merged. For each repo, on its current
-// release branch:
+// the cross-repository gate, so every other tag must already exist). Every PR that
+// can be open is opened first, so their CI runs at the same time; Web, PWA and API
+// pin Core's tag, so their PRs open as soon as Core is merged and tagged. Merges and
+// tags then follow in that order. For each repo, on its current release branch:
 //
 //   1. refuse a dirty tree, a branch that is main, a package version that is
 //      not X.Y.Z, or a CHANGELOG without its [X.Y.Z] entry;
 //   2. (Web, PWA, API) pin @lospor/core to vX.Y.Z at the exact merged commit,
 //      in package.json and package-lock.json, and commit that;
 //   3. push the branch and open its PR (or reuse the open one);
-//   4. wait for CI, then squash-merge; where main is protected (API, docs)
-//      ask for the merge in the browser and wait for it;
+//   4. wait until every check is green AND every check branch protection requires
+//      has appeared and passed, then squash-merge; where main is protected (API,
+//      docs) ask for the merge in the browser and wait for it;
 //   5. tag the squash commit on main as vX.Y.Z and push the tag. Tags are made
 //      after merging, never on the branch: squash creates a new commit.
 //
@@ -42,7 +43,9 @@ export const TRAIN = Object.freeze([
   // gate, which checks out all five repositories at the tag. With docs last,
   // its tag did not exist yet and the 9.14.0 gate failed.
   { repo: "lospor-docs", pinsCore: false, protectedMain: true },
-  { repo: "lospor-api", pinsCore: true, protectedMain: true },
+  // The API's PR is squash-merged by the train like the others (the maintainer's call, 2026-12-01, and
+  // `gh pr merge` does merge it): it comes last, and its tag starts the cross-repository gate.
+  { repo: "lospor-api", pinsCore: true, protectedMain: false },
 ])
 /** The Hospital vendoring key of each repository, for the "Next:" line. */
 export const VENDOR_KEY = Object.freeze({ "lospor-core": "core", "lospor-api": "api", "lospor-app": "web", "lospor-mobile": "pwa" })
@@ -56,8 +59,13 @@ export function selectTrain(only) {
   return TRAIN.filter(entry => only.includes(entry.repo))
 }
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+/** What GitHub says when the fault is its own and a repeat is likely to work. */
+const TRANSIENT_GITHUB = /Something went wrong|GraphQL: .*(?:timeout|try again)|\b50[0-4]\b|bad gateway|service unavailable|ETIMEDOUT|ECONNRESET|EAI_AGAIN|secondary rate limit/i
+const TRANSIENT_ATTEMPTS = 5
+const pauseSync = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 /** One word per check: a status context's state, or a check run's conclusion once complete. */
 const CHECK_STATES = '.statusCheckRollup | map(if .__typename == "StatusContext" then .state elif .status == "COMPLETED" then .conclusion else "PENDING" end) | join(",")'
+const CHECK_NAMES = '.statusCheckRollup | map((if .__typename == "StatusContext" then .context else .name end) + "=" + (if .__typename == "StatusContext" then .state elif .status == "COMPLETED" then .conclusion else "PENDING" end)) | join(",")'
 const PASSED_CHECK = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"])
 const FAILED_CHECK = new Set(["FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"])
 
@@ -76,6 +84,8 @@ export function pinCore(packageText, lockText, to, commit) {
   return { pkg, lock }
 }
 
+const needsPinHere = (repo, only) => TRAIN.find(entry => entry.repo === repo).pinsCore && (!only || only.includes("lospor-core"))
+
 /** The plan, as the steps a maintainer reads before approving it. */
 export function plan(version, only) {
   const train = selectTrain(only)
@@ -83,7 +93,7 @@ export function plan(version, only) {
   return train.flatMap(({ repo, pinsCore, protectedMain }) => [
     `${repo}: check version ${version}, its changelog entry and a clean release branch`,
     ...(pinsCore && corePinned ? [`${repo}: pin @lospor/core to v${version} at Core's merged commit, and commit`] : []),
-    `${repo}: push the branch and open (or reuse) its PR`,
+    `${repo}: push the branch and open (or reuse) its PR${needsPinHere(repo, only) ? " once Core is tagged" : ", together with the others, so CI runs at the same time"}`,
     `${repo}: wait for CI, then ${protectedMain ? "wait for you to merge it in the browser (protected main)" : "squash-merge"}`,
     `${repo}: tag the merged commit on main as v${version} and push the tag`,
   ])
@@ -92,32 +102,67 @@ export function plan(version, only) {
 export async function runTrain({ version, only, root, exec, say, poll = 30_000, maxWait = 6 * 3_600_000, read = readFileSync, write = writeFileSync, exists = existsSync }) {
   if (!VERSION.test(version)) refuse(`'${version}' is not X.Y.Z`)
   const git = (repo, ...args) => exec("git", args, join(root, repo)).trim()
-  const gh = (repo, ...args) => exec("gh", [...args, "--repo", `${OWNER}/${repo}`], join(root, repo)).trim()
+  // GitHub now and then answers a read with a server-side error ("GraphQL: Something went wrong"); a
+  // train runs for hours across many calls, so one such answer must not end it. Only those answers are
+  // retried, a few times and with a growing pause; anything else (a refused merge, bad credentials) is
+  // raised at once.
+  const gh = (repo, ...args) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return exec("gh", [...args, "--repo", `${OWNER}/${repo}`], join(root, repo)).trim()
+      } catch (error) {
+        const text = `${error?.message ?? ""}\n${error?.stderr ?? ""}`
+        if (attempt >= TRANSIENT_ATTEMPTS || !TRANSIENT_GITHUB.test(text)) throw error
+        say(`${repo}: GitHub answered with a temporary error (attempt ${attempt} of ${TRANSIENT_ATTEMPTS}); trying again.`)
+        pauseSync(poll * attempt)
+      }
+    }
+  }
+  /** The checks branch protection requires on main; none if it cannot be read (no protection, no rights). */
+  const requiredChecks = repo => {
+    try {
+      const out = exec("gh", ["api", `repos/${OWNER}/${repo}/branches/main/protection/required_status_checks`, "--jq", "[.contexts[]?, .checks[]?.context] | unique | .[]"], join(root, repo)).trim()
+      return out ? out.split(/\r?\n/).filter(Boolean) : []
+    } catch {
+      return []
+    }
+  }
   let coreCommit = null
+  const tag = `v${version}`
   const train = selectTrain(only)
   // A narrowed train that leaves Core out keeps each app's existing Core pin.
   const corePinned = !only || only.includes("lospor-core")
+  const needsPin = entry => entry.pinsCore && corePinned
+  /** repo -> { released } or { number, pushed } once its PR is open. */
+  const jobs = new Map()
 
-  for (const { repo, pinsCore, protectedMain } of train) {
-    const dir = join(root, repo)
-    if (!exists(dir)) refuse(`${repo} is not cloned under ${root}`)
-    const tag = `v${version}`
+  // 1. What is already released, and whether every other repository is ready.
+  //    Nothing is pushed until all of them are: one unready repository stops the train
+  //    before any PR exists.
+  for (const { repo } of train) {
+    if (!exists(join(root, repo))) refuse(`${repo} is not cloned under ${root}`)
     const existingTag = git(repo, "ls-remote", "--tags", "origin", `refs/tags/${tag}`)
     if (existingTag) {
       say(`${repo}: ${tag} is already released; skipping.`)
       if (repo === "lospor-core") coreCommit = git(repo, "ls-remote", "origin", `refs/tags/${tag}^{}`).split(/\s/)[0] || existingTag.split(/\s/)[0]
+      jobs.set(repo, { released: true })
       continue
     }
-
+    const dir = join(root, repo)
     const branch = git(repo, "branch", "--show-current")
     if (!branch || branch === "main") refuse(`${repo} must be on its release branch, not '${branch || "detached"}'`)
     if (git(repo, "status", "--porcelain", "--untracked-files=no")) refuse(`${repo} has uncommitted changes`)
     const pkg = JSON.parse(read(join(dir, "package.json"), "utf8"))
     if (pkg.version !== version) refuse(`${repo} package.json is ${pkg.version}, not ${version}`)
     if (!read(join(dir, "CHANGELOG.md"), "utf8").includes(`## [${version}]`)) refuse(`${repo} CHANGELOG.md has no [${version}] entry`)
+  }
 
-    if (pinsCore && corePinned) {
-      if (!coreCommit) refuse(`${repo} needs Core ${tag}, which is not released yet`)
+  // 2. Open a PR for every repository that can have one now, so their CI runs at the
+  //    same time. An app that pins Core has to wait until Core's tag exists.
+  const open = entry => {
+    const { repo } = entry
+    const dir = join(root, repo)
+    if (needsPin(entry)) {
       const pinned = pinCore(read(join(dir, "package.json"), "utf8"), read(join(dir, "package-lock.json"), "utf8"), version, coreCommit)
       write(join(dir, "package.json"), pinned.pkg)
       write(join(dir, "package-lock.json"), pinned.lock)
@@ -127,24 +172,42 @@ export async function runTrain({ version, only, root, exec, say, poll = 30_000, 
         say(`${repo}: pinned Core ${tag} at ${coreCommit}.`)
       }
     }
-
+    const branch = git(repo, "branch", "--show-current")
     git(repo, "push", "--quiet", "-u", "origin", branch)
     let number = gh(repo, "pr", "list", "--head", branch, "--state", "all", "--json", "number,state", "--jq", "map(select(.state != \"CLOSED\")) | .[0].number // empty")
     if (!number) {
       gh(repo, "pr", "create", "--base", "main", "--head", branch, "--title", `${version}`, "--body", `Release ${version}. See CHANGELOG.md.`)
       number = gh(repo, "pr", "list", "--head", branch, "--json", "number", "--jq", ".[0].number")
     }
+    jobs.set(repo, { number, pushed: git(repo, "rev-parse", "HEAD") })
     say(`${repo}: PR #${number}.`)
+  }
+  const openReady = () => {
+    for (const entry of train) {
+      if (jobs.has(entry.repo)) continue
+      if (needsPin(entry) && !coreCommit) continue
+      open(entry)
+    }
+  }
+  openReady()
+
+  // 3. Finish in order: wait until the PR's required checks are green, merge, tag.
+  for (const entry of train) {
+    const { repo, protectedMain } = entry
+    const job = jobs.get(repo)
+    if (job?.released) continue
+    if (!job) refuse(`${repo} needs Core ${tag}, which is not released yet`)
+    const { number, pushed } = job
 
     let state = gh(repo, "pr", "view", number, "--json", "state", "--jq", ".state")
     if (state !== "MERGED") {
       say(`${repo}: waiting for CI on #${number}...`)
+      const required = requiredChecks(repo)
       // Polled rather than `gh pr checks --watch`, which exits with an error
       // when it runs before GitHub has registered any check on a new PR.
       const ciDeadline = Date.now() + maxWait
       // Right after a push GitHub can still report the previous head's checks;
       // results count only once the PR's head is the commit just pushed.
-      const pushed = git(repo, "rev-parse", "HEAD")
       for (;;) {
         const head = gh(repo, "pr", "view", number, "--json", "headRefOid", "--jq", ".headRefOid")
         if (head !== pushed) {
@@ -155,8 +218,16 @@ export async function runTrain({ version, only, root, exec, say, poll = 30_000, 
         const states = gh(repo, "pr", "view", number, "--json", "statusCheckRollup", "--jq", CHECK_STATES).split(",").filter(Boolean)
         const failed = states.filter(state => FAILED_CHECK.has(state))
         if (failed.length > 0) refuse(`${repo} #${number}: CI did not pass (${failed.join(", ")}). Fix it, push, and run the train again.`)
-        if (states.length > 0 && states.every(state => PASSED_CHECK.has(state))) break
-        if (Date.now() > ciDeadline) refuse(`${repo} #${number}: CI did not finish within ${Math.round(maxWait / 60_000)} minutes; run again to resume`)
+        // Every check seen so far has passed. That is not enough: a required check may
+        // not have been registered yet (only Vercel had reported when a merge was once
+        // tried and refused). Wait until each required check is there and has passed.
+        let waitingFor = []
+        if (required.length > 0) {
+          const named = new Map(gh(repo, "pr", "view", number, "--json", "statusCheckRollup", "--jq", CHECK_NAMES).split(",").filter(Boolean).map(pair => pair.split(/=(?=[^=]*$)/)))
+          waitingFor = required.filter(name => !PASSED_CHECK.has(named.get(name)))
+        }
+        if (states.length > 0 && states.every(state => PASSED_CHECK.has(state)) && waitingFor.length === 0) break
+        if (Date.now() > ciDeadline) refuse(`${repo} #${number}: CI did not finish within ${Math.round(maxWait / 60_000)} minutes${waitingFor.length > 0 ? ` (still missing: ${waitingFor.join(", ")})` : ""}; run again to resume`)
         await sleep(poll)
       }
       if (protectedMain) {
@@ -182,13 +253,22 @@ export async function runTrain({ version, only, root, exec, say, poll = 30_000, 
     git(repo, "tag", "-a", tag, merged, "-m", `${repo} ${version}`)
     git(repo, "push", "--quiet", "origin", `refs/tags/${tag}`)
     say(`${repo}: released ${tag} at ${merged}.`)
-    if (repo === "lospor-core") coreCommit = merged
+    if (repo === "lospor-core") {
+      coreCommit = merged
+      openReady()
+    }
   }
   return { coreCommit }
 }
 
 function realExec(command, args, cwd) {
-  return execFileSync(command, args, { cwd, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "inherit"] })
+  // stderr is captured, not inherited: the retry above has to read what GitHub said. It is still shown.
+  try {
+    return execFileSync(command, args, { cwd, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "pipe"] })
+  } catch (error) {
+    if (error?.stderr) process.stderr.write(String(error.stderr))
+    throw error
+  }
 }
 
 async function main() {
