@@ -85,7 +85,12 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-dc() { (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" docker compose "$@"); }
+# The images the launcher chose, as it names them for compose (activate-verified-release.sh): without these
+# compose does not find the pulled images and tries to build them from source.
+registry="ghcr.io/${REPOSITORY%%/*}/lospor-hospital"
+dc() {
+  (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" HOSPITAL_RELEASE="$previous"     POSTGRES_IMAGE="$registry-postgres:$previous" CADDY_IMAGE="$registry-caddy:$previous"     CURL_WORKER_IMAGE="$registry-curl-worker:$previous" docker compose "$@")
+}
 
 # ── 1. The previous release, exactly as published ───────────────────────────────────────────
 log "downloading the published release hospital-$previous"
@@ -159,7 +164,7 @@ run_gates() {
   fi
   gate clinical-write "$write_ok"
 
-  if (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" sh scripts/doctor.sh >/dev/null 2>&1); then gate doctor true; else gate doctor false; fi
+  if (cd "$release_directory" && sudo -E env COMPOSE_PROJECT_NAME="$PROJECT" HOSPITAL_RELEASE="$previous"       POSTGRES_IMAGE="$registry-postgres:$previous" CADDY_IMAGE="$registry-caddy:$previous"       CURL_WORKER_IMAGE="$registry-curl-worker:$previous" sh scripts/doctor.sh >/dev/null 2>&1); then gate doctor true; else gate doctor false; fi
 }
 
 log "control: the previous release on its own schema"
