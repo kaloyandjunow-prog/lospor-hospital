@@ -166,11 +166,13 @@ export function releaseVendor({ root, upstreamRoot, targets, check = false, say 
       // Recomputed against the stage itself, so the commits are the ones it merged.
       for (const { path, resolution } of resolutionsFor(root, upstreamRoot, stage)) {
         if (!resolution) refuse(`${sourcePath}/${path} changed between check and stage; nothing for it was applied.`)
-        writeFileSync(join(stagePath, "result", path), resolution.text)
+        if (resolution.remove) rmSync(join(stagePath, "result", path), { force: true })
+        else writeFileSync(join(stagePath, "result", path), resolution.text)
         notes.push(...resolution.notes.map(note => `${path} (${resolution.rule}): ${note}`))
         if (resolution.followUp) followUps.add(`${resolution.followUp}:${sourcePath}`)
       }
       for (const path of stage.conflicts) {
+        if (!existsSync(join(stagePath, "result", path))) continue // a file the appliance keeps removed
         if (MARKER.test(readFileSync(join(stagePath, "result", path), "utf8"))) refuse(`${sourcePath}/${path} still holds conflict markers.`)
       }
       syncTracked(root, sourcePath, join(stagePath, "result"))

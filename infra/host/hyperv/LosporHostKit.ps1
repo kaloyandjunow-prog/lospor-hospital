@@ -283,6 +283,12 @@ function Test-LosporIpv4([string] $Text) {
   answers, so the rest of the kit sees the two addresses it always saw.
 #>
 $script:LosporResearchPort = 8443
+
+<# A fixed address: in IP mode always, and in DNS-name mode when the operator asks for it (1.15.2). #>
+function Test-LosporFixedAddress([hashtable] $Answers) {
+  if ($Answers.ContainsKey("AccessMode") -and $Answers["AccessMode"] -eq "ip") { return $true }
+  return ($Answers.ContainsKey("FixedAddress") -and [bool] $Answers["FixedAddress"])
+}
 function Set-LosporIpAddresses([hashtable] $Answers) {
   if ($Answers.ContainsKey("AccessMode") -and $Answers["AccessMode"] -eq "ip") {
     $address = ([string] $Answers["ServerAddress"]).Trim()
@@ -301,7 +307,8 @@ function Test-LosporInstallAnswers([hashtable] $Answers) {
   $clinical = & $value "ClinicalDomain"
   $research = & $value "ResearchDomain"
   $mode = & $value "TlsMode"
-  if ((& $value "AccessMode") -eq "ip") {
+  $fixed = Test-LosporFixedAddress $Answers
+  if ($fixed) {
     # IP mode (1.12.0): the server has one fixed address and no DNS names. The
     # clinical address is that address; Research is the same address on a port.
     $address = & $value "ServerAddress"
@@ -315,8 +322,9 @@ function Test-LosporInstallAnswers([hashtable] $Answers) {
     $dnsText = & $value "Dns"
     $dnsServers = @($dnsText -split '[,\s;]+' | Where-Object { $_ })
     if ($dnsServers.Count -eq 0 -or @($dnsServers | Where-Object { -not (Test-LosporIpv4 $_) }).Count -gt 0) { & $add "Dns" "Give one or two DNS servers as IPv4 addresses, separated by a comma." "Дайте един или два DNS сървъра като IPv4 адреси, разделени със запетая." }
-    if ($mode -eq "acme") { & $add "TlsMode" "A public authority does not issue certificates for an IP address. Use the hospital's own authority, or a local certificate for testing." "Публичен удостоверител не издава сертификати за IP адрес. Използвайте собствения удостоверителен център на болницата или локален сертификат за тест." }
-  } else {
+    if ((& $value "AccessMode") -eq "ip" -and $mode -eq "acme") { & $add "TlsMode" "A public authority does not issue certificates for an IP address. Use the hospital's own authority, or a local certificate for testing." "Публичен удостоверител не издава сертификати за IP адрес. Използвайте собствения удостоверителен център на болницата или локален сертификат за тест." }
+  }
+  if ((& $value "AccessMode") -ne "ip") {
     if ($clinical -notmatch $hostname) { & $add "ClinicalDomain" "The clinical address must be a full DNS name, for example lospor.hospital.bg." "Клиничният адрес трябва да е пълно DNS име, например lospor.hospital.bg." }
     if ($research -notmatch $hostname) { & $add "ResearchDomain" "The research address must be a full DNS name, for example lospor-research.hospital.bg." "Адресът за изследвания трябва да е пълно DNS име, например lospor-research.hospital.bg." }
     if ($clinical -and $clinical -eq $research) { & $add "ResearchDomain" "The research address must differ from the clinical address." "Адресът за изследвания трябва да е различен от клиничния." }
@@ -480,6 +488,18 @@ function ConvertFrom-LosporKvpItems([string[]] $Items) {
   a server certificate with its key for both names, how long it is valid, and
   whether the hospital's root authority is inside it.
 #>
+function Get-LosporPemNotAfter([string] $Path) {
+  # The first certificate of a PEM chain is the server certificate. Returns the
+  # date it stops being valid, or $null if the file holds none that can be read.
+  try {
+    $text = Get-Content -Raw -LiteralPath $Path -ErrorAction Stop
+    $block = [regex]::Match($text, '-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----', 'Singleline')
+    if (-not $block.Success) { return $null }
+    $bytes = [Convert]::FromBase64String(($block.Groups[1].Value -replace '\s', ''))
+    return (New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 -ArgumentList (, $bytes)).NotAfter
+  } catch { return $null }
+}
+
 function Get-LosporPfxSummary([string] $Path, [string] $Password, [string[]] $Names) {
   $collection = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
   $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::DefaultKeySet

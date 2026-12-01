@@ -1,5 +1,46 @@
 # Changelog - LOSPOR Hospital
 
+## [1.16.0] - 2026-12-01
+
+Vendors Core, API, Web and PWA 10.10.0; Browser is 0.11.3. **No migration.** The update screen still asks for the verified backup first, as for every
+release.
+
+### Added
+
+- **The planned anaesthesia reaches the research export.** The technique, airway devices and instruments, vascular lines and ventilation after the
+  operation, which the preoperative visit records in both apps, were stored but never exported. Each planned item is now one "Planned procedure"
+  row of the OMOP export, with the same concept as its performed counterpart, so a researcher can compare what was planned with what was done.
+  Free text never leaves: a hospital's own option exports as the bare word `OTHER`, and a line's size, depth and typed label are left out.
+- **A fixed IP address together with DNS names, in the Windows installation kit.** A new tick on the hospital page ("The server gets a fixed IP
+  address") gives the server its own address, gateway and DNS while the clinical and research addresses stay DNS names. Until now a fixed address
+  meant IP mode, with no names. Unattended runs use the answer `FixedAddress`.
+
+### Changed
+
+- **Data dictionary 4.14.0.** New entries for what the export already carried but the dictionary never mentioned: the research identifier, a
+  cancelled case with its coded reason, and the performed procedure; plus the planned anaesthesia. A new test now compares the database schema
+  with the dictionary, so a stored clinical column can no longer be left out of it unnoticed.
+
+### Fixed
+
+- **Windows installation kit: three installations that stopped without saying why.**
+  - A certificate (PEM files) with under 30 days left is now refused on the certificate page. Before, the appliance refused it only after
+    Ubuntu had installed, about 35 minutes in.
+  - On a switch bridged to a Wi-Fi card, the wizard warns that a VM gets no DHCP address there, and says what to choose instead.
+  - If the Ubuntu installation writes nothing for 8 minutes, the progress window and the console say it is probably stuck (usually: no
+    network) and point to the VM console, instead of continuing to say "Ubuntu is installing".
+
+### Security
+
+- **`cross-spawn` 7.0.6 to 7.1.2** in every application (advisory GHSA-ghv9-86vm-4v8m, CVE-2026-137199, published 2026-12-01). On Windows it could
+  be made to run commands through a batch file's arguments. It is a development tool's dependency and not reachable on the Linux appliance; the
+  release's dependency audit refuses a critical advisory all the same, so it is fixed. Nothing else in the lock files changed.
+
+### Release tooling (not part of what runs on the appliance)
+
+- The upstream release train opens every pull request at once, merges only when the required checks are green, retries a temporary GitHub error,
+  and merges the API itself. The vendoring now resolves, by rule, the three conflicts that came back every release.
+
 ## [1.15.1] - 2026-11-30
 
 Vendors Web and PWA 10.9.2; Core and API stay 10.9.1 and Browser stays 0.11.2. **No migration and no change to the API or the exchange

@@ -1,5 +1,13 @@
 # Changelog - LOSPOR Database
 
+## [0.11.3] - 2026-12-01
+
+### Security
+
+- **`cross-spawn` 7.0.6 to 7.1.2** (a development-tool dependency; advisory GHSA-ghv9-86vm-4v8m, CVE-2026-137199, published 2026-12-01). On Windows it could
+  be made to run commands through a batch file's arguments. It is not part of what runs on the appliance, and the Hospital appliance's dependency
+  audit refuses a critical advisory all the same, so it is fixed here. The lock file changes in that one entry only. No code changed.
+
 ## [0.11.2] - 2026-11-12
 
 ### Dependencies

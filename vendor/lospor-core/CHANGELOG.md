@@ -1,5 +1,16 @@
 # Changelog - LOSPOR Core
 
+## [10.10.0] - 2026-12-01
+
+Released with API 10.10.0, Web 10.10.0 and PWA 10.10.0. No code change: the Core version moves with them (the four are one version),
+and the one dependency below is fixed.
+
+### Security
+
+- **`cross-spawn` 7.0.6 to 7.1.2** (a transitive dependency; advisory GHSA-ghv9-86vm-4v8m, CVE-2026-137199, published 2026-12-01). On Windows it could
+  be made to run commands through a batch file's arguments. It is not reachable on the Linux appliance; the dependency audit of the Hospital
+  appliance refuses a critical advisory all the same, so it is fixed here. The lock file changes in that one entry only.
+
 ## [10.9.1] - 2026-11-30
 
 Resuming what was stopped, one rule for everything that continues. Nothing here changes a stored column.

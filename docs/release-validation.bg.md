@@ -5,8 +5,8 @@
 Hospital release е приемлив само след успешни automated quality workflow и
 Linux appliance drill. Serverless демонстрацията не е част от упражнението.
 
-За клиничния кандидат 1.15.1 координираният набор е Core и API 10.9.1, а Web и
-PWA 10.9.2; Browser е 0.11.2. Прегледайте и внесете промените в този ред: Core,
+За клиничния кандидат 1.16.0 координираният набор е Core, API, Web и PWA
+10.10.0; Browser е 0.11.3. Прегледайте и внесете промените в този ред: Core,
 Web, PWA, Browser, API. API е нарочно последен, защото маршрутите за
 финализиране използват общия Core договор. Локалните Hospital package overlay-и
 се запазват, а `UPSTREAM_VERSIONS.json` записва точните commit-и и commit-натите
@@ -370,9 +370,10 @@ npm run release:version -- 1.5.0 --justification "<защо е тази rollback
 
 - `release:train` издава upstream repositories по ред (Core, Web, PWA, API,
   docs): фиксира merged commit на Core в Web, PWA и API, push-ва, отваря всеки
-  PR, изчаква CI, merge-ва (API и docs: вие merge-вате в браузъра, а той чака) и
-  слага tag на merged commit в `main`. Без `--yes` само показва плана. Спрян
-  run продължава оттам, където е спрял.
+  всеки PR, който може да е отворен наведнъж (CI върви паралелно; Web, PWA и API следват веднага щом Core е tag-нат), изчаква всички проверки да са
+  зелени и всяка проверка, която branch protection изисква, да се е появила, merge-ва (docs: вие merge-вате в браузъра, а той чака) и слага tag на
+  merged commit в `main`. API е последен: tag-ът му пуска cross-repository gate. Преходна грешка на GitHub се повтаря. `--only repo[,repo]` издава
+  само част от хранилищата. Без `--yes` само показва плана. Спрян run продължава оттам, където е спрял.
 - `release:vendor` проверява всеки source, преди да промени който и да е,
   първо stamp-ва Hospital промените във vendored пътищата и разрешава само
   конфликтите, които правилата му покриват (`scripts/vendor-conflict-rules.mjs`:
