@@ -13,6 +13,8 @@ import { INTRAOP_READINGS_PATH, renderIntraopTabs } from "./readings-ui.js"
 
 export const INTRAOP_PATH = "/status/control/intraop"
 const ANCHOR = "intraop-automation"
+/** The group of the four vital-sign questions: not one of the six switch groups, listed under their own heading. */
+const VITAL_LINES_GROUP = "vitalQuestions"
 
 /**
  * The switchable lines: the API's catalogue, plus a switch for each link "Likely now" learned that was never a
@@ -108,11 +110,14 @@ export function intraopUpdateFromForm(view: IntraopAutomationView, body: Record<
       tails[band.key][sign.key] = { low: read("low"), high: read("high") }
     }
   }
+  // The groups whose lines the page lists with a checkbox each: the six switch groups and the vital-sign questions.
+  const shownGroups = new Set<string>([VITAL_LINES_GROUP, ...view.groups.map(group => group.key)])
   return {
     enabled: on("enabled"),
     groups: Object.fromEntries(view.groups.map(group => [group.key, on(`group_${group.key}`)])),
     // A line is on when its box is ticked; the ones left unticked are the switched-off list.
-    disabled: intraopLines(view).filter(item => !on(`auto_${item.id}`)).map(item => item.id).sort(),
+    // A line whose switch the page does not show keeps the state it had: reading it as "unticked" would switch it off.
+    disabled: intraopLines(view).filter(item => shownGroups.has(item.group) ? !on(`auto_${item.id}`) : view.config.disabled.includes(item.id)).map(item => item.id).sort(),
     dantroleneVialsMg: vials,
     monitoringDueMinutes,
     vitalQuestions: { enabled: on("vitalsEnabled"), minCases, tails, hypertensionBaselinePercent },
@@ -171,6 +176,7 @@ ${acceptance ? `<p class="component-detail" data-testid="intraop-acceptance">${l
 ${renderSuccessionTable(view.succession, locale)}
 <h4>${localize(locale, "Questions from the vital signs", "Въпроси от жизнените показатели")}</h4>
 ${check("vitalsEnabled", config.vitalQuestions.enabled, localize(locale, "Ask about unusual heart rate and blood pressure", "Питане при необичаен пулс и кръвно налягане"), "intraop-vitals")}
+${lines(VITAL_LINES_GROUP)}
 <p class="component-detail">${localize(locale,
     "A reading is unusual when it falls in the lowest or highest share of this hospital's own readings for the patient's age band. Until a band has enough cases only the fixed rules ask. Smaller shares ask less often.",
     "Показанието е необичайно, ако е в най-ниския или най-високия дял от показанията в болницата за възрастовата група на пациента. Докато групата няма достатъчно случаи, важат само фиксираните правила.")}</p>

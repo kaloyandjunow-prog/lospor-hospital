@@ -28,6 +28,23 @@ describe("the autofill prompts belong to the intraop screen (10.9.0)", () => {
     expect(toastMock.dismiss).toHaveBeenCalledWith("toast-1")
   })
 
+  it("fills each row under one id however many times it is filled, so coming back to the app cannot write it twice", () => {
+    const added: Array<Array<{ id?: string; ts: string }>> = []
+    renderHook(() => useIntraopEventAutofill({
+      log, chartStartMs: start, endedAt: null,
+      addEvents: events => { added.push(events as never); return true },
+    }))
+    const toastCall = (toastMock.mock.calls as unknown as Array<[string, { action: { onClick: () => void } }]>)[0]!
+    // Pressing Fill twice, from a log that does not show the first fill: what a second run after coming back does.
+    toastCall[1].action.onClick()
+    toastCall[1].action.onClick()
+
+    expect(added).toHaveLength(2)
+    expect(added[0]!.length).toBeGreaterThan(0)
+    expect(added[0]!.map(item => item.id)).toEqual(added[1]!.map(item => item.id))
+    for (const item of added.flat()) expect(item.id).toBe(`autofill-${Date.parse(item.ts)}`)
+  })
+
   it("has nothing to take away when no prompt was shown", () => {
     const view = renderHook(() => useIntraopEventAutofill({ log: [], chartStartMs: start, endedAt: null, addEvents: () => true }))
     view.unmount()

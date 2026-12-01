@@ -13,7 +13,7 @@ import {
 } from "@lospor/core/intraop-vitals"
 import type { LogEvent } from "@lospor/core/intraop-types"
 import { useWebAutoFillPreferences } from "@/lib/intraop-autofill-vitals"
-import { randomId } from "@/lib/random-id"
+import { autoFillVitalEventId } from "@/lib/intraop-autofill-id"
 
 type Args = {
   log: LogEvent[]
@@ -74,7 +74,9 @@ export function useIntraopEventAutofill({ log, chartStartMs, endedAt, addEvents,
 
   const writeRef = useRef((planned: ReturnType<typeof planAutoFillVitalEvents>) => {
     if (planned.length === 0) return
-    addRef.current(planned.map(item => ({ ...item.event, id: randomId(), ts: item.ts }) as LogEvent))
+    // One id per row: a second run for the same row (a stale log after coming back to the app) is another version
+    // of this entry, not a second entry.
+    addRef.current(planned.map(item => ({ ...item.event, id: autoFillVitalEventId(item.ts), ts: item.ts }) as LogEvent))
   })
 
   // Live: fill each new row as the clock reaches it, until paused.

@@ -1,6 +1,6 @@
 {
   "name": "@lospor/hospital-pwa",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "license": "AGPL-3.0-or-later",
   "main": "expo-router/entry",
   "dependencies": {
@@ -77,7 +77,7 @@
       "uuid": "11.1.1"
     },
     "image-size": "2.0.4",
-    "minimatch": "11.0.5",
+    "minimatch": "11.0.8",
     "glob": "14.0.4"
   },
   "private": true

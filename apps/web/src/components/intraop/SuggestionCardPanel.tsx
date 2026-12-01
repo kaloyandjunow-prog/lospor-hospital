@@ -20,6 +20,7 @@ import { clinicalDisplayLabel } from "@lospor/core/display"
 import type { DantroleneVialsView } from "@lospor/core/intraop-suggestions"
 import { arrestQuickDoseOps, arrestRespaceOps, cardSuggestionTag, type ArrestDrug, type SuggestionPatient } from "@lospor/core/intraop-suggestions"
 import { DantroleneVials } from "./DantroleneVials"
+import { CardAtTime } from "./CardAtTime"
 
 /**
  * The follow-up card or next-steps checklist after a complication (10.2.0),
@@ -76,8 +77,6 @@ export function SuggestionCardPanel({
   const bg = locale === "bg"
   const [branch, setBranch] = useState<string | null>(null)
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
-  const [resolveTime, setResolveTime] = useState("")
-  const [eventTimes, setEventTimes] = useState<Record<string, string>>({})
   const [, setTick] = useState(0)
   useEffect(() => {
     if (!card.redStrip) return
@@ -159,19 +158,12 @@ export function SuggestionCardPanel({
               className="text-xs px-2.5 py-1 rounded-full border border-emerald-400 text-emerald-600">
               {t("now")}
             </button>
-            <input style={{ pointerEvents: "auto" }} value={resolveTime} onChange={event => setResolveTime(event.target.value)} placeholder="hh:mm" inputMode="numeric"
-              aria-label={t("atTime")} data-testid="card-resolve-time"
-              className="w-20 text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent" />
-            <button type="button" style={{ pointerEvents: "auto" }} disabled={readOnly || typedInstant(resolveTime) == null}
-              onClick={() => { const at = typedInstant(resolveTime); if (at) write(cardResolveOps(complication, at)) }}
-              className="text-xs px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-600 disabled:opacity-50">
-              {t("atTime")}
-            </button>
+            <CardAtTime label={t("atTime")} done={bg ? "Готово" : "Done"} nowHhmm={timeOf(nowIso())} resolves={hhmm => typedInstant(hhmm) != null}
+              onPick={hhmm => { const at = typedInstant(hhmm); if (at) write(cardResolveOps(complication, at)) }} readOnly={readOnly} testId="card-resolve-at" />
           </div>
         )
       case "event": {
         // Now, or the time it really happened: an arrest is often charted afterwards.
-        const typed = eventTimes[row.id] ?? ""
         return (
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <button type="button" style={{ pointerEvents: "auto" }} disabled={readOnly} data-testid={`card-event-${row.id}`}
@@ -179,14 +171,8 @@ export function SuggestionCardPanel({
               className="text-xs px-2.5 py-1 rounded-full border border-emerald-400 text-emerald-600">
               {t("now")}
             </button>
-            <input style={{ pointerEvents: "auto" }} value={typed} onChange={event => setEventTimes(prev => ({ ...prev, [row.id]: event.target.value }))} placeholder="hh:mm" inputMode="numeric"
-              aria-label={t("atTime")} data-testid={`card-event-time-${row.id}`}
-              className="w-20 text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent" />
-            <button type="button" style={{ pointerEvents: "auto" }} disabled={readOnly || typedInstant(typed) == null} data-testid={`card-event-at-${row.id}`}
-              onClick={() => { const at = typedInstant(typed); if (at) writeEvent(row, def.label, at) }}
-              className="text-xs px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-600 disabled:opacity-50">
-              {t("atTime")}
-            </button>
+            <CardAtTime label={t("atTime")} done={bg ? "Готово" : "Done"} nowHhmm={timeOf(nowIso())} resolves={hhmm => typedInstant(hhmm) != null}
+              onPick={hhmm => { const at = typedInstant(hhmm); if (at) writeEvent(row, def.label, at) }} readOnly={readOnly} testId={`card-event-at-${row.id}`} />
           </div>
         )
       }

@@ -1,5 +1,6 @@
 "use client"
 
+import { gasRowSatisfied } from "@/lib/gas-row-satisfied"
 import { portalHost } from "@/lib/portal-host"
 import { useEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
@@ -92,7 +93,8 @@ export function SuggestionHost({ attention, sheets }: { attention: WebIntraopAtt
       case "drug": if (prefill?.drug) sheets.openDrug({ name: prefill.drug, mode: "bolus", rect, host, amount: prefill.amount, unit: prefill.unit, route: prefill.route, suggestion: tag }); return
       case "infusion": if (prefill?.drug) sheets.openDrug({ name: prefill.drug, mode: "infusion", rect, host, amount: prefill.amount, unit: prefill.unit, suggestion: tag }); return
       case "fluid": sheets.openFluid({ name: prefill?.fluid, category: prefill?.category, rect, host, amount: prefill?.amount ?? null, mode: prefill?.mode, concentration: prefill?.concentration, suggestion: tag }); return
-      case "gas": sheets.openGas(rect, row.def.fio2, row.def.fgf, !!row.def.stopNitrous, tag); return
+      // An oxygen row already at its target is not pressed again: each press wrote another gas start at the same setting.
+      case "gas": if (gasRowSatisfied(log, complication.ts, row.def.fio2)) return; sheets.openGas(rect, row.def.fio2, row.def.fgf, !!row.def.stopNitrous, tag); return
       case "shock": sheets.openShock(tag); return
       case "lab": sheets.openLab(); return
       case "airway": sheets.openAirway?.(rect, complication); return
