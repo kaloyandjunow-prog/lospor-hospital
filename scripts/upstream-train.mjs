@@ -43,7 +43,9 @@ export const TRAIN = Object.freeze([
   // gate, which checks out all five repositories at the tag. With docs last,
   // its tag did not exist yet and the 9.14.0 gate failed.
   { repo: "lospor-docs", pinsCore: false, protectedMain: true },
-  { repo: "lospor-api", pinsCore: true, protectedMain: true },
+  // The API's PR is squash-merged by the train like the others (the maintainer's call, 2026-12-01, and
+  // `gh pr merge` does merge it): it comes last, and its tag starts the cross-repository gate.
+  { repo: "lospor-api", pinsCore: true, protectedMain: false },
 ])
 /** The Hospital vendoring key of each repository, for the "Next:" line. */
 export const VENDOR_KEY = Object.freeze({ "lospor-core": "core", "lospor-api": "api", "lospor-app": "web", "lospor-mobile": "pwa" })
@@ -57,6 +59,10 @@ export function selectTrain(only) {
   return TRAIN.filter(entry => only.includes(entry.repo))
 }
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+/** What GitHub says when the fault is its own and a repeat is likely to work. */
+const TRANSIENT_GITHUB = /Something went wrong|GraphQL: .*(?:timeout|try again)|\b50[0-4]\b|bad gateway|service unavailable|ETIMEDOUT|ECONNRESET|EAI_AGAIN|secondary rate limit/i
+const TRANSIENT_ATTEMPTS = 5
+const pauseSync = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 /** One word per check: a status context's state, or a check run's conclusion once complete. */
 const CHECK_STATES = '.statusCheckRollup | map(if .__typename == "StatusContext" then .state elif .status == "COMPLETED" then .conclusion else "PENDING" end) | join(",")'
 const CHECK_NAMES = '.statusCheckRollup | map((if .__typename == "StatusContext" then .context else .name end) + "=" + (if .__typename == "StatusContext" then .state elif .status == "COMPLETED" then .conclusion else "PENDING" end)) | join(",")'
@@ -96,7 +102,22 @@ export function plan(version, only) {
 export async function runTrain({ version, only, root, exec, say, poll = 30_000, maxWait = 6 * 3_600_000, read = readFileSync, write = writeFileSync, exists = existsSync }) {
   if (!VERSION.test(version)) refuse(`'${version}' is not X.Y.Z`)
   const git = (repo, ...args) => exec("git", args, join(root, repo)).trim()
-  const gh = (repo, ...args) => exec("gh", [...args, "--repo", `${OWNER}/${repo}`], join(root, repo)).trim()
+  // GitHub now and then answers a read with a server-side error ("GraphQL: Something went wrong"); a
+  // train runs for hours across many calls, so one such answer must not end it. Only those answers are
+  // retried, a few times and with a growing pause; anything else (a refused merge, bad credentials) is
+  // raised at once.
+  const gh = (repo, ...args) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return exec("gh", [...args, "--repo", `${OWNER}/${repo}`], join(root, repo)).trim()
+      } catch (error) {
+        const text = `${error?.message ?? ""}\n${error?.stderr ?? ""}`
+        if (attempt >= TRANSIENT_ATTEMPTS || !TRANSIENT_GITHUB.test(text)) throw error
+        say(`${repo}: GitHub answered with a temporary error (attempt ${attempt} of ${TRANSIENT_ATTEMPTS}); trying again.`)
+        pauseSync(poll * attempt)
+      }
+    }
+  }
   /** The checks branch protection requires on main; none if it cannot be read (no protection, no rights). */
   const requiredChecks = repo => {
     try {
@@ -241,7 +262,13 @@ export async function runTrain({ version, only, root, exec, say, poll = 30_000, 
 }
 
 function realExec(command, args, cwd) {
-  return execFileSync(command, args, { cwd, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "inherit"] })
+  // stderr is captured, not inherited: the retry above has to read what GitHub said. It is still shown.
+  try {
+    return execFileSync(command, args, { cwd, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "pipe"] })
+  } catch (error) {
+    if (error?.stderr) process.stderr.write(String(error.stderr))
+    throw error
+  }
 }
 
 async function main() {
