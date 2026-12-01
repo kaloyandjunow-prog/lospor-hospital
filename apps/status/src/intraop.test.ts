@@ -7,12 +7,35 @@ import { INTRAOP_SEARCH_SCRIPT } from "./intraop-search-script.js"
 const form = (overrides: Record<string, string> = {}) => ({
   enabled: "true", group_treatmentSuggestions: "true", group_timers: "true", vitalsEnabled: "true", minCases: "200",
   vial_20: "true", vial_250: "true", "auto_card:Hypotension": "true", "auto_timer:arrest": "true",
+  "auto_vital:hypotension": "true", "auto_vital:tachycardia": "true",
   tail_INFANT_hr_low: "1", tail_INFANT_hr_high: "0.5", tail_INFANT_sbp_low: "0.5", tail_INFANT_sbp_high: "0.5",
   tail_ADULT_hr_low: "0,25", tail_ADULT_hr_high: "5", tail_ADULT_sbp_low: "0.5", tail_ADULT_sbp_high: "2.5",
   ...overrides,
 })
 
 describe("SPS page (10.2.0)", () => {
+  it("lists the vital-sign questions with a switch each, and keeps a switch the page does not show", () => {
+    const view = intraopFixture({ disabled: ["card:Hypertension", "vital:tachycardia"] })
+    const html = renderIntraopPage(view, "en")
+    expect(html).toMatch(/name="auto_vital:hypotension" value="true" checked/)
+    expect(html).toContain('name="auto_vital:tachycardia"')
+    expect(html).not.toMatch(/name="auto_vital:tachycardia" value="true" checked/)
+    // Ticking the box switches a vital question on; leaving it unticked switches it off.
+    const on = intraopUpdateFromForm(view, form({ "auto_vital:hypotension": "true", "auto_vital:tachycardia": "true" }), "x".repeat(10))
+    expect(on.disabled).not.toContain("vital:tachycardia")
+    expect(intraopUpdateFromForm(view, form({ "auto_vital:hypotension": "" }), "x".repeat(10)).disabled).toContain("vital:hypotension")
+  })
+
+  it("never switches off a line only because the page showed no box for it", () => {
+    const view = intraopFixture()
+    view.automations.push({ id: "other:hidden", group: "notListedOnThePage", labelEn: "Hidden", labelBg: "Скрит", detailEn: "", detailBg: "" })
+    // Not in the disabled list: stays on without a box in the form.
+    expect(intraopUpdateFromForm(view, form(), "x".repeat(10)).disabled).not.toContain("other:hidden")
+    // In the disabled list: stays off.
+    const off = { ...view, config: { ...view.config, disabled: [...view.config.disabled, "other:hidden"] } }
+    expect(intraopUpdateFromForm(off, form(), "x".repeat(10)).disabled).toContain("other:hidden")
+  })
+
   it("accepts the view the API sends", () => {
     expect(intraopAutomationShape(intraopFixture())).toBe(true)
     expect(intraopAutomationShape({ config: {} })).toBe(false)

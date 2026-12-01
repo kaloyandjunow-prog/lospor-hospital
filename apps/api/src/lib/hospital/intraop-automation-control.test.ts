@@ -18,6 +18,10 @@ describe("the intraoperative suggestion control view (10.2.0)", () => {
     for (const group of view.groups) expect([group.labelEn, group.labelBg, group.detailEn, group.detailBg].every(text => text.length > 0)).toBe(true)
     expect(view.automations.length).toBeGreaterThan(100)
     expect(view.automations.map(item => item.id)).toEqual(expect.arrayContaining(["vital:hypotension", "vital:tachycardia"]))
+    // Status draws a switch for each line of a group it lists, plus the vital-sign questions under their own
+    // heading. A line in any other group would get no switch and could never be turned on again from the page.
+    const listed = new Set<string>(["vitalQuestions", ...view.groups.map(group => group.key)])
+    expect(view.automations.filter(item => !listed.has(item.group)).map(item => item.id)).toEqual([])
     expect(view.bands).toHaveLength(8)
     expect(view.signs.map(sign => sign.key)).toEqual(["hr", "sbp", "dbp", "map"])
     expect(view.tailSteps).toContain(view.defaultTail)
