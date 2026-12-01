@@ -33,8 +33,13 @@ export function assertCrossAppCiContract(source) {
   // The release-train expression is intentionally equivalent to `main` for
   // this structural contract; its dynamic branch selection is checked by the
   // literal `startsWith(github.head_ref, 'release/')` below.
-  const workflowForContract = workflow.replace(/ref: \$\{\{ github\.event_name == 'pull_request' && startsWith\(github\.head_ref, 'release\/'\) && github\.head_ref \|\| github\.event_name == 'pull_request' && \(github\.base_ref == 'release-9\.13\.5-vendor' \|\| github\.head_ref == 'release-9\.13\.5-vendor'\) && 'release-9\.13\.5-vendor' \|\| 'main' \}\}/g, "ref: main")
-  requirePattern(workflow, /startsWith\(github\.head_ref,\s*'release\/'\)/, "Release-train CI must select matching release branches")
+  const workflowForContract = workflow
+    .replace(/ref: \$\{\{ github\.event_name == 'pull_request' && startsWith\(github\.head_ref, 'release\/'\) && github\.head_ref \|\| github\.event_name == 'pull_request' && \(github\.base_ref == 'release-9\.13\.5-vendor' \|\| github\.head_ref == 'release-9\.13\.5-vendor'\) && 'release-9\.13\.5-vendor' \|\| 'main' \}\}/g, "ref: main")
+    .replace(/ref: \$\{\{ steps\.companions\.outputs\.(?:api|mobile) \}\}/g, "ref: main")
+  // The companion branch is chosen in one step: the release branch of the same name,
+  // and main when the companion repository has no such branch (a release of one app).
+  requirePattern(workflow, /release\/\*\)\s*want="\$HEAD_REF"/, "Release-train CI must select matching release branches")
+  requirePattern(workflow, /git ls-remote --exit-code --heads[\s\S]{0,200}want=main/,"Release-train CI must fall back to main when the companion has no such branch")
   const job = jobBlock(workflowForContract, "e2e")
   requirePattern(job, /timeout-minutes:\s*(?:[6-9]\d|\d{3,})\b/, "Web E2E must allow at least 60 minutes")
   requirePattern(job, /services:\s*\n\s*postgres:/, "Web E2E must use disposable PostgreSQL")
