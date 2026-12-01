@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react"
 import { createPortal } from "react-dom"
 import { X } from "lucide-react"
+import { centreField } from "@/lib/centre-field"
 
 // `source` ("manual" | "ai-scan" | "import") is per-item provenance. TagInput
 // itself never sets it — callers that add AI- or import-derived tags stamp it
@@ -201,6 +202,14 @@ export function TagInput<T>({
     }
   }, [open])
 
+  // The results arrive after the typing: the field and its list are placed again so all of it is above the keyboard
+  // (touch and keyboard only; centreField does nothing with a mouse).
+  useEffect(() => {
+    if (!open || rowCount === 0) return
+    const frame = requestAnimationFrame(() => { if (inputRef.current && document.activeElement === inputRef.current) centreField(inputRef.current) })
+    return () => cancelAnimationFrame(frame)
+  }, [open, rowCount])
+
   const dropdown = open && rowCount > 0 && typeof document !== "undefined"
     ? createPortal(
         <div
@@ -255,7 +264,8 @@ export function TagInput<T>({
 
   return (
     <>
-      <div ref={containerRef}>
+      {/* The field and its results (drawn in a portal): placed together above the on-screen keyboard (centre-field.ts). */}
+      <div ref={containerRef} data-search-field="true" data-search-results="tag-input-portal">
         <div
           className="flex flex-wrap gap-1.5 min-h-[2.25rem] w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-within:ring-1 focus-within:ring-ring cursor-text"
           onClick={() => inputRef.current?.focus()}

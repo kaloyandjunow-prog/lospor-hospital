@@ -176,8 +176,11 @@ describe("the card beside the chart", () => {
     fireEvent.click(screen.getByTestId("card-arrest-give-adrenaline"))
     expect(onEventOps.mock.calls.at(-1)![0].add[0]).toMatchObject({ id: "arrest-dose-adrenaline-c1-2", ts: at(-25), dose: "1000", unit: "mcg", timeApproximate: true })
     // ROSC typed as 10:20, ten minutes after the arrest: the dose already charted stays at its start.
-    fireEvent.change(screen.getByTestId("card-event-time-rosc"), { target: { value: "10:20" } })
+    // The time is turned on the wheels (no box to type in): the button opens them, the digits turn them, Done writes.
+    expect(document.querySelector('[data-testid="card-event-time-rosc"]')).toBeNull()
     fireEvent.click(screen.getByTestId("card-event-at-rosc"))
+    for (const key of "1020") fireEvent.keyDown(screen.getByTestId("time-wheel"), { key })
+    fireEvent.click(screen.getByTestId("card-event-at-rosc-ok"))
     const ops = onEventOps.mock.calls.at(-1)![0]
     expect(ops.add[0]).toMatchObject({ type: "clinical_event", label: "ROSC" })
   }))
@@ -264,8 +267,9 @@ describe("a time typed on a card around midnight (10.9.0)", () => {
         },
       }
       render(<SuggestionHost attention={hook.result.current} sheets={sheet} />)
-      fireEvent.change(screen.getByTestId("card-event-time-rosc"), { target: { value: typed } })
-      const button = screen.getByTestId("card-event-at-rosc") as HTMLButtonElement
+      fireEvent.click(screen.getByTestId("card-event-at-rosc"))
+      for (const key of typed.replace(":", "")) fireEvent.keyDown(screen.getByTestId("time-wheel"), { key })
+      const button = screen.getByTestId("card-event-at-rosc-ok") as HTMLButtonElement
       if (!button.disabled) fireEvent.click(button)
       return { disabled: button.disabled, ops: onEventOps.mock.calls.at(-1)?.[0] }
     } finally { vi.useRealTimers() }
