@@ -44,6 +44,7 @@ function world({ released = [], prState = "OPEN", version = VERSION } = {}) {
       if (args[0] === "tag") { state.tags.add(args[2]); state.taggedAt = args[3]; return "" }
       return ""
     }
+    if (args[0] === "api") return state.required ?? ""
     if (args.includes("list")) return state.pr ?? ""
     if (args[1] === "create") { state.pr = "7"; return "" }
     if (args[1] === "view" && args.includes("state")) return state.prState
@@ -91,9 +92,11 @@ test("runs the train in order, pins Core's merged commit, merges, waits on prote
   }
   assert.deepEqual(w.repos.get("lospor-docs").commits, [])
   assert.ok(lines.some(line => line.includes("Merge #7 in the browser") && line.includes("lospor-api")))
-  // Core is tagged before anything pins it.
+  // Core is tagged before anything pins it, and the repositories that do not pin Core
+  // (here Docs) have their PR open at the same time as Core's, so their CI runs together.
   const order = w.calls.filter(call => / tag -a | push --quiet -u /.test(call)).map(call => call.split(" ").slice(0, 3).join(" "))
-  assert.deepEqual(order.slice(0, 3), ["lospor-core git push", "lospor-core git tag", "lospor-app git push"])
+  assert.deepEqual(order.slice(0, 5), ["lospor-core git push", "lospor-docs git push", "lospor-core git tag", "lospor-app git push", "lospor-mobile git push"])
+  assert.ok(order.indexOf("lospor-api git push") > order.indexOf("lospor-core git tag"))
   // The API tag starts the cross-repository gate, so every other repository is tagged first.
   const tagged = w.calls.filter(call => call.includes(" git tag -a ")).map(call => call.split(" ")[0])
   assert.deepEqual(tagged, ["lospor-core", "lospor-app", "lospor-mobile", "lospor-docs", "lospor-api"])
@@ -190,6 +193,46 @@ test("a narrowed train that includes Core still pins it", async () => {
   await runTrain({ version: VERSION, only: ["lospor-core", "lospor-app"], root: ROOT, exec: w.exec, say: () => {}, poll: 1, maxWait: 2000, read: w.read, write: w.write, exists: w.exists })
   assert.deepEqual(w.repos.get("lospor-app").commits, [`Core dependency moved to ${VERSION}`])
   assert.equal(w.repos.get("lospor-mobile").tags.size, 0)
+})
+
+test("a narrowed train opens every PR before it waits for any of them, so their CI runs together", async () => {
+  const w = world()
+  await runTrain({ version: VERSION, only: ["lospor-app", "lospor-mobile"], root: ROOT, exec: w.exec, say: () => {}, poll: 1, maxWait: 2000, read: w.read, write: w.write, exists: w.exists })
+  const steps = w.calls.filter(call => / push --quiet -u | pr merge /.test(call)).map(call => call.split(" ").slice(0, 3).join(" "))
+  assert.deepEqual(steps.slice(0, 3), ["lospor-app git push", "lospor-mobile git push", "lospor-app gh pr"])
+  assert.equal(w.repos.get("lospor-app").merges, 1)
+  assert.equal(w.repos.get("lospor-mobile").merges, 1)
+})
+
+test("does not merge while a required check has not appeared yet, even if every check seen has passed", async () => {
+  const w = world()
+  w.repos.get("lospor-mobile").required = "checks\ne2e-pwa"
+  // Vercel reports first; the required checks register later, one after the other.
+  const named = ["Vercel=SUCCESS", "Vercel=SUCCESS,checks=SUCCESS", "Vercel=SUCCESS,checks=SUCCESS,e2e-pwa=PENDING", "Vercel=SUCCESS,checks=SUCCESS,e2e-pwa=SUCCESS"]
+  let asked = 0
+  let mergedAt = null
+  const exec = (command, args, cwd) => {
+    if (cwd.endsWith("lospor-mobile")) {
+      const jq = args[args.indexOf("--jq") + 1] ?? ""
+      if (args.includes("statusCheckRollup") && jq.includes('+ "="')) { asked++; return named.shift() ?? "Vercel=SUCCESS,checks=SUCCESS,e2e-pwa=SUCCESS" }
+      if (args[1] === "merge") mergedAt = asked
+    }
+    return w.exec(command, args, cwd)
+  }
+  await runTrain({ version: VERSION, only: ["lospor-mobile"], root: ROOT, exec, say: () => {}, poll: 1, maxWait: 2000, read: w.read, write: w.write, exists: w.exists })
+  assert.equal(mergedAt, 4, "merged only after the last required check passed")
+})
+
+test("stops, naming what is missing, when a required check never appears", async () => {
+  const w = world()
+  w.repos.get("lospor-mobile").required = "checks"
+  const exec = (command, args, cwd) => {
+    const jq = args[args.indexOf("--jq") + 1] ?? ""
+    if (cwd.endsWith("lospor-mobile") && args.includes("statusCheckRollup") && jq.includes('+ "="')) return "Vercel=SUCCESS"
+    return w.exec(command, args, cwd)
+  }
+  await assert.rejects(runTrain({ version: VERSION, only: ["lospor-mobile"], root: ROOT, exec, say: () => {}, poll: 1, maxWait: 30, read: w.read, write: w.write, exists: w.exists }), /still missing: checks/)
+  assert.equal(w.repos.get("lospor-mobile").merges, 0)
 })
 
 test("--only refuses an unknown or empty repository list, and the plan follows it", () => {
