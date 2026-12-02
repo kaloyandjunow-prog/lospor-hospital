@@ -1,0 +1,180 @@
+name: rollback-proof
+
+# Shows, by running it, that the PREVIOUS release's services work on a NEW database schema
+# (scripts/prove-rollback-compatibility.sh). A release that changes the schema may declare
+# service-compatible only with this proof (rollback-compatibility-proof.json); without it the policy stays
+# backup-required. Everything is synthetic: the isolated test appliance, a made-up clinician and case, and
+# by default a migration invented for the test. Nothing here is published or shipped.
+#
+# Two scenarios run every time:
+#   additive  a compatible schema change: all seven gates must pass, and the proof is written.
+#   breaking  an incompatible one: clinical-write must FAIL. This is the control that shows the experiment
+#             can tell the two apart; without it a pass would prove nothing.
+#
+# Started by hand for a real release (workflow_dispatch), and on a pull request that changes the
+# experiment itself, so the experiment is tested before it is relied on.
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/rollback-proof.yml"
+      - "scripts/prove-rollback-compatibility.sh"
+      - "scripts/rollback-proof-*.mjs"
+  # Called by the release build (release.yml) for a release that declares service-compatible: the claim is
+  # proven again on that exact commit, and the candidate is not built if a gate fails.
+  workflow_call:
+    inputs:
+      previous:
+        required: true
+        type: string
+      release:
+        required: true
+        type: string
+      real:
+        required: false
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: "The published release the services come from, X.Y.Z (for example 1.16.0)"
+        required: true
+        type: string
+      release:
+        description: "The version the proof is for, X.Y.Z (a synthetic run may use any later version)"
+        required: true
+        type: string
+      real:
+        description: "Prove THIS ref's own new migrations (the ones the previous release does not have) instead of the two synthetic scenarios. Run it on the release branch."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rollback-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(inputs.real == true && '["real"]' || '["additive","breaking"]') }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+
+      - name: The builder of the proof
+        run: node --test scripts/rollback-proof-lib.test.mjs scripts/rollback-proof-cli.test.mjs
+
+      - name: Resolve the versions
+        id: versions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_PREVIOUS: ${{ inputs.previous }}
+          INPUT_RELEASE: ${{ inputs.release }}
+        run: |
+          set -euo pipefail
+          previous="$INPUT_PREVIOUS"
+          release="$INPUT_RELEASE"
+          if [ -z "$previous" ]; then
+            # On a pull request: the latest published release, and a synthetic later version.
+            tag="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+            previous="${tag#hospital-}"
+            release="99.0.0"
+          fi
+          [[ "$previous" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [[ "$release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+      - name: The new migrations of this ref
+        if: matrix.scenario == 'real'
+        id: migrations
+        shell: bash
+        env:
+          PREVIOUS: ${{ steps.versions.outputs.previous }}
+        run: |
+          set -euo pipefail
+          # The migrations this ref has and the previous release does not: what the release would apply to an installed database.
+          git rev-parse --verify "refs/tags/hospital-$PREVIOUS^{commit}" >/dev/null
+          git ls-tree --name-only "refs/tags/hospital-$PREVIOUS" apps/api/prisma/migrations/ | sed 's#.*/##' | sort > "$RUNNER_TEMP/old-migrations.txt"
+          ls apps/api/prisma/migrations | grep -E '^[0-9]{14}_' | sort > "$RUNNER_TEMP/all-migrations.txt"
+          comm -13 "$RUNNER_TEMP/old-migrations.txt" "$RUNNER_TEMP/all-migrations.txt" > "$RUNNER_TEMP/new-migrations.txt"
+          [ -s "$RUNNER_TEMP/new-migrations.txt" ] || { echo "This ref has no migration the previous release lacks: nothing to prove (a release without a migration rolls back by itself)." >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/new-migrations"
+          while read -r name; do cp -R "apps/api/prisma/migrations/$name" "$RUNNER_TEMP/new-migrations/$name"; done < "$RUNNER_TEMP/new-migrations.txt"
+          echo "newest=$(tail -n 1 "$RUNNER_TEMP/new-migrations.txt")" >> "$GITHUB_OUTPUT"
+          echo "The migrations to prove:"; cat "$RUNNER_TEMP/new-migrations.txt"
+
+      - name: Prove (${{ matrix.scenario }})
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREVIOUS: ${{ steps.versions.outputs.previous }}
+          RELEASE: ${{ steps.versions.outputs.release }}
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          set -euo pipefail
+          if [ "$SCENARIO" = real ]; then
+            sh scripts/prove-rollback-compatibility.sh --previous "$PREVIOUS" --release "$RELEASE" \
+              --migrations "$RUNNER_TEMP/new-migrations" --out "$RUNNER_TEMP/proof-real"
+          else
+            sh scripts/prove-rollback-compatibility.sh --previous "$PREVIOUS" --release "$RELEASE" \
+              --scenario "$SCENARIO" --out "$RUNNER_TEMP/proof-$SCENARIO"
+          fi
+
+      - name: The proof for the release
+        if: matrix.scenario == 'real'
+        shell: bash
+        env:
+          RELEASE: ${{ steps.versions.outputs.release }}
+          NEWEST: ${{ steps.migrations.outputs.newest }}
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/proof-real/rollback-compatibility-proof.json"
+          test -s "$proof"
+          python3 -I scripts/rollback-compatibility-evidence.py "$proof" "$RELEASE" "$NEWEST"
+          digest="$(sha256sum "$proof" | awk '{print $1}')"
+          {
+            echo "### Rollback proof for $RELEASE (schema_max $NEWEST)"
+            echo "sha256: $digest"
+            echo "Commit the file as rollback-compatibility-proof.json at the root and set service-compatible with this digest in release-compatibility.tsv. A failed gate writes no proof."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The proof of the additive scenario (synthetic, not for a release)
+        if: matrix.scenario == 'additive'
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/proof-additive/rollback-compatibility-proof.json"
+          test -s "$proof"
+          python3 -I scripts/rollback-compatibility-evidence.py "$proof" "${{ steps.versions.outputs.release }}" 20991231000000_synthetic_proof_additive
+          {
+            echo "### Synthetic proof ($PREVIOUS_VERSION to a synthetic schema)"
+            echo '```json'
+            cat "$proof"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PREVIOUS_VERSION: ${{ steps.versions.outputs.previous }}
+
+      - name: Keep the gate results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rollback-proof-${{ matrix.scenario }}
+          path: ${{ runner.temp }}/proof-${{ matrix.scenario }}
+          if-no-files-found: ignore
+          retention-days: 14

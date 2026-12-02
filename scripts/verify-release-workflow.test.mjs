@@ -256,6 +256,17 @@ test("rejects missing or fail-open source-built PostgreSQL provenance policy", (
     publisher,
     quality,
   ), /Quality must wait for the cheap metadata gates/)
+  // A service-compatible claim is proven before the candidate is built: neither the job nor the wait may go.
+  assert.throws(() => assertReleaseWorkflowContract(
+    candidate.replace("needs: [metadata, quality, rollback-proof]", "needs: [metadata, quality]"),
+    publisher,
+    quality,
+  ), /The candidate must wait for the rollback proof/)
+  assert.throws(() => assertReleaseWorkflowContract(
+    candidate.replace("needs.metadata.outputs.rollback_policy == 'service-compatible'", "true"),
+    publisher,
+    quality,
+  ), /A service-compatible release must run the rollback proof/)
   // The compatibility row must be checked against the release being built, or
   // a release can ship evidence describing a different version -- and that row
   // decides whether a failed update rolls back or must restore from backup.

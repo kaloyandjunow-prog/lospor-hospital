@@ -148,6 +148,10 @@ export function assertReleaseWorkflowContract(candidate, publisher, quality) {
   // that was actually built.
   requirePattern(candidate, /postgres-source-provenance\.mjs require-vulnerability-review[\s\S]{0,120}steps\.release\.outputs\.version[\s\S]{0,80}release-inputs\.json/, "Metadata must pre-flight the source-component vulnerability review before any build starts")
   requirePattern(candidate, /quality:\s*\n(?:\s*#[^\n]*\n)*\s*needs: metadata/, "Quality must wait for the cheap metadata gates so a policy failure cannot cost a full build")
+  // A release that declares service-compatible must show it (the rollback proof, run on this commit); the candidate is not
+  // built when a gate fails, and a backup-required release skips the proof.
+  requirePattern(candidate, /rollback-proof:\s*\n(?:\s*#[^\n]*\n)*\s*needs: metadata\s*\n\s*if: \$\{\{ needs\.metadata\.outputs\.rollback_policy == 'service-compatible' \}\}[\s\S]{0,200}uses: \.\/\.github\/workflows\/rollback-proof\.yml/, "A service-compatible release must run the rollback proof")
+  requirePattern(candidate, /candidate:\s*\n\s*needs: \[metadata, quality, rollback-proof\][\s\S]{0,700}needs\.rollback-proof\.result == 'success' \|\| needs\.rollback-proof\.result == 'skipped'/, "The candidate must wait for the rollback proof, and a failed proof must stop it")
   // The release may skip its own quality run only when this exact commit
   // already passed it on a push (1.5.0), and nothing downstream may treat any
   // other skip as a pass.

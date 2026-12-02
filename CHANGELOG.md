@@ -1,5 +1,20 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased]
+
+### Release tooling (not part of what runs on the appliance)
+
+- **A proof that the previous release's services work on a new schema** (`scripts/prove-rollback-compatibility.sh`, workflow `rollback-proof`).
+  It installs a published release in the isolated test appliance, gives it a made-up clinician and case, applies a new schema, puts the old
+  services back and checks seven gates; if all pass it writes `rollback-compatibility-proof.json`, which a release with a migration needs to
+  declare `service-compatible`. A second run applies a deliberately incompatible schema and must fail, so the experiment is shown to tell the two
+  apart. Everything is synthetic and nothing is shipped. Both runs passed on a pull request: the compatible schema change passes all seven gates and
+  writes a proof, the incompatible one fails `clinical-write` and writes none. Started by hand with `real` ticked on a release branch, the workflow
+  proves that branch's own new migrations instead and prints the digest to put in `release-compatibility.tsv`. The install-time check of the
+  proof (`verify-rollback-compatibility.sh`) already existed; a release only needs the proof when it has a migration.
+  **The release build runs it by itself** for a release whose compatibility row says `service-compatible`: the `rollback-proof` job proves that
+  release's own new migrations against the previous published release, and the candidate is not built if a gate fails. A `backup-required`
+  release skips it, as before; the row is still chosen in the release pull request, and the proof's digest is still committed with it.
 ## [1.16.1] - 2026-12-01
 
 Vendors Core and API 10.10.0 and Web and PWA 10.10.1; Browser stays 0.11.3. **No migration.** The update screen still asks for the verified backup first, as

@@ -21,6 +21,8 @@ jobs:
     outputs:
       version: ${{ steps.release.outputs.version }}
       quality_reused: ${{ steps.quality.outputs.reused }}
+      rollback_policy: ${{ steps.rollback.outputs.policy }}
+      previous_release: ${{ steps.rollback.outputs.previous }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -106,6 +108,27 @@ jobs:
           }
           echo "schema_max names the newest migration ($newest)."
 
+      # A release that says its services can roll back without a backup (service-compatible) must show it: the
+      # rollback-proof job below installs the previous published release, applies this release's own new
+      # migrations and runs the seven gates. Here only the claim and the previous release are read.
+      - id: rollback
+        name: Read the rollback claim and the previous release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          policy="$(awk -F '\t' 'NR == 1 { print $5 }' release-compatibility.tsv)"
+          echo "policy=$policy" >> "$GITHUB_OUTPUT"
+          previous=""
+          if [ "$policy" = service-compatible ]; then
+            tag="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+            previous="${tag#hospital-}"
+            [[ "$previous" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "No previous published release to prove against." >&2; exit 1; }
+          fi
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "Rollback policy: $policy${previous:+; previous release $previous}"
+
       # Every piece of release metadata names this release: package and
       # manifest versions, the vendored api/core pins, the rollback
       # justification, the client-pin sentence in the docs, and a changelog
@@ -157,9 +180,22 @@ jobs:
   # that used to sit between them repeated that install on images that are not
   # shipped, and added ten minutes to every release.
 
+  # Only for a release that declares service-compatible. A failed gate stops the candidate: the claim is not shipped
+  # unproven. backup-required releases skip it.
+  rollback-proof:
+    needs: metadata
+    if: ${{ needs.metadata.outputs.rollback_policy == 'service-compatible' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/rollback-proof.yml
+    with:
+      previous: ${{ needs.metadata.outputs.previous_release }}
+      release: ${{ needs.metadata.outputs.version }}
+      real: true
+
   candidate:
-    needs: [metadata, quality]
-    if: ${{ !cancelled() && needs.metadata.result == 'success' && (needs.quality.result == 'success' || (needs.quality.result == 'skipped' && needs.metadata.outputs.quality_reused == 'true')) }}
+    needs: [metadata, quality, rollback-proof]
+    if: ${{ !cancelled() && needs.metadata.result == 'success' && (needs.quality.result == 'success' || (needs.quality.result == 'skipped' && needs.metadata.outputs.quality_reused == 'true')) && (needs.rollback-proof.result == 'success' || needs.rollback-proof.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     permissions:
