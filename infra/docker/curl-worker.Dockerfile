@@ -12,3 +12,4 @@ FROM ${CURL_BASE_IMAGE}
 USER root
 RUN apk upgrade --no-cache && apk add --no-cache "krb5-libs>=1.22.3"
 USER curl_user
+# security-watch rebuild: 2026-12-02 for CVE-2026-107494
