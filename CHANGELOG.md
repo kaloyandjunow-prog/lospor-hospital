@@ -4,6 +4,11 @@
 
 ### Release tooling (not part of what runs on the appliance)
 
+- **The nightly security watch proposes the fix.** When it finds a HIGH or CRITICAL that now has a fix, in an image whose Dockerfile upgrades packages
+  while it builds (Caddy, the curl worker), it opens a pull request that stamps that Dockerfile (a new fingerprint, so the next release builds the image
+  again instead of reusing the old one). It never merges: CI runs on the pull request, a person merges it, and an appliance gets it with the next
+  release. A Dockerfile that does not upgrade (the fix needs a newer pinned base) is named in the pull request for a person to decide. For CI to run on
+  the pull request the repository needs the secret `SECURITY_WATCH_TOKEN`; without it the pull request says so and a close-and-reopen starts CI.
 - **Trivy 0.77.0** (was 0.76.2) scans the next release: the pinned image, its digest, the version the evidence checks and the test fixtures. It is
   not part of what runs on the appliance. The first release it scans is the first proof that its reports (the vulnerability report and the CycloneDX
   SBOM the evidence is bound to) read as before; a change of format would stop that candidate in the evidence step, not ship.
