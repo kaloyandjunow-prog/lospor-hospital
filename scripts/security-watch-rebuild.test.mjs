@@ -29,6 +29,8 @@ test("the stamp is one line: added at the end, then replaced, and the line endin
   assert.equal(first, `FROM a\nRUN apk upgrade\n${STAMP_PREFIX} 2026-12-02 for CVE-1, CVE-2\n`)
   const second = stampDockerfile(first, "2026-12-09", [{ id: "CVE-3" }])
   assert.equal(second, `FROM a\nRUN apk upgrade\n${STAMP_PREFIX} 2026-12-09 for CVE-3\n`)
+  // The same CVEs on another night leave the file alone, so no new pull request for a fix already proposed or merged.
+  assert.equal(stampDockerfile(first, "2026-12-10", [{ id: "CVE-1" }, { id: "CVE-2" }]), first)
   assert.equal(stampDockerfile("FROM a\r\nRUN apk upgrade\r\n", "2026-12-02", [{ id: "CVE-1" }]), `FROM a\r\nRUN apk upgrade\r\n${STAMP_PREFIX} 2026-12-02 for CVE-1\r\n`)
 })
 

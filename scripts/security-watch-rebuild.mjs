@@ -50,6 +50,9 @@ export function stampDockerfile(dockerfile, date, findings) {
   const line = `${STAMP_PREFIX} ${date} for ${ids}`
   const lines = dockerfile.split(/\r?\n/)
   const at = lines.findIndex(item => item.startsWith(STAMP_PREFIX))
+  // The same fixes already stamped (whatever the date): the file is left as it is, or the watch would open a new pull
+  // request every night for a fix that is merged and waiting for the next release.
+  if (at >= 0 && lines[at].replace(/^.*? for /, "") === ids) return dockerfile
   if (at >= 0) lines[at] = line
   else {
     while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop()
