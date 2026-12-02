@@ -5,7 +5,11 @@ name: security-watch
 # lock, against today's vulnerability database, and checks the expiry dates of
 # the recorded risk exceptions. A failure is a GitHub notification that the next
 # release would fail on the same thing: a fixable HIGH, a CRITICAL, an unfixed
-# HIGH nobody accepted, or an exception that has run out. It changes nothing.
+# HIGH nobody accepted, or an exception that has run out. It changes nothing on
+# main: for a fixable HIGH or CRITICAL it opens a pull request (never a merge) that
+# stamps the Dockerfile of each image that upgrades its packages while it builds, so
+# the next release builds the image again (scripts/security-watch-rebuild.mjs). A
+# person merges it after CI; an appliance gets it with the next release.
 
 on:
   schedule:
@@ -24,6 +28,9 @@ jobs:
   watch:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -71,6 +78,45 @@ jobs:
           test "${#reports[@]}" = 10
           node scripts/security-watch.mjs findings "$version" release-risk-exceptions.json "${reports[@]}" \
             | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # A pull request opened with the default token does not start CI (GitHub's rule against loops). Set the secret
+      # SECURITY_WATCH_TOKEN (a fine-grained token with Contents and Pull requests write on this repository) and CI runs on
+      # it; without it the pull request says so and a close-and-reopen starts CI.
+      - name: Propose the fix as a pull request
+        if: steps.scan.outcome != 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.SECURITY_WATCH_TOKEN || secrets.GITHUB_TOKEN }}
+          OWN_TOKEN: ${{ secrets.SECURITY_WATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          day="$(date -u +%F)"
+          branch="security-watch/rebuild"
+          set +e
+          node scripts/security-watch-rebuild.mjs "$day" --body "$RUNNER_TEMP/pr-body.md" "$RUNNER_TEMP"/reports/*.json
+          code=$?
+          set -e
+          if [ "$code" = 3 ]; then echo "No finding a pull request can change: nothing to propose (see the findings above)."; exit 0; fi
+          [ "$code" = 0 ]
+          if git diff --quiet; then echo "The Dockerfiles already carry this stamp: nothing new to propose."; exit 0; fi
+          if [ -z "$OWN_TOKEN" ]; then
+            {
+              echo
+              echo "> Opened with the default token, so CI did not start. Close and reopen this pull request to run it, or set the secret SECURITY_WATCH_TOKEN."
+            } >> "$RUNNER_TEMP/pr-body.md"
+          fi
+          git config user.name "security-watch"
+          git config user.email "security-watch@users.noreply.github.com"
+          git switch -C "$branch"
+          git commit -qam "Security watch $day: rebuild the images that have a fix"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$branch"
+          existing="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --body-file "$RUNNER_TEMP/pr-body.md"
+            echo "Updated pull request #$existing" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            gh pr create --base main --head "$branch" --title "Security watch $day: rebuild the images that have a fix" --body-file "$RUNNER_TEMP/pr-body.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Fail when the next release would fail
         if: steps.expiry.outcome != 'success' || steps.scan.outcome != 'success'
