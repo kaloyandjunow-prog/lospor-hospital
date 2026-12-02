@@ -4,6 +4,9 @@
 
 ### Release tooling (not part of what runs on the appliance)
 
+- **Trivy 0.77.0** (was 0.76.2) scans the next release: the pinned image, its digest, the version the evidence checks and the test fixtures. It is
+  not part of what runs on the appliance. The first release it scans is the first proof that its reports (the vulnerability report and the CycloneDX
+  SBOM the evidence is bound to) read as before; a change of format would stop that candidate in the evidence step, not ship.
 - **A proof that the previous release's services work on a new schema** (`scripts/prove-rollback-compatibility.sh`, workflow `rollback-proof`).
   It installs a published release in the isolated test appliance, gives it a made-up clinician and case, applies a new schema, puts the old
   services back and checks seven gates; if all pass it writes `rollback-compatibility-proof.json`, which a release with a migration needs to
