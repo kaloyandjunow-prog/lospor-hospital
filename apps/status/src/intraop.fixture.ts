@@ -32,6 +32,8 @@ export function intraopFixture(overrides: Partial<IntraopAutomationConfigView> =
     automations: [
       { id: "card:Hypotension", group: "treatmentSuggestions", labelEn: "Hypotension", labelBg: "Хипотенсия", detailEn: "Doses to treat it.", detailBg: "Дози за лечение." },
       { id: "card:Hypertension", group: "treatmentSuggestions", labelEn: "Hypertension", labelBg: "Хипертенсия", detailEn: "Doses to treat it.", detailBg: "Дози за лечение." },
+      { id: "vital:hypotension", group: "vitalQuestions", labelEn: "Low blood pressure", labelBg: "Ниско кръвно налягане", detailEn: "Asks about a low reading.", detailBg: "Пита при ниско показание." },
+      { id: "vital:tachycardia", group: "vitalQuestions", labelEn: "Fast heart rate", labelBg: "Учестен пулс", detailEn: "Asks about a fast reading.", detailBg: "Пита при учестен пулс." },
       { id: "timer:arrest", group: "timers", labelEn: "Cardiac arrest", labelBg: "Сърдечен арест", detailEn: "Rhythm checks.", detailBg: "Проверки на ритъма." },
     ],
     bands,

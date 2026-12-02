@@ -136,7 +136,7 @@ function OperationList({ group, bg, selected, suggested, onPick }: {
   }, [group, query, suggestedKey])
 
   return (
-    <div className="mt-2 space-y-1.5">
+    <div className="mt-2 space-y-1.5" data-search-field="true">
       <input
         value={query}
         onChange={event => setQuery(event.target.value)}

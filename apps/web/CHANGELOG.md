@@ -1,5 +1,31 @@
 # Changelog - LOSPOR Web App
 
+## [10.10.1] - 2026-12-01
+
+A patch of the Web alone; Core and API stay 10.10.0.
+
+### Fixed
+
+- **An auto-filled row of vitals could be written twice.** After switching to another app and coming back, two runs could plan
+  the same empty 5-minute row from a log that did not yet show the first run's entry, and each saved a record of its own: two
+  records for one row, one of the pair put away a little later. Each row now has one id, so a second fill is another version of
+  the same entry and never a second entry. Found on the hospital test appliance.
+- **A card's "at a time" is turned on the wheels.** ROSC, ROSB, Death and the resolve row of a card (and the time of a
+  context question) asked for the time in a box to type in. They now open the 24-hour wheels, the one time entry of the app, and
+  say when the time belongs to no day of the case.
+- **An oxygen row on a card could be pressed again and again.** "100 % oxygen" stayed open after it was given, and each press
+  wrote another gas start at the same setting. A row already at its target (the gas as last set after the complication) is not
+  pressed again; it opens again if the oxygen is turned down below the target.
+- **A search field keeps its results above the keyboard.** The shared field-centring places a box marked as a search field
+  (the field and its list of results) as a whole, centred while it fits and at the top of what is visible when it does not.
+  The tag search (diagnoses, procedures, medications, allergens), whose list is drawn in a portal, and the exact-operation filter
+  use it; the list counts as part of the box, and the box is placed again when the results arrive. As before, only with a finger
+  or an on-screen keyboard, never with a mouse.
+
+### Security
+
+- `minimatch` 11.0.8 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75, medium). Development tooling only; nothing in what runs for a user changes.
+
 ## [10.10.0] - 2026-12-01
 
 Released with Core, API and PWA 10.10.0. No change to what the Web does. The CI of this repository now tests against the main branch of a companion repository when

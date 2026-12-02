@@ -15,6 +15,30 @@
   **The release build runs it by itself** for a release whose compatibility row says `service-compatible`: the `rollback-proof` job proves that
   release's own new migrations against the previous published release, and the candidate is not built if a gate fails. A `backup-required`
   release skips it, as before; the row is still chosen in the release pull request, and the proof's digest is still committed with it.
+## [1.16.1] - 2026-12-01
+
+Vendors Core and API 10.10.0 and Web and PWA 10.10.1; Browser stays 0.11.3. **No migration.** The update screen still asks for the verified backup first, as
+for every release. A patch: the same schema and the same API as 1.16.0.
+
+### Fixed
+
+- **The questions from the vital signs never asked.** Status listed only six groups of the SPS switches; the four questions from the vital signs
+  (low and high blood pressure, fast and slow heart rate) had no switch on the page, so every save of the page wrote them into the switched-off list
+  and they never asked, whatever the limits were. Status now lists them under "Questions from the vital signs", one switch each, and a save keeps the
+  state of any line whose switch the page does not show. **After the update, open Status > SPS and check the four switches** if the page was saved
+  before: a saved page may have switched them off.
+- **An auto-filled row of vitals could be written twice.** After switching to another app and coming back, two fills could plan the same empty
+  5-minute row and each saved a record of its own. Each row now has one id, so a second fill is another version of the same entry (Web and PWA).
+- **Cards.** A card's "at a time" (ROSC, ROSB, death, resolved) is now turned on the time wheels instead of typed. The oxygen row ("100 % oxygen") is
+  not pressed again once the oxygen is at its target, and the gas sheet closes before it saves, so Start cannot write the same setting twice. In the
+  PWA, "Switch to TIVA" on the malignant hyperthermia card no longer leaves Start grey for a child.
+- **A search field keeps its results above the keyboard** on a phone: the field and its list (diagnoses, procedures, medications, allergens) are
+  placed together.
+
+### Security
+
+- `minimatch` 11.0.8 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75, medium) and `ws` 7.5.14 (GHSA-37g9-w4hg-h9qr, high) in
+  the build tooling of the Web, PWA, API, Browser and Status packages. Nothing that runs in front of a user changes.
 
 ## [1.16.0] - 2026-12-01
 
