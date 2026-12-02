@@ -19,4 +19,4 @@ COPY --from=builder /out/caddy /usr/bin/caddy
 RUN caddy version \
     && caddy list-modules --packages | grep -Fq 'http.handlers.reverse_proxy' \
     && caddy list-modules --packages | grep -Fq 'http.encoders.zstd'
-# security-watch rebuild: 2026-12-02 for CVE-2026-107494, CVE-2026-124709
+# security-watch rebuild: 2026-12-02 for CVE-2026-107494, CVE-2026-124709, CVE-2026-140044
