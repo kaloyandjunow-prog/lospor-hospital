@@ -213,7 +213,7 @@ function Show-LosporInstallProgress {
       $state.Stage = "installed"; $state.Url = [string] $result.url
       $heading.Text = T "LOSPOR Hospital is installed" "LOSPOR Hospital е инсталиран"
       $now.Text = T "Installed." "Инсталирано."; $now.ForeColor = [System.Drawing.Color]::ForestGreen
-      $detail.Text = T "Address: $($state.Url). Sign in with the administrator email and password. Go-live lists the remaining steps to clinical use. Server console: user lospor, server password." "Отворете $($state.Url) и влезте с имейла и паролата на администратора. Страницата «Пускане в работа» води нататък до клинична употреба. Конзола на сървъра: потребител lospor, парола на сървъра."
+      $detail.Text = T "Address: $($state.Url). Sign in with the administrator email and password. Go-live lists the remaining steps to clinical use. Server console: user lospor, server password." "Адрес: $($state.Url). Вход с имейла и паролата на администратора. «Пускане в работа» изброява оставащите стъпки до клинична употреба. Конзола на сървъра: потребител lospor, парола на сървъра."
       # Installed, configured, and what keeps it from clinicians (the temporary certificate, an IP address): the window
       # grows to hold it, and everything below moves down with it.
       $endNote = if (Get-Variable -Name EndNote -Scope Script -ErrorAction SilentlyContinue) { [string] $script:EndNote } else { "" }
