@@ -179,6 +179,8 @@ msg() {
     bg:invalid_research_address) printf '%s' "Това не е валиден адрес за изследванията. Използвайте име или IP адрес с порт (напр. 192.168.1.50:8443)." ;;
     bg:invalid_email) printf '%s' "Това не е валиден имейл адрес (напр. ime@bolnica.bg)." ;;
     bg:invalid_required) printf '%s' "Това поле не може да остане празно." ;;
+    bg:standard_certificate) printf '%s' "Получили ли сте от ИТ екипа на болницата файловете на сертификата за HTTPS (сертификат, ключ и CA)? Ако да, поставете ги на този сървър в secrets/tls (fullchain.pem и private.key), преди да продължите. Ако не, отговорете „не“." ;;
+    bg:standard_certificate_temporary) printf '%s' "Системата ще стартира с временен сертификат: всяко устройство ще предупреждава, а телефоните няма да могат да инсталират приложението, докато не се сложи сертификатът на болницата. «Пускане в работа» и «Нуждае се от внимание» ще го напомнят." ;;
     bg:review_title) printf '%s' "Проверете отговорите" ;;
     bg:review_confirm) printf '%s' "Да започне ли инсталирането с тези отговори?" ;;
     bg:review_declined) printf '%s' "Нищо не е променено. Отговорите (без паролата) са запазени; стартирайте инсталатора отново, за да ги поправите." ;;
@@ -203,6 +205,8 @@ msg() {
     en:invalid_research_address) printf '%s' "That is not a valid research address. Use a name, or an IP address with a port (e.g. 192.168.1.50:8443)." ;;
     en:invalid_email) printf '%s' "That is not a valid email address (e.g. name@hospital.org)." ;;
     en:invalid_required) printf '%s' "This cannot be left empty." ;;
+    en:standard_certificate) printf '%s' "Has hospital IT given you the HTTPS certificate files (certificate, key and CA)? If so, place them on this server in secrets/tls (fullchain.pem and private.key) before you continue. If not, answer no." ;;
+    en:standard_certificate_temporary) printf '%s' "The system will start with a temporary certificate: every device will warn, and phones cannot install the app until the hospital's certificate is installed. Go-live and Needs attention will keep reminding you." ;;
     en:review_title) printf '%s' "Check your answers" ;;
     en:review_confirm) printf '%s' "Start the installation with these answers?" ;;
     en:review_declined) printf '%s' "Nothing has been changed. Your answers (without the password) were kept; run the installer again to correct them." ;;
@@ -462,6 +466,25 @@ ask_install_path() {
     HOSPITAL_INSTALL_PATH=advanced
   fi
   export HOSPITAL_INSTALL_PATH
+}
+
+# The standard path asks one plain question instead of the list of certificate types (10.10): are the hospital's own
+# certificate files already to hand? Yes: the hospital's authority, as the advanced path's first choice. No: the
+# temporary certificate, which lets the system start; it is named in the final summary, shown by Go-live and Needs
+# attention as still to replace, and replaced with `losporctl config certificate`. Nobody to ask: the temporary one.
+ask_standard_certificate() {
+  HOSPITAL_TLS_MODE=local
+  if [ "$interactive" -eq 1 ]; then
+    if [ "$have_ui" -eq 1 ]; then
+      if whiptail --title "$TITLE" --defaultno --yesno "$(msg standard_certificate)" 18 78; then HOSPITAL_TLS_MODE=operator; fi
+    else
+      printf '\n%s\n[y/N]: ' "$(msg standard_certificate)" >&2
+      read -r certificate_answer || certificate_answer=""
+      case "$certificate_answer" in y|Y|д|Д|да|Да|yes) HOSPITAL_TLS_MODE=operator ;; esac
+    fi
+    if [ "$HOSPITAL_TLS_MODE" = local ]; then say "$(msg standard_certificate_temporary)"; fi
+  fi
+  export HOSPITAL_TLS_MODE
 }
 
 ask_tls_mode() {
@@ -732,10 +755,7 @@ if [ ! -f .env ] && [ -z "$resumed_site" ]; then
     ask_checked HOSPITAL_RESEARCH_DOMAIN research_domain "lospor-research.example-hospital.org" valid_research_address invalid_research_address
   fi
   if [ "$HOSPITAL_INSTALL_PATH" = standard ] && [ -z "${HOSPITAL_TLS_MODE:-}" ]; then
-    # A certificate from the hospital's IT cannot be guessed here. The temporary one lets the system start; it is named
-    # in the final summary and on the Go-live page, and replaced with `losporctl config certificate`.
-    HOSPITAL_TLS_MODE=local
-    export HOSPITAL_TLS_MODE
+    ask_standard_certificate
   else
     ask_tls_mode
   fi

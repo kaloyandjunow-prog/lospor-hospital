@@ -98,7 +98,10 @@ and stages the new deployment archive itself.
 **Standard or advanced.** Both the guided installer at the console and the
 Windows wizard begin by offering a *Standard* path (the hospital, the address
 and the administrator; the machine's size and the files' source take safe
-defaults, and the certificate is the temporary one) or an *Advanced* path with
+defaults, and the certificate is one plain question: *do you have the
+hospital's certificate files?* Yes takes the hospital's own; no starts with a
+temporary certificate that every device warns about, which **Go-live** and
+**Needs attention** keep showing as still to replace) or an *Advanced* path with
 every question. Wrong answers are asked again at the console instead of
 stopping the install, answers (never the password) are kept for the next run,
 and a review comes before anything is created. The installation ends with three

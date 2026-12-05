@@ -473,14 +473,16 @@ if command -v script >/dev/null 2>&1; then
   rm -rf "$work/record" "$work/record.site" "$work/.env" "$work/.lospor-guided-answers"
   # digest, path (standard), a wrong address then a right one, hospital, city, a wrong email then a right one, username,
   # names, a password that does not match then one that does, and yes to the review.
-  printf '%s\n1\nnot an address\n192.168.1.50\nTest Hospital\nSofia\nnobody\nadmin@test.invalid\nadmin.one\nAna\nPetrova\nsecret-one\nsecret-two\nsecret-three\nsecret-three\ny\n' "$real_digest" > "$work/answers"
+  printf '%s\n1\nnot an address\n192.168.1.50\nn\nTest Hospital\nSofia\nnobody\nadmin@test.invalid\nadmin.one\nAna\nPetrova\nsecret-one\nsecret-two\nsecret-three\nsecret-three\ny\n' "$real_digest" > "$work/answers"
   feed "$work/answers" | run_person || fail "a person's standard installation did not complete"
   grep -q "That is not a valid address" "$work/out" || fail "the wrong address was not explained"
   grep -q "That is not a valid email address" "$work/out" || fail "the wrong email was not explained"
   grep -q "did not match" "$work/out" || fail "the password mismatch was not explained"
   [ "$(cat "$work/record.site")" = "local|192.168.1.50:8443|connected|standard" ] \
     || fail "the standard path did not default to the temporary certificate, the same address on 8443 and the connected files (got $(cat "$work/record.site"))"
-  if grep -q "Which certificate should secure" "$work/out"; then fail "the standard path asked about the certificate"; fi
+  if grep -q "Which certificate should secure" "$work/out"; then fail "the standard path listed the certificate types"; fi
+  grep -q "Has hospital IT given you the HTTPS certificate files" "$work/out" || fail "the standard path did not ask the one certificate question"
+  grep -q "temporary certificate" "$work/out" || fail "answering no did not say what the temporary certificate means"
   if grep -q "Where should the system files come from" "$work/out"; then fail "the standard path asked where the files come from"; fi
   grep -q "Check your answers" "$work/out" || fail "no review was shown"
   grep -q "Ready for clinicians   NOT yet" "$work/out" || fail "the three states were not shown"
@@ -493,17 +495,25 @@ if command -v script >/dev/null 2>&1; then
 
   # 30. Declining the review changes nothing and keeps the answers, without the password, for the next run.
   rm -rf "$work/record" "$work/record.site" "$work/.env" "$work/.lospor-guided-answers"
-  printf '%s\n1\nlospor.test.invalid\nlospor-research.test.invalid\nTest Hospital\nSofia\nadmin@test.invalid\nadmin.one\nAna\nPetrova\nsecret-one\nsecret-one\nn\n' "$real_digest" > "$work/answers"
+  printf '%s\n1\nlospor.test.invalid\nlospor-research.test.invalid\nn\nTest Hospital\nSofia\nadmin@test.invalid\nadmin.one\nAna\nPetrova\nsecret-one\nsecret-one\nn\n' "$real_digest" > "$work/answers"
   if feed "$work/answers" | run_person; then fail "declining the review still installed"; fi
   [ ! -f "$work/record" ] || fail "the launcher ran after the review was declined"
   grep -q "Nothing has been changed" "$work/out" || fail "declining was not explained"
   grep -q '^HOSPITAL_CLINICAL_DOMAIN=lospor.test.invalid$' "$work/.lospor-guided-answers" || fail "the answers were not kept"
   if grep -qi "secret" "$work/.lospor-guided-answers"; then fail "a password was kept with the answers"; fi
   # The next run offers what was kept: an empty answer takes it.
-  printf '%s\n1\n\n\n\n\n\n\n\n\nsecret-one\nsecret-one\ny\n' "$real_digest" > "$work/answers"
+  printf '%s\n1\n\n\n\n\n\n\n\n\n\nsecret-one\nsecret-one\ny\n' "$real_digest" > "$work/answers"
   feed "$work/answers" | run_person || fail "the run that reused the kept answers did not complete"
   [ "$(cat "$work/record.site")" = "local|lospor-research.test.invalid|connected|standard" ] || fail "the kept answers were not offered as defaults (got $(cat "$work/record.site"))"
   ok "declining the review changes nothing; the answers (never the password) are kept and offered next time"
+
+  # 30b. Answering yes takes the hospital's own certificate, as the advanced path's first choice, and asks where its CA is.
+  rm -rf "$work/record" "$work/record.site" "$work/.env" "$work/.lospor-guided-answers"
+  printf '%s\n1\nlospor.test.invalid\nlospor-research.test.invalid\ny\n\nTest Hospital\nSofia\nadmin@test.invalid\nadmin.one\nAna\nPetrova\nsecret-one\nsecret-one\ny\n' "$real_digest" > "$work/answers"
+  feed "$work/answers" | run_person || fail "the standard path with the hospital's certificate did not complete"
+  [ "$(cat "$work/record.site")" = "operator|lospor-research.test.invalid|connected|standard" ] || fail "answering yes did not take the hospital's certificate (got $(cat "$work/record.site"))"
+  if grep -q "The system will start with a temporary certificate" "$work/out"; then fail "a hospital certificate was described as temporary"; fi
+  ok "the standard path asks one plain certificate question: yes takes the hospital's own, no the temporary one"
 
   # 31. The advanced path asks everything it always did.
   rm -rf "$work/record" "$work/record.site" "$work/.env" "$work/.lospor-guided-answers"

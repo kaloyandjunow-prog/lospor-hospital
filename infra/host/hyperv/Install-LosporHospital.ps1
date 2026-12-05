@@ -48,6 +48,7 @@ $script:Locale = "bg"
 # The standard path hides the machine's size; a machine it does not fit shows it (set by the server page's check).
 $script:sizingNeeded = $false
 $script:tlsChosen = ""
+$script:tlsStandardApplied = $false
 function T([string] $En, [string] $Bg) { if ($script:Locale -eq "en") { return $En } return $Bg }
 # The window that follows the installation after the questions.
 . (Join-Path $PSScriptRoot "LosporProgressWindow.ps1")
@@ -347,19 +348,26 @@ function Get-SummaryLines {
   return $lines
 }
 
-# The standard path does not ask for the certificate: the temporary one lets the system start, the summary and the
-# end say so, and the hospital's own is installed later at the server (losporctl config certificate).
+# Every page is shown on both paths. The standard path's certificate page has two plain choices (the hospital's own
+# certificate files, or a temporary certificate that lets the system start; the summary, Go-live and the end say it is
+# still to replace, with losporctl config certificate); the advanced path lists every type.
 function Test-PageShown([string] $Id) {
-  if ($Id -eq "certificate") { return $a.InstallPath -eq "advanced" }
   return $true
 }
 function Set-PathDefaults {
   if ($a.InstallPath -ne "advanced") {
-    if ($a.TlsMode -ne "local") { $script:tlsChosen = $a.TlsMode }
-    $a.TlsMode = "local"
-  } elseif ($a.TlsMode -eq "local" -and $script:tlsChosen) {
+    # Entering the standard path starts from the temporary certificate; a choice made on its certificate page stays.
+    if (-not $script:tlsStandardApplied) {
+      if ($a.TlsMode -ne "local") { $script:tlsChosen = $a.TlsMode }
+      $a.TlsMode = "local"
+      $script:tlsStandardApplied = $true
+    } elseif ($a.TlsMode -eq "acme") {
+      $a.TlsMode = "local"
+    }
+  } else {
     # Back to advanced: the choice made before the standard path took the temporary certificate is offered again.
-    $a.TlsMode = $script:tlsChosen
+    if ($script:tlsStandardApplied -and $a.TlsMode -eq "local" -and $script:tlsChosen) { $a.TlsMode = $script:tlsChosen }
+    $script:tlsStandardApplied = $false
   }
 }
 # "1. The virtual machine": the number of a page among the pages that are shown.
@@ -465,7 +473,13 @@ function Read-TextPage([string] $Id) {
       $a.Proxy = Read-Answer (T "Proxy for the internet, http://host:port, empty if the server goes out directly" "Прокси за интернет, http://хост:порт, празно, ако сървърът излиза директно") $a.Proxy
     }
     "certificate" {
-      $choice = Read-Answer (T "Certificate: 1) hospital's own authority  2) Let's Encrypt  3) local, for testing" "Сертификат: 1) собствен удостоверителен център на болницата  2) Let's Encrypt  3) локален, за тестове") "1"
+      if ($a.InstallPath -ne "advanced") {
+        # One plain question instead of the list: do you have the hospital's own certificate files?
+        $have = Read-Answer (T "Do you have the HTTPS certificate files from hospital IT? If not, a temporary certificate is used: every device warns and phones cannot install the app until it is replaced (y/N)" "Имате ли файловете на сертификата за HTTPS от ИТ екипа на болницата? Ако не, се ползва временен сертификат: всяко устройство предупреждава, а телефоните не могат да инсталират приложението, докато не се смени (y/N)") "N"
+        $choice = if ($have -match '^[yYдД]') { "1" } else { "3" }
+      } else {
+        $choice = Read-Answer (T "Certificate: 1) hospital's own authority  2) Let's Encrypt  3) local, for testing" "Сертификат: 1) собствен удостоверителен център на болницата  2) Let's Encrypt  3) локален, за тестове") "1"
+      }
       $a.TlsMode = switch ($choice) { "2" { "acme" } "3" { "local" } default { "operator" } }
       if ($a.TlsMode -eq "operator") {
         $a.CertificateFormat = if ((Read-Answer (T "Files: 1) one .pfx  2) PEM certificate, key and CA" "Файлове: 1) един .pfx  2) PEM сертификат, ключ и CA") "1") -eq "2") { "pem" } else { "pfx" }
@@ -743,11 +757,14 @@ function Invoke-WindowWizard {
       }
       "certificate" {
         $heading.Text = "$(Get-StepNumber 'certificate'). " + (T "The HTTPS certificate" "HTTPS сертификатът")
-        $operator = New-Radio (T "From the hospital's own certificate authority (recommended)" "От собствения удостоверителен център на болницата (препоръчително)") ($a.TlsMode -eq "operator")
+        $standardPath = $a.InstallPath -ne "advanced"
+        $operator = New-Radio $(if ($standardPath) { T "I have the hospital's certificate files (from hospital IT)" "Имам файловете на сертификата на болницата (от ИТ екипа)" } else { T "From the hospital's own certificate authority (recommended)" "От собствения удостоверителен център на болницата (препоръчително)" }) ($a.TlsMode -eq "operator")
         $acme = New-Radio (T "Let's Encrypt (needs the server reachable from the internet)" "Let's Encrypt (сървърът трябва да е достъпен от интернет)") ($a.TlsMode -eq "acme")
-        $local = New-Radio (T "Local, for testing (every device warns)" "Локален, за тестове (всяко устройство предупреждава)") ($a.TlsMode -eq "local")
+        $local = New-Radio $(if ($standardPath) { T "Not yet: start with a temporary certificate" "Още не: започнете с временен сертификат" } else { T "Local, for testing (every device warns)" "Локален, за тестове (всяко устройство предупреждава)" }) ($a.TlsMode -eq "local")
         $group = New-Object System.Windows.Forms.FlowLayoutPanel
-        $group.FlowDirection = "TopDown"; $group.Height = 90; $group.Controls.AddRange(@($operator, $acme, $local))
+        $group.FlowDirection = "TopDown"; $group.Height = $(if ($standardPath) { 60 } else { 90 })
+        # Let's Encrypt is not offered on the standard path: it needs the server reachable from the internet.
+        if ($standardPath) { $acme.Visible = $false; $group.Controls.AddRange(@($operator, $local)) } else { $group.Controls.AddRange(@($operator, $acme, $local)) }
         Add-Field "" (T "Certificate" "Сертификат") $group $null -Wide -Row "Mode"
         $script:ui["TlsOperator"] = $operator; $script:ui["TlsAcme"] = $acme
         $pfx = New-Radio (T "One .pfx file" "Един файл .pfx") ($a.CertificateFormat -ne "pem")
@@ -764,7 +781,11 @@ function Invoke-WindowWizard {
         Add-Field "CaPath" (T "Authority (CA) certificate" "Сертификат на CA") (New-TextBox $a.CaPath) (New-Browse "CaPath" "Certificate (*.cer;*.crt;*.pem)|*.cer;*.crt;*.pem|All files (*.*)|*.*")
         Add-Note (T "The CA file is needed with PEM files, and with a .pfx only when the .pfx does not include the hospital's root authority. The certificate must cover both addresses." "Файлът на CA е нужен при PEM файлове, а при .pfx само ако той не съдържа коренния удостоверител на болницата. Сертификатът трябва да покрива и двата адреса.") -Row "CaNote"
         Add-Field "AcmeEmail" (T "Email for Let's Encrypt notices" "Имейл за известия от Let's Encrypt") (New-TextBox $a.AcmeEmail) $null
-        Add-Note (T "Browsers and phones trust a local certificate only after IT installs the appliance's own authority on each device." "Браузърите и телефоните се доверяват на локален сертификат едва след като ИТ инсталира собствения удостоверител на системата на всяко устройство.") -Row "LocalNote"
+        if ($standardPath) {
+          Add-Note (T "A temporary certificate lets the system start, but every device warns and phones cannot install the app until the hospital's certificate is installed. That is a command at the server, shown again at the end; Go-live reminds you until it is done." "Временният сертификат позволява на системата да стартира, но всяко устройство предупреждава, а телефоните не могат да инсталират приложението, докато не се инсталира сертификатът на болницата. Това е команда на сървъра, показана отново накрая; «Пускане в работа» напомня, докато не е направено.") -Row "LocalNote"
+        } else {
+          Add-Note (T "Browsers and phones trust a local certificate only after IT installs the appliance's own authority on each device." "Браузърите и телефоните се доверяват на локален сертификат едва след като ИТ инсталира собствения удостоверител на системата на всяко устройство.") -Row "LocalNote"
+        }
       }
       "administrator" {
         $heading.Text = "$(Get-StepNumber 'administrator'). " + (T "The LOSPOR administrator" "Администраторът на LOSPOR")
