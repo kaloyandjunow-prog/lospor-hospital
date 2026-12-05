@@ -45,7 +45,28 @@ lock="${1:-}"; sidecar="${2:-}"; media="${3:-}"
 [ -n "$lock" ] && [ -n "$sidecar" ] && [ -n "$media" ] || usage
 
 have_ui=0
-if command -v whiptail >/dev/null 2>&1 && [ -t 0 ] && [ -t 2 ]; then have_ui=1; fi
+if [ -z "${HOSPITAL_INSTALL_PLAIN:-}" ] && command -v whiptail >/dev/null 2>&1 && [ -t 0 ] && [ -t 2 ]; then have_ui=1; fi
+# A person at a terminal (with or without whiptail), as opposed to answers piped in or presets from the environment.
+# Only a person is offered the standard path, asked again after a wrong answer, and shown a review: a pipe cannot be
+# asked twice, and an unattended install must do exactly what its presets say.
+interactive=0
+if [ "$have_ui" -eq 1 ] || { [ -t 0 ] && [ -t 2 ]; }; then interactive=1; fi
+
+# The answers given so far, without any password, kept so that a run stopped by a failed check or a wrong answer does
+# not make the person type everything again. Read back as defaults, never as silent answers.
+answers_file=""
+[ "$interactive" -eq 1 ] && answers_file="$PWD/.lospor-guided-answers"
+remembered() {
+  [ -n "$answers_file" ] && [ -f "$answers_file" ] || return 0
+  sed -n "s/^$1=//p" "$answers_file" | tail -n 1
+}
+remember() {
+  [ -n "$answers_file" ] || return 0
+  eval "remember_value=\${$1:-}"
+  ( umask 077
+    { [ ! -f "$answers_file" ] || grep -v "^$1=" "$answers_file" || true; printf '%s=%s\n' "$1" "$remember_value"; } > "$answers_file.new" \
+      && mv "$answers_file.new" "$answers_file" ) 2>/dev/null || true
+}
 
 # A first installation continued with losporctl-install.sh --resume keeps the
 # settings it already wrote. Asking for them again would only collect answers
@@ -95,25 +116,25 @@ msg() {
     bg:cancelled) printf '%s' "Инсталирането е отменено." ;;
     bg:password_empty) printf '%s' "Паролата на администратора не може да бъде празна." ;;
     bg:password_mismatch) printf '%s' "Паролите на администратора не съвпадат. Нищо не е променено." ;;
-    bg:expected_digest) printf '%s' "Очакван SHA-256 на release.lock (от отделния ви запис)" ;;
+    bg:expected_digest) printf '%s' "Контролен код на изданието: 64 знака, получени отделно от файловете (SHA-256 на release.lock)" ;;
     bg:invalid_digest) printf '%s' "Това не е SHA-256. Очакват се 64 шестнадесетични знака." ;;
     bg:signature_invalid) printf '%s' "ПОДПИСЪТ НА ИЗДАНИЕТО НЕ СЪВПАДА С ДОВЕРЕНИЯ КЛЮЧ. Не инсталирайте тези файлове." ;;
     bg:fingerprint) printf '%s' "Отпечатък на ключа за подписване (от известието за инсталация; оставете празно, за да пропуснете)" ;;
     bg:acme_email) printf '%s' "Адрес за известия за сертификата" ;;
-    bg:clinical_domain) printf '%s' "Клиничен адрес (уеб, мобилно приложение, API): DNS име или IPv4 адрес" ;;
-    bg:research_domain) printf '%s' "Адрес на Research Browser (при IP адрес: същия адрес с порт, напр. 192.168.1.50:8443)" ;;
-    bg:supply_mode) printf '%s' "Откъде да бъдат взети образите на изданието?" ;;
+    bg:clinical_domain) printf '%s' "Адрес на LOSPOR за лекарите: име на сървъра (напр. lospor.bolnica.bg) или IP адрес (напр. 192.168.1.50)" ;;
+    bg:research_domain) printf '%s' "Адрес на сайта за изследвания: второ име (напр. lospor-research.bolnica.bg); при IP адрес — същият адрес с порт, напр. 192.168.1.50:8443" ;;
+    bg:supply_mode) printf '%s' "Откъде да се вземат файловете на системата: от интернет или от носителя?" ;;
     bg:resumed_settings) printf '%s' "Недовършената инсталация продължава с настройките, които вече е записала. За други настройки спрете и стартирайте инсталатора с --discard-unfinished. Клиничен адрес:" ;;
     bg:supply_offline_missing) printf '%s' "Избрано е инсталиране без мрежа, но носителят не съдържа всички offline части, изброени в lock." ;;
-    bg:tls_mode) printf '%s' "Как болницата ще осигури HTTPS сертификат?" ;;
+    bg:tls_mode) printf '%s' "Какъв сертификат за защитена връзка (HTTPS) да се ползва?" ;;
     bg:tls_ca) printf '%s' "Път до доверения CA сертификат на болницата" ;;
     bg:research_cidrs) printf '%s' "Мрежите за Research (HOSPITAL_RESEARCH_ALLOWED_CIDRS) не са точен и безопасен списък" ;;
     bg:status_cidrs) printf '%s' "Мрежите за Status (HOSPITAL_STATUS_ALLOWED_CIDRS) не са точен и безопасен списък" ;;
     bg:support_url) printf '%s' "Вътрешен HTTPS адрес или mailto: имейл за поддръжка (по избор; празно = местният администратор)" ;;
     bg:hospital_name) printf '%s' "Име на болницата" ;;
     bg:city) printf '%s' "Град" ;;
-    bg:admin_email) printf '%s' "Имейл за вход на системния администратор в Status" ;;
-    bg:admin_username) printf '%s' "Потребителско име за вход на първия клиничен администратор (3–64 знака; започва с латинска буква; след това латински букви, цифри, . _ или -; без интервали, @ и наклонени черти)" ;;
+    bg:admin_email) printf '%s' "Имейл на администратора: с него се влиза в управлението „Status“" ;;
+    bg:admin_username) printf '%s' "Потребителско име на първия администратор: 3–64 знака, започва с латинска буква; после латински букви, цифри, точка, долна черта или тире; без интервали" ;;
     bg:admin_first) printf '%s' "Собствено име на администратора" ;;
     bg:admin_last) printf '%s' "Фамилия на администратора" ;;
     bg:admin_password) printf '%s' "Парола на администратора" ;;
@@ -125,31 +146,79 @@ msg() {
     en:cancelled) printf '%s' "Installation cancelled." ;;
     en:password_empty) printf '%s' "The administrator password cannot be empty." ;;
     en:password_mismatch) printf '%s' "The administrator passwords did not match. Nothing was changed." ;;
-    en:expected_digest) printf '%s' "Expected release.lock SHA-256 (from your separate record)" ;;
+    en:expected_digest) printf '%s' "Release check code: 64 characters you received separately from the files (the SHA-256 of release.lock)" ;;
     en:invalid_digest) printf '%s' "That is not a SHA-256 digest. Expected 64 hexadecimal characters." ;;
     en:signature_invalid) printf '%s' "THE RELEASE SIGNATURE DOES NOT MATCH THE TRUSTED KEY. Do not install these files." ;;
     en:fingerprint) printf '%s' "Release signing key fingerprint (from your install notice; leave empty to skip)" ;;
     en:acme_email) printf '%s' "Address for certificate notices" ;;
-    en:clinical_domain) printf '%s' "Clinical name (web, phone app, API): a DNS name or an IPv4 address" ;;
-    en:research_domain) printf '%s' "Research Browser name (for an IP address: the same address with a port, e.g. 192.168.1.50:8443)" ;;
-    en:supply_mode) printf '%s' "Where should the release images come from?" ;;
+    en:clinical_domain) printf '%s' "LOSPOR address for the clinicians: a server name (e.g. lospor.hospital.org) or an IP address (e.g. 192.168.1.50)" ;;
+    en:research_domain) printf '%s' "Research site address: a second name (e.g. lospor-research.hospital.org); for an IP address, the same address with a port, e.g. 192.168.1.50:8443" ;;
+    en:supply_mode) printf '%s' "Where should the system files come from: the internet or this media?" ;;
     en:resumed_settings) printf '%s' "The unfinished installation continues with the settings it already wrote. For other settings, stop and run the installer with --discard-unfinished. Clinical name:" ;;
     en:supply_offline_missing) printf '%s' "Installing without a network was chosen, but the media does not contain every offline part the lock lists." ;;
-    en:tls_mode) printf '%s' "How will the hospital provide the HTTPS certificate?" ;;
+    en:tls_mode) printf '%s' "Which certificate should secure the connection (HTTPS)?" ;;
     en:tls_ca) printf '%s' "Path to the hospital's trusted CA certificate" ;;
     en:research_cidrs) printf '%s' "The Research networks (HOSPITAL_RESEARCH_ALLOWED_CIDRS) are not an exact, safe list" ;;
     en:status_cidrs) printf '%s' "The Status networks (HOSPITAL_STATUS_ALLOWED_CIDRS) are not an exact, safe list" ;;
     en:support_url) printf '%s' "Internal HTTPS support URL or mailto: email (optional; blank = local administrator)" ;;
     en:hospital_name) printf '%s' "Hospital name" ;;
     en:city) printf '%s' "City" ;;
-    en:admin_email) printf '%s' "Status appliance administrator sign-in email" ;;
-    en:admin_username) printf '%s' "First clinical administrator login username (3–64 characters; start with a Latin letter; then Latin letters, numbers, . _ or -; no spaces, @, or slashes)" ;;
+    en:admin_email) printf '%s' "Administrator email: used to sign in to the Status management page" ;;
+    en:admin_username) printf '%s' "Administrator username for the first account: 3–64 characters, starts with a Latin letter, then Latin letters, numbers, . _ or -; no spaces" ;;
     en:admin_first) printf '%s' "Administrator's first name" ;;
     en:admin_last) printf '%s' "Administrator's last name" ;;
     en:admin_password) printf '%s' "Administrator password" ;;
     en:admin_password_confirm) printf '%s' "Confirm administrator password" ;;
     en:readiness) printf '%s' "host readiness" ;;
     en:python_required) printf '%s' "Python 3 is required to validate network CIDR boundaries safely." ;;
+    bg:install_path) printf '%s' "Как да мине инсталирането?" ;;
+    bg:path_standard) printf '%s' "Стандартно: само няколко въпроса, останалото е безопасно по подразбиране (препоръчително)" ;;
+    bg:path_advanced) printf '%s' "Разширено: питат се още сертификатът, откъде се вземат файловете и др." ;;
+    bg:hint_clinical) printf '%s' "Ако изберете IP адрес, по-късно може да се смени с име (команда на сървъра: losporctl config addresses), но тогава трябва и нов сертификат." ;;
+    bg:invalid_address) printf '%s' "Това не е валиден адрес. Използвайте име на сървъра (напр. lospor.bolnica.bg) или IP адрес (напр. 192.168.1.50)." ;;
+    bg:invalid_research_address) printf '%s' "Това не е валиден адрес за изследванията. Използвайте име или IP адрес с порт (напр. 192.168.1.50:8443)." ;;
+    bg:invalid_email) printf '%s' "Това не е валиден имейл адрес (напр. ime@bolnica.bg)." ;;
+    bg:invalid_required) printf '%s' "Това поле не може да остане празно." ;;
+    bg:review_title) printf '%s' "Проверете отговорите" ;;
+    bg:review_confirm) printf '%s' "Да започне ли инсталирането с тези отговори?" ;;
+    bg:review_declined) printf '%s' "Нищо не е променено. Отговорите (без паролата) са запазени; стартирайте инсталатора отново, за да ги поправите." ;;
+    bg:review_hospital) printf '%s' "Болница" ;;
+    bg:review_clinical) printf '%s' "Адрес за лекарите" ;;
+    bg:review_research) printf '%s' "Адрес за изследванията" ;;
+    bg:review_certificate) printf '%s' "Сертификат" ;;
+    bg:review_files) printf '%s' "Файлове на системата" ;;
+    bg:review_admin) printf '%s' "Администратор" ;;
+    bg:review_password) printf '%s' "Парола" ;;
+    bg:review_password_set) printf '%s' "зададена (не се показва)" ;;
+    bg:tls_operator) printf '%s' "от болничния ИТ екип" ;;
+    bg:tls_acme) printf '%s' "публичен (Let's Encrypt)" ;;
+    bg:tls_local) printf '%s' "временен, само за начало" ;;
+    bg:files_connected) printf '%s' "от интернет" ;;
+    bg:files_offline) printf '%s' "от носителя" ;;
+    en:install_path) printf '%s' "How should the installation go?" ;;
+    en:path_standard) printf '%s' "Standard: a few questions; everything else uses safe defaults (recommended)" ;;
+    en:path_advanced) printf '%s' "Advanced: also asks for the certificate, where the files come from, and more" ;;
+    en:hint_clinical) printf '%s' "If you choose an IP address, it can be changed to a name later (a server command: losporctl config addresses), but then a new certificate is needed too." ;;
+    en:invalid_address) printf '%s' "That is not a valid address. Use a server name (e.g. lospor.hospital.org) or an IP address (e.g. 192.168.1.50)." ;;
+    en:invalid_research_address) printf '%s' "That is not a valid research address. Use a name, or an IP address with a port (e.g. 192.168.1.50:8443)." ;;
+    en:invalid_email) printf '%s' "That is not a valid email address (e.g. name@hospital.org)." ;;
+    en:invalid_required) printf '%s' "This cannot be left empty." ;;
+    en:review_title) printf '%s' "Check your answers" ;;
+    en:review_confirm) printf '%s' "Start the installation with these answers?" ;;
+    en:review_declined) printf '%s' "Nothing has been changed. Your answers (without the password) were kept; run the installer again to correct them." ;;
+    en:review_hospital) printf '%s' "Hospital" ;;
+    en:review_clinical) printf '%s' "Address for clinicians" ;;
+    en:review_research) printf '%s' "Address for research" ;;
+    en:review_certificate) printf '%s' "Certificate" ;;
+    en:review_files) printf '%s' "System files" ;;
+    en:review_admin) printf '%s' "Administrator" ;;
+    en:review_password) printf '%s' "Password" ;;
+    en:review_password_set) printf '%s' "set (not shown)" ;;
+    en:tls_operator) printf '%s' "from hospital IT" ;;
+    en:tls_acme) printf '%s' "public (Let's Encrypt)" ;;
+    en:tls_local) printf '%s' "temporary, to get started" ;;
+    en:files_connected) printf '%s' "from the internet" ;;
+    en:files_offline) printf '%s' "from the media" ;;
     *) echo "Missing installer translation: $key ($LOSPOR_DEFAULT_LOCALE)" >&2; exit 1 ;;
   esac
 }
@@ -178,21 +247,72 @@ die() {
 }
 
 ask_value() {
-  # variable label default
+  # variable label default [hint]
   eval "current=\${$1:-}"
   if [ -n "${current:-}" ]; then return 0; fi
+  # A person who gave an answer in an earlier run sees it as the default; the placeholder is only for a first time.
+  saved_answer="$(remembered "$1")"
+  default_value="${saved_answer:-$3}"
+  question="$2"
+  if [ -n "${4:-}" ]; then question="$2
+
+$4"; fi
   if [ "$have_ui" -eq 1 ]; then
-    value="$(whiptail --title "$TITLE" --inputbox "$2" 10 74 "$3" 3>&1 1>&2 2>&3)" \
+    if [ -n "${4:-}" ]; then box_height=16; else box_height=10; fi
+    value="$(whiptail --title "$TITLE" --inputbox "$question" "$box_height" 74 "$default_value" 3>&1 1>&2 2>&3)" \
       || die "$(msg cancelled)"
   else
-    printf "%s [%s]: " "$2" "$3" >&2
+    if [ -n "${4:-}" ]; then printf '\n%s\n' "$4" >&2; fi
+    printf "%s [%s]: " "$2" "$default_value" >&2
     read -r value || value=""
   fi
   # The default is expanded inside eval, never pasted into its text: the research address defaults to the clinical one
   # typed a moment earlier, and a quote or a $( ) in it would otherwise be run as shell code or break the line.
-  default_value="$3"
   eval "$1=\${value:-\$default_value}"
   eval "export $1"
+}
+
+# The answers a person can get wrong are checked as they are given (10.10). A person is told what is wrong and asked
+# again; answers piped in or taken from the environment cannot be asked twice, so they stop the install with the same
+# plain sentence, before anything has been changed.
+valid_required() { [ -n "$1" ] && ! printf '%s' "$1" | LC_ALL=C grep -q '[[:cntrl:]]'; }
+valid_ipv4() {
+  printf '%s\n' "$1" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' \
+    && printf '%s\n' "$1" | awk -F. '{ for (i = 1; i <= 4; i++) if ($i > 255) exit 1 }'
+}
+valid_dns_name() { printf '%s\n' "$1" | LC_ALL=C grep -Eq '^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$'; }
+valid_clinical_address() { valid_ipv4 "$1" || valid_dns_name "$1"; }
+valid_research_address() {
+  valid_dns_name "$1" && return 0
+  address_part="${1%%:*}"
+  port_part="${1#*:}"
+  valid_ipv4 "$address_part" || return 1
+  [ "$1" = "$address_part" ] && return 0
+  printf '%s\n' "$port_part" | grep -Eq '^[0-9]{1,5}$' && [ "$port_part" -ge 1 ] && [ "$port_part" -le 65535 ]
+}
+valid_email() { printf '%s\n' "$1" | LC_ALL=C grep -Eq '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'; }
+valid_username() {
+  [ "${#1}" -ge 3 ] && [ "${#1}" -le 64 ] && printf '%s\n' "$1" | LC_ALL=C grep -Eq '^[A-Za-z][A-Za-z0-9._-]*$'
+}
+
+# variable label-key default validator error-key [hint-key]
+ask_checked() {
+  checked_hint=""
+  if [ -n "${6:-}" ]; then checked_hint="$(msg "$6")"; fi
+  eval "preset=\${$1:-}"
+  if [ -n "${preset:-}" ]; then
+    "$4" "$preset" || die "$(msg "$5")"
+    return 0
+  fi
+  while :; do
+    ask_value "$1" "$(msg "$2")" "$3" "$checked_hint"
+    eval "answer=\${$1:-}"
+    if "$4" "$answer"; then break; fi
+    [ "$interactive" -eq 1 ] || die "$(msg "$5")"
+    eval "$1="
+    say "$(msg "$5")"
+  done
+  remember "$1"
 }
 
 
@@ -211,14 +331,29 @@ ask_secret() {
     first="$(head -n 1 "$password_file" | tr -d '\r')"
     rm -f "$password_file"
     second="$first"
-  elif [ "$have_ui" -eq 1 ]; then
-    first="$(whiptail --title "$TITLE" --passwordbox "$1" 10 74 3>&1 1>&2 2>&3)" \
-      || die "$(msg cancelled)"
-    second="$(whiptail --title "$TITLE" --passwordbox "$2" 10 74 3>&1 1>&2 2>&3)" \
-      || die "$(msg cancelled)"
   else
-    printf "%s: " "$1" >&2; stty -echo 2>/dev/null || true; read -r first;  stty echo 2>/dev/null || true; printf '\n' >&2
-    printf "%s: " "$2" >&2; stty -echo 2>/dev/null || true; read -r second; stty echo 2>/dev/null || true; printf '\n' >&2
+    # A person is asked again after an empty or mismatching password; answers piped in cannot be asked twice.
+    while :; do
+      if [ "$have_ui" -eq 1 ]; then
+        first="$(whiptail --title "$TITLE" --passwordbox "$1" 10 74 3>&1 1>&2 2>&3)" \
+          || die "$(msg cancelled)"
+        second="$(whiptail --title "$TITLE" --passwordbox "$2" 10 74 3>&1 1>&2 2>&3)" \
+          || die "$(msg cancelled)"
+      else
+        printf "%s: " "$1" >&2; stty -echo 2>/dev/null || true; read -r first;  stty echo 2>/dev/null || true; printf '\n' >&2
+        printf "%s: " "$2" >&2; stty -echo 2>/dev/null || true; read -r second; stty echo 2>/dev/null || true; printf '\n' >&2
+      fi
+      if [ -z "$first" ]; then
+        [ "$interactive" -eq 1 ] || die "$(msg password_empty)"
+        say "$(msg password_empty)"; continue
+      fi
+      if [ "$first" != "$second" ]; then
+        [ "$interactive" -eq 1 ] || die "$(msg password_mismatch)"
+        say "$(msg password_mismatch)"; continue
+      fi
+      break
+    done
+    return 0
   fi
   [ -n "$first" ] || die "$(msg password_empty)"
   [ "$first" = "$second" ] || die "$(msg password_mismatch)"
@@ -250,27 +385,30 @@ ask_supply_mode() {
   else
     # Suggest what the media supports, but never choose silently.
     if offline_media_complete; then supply_default=offline; else supply_default=connected; fi
-    if [ "$have_ui" -eq 1 ]; then
+    if [ "${HOSPITAL_INSTALL_PATH:-advanced}" = standard ]; then
+      # The standard path takes what the media in the room supports, and says so in the review before anything runs.
+      HOSPITAL_INSTALL_SUPPLY_MODE="$supply_default"
+    elif [ "$have_ui" -eq 1 ]; then
       if [ "$supply_default" = offline ]; then connected_on=OFF; offline_on=ON
       else connected_on=ON; offline_on=OFF; fi
       if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
         HOSPITAL_INSTALL_SUPPLY_MODE="$(whiptail --title "$TITLE" --radiolist \
           "$(msg supply_mode)" 16 78 2 \
-          connected "Изтегляне от GHCR; изисква мрежа" "$connected_on" \
+          connected "Изтегляне от интернет; изисква мрежа" "$connected_on" \
           offline "Зареждане от носителя; не изисква мрежа" "$offline_on" \
           3>&1 1>&2 2>&3)" || die "$(msg cancelled)"
       else
         HOSPITAL_INSTALL_SUPPLY_MODE="$(whiptail --title "$TITLE" --radiolist \
           "$(msg supply_mode)" 16 78 2 \
-          connected "Download from GHCR; needs a network" "$connected_on" \
+          connected "Download from the internet; needs a network" "$connected_on" \
           offline "Load from the media; needs no network" "$offline_on" \
           3>&1 1>&2 2>&3)" || die "$(msg cancelled)"
       fi
     else
       if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
-        printf '\n%s\n  1) connected — изтегляне от GHCR; изисква мрежа\n  2) offline — зареждане от носителя; не изисква мрежа\nИзбор [%s]: ' "$(msg supply_mode)" "$supply_default" >&2
+        printf '\n%s\n  1) connected — изтегляне от интернет; изисква мрежа\n  2) offline — зареждане от носителя; не изисква мрежа\nИзбор [%s]: ' "$(msg supply_mode)" "$supply_default" >&2
       else
-        printf '\n%s\n  1) connected — download from GHCR; needs a network\n  2) offline — load from the media; needs no network\nChoice [%s]: ' "$(msg supply_mode)" "$supply_default" >&2
+        printf '\n%s\n  1) connected — download from the internet; needs a network\n  2) offline — load from the media; needs no network\nChoice [%s]: ' "$(msg supply_mode)" "$supply_default" >&2
       fi
       read -r supply_choice || supply_choice=""
       case "$supply_choice" in
@@ -295,6 +433,35 @@ ask_supply_mode() {
   esac
   HOSPITAL_UPDATE_SUPPLY_MODE="${HOSPITAL_UPDATE_SUPPLY_MODE:-$HOSPITAL_INSTALL_SUPPLY_MODE}"
   export HOSPITAL_INSTALL_SUPPLY_MODE HOSPITAL_UPDATE_SUPPLY_MODE
+}
+
+# Standard or advanced (10.10). Only a person at a terminal choosing a first installation is offered it; an install
+# with presets or piped answers is always the full list, exactly as before.
+ask_install_path() {
+  if [ -n "${HOSPITAL_INSTALL_PATH:-}" ]; then
+    case "$HOSPITAL_INSTALL_PATH" in
+      standard|advanced) ;;
+      *) die "$(msg install_path): standard or advanced" ;;
+    esac
+  elif [ "$interactive" -eq 1 ] && [ ! -f .env ] && [ -z "$resumed_site" ]; then
+    if [ "$have_ui" -eq 1 ]; then
+      HOSPITAL_INSTALL_PATH="$(whiptail --title "$TITLE" --radiolist "$(msg install_path)" 14 78 2 \
+        standard "$(msg path_standard)" ON \
+        advanced "$(msg path_advanced)" OFF \
+        3>&1 1>&2 2>&3)" || die "$(msg cancelled)"
+    else
+      printf '\n%s\n  1) %s\n  2) %s\n[1]: ' "$(msg install_path)" "$(msg path_standard)" "$(msg path_advanced)" >&2
+      read -r path_choice || path_choice=""
+      case "$path_choice" in
+        ""|1|standard) HOSPITAL_INSTALL_PATH=standard ;;
+        2|advanced) HOSPITAL_INSTALL_PATH=advanced ;;
+        *) die "$(msg install_path): 1 or 2" ;;
+      esac
+    fi
+  else
+    HOSPITAL_INSTALL_PATH=advanced
+  fi
+  export HOSPITAL_INSTALL_PATH
 }
 
 ask_tls_mode() {
@@ -532,6 +699,7 @@ fi
 # Asked before any site configuration so that a hospital with no network is
 # turned away here, in the guided flow and in its own language, rather than
 # several screens later inside a launcher that assumed a registry.
+ask_install_path
 ask_supply_mode
 
 # ── 3. Site configuration ────────────────────────────────────────────────────
@@ -548,15 +716,29 @@ ask_supply_mode
 # Each default is exported explicitly, because generate-secrets.sh refuses to
 # prompt through a pipe for anything left unset.
 if [ ! -f .env ] && [ -z "$resumed_site" ]; then
-  ask_value HOSPITAL_CLINICAL_DOMAIN "$(msg clinical_domain)" "lospor.example-hospital.org"
+  asked_site=1
+  ask_checked HOSPITAL_CLINICAL_DOMAIN clinical_domain "lospor.example-hospital.org" valid_clinical_address invalid_address hint_clinical
   # An IPv4 address instead of a name is IP mode: there is no second name for
   # Research, so it takes the same address on its own port.
   if printf '%s' "$HOSPITAL_CLINICAL_DOMAIN" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$'; then
-    ask_value HOSPITAL_RESEARCH_DOMAIN "$(msg research_domain)" "$HOSPITAL_CLINICAL_DOMAIN:8443"
+    if [ "$HOSPITAL_INSTALL_PATH" = standard ] && [ -z "${HOSPITAL_RESEARCH_DOMAIN:-}" ]; then
+      # The standard path does not ask for what has only one sensible answer.
+      HOSPITAL_RESEARCH_DOMAIN="$HOSPITAL_CLINICAL_DOMAIN:8443"
+      export HOSPITAL_RESEARCH_DOMAIN
+    else
+      ask_checked HOSPITAL_RESEARCH_DOMAIN research_domain "$HOSPITAL_CLINICAL_DOMAIN:8443" valid_research_address invalid_research_address
+    fi
   else
-    ask_value HOSPITAL_RESEARCH_DOMAIN "$(msg research_domain)" "lospor-research.example-hospital.org"
+    ask_checked HOSPITAL_RESEARCH_DOMAIN research_domain "lospor-research.example-hospital.org" valid_research_address invalid_research_address
   fi
-  ask_tls_mode
+  if [ "$HOSPITAL_INSTALL_PATH" = standard ] && [ -z "${HOSPITAL_TLS_MODE:-}" ]; then
+    # A certificate from the hospital's IT cannot be guessed here. The temporary one lets the system start; it is named
+    # in the final summary and on the Go-live page, and replaced with `losporctl config certificate`.
+    HOSPITAL_TLS_MODE=local
+    export HOSPITAL_TLS_MODE
+  else
+    ask_tls_mode
+  fi
   if [ "$HOSPITAL_TLS_MODE" = operator ]; then
     ask_value HOSPITAL_TLS_VERIFY_CA "$(msg tls_ca)" "/etc/ssl/certs/hospital-ca.crt"
   fi
@@ -604,21 +786,42 @@ elif [ -n "$resumed_site" ]; then
   say "$(msg resumed_settings) $(sed -n 's/^HOSPITAL_CLINICAL_DOMAIN=//p' "$resumed_site" | tail -n 1 | tr -d '\r"')"
 fi
 
-ask_value HOSPITAL_INSTITUTION_NAME "$(msg hospital_name)" ""
-ask_value HOSPITAL_INSTITUTION_CITY "$(msg city)" ""
+ask_checked HOSPITAL_INSTITUTION_NAME hospital_name "" valid_required invalid_required
+ask_checked HOSPITAL_INSTITUTION_CITY city "" valid_required invalid_required
 if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then default_country="България"; else default_country="Bulgaria"; fi
 : "${HOSPITAL_INSTITUTION_COUNTRY:=$default_country}"
 export HOSPITAL_INSTITUTION_COUNTRY
-ask_value HOSPITAL_BOOTSTRAP_ADMIN_EMAIL "$(msg admin_email)" ""
-ask_value HOSPITAL_BOOTSTRAP_ADMIN_USERNAME "$(msg admin_username)" ""
-if [ "${#HOSPITAL_BOOTSTRAP_ADMIN_USERNAME}" -lt 3 ] || [ "${#HOSPITAL_BOOTSTRAP_ADMIN_USERNAME}" -gt 64 ] || ! printf '%s\n' "$HOSPITAL_BOOTSTRAP_ADMIN_USERNAME" | LC_ALL=C grep -Eq '^[A-Za-z][A-Za-z0-9._-]*$'; then
-  die "$(msg admin_username)"
-fi
+ask_checked HOSPITAL_BOOTSTRAP_ADMIN_EMAIL admin_email "" valid_email invalid_email
+ask_checked HOSPITAL_BOOTSTRAP_ADMIN_USERNAME admin_username "" valid_username admin_username
 HOSPITAL_BOOTSTRAP_ADMIN_CONTACT_EMAIL="${HOSPITAL_BOOTSTRAP_ADMIN_CONTACT_EMAIL:-}"
 export HOSPITAL_BOOTSTRAP_ADMIN_CONTACT_EMAIL
-ask_value HOSPITAL_BOOTSTRAP_ADMIN_FIRST_NAME "$(msg admin_first)" ""
-ask_value HOSPITAL_BOOTSTRAP_ADMIN_LAST_NAME "$(msg admin_last)" ""
+ask_checked HOSPITAL_BOOTSTRAP_ADMIN_FIRST_NAME admin_first "" valid_required invalid_required
+ask_checked HOSPITAL_BOOTSTRAP_ADMIN_LAST_NAME admin_last "" valid_required invalid_required
 ask_secret "$(msg admin_password)" "$(msg admin_password_confirm)"
+
+# ── 3b. Review (a person only) ───────────────────────────────────────────────
+# Everything asked, in plain words, before any check runs or anything is created. The password is never shown.
+if [ "$interactive" -eq 1 ] && [ "${asked_site:-0}" -eq 1 ]; then
+  case "$HOSPITAL_TLS_MODE" in operator) review_tls="$(msg tls_operator)" ;; acme) review_tls="$(msg tls_acme)" ;; *) review_tls="$(msg tls_local)" ;; esac
+  case "$HOSPITAL_INSTALL_SUPPLY_MODE" in offline) review_files="$(msg files_offline)" ;; *) review_files="$(msg files_connected)" ;; esac
+  review="$(msg review_hospital): $HOSPITAL_INSTITUTION_NAME, $HOSPITAL_INSTITUTION_CITY
+$(msg review_clinical): $HOSPITAL_CLINICAL_DOMAIN
+$(msg review_research): $HOSPITAL_RESEARCH_DOMAIN
+$(msg review_certificate): $review_tls
+$(msg review_files): $review_files
+$(msg review_admin): $HOSPITAL_BOOTSTRAP_ADMIN_FIRST_NAME $HOSPITAL_BOOTSTRAP_ADMIN_LAST_NAME, $HOSPITAL_BOOTSTRAP_ADMIN_USERNAME, $HOSPITAL_BOOTSTRAP_ADMIN_EMAIL
+$(msg review_password): $(msg review_password_set)"
+  if [ "$have_ui" -eq 1 ]; then
+    whiptail --title "$TITLE — $(msg review_title)" --yesno "$review
+
+$(msg review_confirm)" 18 78 || die "$(msg review_declined)"
+  else
+    printf '\n%s\n\n%s\n' "$(msg review_title)" "$review" >&2
+    printf '%s [y/N]: ' "$(msg review_confirm)" >&2
+    read -r review_answer || review_answer=""
+    case "$review_answer" in y|Y|д|Д|да|Да|yes) ;; *) die "$(msg review_declined)" ;; esac
+  fi
+fi
 
 # ── 4. Readiness, reported in full ───────────────────────────────────────────
 # The report is shown whether it passes or fails. A host that scrapes through
@@ -698,33 +901,64 @@ clinical="$(sed -n 's/^HOSPITAL_CLINICAL_DOMAIN=//p' "$completion_env" | tail -n
 status_port="$(sed -n 's/^HOSPITAL_STATUS_PORT=//p' "$completion_env" | tail -n 1 | tr -d '\r' | sed 's/^"//; s/"$//')"
 [ -n "$clinical" ] || die "$(msg clinical_domain)"
 status_port="${status_port:-3443}"
+# The answers kept for a stopped run are of no use once the install is done.
+[ -z "$answers_file" ] || rm -f "$answers_file" "$answers_file.new"
+
+# What is still to do before clinicians use it, from what this install actually chose.
+installed_tls="$(sed -n 's/^HOSPITAL_TLS_MODE=//p' "$completion_env" | tail -n 1 | tr -d '\r' | sed 's/^"//; s/"$//')"
+installed_tls="${installed_tls:-${HOSPITAL_TLS_MODE:-}}"
+todo_bg=""; todo_en=""
+if [ "$installed_tls" = local ]; then
+  todo_bg="$todo_bg
+  * Сертификатът е временен: всяко устройство ще предупреждава. Поискайте сертификат
+    от ИТ екипа и го сложете с: sudo losporctl config certificate operator <файлове>"
+  todo_en="$todo_en
+  * The certificate is temporary: every device will warn. Ask hospital IT for one
+    and install it with: sudo losporctl config certificate operator <files>"
+fi
+if printf '%s' "$clinical" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$'; then
+  todo_bg="$todo_bg
+  * Адресът е IP. По-късно може да стане име: sudo losporctl config addresses <име>
+    <име за изследванията> (и нов сертификат за него)."
+  todo_en="$todo_en
+  * The address is an IP. It can become a name later: sudo losporctl config addresses
+    <name> <research name> (and a new certificate for it)."
+fi
 # The launcher has just printed its own completion and addresses. This is the
 # one summary a person should act on, so it says what is still missing rather
 # than repeating that installation finished.
 if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
-  say "LOSPOR Hospital е инсталиран, но все още НЕ е одобрен за клинична употреба.
+  say "LOSPOR Hospital е инсталиран.
+
+  Инсталирано            да: системата работи
+  Настроено              да: ${HOSPITAL_INSTITUTION_NAME:-болницата}, адрес ${clinical}
+  Готово за лекарите     НЕ още: остава това, което показва „Пускане в работа“
 
   Следваща стъпка     https://${clinical}/status/go-live
   Клиницисти          https://${clinical}/
   Мобилно приложение https://${clinical}/app
+${todo_bg}
+  * Страницата „Пускане в работа“ показва и останалото: външно архивиране, съхранени
+    тайни, терминология и потвържденията, които правят хора.
 
   Резервен достъп при прекъсване чрез SSH тунел:
     ssh -L ${status_port}:127.0.0.1:${status_port} <admin>@this-host
-    https://localhost:${status_port}/status/
-
-Страницата „Пускане в работа“ показва какво остава: сертификат, външно архивиране,
-съхранени тайни, терминология и потвържденията, които правят хора."
+    https://localhost:${status_port}/status/"
 else
-  say "LOSPOR Hospital is installed, but NOT yet approved for clinical use.
+  say "LOSPOR Hospital is installed.
+
+  Installed              yes: the system is running
+  Configured             yes: ${HOSPITAL_INSTITUTION_NAME:-the hospital}, address ${clinical}
+  Ready for clinicians   NOT yet: what remains is what Go-live shows
 
   Next step       https://${clinical}/status/go-live
   Clinicians      https://${clinical}/
   Phone app       https://${clinical}/app
+${todo_en}
+  * The Go-live page lists the rest: off-host backup, escrowed secrets,
+    terminology, and the sign-offs people make.
 
   Outage fallback, through an SSH tunnel:
     ssh -L ${status_port}:127.0.0.1:${status_port} <admin>@this-host
-    https://localhost:${status_port}/status/
-
-The Go-live page lists what remains: certificate, off-host backup, escrowed
-secrets, terminology, and the sign-offs people make."
+    https://localhost:${status_port}/status/"
 fi
