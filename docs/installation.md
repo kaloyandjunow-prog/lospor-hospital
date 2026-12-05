@@ -95,6 +95,19 @@ For later updates, run
 `/opt/lospor-hospital/current/scripts`; the active trusted launcher verifies
 and stages the new deployment archive itself.
 
+**Standard or advanced.** Both the guided installer at the console and the
+Windows wizard begin by offering a *Standard* path (the hospital, the address
+and the administrator; the machine's size and the files' source take safe
+defaults, and the certificate is the temporary one) or an *Advanced* path with
+every question. Wrong answers are asked again at the console instead of
+stopping the install, answers (never the password) are kept for the next run,
+and a review comes before anything is created. The installation ends with three
+states, **installed**, **configured** and **ready for clinicians**, and lists
+what keeps it from the last: a temporary certificate, an IP address that is to
+become a name, and the Go-live page for the rest. An unattended install, with
+its answers in the environment or in an answers file, asks nothing and changes
+nothing.
+
 Both launchers take the release lock, its canonical `.sha256` sidecar, and the
 directory containing the release assets, and automatically choose install
 versus update. Offline installation requires the complete final set: manifest,
