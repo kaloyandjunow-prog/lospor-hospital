@@ -60,7 +60,7 @@ function Show-LosporInstallProgress {
   $heading.Text = T "Installing LOSPOR Hospital" "Инсталиране на LOSPOR Hospital"
   $intro = New-Object System.Windows.Forms.Label
   $intro.Location = New-Object System.Drawing.Point(18, 50); $intro.Size = New-Object System.Drawing.Size(770, 42)
-  $intro.Text = T "This takes about an hour and needs nothing from you. Keep this window open; you can work on something else meanwhile." "Това отнема около час и не изисква нищо от вас. Оставете този прозорец отворен; междувременно може да вършите друго."
+  $intro.Text = T "This takes about an hour and needs no input. Keep this window open; other work can continue meanwhile." "Отнема около час и не изисква действия. Прозорецът остава отворен; междувременно може да се работи по друго."
 
   # One row per stage: a mark, its name, and how long it usually takes.
   $rows = @()
@@ -213,7 +213,7 @@ function Show-LosporInstallProgress {
       $state.Stage = "installed"; $state.Url = [string] $result.url
       $heading.Text = T "LOSPOR Hospital is installed" "LOSPOR Hospital е инсталиран"
       $now.Text = T "Installed." "Инсталирано."; $now.ForeColor = [System.Drawing.Color]::ForestGreen
-      $detail.Text = T "Open $($state.Url) and sign in with the administrator email and password. Go-live leads the rest of the way to clinical use. Server console: user lospor, with the server password." "Отворете $($state.Url) и влезте с имейла и паролата на администратора. Страницата «Пускане в работа» води нататък до клинична употреба. Конзола на сървъра: потребител lospor, с паролата за сървъра."
+      $detail.Text = T "Address: $($state.Url). Sign in with the administrator email and password. Go-live lists the remaining steps to clinical use. Server console: user lospor, server password." "Отворете $($state.Url) и влезте с имейла и паролата на администратора. Страницата «Пускане в работа» води нататък до клинична употреба. Конзола на сървъра: потребител lospor, парола на сървъра."
       # Installed, configured, and what keeps it from clinicians (the temporary certificate, an IP address): the window
       # grows to hold it, and everything below moves down with it.
       $endNote = if (Get-Variable -Name EndNote -Scope Script -ErrorAction SilentlyContinue) { [string] $script:EndNote } else { "" }
@@ -236,7 +236,7 @@ function Show-LosporInstallProgress {
       $state.Failed = $true
       $heading.Text = T "The installation did not finish" "Инсталацията не завърши"
       $now.Text = T "Stopped." "Спряна."; $now.ForeColor = [System.Drawing.Color]::Firebrick
-      $detail.Text = $(if ($result) { [string] $result.message } else { T "The reason is under Show details." "Причината е в «Подробности»." }) + " " + (T "Server console: user lospor, with the server password." "Конзола на сървъра: потребител lospor, с паролата за сървъра.")
+      $detail.Text = $(if ($result) { [string] $result.message } else { T "The reason is under Show details." "Причината е в «Подробности»." }) + " " + (T "Server console: user lospor, server password." "Конзола на сървъра: потребител lospor, парола на сървъра.")
       $showDetails.Checked = $true
     }
     & $show
@@ -276,7 +276,7 @@ function Show-LosporInstallProgress {
     param($source, $closing)
     if ($state.Done -or $env:LOSPOR_WIZARD_SNAPSHOTS) { return }
     $answer = [System.Windows.Forms.MessageBox]::Show(
-      (T "The installation is still running. If you close this window, this computer stops following it: the installation media are not removed and the server is not started for you. Close anyway?" "Инсталацията продължава. Ако затворите прозореца, този компютър спира да я следи: инсталационните носители не се премахват и сървърът не се стартира вместо вас. Да се затвори ли все пак?"),
+      (T "The installation is still running. Closing this window stops this computer from following it: the installation media are not removed and the server is not started. Close anyway?" "Инсталацията продължава. При затваряне на прозореца този компютър спира да я следи: инсталационните носители не се премахват и сървърът не се стартира. Да се затвори ли все пак?"),
       "LOSPOR Hospital", "YesNo", "Warning")
     if ($answer -ne "Yes") { $closing.Cancel = $true; return }
     $timer.Stop()

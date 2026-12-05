@@ -116,25 +116,25 @@ msg() {
     bg:cancelled) printf '%s' "Инсталирането е отменено." ;;
     bg:password_empty) printf '%s' "Паролата на администратора не може да бъде празна." ;;
     bg:password_mismatch) printf '%s' "Паролите на администратора не съвпадат. Нищо не е променено." ;;
-    bg:expected_digest) printf '%s' "Контролен код на изданието: 64 знака, получени отделно от файловете (SHA-256 на release.lock)" ;;
-    bg:invalid_digest) printf '%s' "Това не е SHA-256. Очакват се 64 шестнадесетични знака." ;;
+    bg:expected_digest) printf '%s' "Контролен код на изданието (SHA-256 на release.lock; 64 знака, предоставени отделно от файловете)" ;;
+    bg:invalid_digest) printf '%s' "Невалиден SHA-256. Очакват се 64 шестнадесетични знака." ;;
     bg:signature_invalid) printf '%s' "ПОДПИСЪТ НА ИЗДАНИЕТО НЕ СЪВПАДА С ДОВЕРЕНИЯ КЛЮЧ. Не инсталирайте тези файлове." ;;
-    bg:fingerprint) printf '%s' "Отпечатък на ключа за подписване (от известието за инсталация; оставете празно, за да пропуснете)" ;;
-    bg:acme_email) printf '%s' "Адрес за известия за сертификата" ;;
-    bg:clinical_domain) printf '%s' "Адрес на LOSPOR за лекарите: име на сървъра (напр. lospor.bolnica.bg) или IP адрес (напр. 192.168.1.50)" ;;
-    bg:research_domain) printf '%s' "Адрес на сайта за изследвания: второ име (напр. lospor-research.bolnica.bg); при IP адрес — същият адрес с порт, напр. 192.168.1.50:8443" ;;
-    bg:supply_mode) printf '%s' "Откъде да се вземат файловете на системата: от интернет или от носителя?" ;;
-    bg:resumed_settings) printf '%s' "Недовършената инсталация продължава с настройките, които вече е записала. За други настройки спрете и стартирайте инсталатора с --discard-unfinished. Клиничен адрес:" ;;
+    bg:fingerprint) printf '%s' "Отпечатък на ключа за подписване (от известието за инсталиране; празно = пропускане)" ;;
+    bg:acme_email) printf '%s' "Имейл за известия за сертификата" ;;
+    bg:clinical_domain) printf '%s' "Клиничен адрес (име на сървъра или IP адрес, напр. lospor.bolnica.bg или 192.168.1.50)" ;;
+    bg:research_domain) printf '%s' "Адрес за изследвания (второ име на сървъра, напр. lospor-research.bolnica.bg; при IP адрес: същият адрес с порт, напр. 192.168.1.50:8443)" ;;
+    bg:supply_mode) printf '%s' "Източник на файловете на системата" ;;
+    bg:resumed_settings) printf '%s' "Недовършената инсталация продължава със записаните настройки. За други настройки инсталаторът се спира и се стартира с --discard-unfinished. Клиничен адрес:" ;;
     bg:supply_offline_missing) printf '%s' "Избрано е инсталиране без мрежа, но носителят не съдържа всички offline части, изброени в lock." ;;
-    bg:tls_mode) printf '%s' "Какъв сертификат за защитена връзка (HTTPS) да се ползва?" ;;
-    bg:tls_ca) printf '%s' "Път до доверения CA сертификат на болницата" ;;
+    bg:tls_mode) printf '%s' "Вид на сертификата за HTTPS" ;;
+    bg:tls_ca) printf '%s' "Път до CA сертификата на болницата" ;;
     bg:research_cidrs) printf '%s' "Мрежите за Research (HOSPITAL_RESEARCH_ALLOWED_CIDRS) не са точен и безопасен списък" ;;
     bg:status_cidrs) printf '%s' "Мрежите за Status (HOSPITAL_STATUS_ALLOWED_CIDRS) не са точен и безопасен списък" ;;
     bg:support_url) printf '%s' "Вътрешен HTTPS адрес или mailto: имейл за поддръжка (по избор; празно = местният администратор)" ;;
     bg:hospital_name) printf '%s' "Име на болницата" ;;
     bg:city) printf '%s' "Град" ;;
-    bg:admin_email) printf '%s' "Имейл на администратора: с него се влиза в управлението „Status“" ;;
-    bg:admin_username) printf '%s' "Потребителско име на първия администратор: 3–64 знака, започва с латинска буква; после латински букви, цифри, точка, долна черта или тире; без интервали" ;;
+    bg:admin_email) printf '%s' "Имейл на администратора (за вход в Status)" ;;
+    bg:admin_username) printf '%s' "Потребителско име на администратора (3–64 знака; започва с латинска буква; после латински букви, цифри, точка, долна черта или тире; без интервали)" ;;
     bg:admin_first) printf '%s' "Собствено име на администратора" ;;
     bg:admin_last) printf '%s' "Фамилия на администратора" ;;
     bg:admin_password) printf '%s' "Парола на администратора" ;;
@@ -145,84 +145,86 @@ msg() {
     en:stopped) printf '%s' "stopped" ;;
     en:cancelled) printf '%s' "Installation cancelled." ;;
     en:password_empty) printf '%s' "The administrator password cannot be empty." ;;
-    en:password_mismatch) printf '%s' "The administrator passwords did not match. Nothing was changed." ;;
-    en:expected_digest) printf '%s' "Release check code: 64 characters you received separately from the files (the SHA-256 of release.lock)" ;;
-    en:invalid_digest) printf '%s' "That is not a SHA-256 digest. Expected 64 hexadecimal characters." ;;
+    en:password_mismatch) printf '%s' "Administrator passwords do not match. Nothing has been changed." ;;
+    en:expected_digest) printf '%s' "Release check code (SHA-256 of release.lock; 64 characters, supplied separately from the files)" ;;
+    en:invalid_digest) printf '%s' "Invalid SHA-256 digest. 64 hexadecimal characters expected." ;;
     en:signature_invalid) printf '%s' "THE RELEASE SIGNATURE DOES NOT MATCH THE TRUSTED KEY. Do not install these files." ;;
-    en:fingerprint) printf '%s' "Release signing key fingerprint (from your install notice; leave empty to skip)" ;;
-    en:acme_email) printf '%s' "Address for certificate notices" ;;
-    en:clinical_domain) printf '%s' "LOSPOR address for the clinicians: a server name (e.g. lospor.hospital.org) or an IP address (e.g. 192.168.1.50)" ;;
-    en:research_domain) printf '%s' "Research site address: a second name (e.g. lospor-research.hospital.org); for an IP address, the same address with a port, e.g. 192.168.1.50:8443" ;;
-    en:supply_mode) printf '%s' "Where should the system files come from: the internet or this media?" ;;
-    en:resumed_settings) printf '%s' "The unfinished installation continues with the settings it already wrote. For other settings, stop and run the installer with --discard-unfinished. Clinical name:" ;;
-    en:supply_offline_missing) printf '%s' "Installing without a network was chosen, but the media does not contain every offline part the lock lists." ;;
-    en:tls_mode) printf '%s' "Which certificate should secure the connection (HTTPS)?" ;;
-    en:tls_ca) printf '%s' "Path to the hospital's trusted CA certificate" ;;
+    en:fingerprint) printf '%s' "Signing key fingerprint (from the installation notice; empty = skip)" ;;
+    en:acme_email) printf '%s' "Email for certificate notices" ;;
+    en:clinical_domain) printf '%s' "Clinical address (server name or IP address, e.g. lospor.hospital.org or 192.168.1.50)" ;;
+    en:research_domain) printf '%s' "Research address (second server name, e.g. lospor-research.hospital.org; with an IP address: the same address and a port, e.g. 192.168.1.50:8443)" ;;
+    en:supply_mode) printf '%s' "Source of the system files" ;;
+    en:resumed_settings) printf '%s' "The unfinished installation continues with the settings already saved. To use other settings, stop the installer and run it with --discard-unfinished. Clinical address:" ;;
+    en:supply_offline_missing) printf '%s' "Offline installation selected, but the media does not contain every offline part listed in the lock." ;;
+    en:tls_mode) printf '%s' "HTTPS certificate type" ;;
+    en:tls_ca) printf '%s' "Path to the hospital's CA certificate" ;;
     en:research_cidrs) printf '%s' "The Research networks (HOSPITAL_RESEARCH_ALLOWED_CIDRS) are not an exact, safe list" ;;
     en:status_cidrs) printf '%s' "The Status networks (HOSPITAL_STATUS_ALLOWED_CIDRS) are not an exact, safe list" ;;
     en:support_url) printf '%s' "Internal HTTPS support URL or mailto: email (optional; blank = local administrator)" ;;
     en:hospital_name) printf '%s' "Hospital name" ;;
     en:city) printf '%s' "City" ;;
-    en:admin_email) printf '%s' "Administrator email: used to sign in to the Status management page" ;;
-    en:admin_username) printf '%s' "Administrator username for the first account: 3–64 characters, starts with a Latin letter, then Latin letters, numbers, . _ or -; no spaces" ;;
+    en:admin_email) printf '%s' "Administrator email (used to sign in to Status)" ;;
+    en:admin_username) printf '%s' "Administrator username (3–64 characters; starts with a Latin letter; then Latin letters, digits, . _ or -; no spaces)" ;;
     en:admin_first) printf '%s' "Administrator's first name" ;;
     en:admin_last) printf '%s' "Administrator's last name" ;;
     en:admin_password) printf '%s' "Administrator password" ;;
     en:admin_password_confirm) printf '%s' "Confirm administrator password" ;;
     en:readiness) printf '%s' "host readiness" ;;
     en:python_required) printf '%s' "Python 3 is required to validate network CIDR boundaries safely." ;;
-    bg:install_path) printf '%s' "Как да мине инсталирането?" ;;
-    bg:path_standard) printf '%s' "Стандартно: само няколко въпроса, останалото е безопасно по подразбиране (препоръчително)" ;;
-    bg:path_advanced) printf '%s' "Разширено: питат се още сертификатът, откъде се вземат файловете и др." ;;
-    bg:hint_clinical) printf '%s' "Ако изберете IP адрес, по-късно може да се смени с име (команда на сървъра: losporctl config addresses), но тогава трябва и нов сертификат." ;;
-    bg:invalid_address) printf '%s' "Това не е валиден адрес. Използвайте име на сървъра (напр. lospor.bolnica.bg) или IP адрес (напр. 192.168.1.50)." ;;
-    bg:invalid_research_address) printf '%s' "Това не е валиден адрес за изследванията. Използвайте име или IP адрес с порт (напр. 192.168.1.50:8443)." ;;
-    bg:invalid_email) printf '%s' "Това не е валиден имейл адрес (напр. ime@bolnica.bg)." ;;
-    bg:invalid_required) printf '%s' "Това поле не може да остане празно." ;;
-    bg:standard_certificate) printf '%s' "Получили ли сте от ИТ екипа на болницата файловете на сертификата за HTTPS (сертификат, ключ и CA)? Ако да, поставете ги на този сървър в secrets/tls (fullchain.pem и private.key), преди да продължите. Ако не, отговорете „не“." ;;
-    bg:standard_certificate_temporary) printf '%s' "Системата ще стартира с временен сертификат: всяко устройство ще предупреждава, а телефоните няма да могат да инсталират приложението, докато не се сложи сертификатът на болницата. «Пускане в работа» и «Нуждае се от внимание» ще го напомнят." ;;
-    bg:review_title) printf '%s' "Проверете отговорите" ;;
+    bg:install_path) printf '%s' "Режим на инсталиране" ;;
+    bg:path_standard) printf '%s' "Стандартно: само основните въпроси; безопасни стойности по подразбиране за останалото (препоръчително)" ;;
+    bg:path_advanced) printf '%s' "Разширено: всички въпроси, включително вид на сертификата и източник на файловете" ;;
+    bg:hint_clinical) printf '%s' "IP адресът може да бъде заменен по-късно с име на сървъра (losporctl config addresses); тогава е необходим и нов сертификат." ;;
+    bg:invalid_address) printf '%s' "Невалиден адрес. Въведете име на сървъра (напр. lospor.bolnica.bg) или IP адрес (напр. 192.168.1.50)." ;;
+    bg:invalid_research_address) printf '%s' "Невалиден адрес за изследвания. Въведете име на сървъра или IP адрес с порт (напр. 192.168.1.50:8443)." ;;
+    bg:invalid_email) printf '%s' "Невалиден имейл адрес (напр. ime@bolnica.bg)." ;;
+    bg:invalid_required) printf '%s' "Полето е задължително." ;;
+    bg:standard_certificate) printf '%s' "Налични ли са файловете на HTTPS сертификата от ИТ отдела на болницата (сертификат, ключ и CA)?" ;;
+    bg:standard_certificate_help) printf '%s' "При „да“ файловете трябва да са в secrets/tls (fullchain.pem и private.key) преди продължаване." ;;
+    bg:standard_certificate_temporary) printf '%s' "Използва се временен сертификат. Всяко устройство показва предупреждение, а мобилното приложение не може да бъде инсталирано, докато не бъде инсталиран сертификатът на болницата. «Пускане в работа» и «Нуждае се от внимание» показват това като неизпълнено." ;;
+    bg:review_title) printf '%s' "Преглед на отговорите" ;;
     bg:review_confirm) printf '%s' "Да започне ли инсталирането с тези отговори?" ;;
-    bg:review_declined) printf '%s' "Нищо не е променено. Отговорите (без паролата) са запазени; стартирайте инсталатора отново, за да ги поправите." ;;
+    bg:review_declined) printf '%s' "Нищо не е променено. Отговорите, освен паролата, са запазени. Стартирайте инсталатора отново, за да бъдат поправени." ;;
     bg:review_hospital) printf '%s' "Болница" ;;
-    bg:review_clinical) printf '%s' "Адрес за лекарите" ;;
-    bg:review_research) printf '%s' "Адрес за изследванията" ;;
+    bg:review_clinical) printf '%s' "Клиничен адрес" ;;
+    bg:review_research) printf '%s' "Адрес за изследвания" ;;
     bg:review_certificate) printf '%s' "Сертификат" ;;
     bg:review_files) printf '%s' "Файлове на системата" ;;
     bg:review_admin) printf '%s' "Администратор" ;;
     bg:review_password) printf '%s' "Парола" ;;
     bg:review_password_set) printf '%s' "зададена (не се показва)" ;;
-    bg:tls_operator) printf '%s' "от болничния ИТ екип" ;;
+    bg:tls_operator) printf '%s' "сертификат на болницата" ;;
     bg:tls_acme) printf '%s' "публичен (Let's Encrypt)" ;;
-    bg:tls_local) printf '%s' "временен, само за начало" ;;
-    bg:files_connected) printf '%s' "от интернет" ;;
-    bg:files_offline) printf '%s' "от носителя" ;;
-    en:install_path) printf '%s' "How should the installation go?" ;;
-    en:path_standard) printf '%s' "Standard: a few questions; everything else uses safe defaults (recommended)" ;;
-    en:path_advanced) printf '%s' "Advanced: also asks for the certificate, where the files come from, and more" ;;
-    en:hint_clinical) printf '%s' "If you choose an IP address, it can be changed to a name later (a server command: losporctl config addresses), but then a new certificate is needed too." ;;
-    en:invalid_address) printf '%s' "That is not a valid address. Use a server name (e.g. lospor.hospital.org) or an IP address (e.g. 192.168.1.50)." ;;
-    en:invalid_research_address) printf '%s' "That is not a valid research address. Use a name, or an IP address with a port (e.g. 192.168.1.50:8443)." ;;
-    en:invalid_email) printf '%s' "That is not a valid email address (e.g. name@hospital.org)." ;;
-    en:invalid_required) printf '%s' "This cannot be left empty." ;;
-    en:standard_certificate) printf '%s' "Has hospital IT given you the HTTPS certificate files (certificate, key and CA)? If so, place them on this server in secrets/tls (fullchain.pem and private.key) before you continue. If not, answer no." ;;
-    en:standard_certificate_temporary) printf '%s' "The system will start with a temporary certificate: every device will warn, and phones cannot install the app until the hospital's certificate is installed. Go-live and Needs attention will keep reminding you." ;;
-    en:review_title) printf '%s' "Check your answers" ;;
-    en:review_confirm) printf '%s' "Start the installation with these answers?" ;;
-    en:review_declined) printf '%s' "Nothing has been changed. Your answers (without the password) were kept; run the installer again to correct them." ;;
+    bg:tls_local) printf '%s' "временен" ;;
+    bg:files_connected) printf '%s' "интернет" ;;
+    bg:files_offline) printf '%s' "носител за инсталиране" ;;
+    en:install_path) printf '%s' "Installation mode" ;;
+    en:path_standard) printf '%s' "Standard: essential questions only; safe defaults for the rest (recommended)" ;;
+    en:path_advanced) printf '%s' "Advanced: all questions, including certificate type and file source" ;;
+    en:hint_clinical) printf '%s' "An IP address can be replaced by a server name later (losporctl config addresses); a new certificate is required then." ;;
+    en:invalid_address) printf '%s' "Invalid address. Enter a server name (e.g. lospor.hospital.org) or an IP address (e.g. 192.168.1.50)." ;;
+    en:invalid_research_address) printf '%s' "Invalid research address. Enter a server name, or an IP address with a port (e.g. 192.168.1.50:8443)." ;;
+    en:invalid_email) printf '%s' "Invalid email address (e.g. name@hospital.org)." ;;
+    en:invalid_required) printf '%s' "This field is required." ;;
+    en:standard_certificate) printf '%s' "Are the HTTPS certificate files from hospital IT available (certificate, key and CA)?" ;;
+    en:standard_certificate_help) printf '%s' "If yes, the files must be in secrets/tls (fullchain.pem and private.key) before continuing." ;;
+    en:standard_certificate_temporary) printf '%s' "Temporary certificate in use. Every device shows a warning, and the phone app cannot be installed until the hospital's certificate is installed. Go-live and Needs attention list this as open." ;;
+    en:review_title) printf '%s' "Review of answers" ;;
+    en:review_confirm) printf '%s' "Start installation with these answers?" ;;
+    en:review_declined) printf '%s' "Nothing has been changed. Answers other than the password are saved. Run the installer again to correct them." ;;
     en:review_hospital) printf '%s' "Hospital" ;;
-    en:review_clinical) printf '%s' "Address for clinicians" ;;
-    en:review_research) printf '%s' "Address for research" ;;
+    en:review_clinical) printf '%s' "Clinical address" ;;
+    en:review_research) printf '%s' "Research address" ;;
     en:review_certificate) printf '%s' "Certificate" ;;
     en:review_files) printf '%s' "System files" ;;
     en:review_admin) printf '%s' "Administrator" ;;
     en:review_password) printf '%s' "Password" ;;
     en:review_password_set) printf '%s' "set (not shown)" ;;
-    en:tls_operator) printf '%s' "from hospital IT" ;;
+    en:tls_operator) printf '%s' "hospital certificate" ;;
     en:tls_acme) printf '%s' "public (Let's Encrypt)" ;;
-    en:tls_local) printf '%s' "temporary, to get started" ;;
-    en:files_connected) printf '%s' "from the internet" ;;
-    en:files_offline) printf '%s' "from the media" ;;
+    en:tls_local) printf '%s' "temporary" ;;
+    en:files_connected) printf '%s' "internet" ;;
+    en:files_offline) printf '%s' "installation media" ;;
     *) echo "Missing installer translation: $key ($LOSPOR_DEFAULT_LOCALE)" >&2; exit 1 ;;
   esac
 }
@@ -398,21 +400,21 @@ ask_supply_mode() {
       if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
         HOSPITAL_INSTALL_SUPPLY_MODE="$(whiptail --title "$TITLE" --radiolist \
           "$(msg supply_mode)" 16 78 2 \
-          connected "Изтегляне от интернет; изисква мрежа" "$connected_on" \
-          offline "Зареждане от носителя; не изисква мрежа" "$offline_on" \
+          connected "Интернет (изисква мрежа)" "$connected_on" \
+          offline "Носител за инсталиране (без мрежа)" "$offline_on" \
           3>&1 1>&2 2>&3)" || die "$(msg cancelled)"
       else
         HOSPITAL_INSTALL_SUPPLY_MODE="$(whiptail --title "$TITLE" --radiolist \
           "$(msg supply_mode)" 16 78 2 \
-          connected "Download from the internet; needs a network" "$connected_on" \
-          offline "Load from the media; needs no network" "$offline_on" \
+          connected "Internet (network required)" "$connected_on" \
+          offline "Installation media (no network required)" "$offline_on" \
           3>&1 1>&2 2>&3)" || die "$(msg cancelled)"
       fi
     else
       if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
-        printf '\n%s\n  1) connected — изтегляне от интернет; изисква мрежа\n  2) offline — зареждане от носителя; не изисква мрежа\nИзбор [%s]: ' "$(msg supply_mode)" "$supply_default" >&2
+        printf '\n%s\n  1) connected — интернет (изисква мрежа)\n  2) offline — носител за инсталиране (без мрежа)\nИзбор [%s]: ' "$(msg supply_mode)" "$supply_default" >&2
       else
-        printf '\n%s\n  1) connected — download from the internet; needs a network\n  2) offline — load from the media; needs no network\nChoice [%s]: ' "$(msg supply_mode)" "$supply_default" >&2
+        printf '\n%s\n  1) connected — internet (network required)\n  2) offline — installation media (no network required)\nChoice [%s]: ' "$(msg supply_mode)" "$supply_default" >&2
       fi
       read -r supply_choice || supply_choice=""
       case "$supply_choice" in
@@ -476,9 +478,11 @@ ask_standard_certificate() {
   HOSPITAL_TLS_MODE=local
   if [ "$interactive" -eq 1 ]; then
     if [ "$have_ui" -eq 1 ]; then
-      if whiptail --title "$TITLE" --defaultno --yesno "$(msg standard_certificate)" 18 78; then HOSPITAL_TLS_MODE=operator; fi
+      if whiptail --title "$TITLE" --defaultno --yesno "$(msg standard_certificate)
+
+$(msg standard_certificate_help)" 16 78; then HOSPITAL_TLS_MODE=operator; fi
     else
-      printf '\n%s\n[y/N]: ' "$(msg standard_certificate)" >&2
+      printf '\n%s\n%s\n[y/N]: ' "$(msg standard_certificate)" "$(msg standard_certificate_help)" >&2
       read -r certificate_answer || certificate_answer=""
       case "$certificate_answer" in y|Y|д|Д|да|Да|yes) HOSPITAL_TLS_MODE=operator ;; esac
     fi
@@ -498,21 +502,21 @@ ask_tls_mode() {
         "$(msg tls_mode)" 16 78 3 \
         operator "Сертификат от болничния ИТ екип (препоръчително)" ON \
         acme "Публичен сертификат; изисква входящ порт 80" OFF \
-        local "Самоподписан сертификат само за тест" OFF \
+        local "Временен самоподписан сертификат" OFF \
         3>&1 1>&2 2>&3)" || die "$(msg cancelled)"
     else
       HOSPITAL_TLS_MODE="$(whiptail --title "$TITLE" --radiolist \
         "$(msg tls_mode)" 16 78 3 \
         operator "Certificate from hospital IT (recommended)" ON \
         acme "Public certificate; requires inbound port 80" OFF \
-        local "Self-signed certificate for testing only" OFF \
+        local "Temporary self-signed certificate" OFF \
         3>&1 1>&2 2>&3)" || die "$(msg cancelled)"
     fi
   else
     if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
-      printf '\n%s\n  1) operator — сертификат от болничния ИТ екип [по подразбиране]\n  2) acme — публичен сертификат и входящ порт 80\n  3) local — самоподписан сертификат само за тест\nИзбор [1]: ' "$(msg tls_mode)" >&2
+      printf '\n%s\n  1) operator — сертификат от болничния ИТ екип [по подразбиране]\n  2) acme — публичен сертификат и входящ порт 80\n  3) local — временен самоподписан сертификат\nИзбор [1]:' "$(msg tls_mode)" >&2
     else
-      printf '\n%s\n  1) operator — certificate from hospital IT [default]\n  2) acme — public certificate and inbound port 80\n  3) local — self-signed certificate for testing only\nChoice [1]: ' "$(msg tls_mode)" >&2
+      printf '\n%s\n  1) operator — certificate from hospital IT [default]\n  2) acme — public certificate and inbound port 80\n  3) local — temporary self-signed certificate\nChoice [1]: ' "$(msg tls_mode)" >&2
     fi
     read -r tls_choice || tls_choice=""
     case "$tls_choice" in
@@ -533,18 +537,18 @@ if [ -s "$pinned_signing_key" ]; then
   if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
     say "Това инсталира LOSPOR Hospital от издание, проверено по подпис.
 
-Ще бъдете попитани само за данните на болницата и администратора;
-контейнери и клинични данни ще бъдат създадени едва след проверката за готовност."
+Въвеждат се само данните на болницата и на администратора; контейнери и
+клинични данни се създават едва след проверката за готовност."
   else
     say "This installs the LOSPOR Hospital appliance from a signature-verified release.
 
-You are asked only for the hospital and administrator details; containers and
+Only the hospital and administrator details are requested; containers and
 clinical data are created only after the readiness check."
   fi
 elif [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
   say "Това инсталира LOSPOR Hospital от проверено издание.
 
-Преди да продължите, са необходими:
+Необходимо преди продължаване:
   * файловете на изданието на този сървър
   * SHA-256 на release.lock, получен отделно
   * мрежов достъп до ghcr.io, само ако образите няма да се зареждат от носителя
@@ -554,12 +558,12 @@ elif [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
 else
   say "This installs the LOSPOR Hospital appliance from a verified release.
 
-Before continuing you need:
+Required before continuing:
   * the release files on this host
-  * the release.lock SHA-256, sent to you separately
+  * the release.lock SHA-256, supplied separately
   * network access to ghcr.io, only if images are not loaded from the media
 
-Before the checks, only the signing key you explicitly confirm may be saved;
+Before the checks, only a signing key that is explicitly confirmed may be saved;
 no containers or clinical data are created."
 fi
 
@@ -596,7 +600,7 @@ if [ "$actual" != "$expected" ]; then
   found     $actual
 
 Do not install this release. Obtain the assets again from a trusted copy and
-check the digest with whoever published it."
+check the digest with the publisher."
   fi
 fi
 if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
@@ -639,7 +643,7 @@ if [ -s "$release_signing_key" ]; then
 тази система. Не го инсталирайте. Свържете се с издателя."
       else
         die "This release offers a different signing key than the one this
-appliance trusts. Do not install it. Contact whoever published it."
+appliance trusts. Do not install it. Contact the publisher."
       fi
     fi
   else
@@ -661,18 +665,18 @@ appliance trusts. Do not install it. Contact whoever published it."
         if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
           die "КЛЮЧЪТ ЗА ПОДПИСВАНЕ НЕ СЪВПАДА С ВЪВЕДЕНИЯ ОТПЕЧАТЪК.
 
-  въведен от вас  $HOSPITAL_RELEASE_SIGNING_FINGERPRINT
+  въведен         $HOSPITAL_RELEASE_SIGNING_FINGERPRINT
   в това издание  $offered
 
 Спрете. Получете файловете отново от доверено копие и потвърдете с издателя."
         else
-          die "THE SIGNING KEY DOES NOT MATCH THE FINGERPRINT YOU ENTERED.
+          die "THE SIGNING KEY DOES NOT MATCH THE FINGERPRINT ENTERED.
 
-  you entered  $HOSPITAL_RELEASE_SIGNING_FINGERPRINT
+  entered      $HOSPITAL_RELEASE_SIGNING_FINGERPRINT
   this release $offered
 
-Stop. Obtain the assets again from a trusted copy and check with whoever
-published them."
+Stop. Obtain the assets again from a trusted copy and check with the
+publisher."
         fi
       elif [ "$pin_status" -ne 0 ]; then
         if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
@@ -699,8 +703,8 @@ is printed above."
 
   $offered
 
-Future releases verify against this key on their own. You will not be sent a
-SHA-256 for each update."
+Future releases are verified against this key automatically. A separate
+SHA-256 is not needed for each update."
       fi
     else
       if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
@@ -711,8 +715,8 @@ SHA-256. Ключът може да бъде запазен по-късно."
       else
         say "No signing key pinned.
 
-This appliance will keep verifying each release against a SHA-256 you are given
-with it, which is how it has always worked. You can pin the key later."
+Each release continues to be verified against a SHA-256 supplied with it.
+The key can be pinned later."
       fi
     fi
   fi
@@ -930,55 +934,55 @@ installed_tls="${installed_tls:-${HOSPITAL_TLS_MODE:-}}"
 todo_bg=""; todo_en=""
 if [ "$installed_tls" = local ]; then
   todo_bg="$todo_bg
-  * Сертификатът е временен: всяко устройство ще предупреждава. Поискайте сертификат
-    от ИТ екипа и го сложете с: sudo losporctl config certificate operator <файлове>"
+  * Временен сертификат: всяко устройство показва предупреждение. Сертификатът на
+    болницата се инсталира на сървъра: sudo losporctl config certificate operator <файлове>"
   todo_en="$todo_en
-  * The certificate is temporary: every device will warn. Ask hospital IT for one
-    and install it with: sudo losporctl config certificate operator <files>"
+  * Temporary certificate: every device shows a warning. The hospital's certificate
+    is installed at the server: sudo losporctl config certificate operator <files>"
 fi
 if printf '%s' "$clinical" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$'; then
   todo_bg="$todo_bg
-  * Адресът е IP. По-късно може да стане име: sudo losporctl config addresses <име>
-    <име за изследванията> (и нов сертификат за него)."
+  * Адресът е IP адрес. По-късно може да бъде зададено име на сървъра:
+    sudo losporctl config addresses <име> <име за изследвания> (необходим е нов сертификат)."
   todo_en="$todo_en
-  * The address is an IP. It can become a name later: sudo losporctl config addresses
-    <name> <research name> (and a new certificate for it)."
+  * The address is an IP address. A server name can be set later:
+    sudo losporctl config addresses <name> <research name> (a new certificate is required)."
 fi
 # The launcher has just printed its own completion and addresses. This is the
-# one summary a person should act on, so it says what is still missing rather
-# than repeating that installation finished.
+# one summary to act on, so it states what is still missing rather than
+# repeating that installation finished.
 if [ "$LOSPOR_DEFAULT_LOCALE" = bg ]; then
   say "LOSPOR Hospital е инсталиран.
 
-  Инсталирано            да: системата работи
-  Настроено              да: ${HOSPITAL_INSTITUTION_NAME:-болницата}, адрес ${clinical}
-  Готово за лекарите     НЕ още: остава това, което показва „Пускане в работа“
+  Инсталирано                  да
+  Настроено                    да (${HOSPITAL_INSTITUTION_NAME:-болницата}, адрес ${clinical})
+  Готово за клинична употреба  не (неизпълнените точки са на „Пускане в работа“)
 
-  Следваща стъпка     https://${clinical}/status/go-live
+  Пускане в работа    https://${clinical}/status/go-live
   Клиницисти          https://${clinical}/
-  Мобилно приложение https://${clinical}/app
+  Мобилно приложение  https://${clinical}/app
 ${todo_bg}
-  * Страницата „Пускане в работа“ показва и останалото: външно архивиране, съхранени
-    тайни, терминология и потвържденията, които правят хора.
+  * „Пускане в работа“ изброява останалите точки: външно архивиране, съхранени
+    тайни, терминология и потвържденията от хора.
 
-  Резервен достъп при прекъсване чрез SSH тунел:
+  Резервен достъп при прекъсване (SSH тунел):
     ssh -L ${status_port}:127.0.0.1:${status_port} <admin>@this-host
     https://localhost:${status_port}/status/"
 else
   say "LOSPOR Hospital is installed.
 
-  Installed              yes: the system is running
-  Configured             yes: ${HOSPITAL_INSTITUTION_NAME:-the hospital}, address ${clinical}
-  Ready for clinicians   NOT yet: what remains is what Go-live shows
+  Installed                yes
+  Configured               yes (${HOSPITAL_INSTITUTION_NAME:-the hospital}, address ${clinical})
+  Ready for clinical use   no (open items are listed on Go-live)
 
-  Next step       https://${clinical}/status/go-live
+  Go-live         https://${clinical}/status/go-live
   Clinicians      https://${clinical}/
   Phone app       https://${clinical}/app
 ${todo_en}
-  * The Go-live page lists the rest: off-host backup, escrowed secrets,
-    terminology, and the sign-offs people make.
+  * Go-live lists the remaining items: off-host backup, escrowed secrets,
+    terminology and sign-offs.
 
-  Outage fallback, through an SSH tunnel:
+  Outage fallback (SSH tunnel):
     ssh -L ${status_port}:127.0.0.1:${status_port} <admin>@this-host
     https://localhost:${status_port}/status/"
 fi

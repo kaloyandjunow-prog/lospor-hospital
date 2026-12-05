@@ -202,7 +202,7 @@ function Test-ServerPage {
   if ($a.Encrypt) {
     if ($a.DiskPassphrase.Length -lt 16 -or $a.DiskPassphrase.Contains('"') -or $a.DiskPassphrase.Contains('\')) { $check.Errors.Add((T "The disk passphrase needs at least 16 characters, without quotes or backslashes." "Паролата за диска трябва да е поне 16 знака, без кавички и обратни наклонени черти.")) }
     elseif ($a.DiskPassphrase -ne $a.DiskPassphraseRepeat) { $check.Errors.Add((T "The two disk passphrases differ." "Двете пароли за диска се различават.")) }
-    $check.Warnings.Add((T "With disk encryption, the server waits after every restart, including after a power cut, until someone types the passphrase in the Hyper-V console." "При шифроване на диска сървърът чака след всяко рестартиране, включително след спиране на тока, докато някой въведе паролата в конзолата на Hyper-V."))
+    $check.Warnings.Add((T "With disk encryption, the server waits after every restart, including after a power cut, until the passphrase is typed in the Hyper-V console." "При шифроване на диска сървърът чака след всяко рестартиране, включително след спиране на тока, докато паролата бъде въведена в конзолата на Hyper-V."))
   }
   return $check
 }
@@ -220,7 +220,7 @@ function Test-HospitalPage {
   $check = New-Check
   Add-AnswerProblems $check @("ClinicalDomain", "ResearchDomain", "ServerAddress", "PrefixLength", "Gateway", "Dns", "HospitalName", "HospitalCity", "Proxy")
   if ($check.Errors.Count -eq 0 -and (Test-LosporFixedAddress $a)) {
-    $check.Warnings.Add((T "The server will get the fixed address $($a.ServerAddress). Make sure no other device uses it, and that this address is in the network of the switch you chose." "Сървърът ще получи постоянния адрес $($a.ServerAddress). Уверете се, че никое друго устройство не го ползва и че адресът е от мрежата на избрания комутатор."))
+    $check.Warnings.Add((T "The server uses the fixed address $($a.ServerAddress). No other device may use it, and it must belong to the network of the selected switch." "Сървърът използва постоянния адрес $($a.ServerAddress). Никое друго устройство не трябва да го ползва, а адресът трябва да е от мрежата на избрания комутатор."))
   }
   if ($check.Errors.Count -eq 0 -and -not (Test-LosporFixedAddress $a)) {
     # A Hyper-V external switch on a Wi-Fi card cannot hand a VM its own DHCP lease
@@ -230,14 +230,14 @@ function Test-HospitalPage {
     if ($chosen -and $chosen.SwitchType -eq "External" -and $chosen.NetAdapterInterfaceDescription) {
       $adapter = Get-NetAdapter -InterfaceDescription $chosen.NetAdapterInterfaceDescription -ErrorAction SilentlyContinue | Select-Object -First 1
       if ($adapter -and "$($adapter.PhysicalMediaType)" -match '802\.11|Wireless|Wi-?Fi') {
-        $check.Warnings.Add((T "'$($chosen.Name)' is bridged to a Wi-Fi card. A virtual machine usually gets no address (DHCP) through Wi-Fi, so the installation would stop without a network. Go back and tick 'The server gets a fixed IP address', or use a switch on a cable network." "'$($chosen.Name)' е свързан към Wi-Fi карта. През Wi-Fi виртуалната машина обикновено не получава адрес (DHCP) и инсталацията ще спре без мрежа. Върнете се и отметнете 'Сървърът получава постоянен IP адрес' или изберете комутатор към кабелна мрежа."))
+        $check.Warnings.Add((T "'$($chosen.Name)' is bridged to a Wi-Fi card. A virtual machine usually gets no address (DHCP) through Wi-Fi, so the installation would stop without a network. On the previous page, tick 'The server gets a fixed IP address', or use a switch on a cable network." "'$($chosen.Name)' е свързан към Wi-Fi карта. През Wi-Fi виртуалната машина обикновено не получава адрес (DHCP) и инсталацията ще спре без мрежа. Върнете се и отметнете 'Сървърът получава постоянен IP адрес' или изберете комутатор към кабелна мрежа."))
       }
     }
   }
   if ($check.Errors.Count -eq 0 -and $a.AccessMode -ne "ip") {
     foreach ($name in @($a.ClinicalDomain, $a.ResearchDomain)) {
       if (-not (Resolve-DnsName -Name $name -ErrorAction SilentlyContinue)) {
-        $check.Warnings.Add((T "$name is not in DNS yet. That is fine: the installation waits, shows the server's address, and continues once IT adds the name." "$name още не е в DNS. Това е наред: инсталацията изчаква, показва адреса на сървъра и продължава, когато ИТ добави името."))
+        $check.Warnings.Add((T "$name is not in DNS yet. The installation waits, shows the server's address and continues once IT adds the name." "$name още не е в DNS. Инсталацията изчаква, показва адреса на сървъра и продължава след добавянето на името от ИТ."))
       }
     }
   }
@@ -265,7 +265,7 @@ function Test-CertificatePage {
     } else {
       foreach ($file in @(@($a.FullchainPath, "certificate", "сертификата"), @($a.KeyPath, "private key", "частния ключ"), @($a.CaPath, "authority (CA) certificate", "сертификата на удостоверителния център (CA)"))) {
         if (-not (Test-Path -LiteralPath $file[0] -PathType Leaf)) { $check.Errors.Add((T "Choose the $($file[1]) file." "Изберете файла на $($file[2]).")) }
-        elseif ((Get-Content -Raw -LiteralPath $file[0]) -notmatch '-----BEGIN ') { $check.Errors.Add((T "$($file[0]) is not a PEM file. Give a .pfx instead, or convert it." "$($file[0]) не е PEM файл. Дайте .pfx или го преобразувайте.")) }
+        elseif ((Get-Content -Raw -LiteralPath $file[0]) -notmatch '-----BEGIN ') { $check.Errors.Add((T "$($file[0]) is not a PEM file. Use a .pfx instead, or convert it." "$($file[0]) не е PEM файл. Използвайте .pfx или го преобразувайте.")) }
       }
       # The appliance's readiness check refuses a certificate with under 30 days left,
       # but only after Ubuntu has installed (about 35 minutes in). Refuse it here.
@@ -281,7 +281,7 @@ function Test-CertificatePage {
       }
     }
   } elseif ($a.TlsMode -eq "acme") {
-    $check.Warnings.Add((T "Let's Encrypt works only if the server is reachable from the internet on port 80 under both addresses, and again every two months to renew." "Let's Encrypt работи само ако сървърът е достъпен от интернет на порт 80 с двата адреса, и отново на всеки два месеца за подновяване."))
+    $check.Warnings.Add((T "Let's Encrypt requires the server to be reachable from the internet on port 80 under both addresses, at issue and at every renewal (about every two months)." "Let's Encrypt изисква сървърът да е достъпен от интернет на порт 80 с двата адреса при издаването и при всяко подновяване (на около два месеца)."))
   } else {
     $check.Warnings.Add((T "A local certificate is trusted by no computer or phone until IT installs the appliance's own authority on each one. Use it for testing." "Локалният сертификат не е доверен от нито един компютър или телефон, докато ИТ не инсталира собствения удостоверител на системата на всеки от тях. Използвайте го за тестове."))
   }
@@ -310,15 +310,15 @@ function Test-SummaryPage {
 function Get-FollowUpText([switch] $Before) {
   $todo = New-Object System.Collections.Generic.List[string]
   if ($a.TlsMode -eq "local") {
-    $todo.Add((T "* The certificate is temporary: every device will warn. When hospital IT has a certificate, install it at the server: sudo losporctl config certificate operator <files>" "* Сертификатът е временен: всяко устройство ще предупреждава. Когато ИТ на болницата има сертификат, го инсталирайте на сървъра: sudo losporctl config certificate operator <файлове>"))
+    $todo.Add((T "* Temporary certificate: every device shows a warning. The hospital's certificate is installed at the server: sudo losporctl config certificate operator <files>" "* Временен сертификат: всяко устройство показва предупреждение. Сертификатът на болницата се инсталира на сървъра: sudo losporctl config certificate operator <файлове>"))
   }
   if ($a.AccessMode -eq "ip") {
-    $todo.Add((T "* The address is an IP address. It can become a name later at the server: sudo losporctl config addresses <name> <research name> (with a new certificate)." "* Адресът е IP адрес. По-късно може да стане име на сървъра: sudo losporctl config addresses <име> <име за изследванията> (и нов сертификат)."))
+    $todo.Add((T "* The address is an IP address. A server name can be set later: sudo losporctl config addresses <name> <research name> (a new certificate is required)." "* Адресът е IP адрес. По-късно може да бъде зададено име на сървъра: sudo losporctl config addresses <име> <име за изследвания> (необходим е нов сертификат)."))
   }
   $head = if ($Before) {
-    T "After installing, LOSPOR is not yet ready for clinicians: the Go-live page lists what remains (backup outside the server, terminology, the sign-offs people make)." "След инсталирането LOSPOR още не е готов за лекарите: страницата «Пускане в работа» показва какво остава (архивиране извън сървъра, терминология, потвържденията, които правят хора)."
+    T "After installation, LOSPOR is not ready for clinical use. Go-live lists the open items (off-host backup, terminology, sign-offs)." "След инсталирането LOSPOR не е готов за клинична употреба. «Пускане в работа» изброява неизпълнените точки (външно архивиране, терминология, потвърждения)."
   } else {
-    T "Installed: yes. Configured: yes. Ready for clinicians: not yet. The Go-live page lists what remains (backup outside the server, terminology, the sign-offs people make)." "Инсталирано: да. Настроено: да. Готово за лекарите: още не. Страницата «Пускане в работа» показва какво остава (архивиране извън сървъра, терминология, потвържденията, които правят хора)."
+    T "Installed: yes. Configured: yes. Ready for clinical use: no. Go-live lists the open items (off-host backup, terminology, sign-offs)." "Инсталирано: да. Настроено: да. Готово за клинична употреба: не. «Пускане в работа» изброява неизпълнените точки (външно архивиране, терминология, потвърждения)."
   }
   return (@($head) + @($todo)) -join "`n"
 }
@@ -338,7 +338,7 @@ function Get-SummaryLines {
   }
   $lines.Add((T "Hospital: $($a.HospitalName), $($a.HospitalCity)" "Болница: $($a.HospitalName), $($a.HospitalCity)"))
   if (("$($a.Proxy)").Trim()) { $lines.Add((T "Internet through the proxy: $($a.Proxy)" "Интернет през прокси: $($a.Proxy)")) }
-  $certificate = switch ($a.TlsMode) { "operator" { T "the hospital's own authority" "собственият удостоверителен център на болницата" } "acme" { "Let's Encrypt" } default { T "temporary (every device will warn until the hospital's certificate is installed)" "временен (всяко устройство ще предупреждава, докато не се инсталира сертификатът на болницата)" } }
+  $certificate = switch ($a.TlsMode) { "operator" { T "hospital certificate authority" "удостоверителен център на болницата" } "acme" { "Let's Encrypt" } default { T "temporary (every device shows a warning until the hospital's certificate is installed)" "временен (всяко устройство показва предупреждение, докато не се инсталира сертификатът на болницата)" } }
   $lines.Add((T "Certificate: $certificate" "Сертификат: $certificate"))
   $lines.Add((T "Administrator: $($a.AdminFirstName) $($a.AdminLastName), $($a.AdminEmail), username $($a.AdminUsername)" "Администратор: $($a.AdminFirstName) $($a.AdminLastName), $($a.AdminEmail), потребител $($a.AdminUsername)"))
   if ($release) { $lines.Add((T "Release: $($release.Version), offline from $($release.Folder)" "Издание: $($release.Version), без мрежа от $($release.Folder)")) }
@@ -404,7 +404,7 @@ function Read-Number([string] $Prompt, [int] $Current) {
     $answer = Read-Answer $Prompt ([string] $Current)
     $number = 0
     if ([int]::TryParse($answer, [ref] $number)) { return $number }
-    Write-Host (T "  ! Give a whole number." "  ! Въведете цяло число.") -ForegroundColor Red
+    Write-Host (T "  ! Enter a whole number." "  ! Въведете цяло число.") -ForegroundColor Red
   }
 }
 function Read-Secret([string] $Prompt) {
@@ -428,7 +428,7 @@ function Read-TextPage([string] $Id) {
       $a.Switch = Read-Answer (T "Virtual switch" "Виртуален комутатор") $a.Switch
       Write-Host (T "This machine: $hostCores logical processors, $hostMemoryGB GB memory ($hostFreeMemoryGB GB free)." "Тази машина: $hostCores логически процесора, $hostMemoryGB GB памет ($hostFreeMemoryGB GB свободни).")
       if ($a.InstallPath -ne "advanced" -and -not $script:sizingNeeded) {
-        Write-Host (T "Standard setup: $($a.Cores) cores, $($a.MemoryGB) GB memory, a $($a.DiskGB) GB disk (grows as used), in $($a.VmDirectory). Choose Advanced at the start to change this." "Стандартна настройка: $($a.Cores) ядра, $($a.MemoryGB) GB памет, диск $($a.DiskGB) GB (расте с използването), в $($a.VmDirectory). Изберете Разширено в началото, за да я промените.")
+        Write-Host (T "Standard setup: $($a.Cores) cores, $($a.MemoryGB) GB memory, a $($a.DiskGB) GB disk (grows as used), in $($a.VmDirectory). Advanced mode on the first page allows changes." "Стандартна настройка: $($a.Cores) ядра, $($a.MemoryGB) GB памет, диск $($a.DiskGB) GB (расте с използването), в $($a.VmDirectory). Разширеният режим в началото позволява промени.")
         return
       }
       $a.Cores = Read-Number (T "Processor cores (at least 8)" "Процесорни ядра (поне 8)") $a.Cores
@@ -458,7 +458,7 @@ function Read-TextPage([string] $Id) {
         $a.Dns = Read-Answer (T "DNS server(s), separated by a comma" "DNS сървър(и), разделени със запетая") $a.Dns
         Set-LosporIpAddresses $a
       } else {
-        $a.FixedAddress = (Read-Answer (T "Give the server a fixed IP address too, instead of DHCP? Needed on Wi-Fi (y/N)" "Да получи ли сървърът и постоянен IP адрес, вместо DHCP? Нужно е през Wi-Fi (y/N)") $(if ($a.FixedAddress) { "Y" } else { "N" })) -match '^[yYдД]'
+        $a.FixedAddress = (Read-Answer (T "Fixed IP address for the server instead of DHCP? Required on Wi-Fi (y/N)" "Постоянен IP адрес на сървъра вместо DHCP? Необходим е през Wi-Fi (y/N)") $(if ($a.FixedAddress) { "Y" } else { "N" })) -match '^[yYдД]'
         if ($a.FixedAddress) {
           $a.ServerAddress = Read-Answer (T "Fixed IPv4 address of the server" "Постоянен IPv4 адрес на сървъра") $a.ServerAddress
           $a.PrefixLength = Read-Answer (T "Network prefix length (24 = 255.255.255.0)" "Дължина на мрежовия префикс (24 = 255.255.255.0)") $a.PrefixLength
@@ -475,10 +475,10 @@ function Read-TextPage([string] $Id) {
     "certificate" {
       if ($a.InstallPath -ne "advanced") {
         # One plain question instead of the list: do you have the hospital's own certificate files?
-        $have = Read-Answer (T "Do you have the HTTPS certificate files from hospital IT? If not, a temporary certificate is used: every device warns and phones cannot install the app until it is replaced (y/N)" "Имате ли файловете на сертификата за HTTPS от ИТ екипа на болницата? Ако не, се ползва временен сертификат: всяко устройство предупреждава, а телефоните не могат да инсталират приложението, докато не се смени (y/N)") "N"
+        $have = Read-Answer (T "Are the HTTPS certificate files from hospital IT available? If not, a temporary certificate is used: every device shows a warning and phones cannot install the app until it is replaced (y/N)" "Налични ли са файловете на HTTPS сертификата от ИТ отдела на болницата? При отговор n се използва временен сертификат: всяко устройство показва предупреждение, а телефоните не могат да инсталират приложението, докато не бъде заменен (y/N)") "N"
         $choice = if ($have -match '^[yYдД]') { "1" } else { "3" }
       } else {
-        $choice = Read-Answer (T "Certificate: 1) hospital's own authority  2) Let's Encrypt  3) local, for testing" "Сертификат: 1) собствен удостоверителен център на болницата  2) Let's Encrypt  3) локален, за тестове") "1"
+        $choice = Read-Answer (T "Certificate: 1) hospital certificate authority  2) Let's Encrypt  3) local, for testing" "Сертификат: 1) удостоверителен център на болницата  2) Let's Encrypt  3) локален, за тестове") "1"
       }
       $a.TlsMode = switch ($choice) { "2" { "acme" } "3" { "local" } default { "operator" } }
       if ($a.TlsMode -eq "operator") {
@@ -686,12 +686,12 @@ function Invoke-WindowWizard {
         $advanced = New-Radio "Разширено / Advanced" ($a.InstallPath -eq "advanced")
         Add-Field "PathStandard" "Инсталиране / Installation" $standard $null -Wide
         Add-Field "PathAdvanced" "" $advanced $null -Wide
-        Add-Note ("Стандартно: само няколко въпроса (сървър, болница, администратор); размерът на машината и сертификатът са безопасни по подразбиране. Разширено: питат се и размерът на машината и сертификатът на болницата.`n`n" +
-          "Standard: a few questions (server, hospital, administrator); the machine's size and the certificate take safe defaults. Advanced: also asks for the machine's size and the hospital's certificate.")
-        Add-Note ("Този помощник пита всичко веднъж и проверява отговорите, преди да създаде каквото и да е. След това Ubuntu и LOSPOR се инсталират сами (около час) и тук се показва адресът на страницата «Пускане в работа».`n`n" +
-          "This wizard asks everything once and checks the answers before creating anything. Then Ubuntu and LOSPOR install by themselves (about an hour), and this window shows the Go-live address.`n`n" +
-          "Нужни са: клиничното и изследователското DNS име, сертификатът на болницата (файл .pfx), ако е от нейния удостоверителен център, и интернет, освен ако файловете на изданието са до този комплект.`n`n" +
-          "You need: the clinical and research DNS names, the hospital certificate (a .pfx file) if it comes from the hospital's authority, and an internet connection unless the release files are next to this kit.")
+        Add-Note ("Стандартно: основни въпроси (сървър, болница, администратор); размер на машината и сертификат със стойности по подразбиране. Разширено: допълнително размер на машината и сертификат на болницата.`n`n" +
+          "Standard: essential questions (server, hospital, administrator); machine size and certificate use defaults. Advanced: additionally machine size and hospital certificate.")
+        Add-Note ("Всички отговори се въвеждат веднъж и се проверяват, преди да бъде създадено нещо. След това Ubuntu и LOSPOR се инсталират автоматично (около час); накрая прозорецът показва адреса на «Пускане в работа».`n`n" +
+          "All answers are entered once and checked before anything is created. Ubuntu and LOSPOR then install automatically (about an hour); the window ends with the Go-live address.`n`n" +
+          "Необходимо: клиничното и изследователското DNS име; сертификатът на болницата (файл .pfx), ако е от нейния удостоверителен център; интернет, освен ако файловете на изданието са до този комплект.`n`n" +
+          "Required: the clinical and research DNS names; the hospital certificate (.pfx file) if it comes from the hospital's authority; an internet connection unless the release files are next to this kit.")
       }
       "server" {
         $heading.Text = "$(Get-StepNumber 'server'). " + (T "The virtual machine" "Виртуалната машина")
@@ -704,7 +704,7 @@ function Invoke-WindowWizard {
         if ($selected -ge 0) { $combo.SelectedIndex = $selected }
         Add-Field "Switch" (T "Network (virtual switch)" "Мрежа (виртуален комутатор)") $combo $null
         Add-Note (T "The switch connects the VM to the hospital network. Choose an External one; 'Default Switch' reaches only this machine." "Комутаторът свързва машината с болничната мрежа. Изберете външен (External); 'Default Switch' достига само тази машина.")
-        Add-Note -Row "SizingNote" (T "Standard setup: $($a.Cores) processor cores, $($a.MemoryGB) GB memory and a $($a.DiskGB) GB disk (it grows as used), in $($a.VmDirectory). To change this, go back to the first page and choose Advanced." "Стандартна настройка: $($a.Cores) процесорни ядра, $($a.MemoryGB) GB памет и диск $($a.DiskGB) GB (расте с използването), в $($a.VmDirectory). За да я промените, върнете се на първата страница и изберете Разширено.")
+        Add-Note -Row "SizingNote" (T "Standard setup: $($a.Cores) processor cores, $($a.MemoryGB) GB memory and a $($a.DiskGB) GB disk (it grows as used), in $($a.VmDirectory). To change this, select Advanced on the first page." "Стандартна настройка: $($a.Cores) процесорни ядра, $($a.MemoryGB) GB памет и диск $($a.DiskGB) GB (расте с използването), в $($a.VmDirectory). За промяна се избира Разширено на първата страница.")
         Add-Field "Cores" (T "Processor cores" "Процесорни ядра") (New-Number $a.Cores 8 64) $null
         Add-Field "MemoryGB" (T "Memory (GB)" "Памет (GB)") (New-Number $a.MemoryGB 16 256) $null
         Add-Field "DiskGB" (T "Disk (GB, grows as used)" "Диск (GB, расте с използването)") (New-Number $a.DiskGB 256 4096) $null
@@ -742,25 +742,25 @@ function Invoke-WindowWizard {
         $fixedBox.Checked = [bool] $a.FixedAddress
         $fixedBox.Add_CheckedChanged({ Update-Rows })
         Add-Field "FixedAddress" (T "Network address" "Мрежов адрес") $fixedBox $null -Wide
-        Add-Field "ClinicalDomain" (T "Address for the clinicians (e.g. lospor.hospital.bg)" "Адрес за лекарите (напр. lospor.bolnica.bg)") (New-TextBox $a.ClinicalDomain) $null
-        Add-Field "ResearchDomain" (T "Address for research (a second name)" "Адрес за изследванията (второ име)") (New-TextBox $a.ResearchDomain) $null
+        Add-Field "ClinicalDomain" (T "Clinical address (e.g. lospor.hospital.bg)" "Клиничен адрес (напр. lospor.bolnica.bg)") (New-TextBox $a.ClinicalDomain) $null
+        Add-Field "ResearchDomain" (T "Research address (second name)" "Адрес за изследвания (второ име)") (New-TextBox $a.ResearchDomain) $null
         Add-Field "ServerAddress" (T "Server IPv4 address" "IPv4 адрес на сървъра") (New-TextBox $a.ServerAddress) $null
         Add-Field "PrefixLength" (T "Network prefix (24 = 255.255.255.0)" "Мрежов префикс (24 = 255.255.255.0)") (New-TextBox $a.PrefixLength) $null
         Add-Field "Gateway" (T "Gateway" "Шлюз") (New-TextBox $a.Gateway) $null
         Add-Field "Dns" (T "DNS servers (comma)" "DNS сървъри (със запетая)") (New-TextBox $a.Dns) $null
         Add-Note -Row "IpNote" (T "The server gets this fixed address itself, so no DNS records and no DHCP reservation are needed. Research is the same address on port 8443. Phones and computers must trust the certificate: it has to be issued for this IP address. The address can become a name later (a server command: losporctl config addresses), but then a new certificate is needed too." "Сървърът получава този постоянен адрес сам, така че не са нужни DNS записи, нито резервация в DHCP. Изследванията са на същия адрес на порт 8443. Телефоните и компютрите трябва да вярват на сертификата: той трябва да е издаден за този IP адрес. По-късно адресът може да стане име (команда на сървъра: losporctl config addresses), но тогава трябва и нов сертификат.")
-        Add-Note (T "Two DNS names in the hospital's DNS, both pointing to this server. If they are not there yet, the installation waits, shows the server's address, and continues once IT adds them. The server takes its address from DHCP: IT reserves it, with the MAC shown at the end." "Две имена в DNS на болницата, и двете сочещи към този сървър. Ако още ги няма, инсталацията изчаква, показва адреса на сървъра и продължава, когато ИТ ги добави. Сървърът получава адреса си от DHCP: ИТ го резервира с MAC адреса, показан накрая.")
+        Add-Note (T "Two DNS names in the hospital's DNS, both pointing to this server. If they are missing, the installation waits, shows the server's address and continues once IT adds them. The server takes its address from DHCP; IT reserves it using the MAC address shown at the end." "Две имена в DNS на болницата, и двете към този сървър. Ако липсват, инсталацията изчаква, показва адреса на сървъра и продължава след добавянето им от ИТ. Сървърът получава адреса си от DHCP; ИТ го резервира по MAC адреса, показан накрая.")
         Add-Field "HospitalName" (T "Hospital name" "Име на болницата") (New-TextBox $a.HospitalName) $null
         Add-Field "HospitalCity" (T "City" "Град") (New-TextBox $a.HospitalCity) $null
         Add-Field "Proxy" (T "Proxy (optional)" "Прокси (по избор)") (New-TextBox $a.Proxy) $null
-        Add-Note (T "Only if the server reaches the internet through the hospital proxy: http://proxy.hospital.bg:8080, without a user name or password. Ubuntu, Docker and the updates then use it. Leave empty if the server goes out directly." "Само ако сървърът излиза в интернет през проксито на болницата: http://proxy.hospital.bg:8080, без потребителско име и парола. Ubuntu, Docker и обновяванията го ползват. Оставете празно, ако сървърът излиза директно.")
+        Add-Note (T "Only if the server reaches the internet through the hospital proxy: http://proxy.hospital.bg:8080, without user name or password. Ubuntu, Docker and updates use it. Empty = direct access." "Само ако сървърът излиза в интернет през проксито на болницата: http://proxy.hospital.bg:8080, без потребителско име и парола. Ubuntu, Docker и обновяванията го използват. Празно = директен достъп.")
       }
       "certificate" {
         $heading.Text = "$(Get-StepNumber 'certificate'). " + (T "The HTTPS certificate" "HTTPS сертификатът")
         $standardPath = $a.InstallPath -ne "advanced"
-        $operator = New-Radio $(if ($standardPath) { T "I have the hospital's certificate files (from hospital IT)" "Имам файловете на сертификата на болницата (от ИТ екипа)" } else { T "From the hospital's own certificate authority (recommended)" "От собствения удостоверителен център на болницата (препоръчително)" }) ($a.TlsMode -eq "operator")
+        $operator = New-Radio $(if ($standardPath) { T "Hospital certificate files available (from hospital IT)" "Налични са файловете на сертификата на болницата (от ИТ отдела)" } else { T "Hospital certificate authority (recommended)" "Удостоверителен център на болницата (препоръчително)" }) ($a.TlsMode -eq "operator")
         $acme = New-Radio (T "Let's Encrypt (needs the server reachable from the internet)" "Let's Encrypt (сървърът трябва да е достъпен от интернет)") ($a.TlsMode -eq "acme")
-        $local = New-Radio $(if ($standardPath) { T "Not yet: start with a temporary certificate" "Още не: започнете с временен сертификат" } else { T "Local, for testing (every device warns)" "Локален, за тестове (всяко устройство предупреждава)" }) ($a.TlsMode -eq "local")
+        $local = New-Radio $(if ($standardPath) { T "Not yet available: temporary certificate" "Още не: временен сертификат" } else { T "Local, for testing (every device shows a warning)" "Локален, за тестове (всяко устройство показва предупреждение)" }) ($a.TlsMode -eq "local")
         $group = New-Object System.Windows.Forms.FlowLayoutPanel
         $group.FlowDirection = "TopDown"; $group.Height = $(if ($standardPath) { 60 } else { 90 })
         # Let's Encrypt is not offered on the standard path: it needs the server reachable from the internet.
@@ -782,7 +782,7 @@ function Invoke-WindowWizard {
         Add-Note (T "The CA file is needed with PEM files, and with a .pfx only when the .pfx does not include the hospital's root authority. The certificate must cover both addresses." "Файлът на CA е нужен при PEM файлове, а при .pfx само ако той не съдържа коренния удостоверител на болницата. Сертификатът трябва да покрива и двата адреса.") -Row "CaNote"
         Add-Field "AcmeEmail" (T "Email for Let's Encrypt notices" "Имейл за известия от Let's Encrypt") (New-TextBox $a.AcmeEmail) $null
         if ($standardPath) {
-          Add-Note (T "A temporary certificate lets the system start, but every device warns and phones cannot install the app until the hospital's certificate is installed. That is a command at the server, shown again at the end; Go-live reminds you until it is done." "Временният сертификат позволява на системата да стартира, но всяко устройство предупреждава, а телефоните не могат да инсталират приложението, докато не се инсталира сертификатът на болницата. Това е команда на сървъра, показана отново накрая; «Пускане в работа» напомня, докато не е направено.") -Row "LocalNote"
+          Add-Note (T "A temporary certificate allows the system to start. Every device shows a warning, and phones cannot install the app until the hospital's certificate is installed (a command at the server, shown again at the end). Go-live lists this as open until then." "Временният сертификат позволява стартиране на системата. Всяко устройство показва предупреждение, а телефоните не могат да инсталират приложението, докато не бъде инсталиран сертификатът на болницата (команда на сървъра, показана отново накрая). «Пускане в работа» показва точката като неизпълнена дотогава.") -Row "LocalNote"
         } else {
           Add-Note (T "Browsers and phones trust a local certificate only after IT installs the appliance's own authority on each device." "Браузърите и телефоните се доверяват на локален сертификат едва след като ИТ инсталира собствения удостоверител на системата на всяко устройство.") -Row "LocalNote"
         }
@@ -802,7 +802,7 @@ function Invoke-WindowWizard {
         $heading.Text = "$(Get-StepNumber 'summary'). " + (T "Check and install" "Проверка и инсталиране")
         Add-Note ((Get-SummaryLines) -join "`n")
         Add-Field "IsoPath" (T "Ubuntu ISO (empty: download)" "Ubuntu ISO (празно: изтегля се)") (New-TextBox $a.IsoPath) (New-Browse "IsoPath" "Ubuntu server ISO (*.iso)|*.iso")
-        Add-Note (T "Installing takes about an hour and needs nothing from you. Keep this window open: it shows the progress and ends with the Go-live address." "Инсталирането отнема около час и не изисква нищо от вас. Оставете този прозорец отворен: той показва напредъка и завършва с адреса на страницата «Пускане в работа».")
+        Add-Note (T "Installation takes about an hour and needs no input. Keep this window open: it shows progress and ends with the Go-live address." "Инсталирането отнема около час и не изисква действия. Прозорецът остава отворен: показва напредъка и завършва с адреса на «Пускане в работа».")
         Add-Note (Get-FollowUpText -Before)
       }
     }
@@ -842,7 +842,7 @@ function Invoke-WindowWizard {
         $problems.Text = $check.Errors -join "`n"; return
       }
       if ($check.Warnings.Count -gt 0) {
-        $answer = [System.Windows.Forms.MessageBox]::Show(($check.Warnings -join "`n`n") + "`n`n" + (T "Continue?" "Продължаване?"), (T "Please note" "Моля, обърнете внимание"), "YesNo", "Warning")
+        $answer = [System.Windows.Forms.MessageBox]::Show(($check.Warnings -join "`n`n") + "`n`n" + (T "Continue?" "Продължаване?"), (T "Notice" "Забележка"), "YesNo", "Warning")
         if ($answer -ne "Yes") { return }
       }
     }
@@ -976,9 +976,9 @@ $installed = $result -and $result.state -eq "installed"
 $reserveHint = Get-LosporDhcpHintFor $result $script:Locale
 $reserve = if ($reserveHint) { "`n`n$reserveHint" } else { "" }
 $message = if ($installed) {
-  (T "LOSPOR Hospital is installed.`n`nOpen $($result.url) and sign in with the administrator email and password. Go-live leads the rest of the way to clinical use." "LOSPOR Hospital е инсталиран.`n`nОтворете $($result.url) и влезте с имейла и паролата на администратора. Страницата «Пускане в работа» води нататък до клинична употреба.") + "`n`n" + (Get-FollowUpText) + $reserve + (T "`n`nServer console: user lospor, with the server password." "`n`nКонзола на сървъра: потребител lospor, с паролата за сървъра.")
+  (T "LOSPOR Hospital is installed.`n`nAddress: $($result.url). Sign in with the administrator email and password. Go-live lists the remaining steps to clinical use." "LOSPOR Hospital е инсталиран.`n`nАдрес: $($result.url). Вход с имейла и паролата на администратора. «Пускане в работа» изброява оставащите стъпки до клинична употреба.") + "`n`n" + (Get-FollowUpText) + $reserve + (T "`n`nServer console: user lospor, server password." "`n`nКонзола на сървъра: потребител lospor, парола на сървъра.")
 } elseif ($result) {
-  T "The installation did not finish.`n`n$($result.message)`n`nServer console: user lospor, with the server password." "Инсталацията не завърши.`n`n$($result.message)`n`nКонзола на сървъра: потребител lospor, с паролата за сървъра."
+  T "The installation did not finish.`n`n$($result.message)`n`nServer console: user lospor, server password." "Инсталацията не завърши.`n`n$($result.message)`n`nКонзола на сървъра: потребител lospor, парола на сървъра."
 } else {
   T "The installation did not finish. The reason is printed in this window." "Инсталацията не завърши. Причината е изписана в този прозорец."
 }
