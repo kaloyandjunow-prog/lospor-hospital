@@ -128,7 +128,7 @@ printf '%s\n' "$real_digest" > "$work/answers"
 if run_guided HOSPITAL_BOOTSTRAP_ADMIN_USERNAME='Doctor Name' < "$work/answers"; then
   fail "an invalid Hospital username was accepted"
 fi
-grep -q "First clinical administrator login username" "$work/out" +  || fail "invalid username rules were not shown"
+grep -q "First clinical administrator login username" "$work/out" || fail "invalid username rules were not shown"
 [ ! -f "$work/record" ] || fail "the launcher ran despite an invalid username"
 ok "invalid Hospital usernames stop guided installation"
 

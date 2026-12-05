@@ -188,7 +188,10 @@ ask_value() {
     printf "%s [%s]: " "$2" "$3" >&2
     read -r value || value=""
   fi
-  eval "$1=\"\${value:-$3}\""
+  # The default is expanded inside eval, never pasted into its text: the research address defaults to the clinical one
+  # typed a moment earlier, and a quote or a $( ) in it would otherwise be run as shell code or break the line.
+  default_value="$3"
+  eval "$1=\${value:-\$default_value}"
   eval "export $1"
 }
 
