@@ -214,12 +214,22 @@ function Show-LosporInstallProgress {
       $heading.Text = T "LOSPOR Hospital is installed" "LOSPOR Hospital е инсталиран"
       $now.Text = T "Installed." "Инсталирано."; $now.ForeColor = [System.Drawing.Color]::ForestGreen
       $detail.Text = T "Open $($state.Url) and sign in with the administrator email and password. Go-live leads the rest of the way to clinical use. Server console: user lospor, with the server password." "Отворете $($state.Url) и влезте с имейла и паролата на администратора. Страницата «Пускане в работа» води нататък до клинична употреба. Конзола на сървъра: потребител lospor, с паролата за сървъра."
+      # Installed, configured, and what keeps it from clinicians (the temporary certificate, an IP address): the window
+      # grows to hold it, and everything below moves down with it.
+      $endNote = if (Get-Variable -Name EndNote -Scope Script -ErrorAction SilentlyContinue) { [string] $script:EndNote } else { "" }
+      $grow = 0
+      if ($endNote) {
+        $detail.Text = $detail.Text + "`n`n" + $endNote
+        $grow = 130
+        $form.Height += $grow; $detail.Height += $grow
+        foreach ($moved in @($note, $showDetails, $log, $goLive, $close)) { $moved.Top += $grow }
+      }
       # The address came from DHCP: unless IT reserves it, a later lease can move
       # the server away from its DNS names (1.11.2: the window did not say it).
       $hint = Get-LosporDhcpHintFor $result $script:Locale
       if ($hint) {
         $note.Text = $hint; $note.Visible = $true
-        $showDetails.Top = 428; $log.Top = 456; $log.Height = 84
+        $showDetails.Top = 428 + $grow; $log.Top = 456 + $grow; $log.Height = 84
       }
       $goLive.Visible = $true
     } else {
