@@ -64,7 +64,10 @@ slack without hiding a stopped timer.
   ACME/local modes make separate loopback SNI checks for the clinical and
   research names. Caddy's local test CA deliberately uses short-lived,
   automatically renewed leaves, so local mode checks actual expiry without
-  applying the public/operator 30-day warning window. Every mode also checks
+  applying the public/operator 30-day warning window. A valid local certificate
+  is published as `temporary`, never as `valid`: no device trusts it, so it is
+  degraded, **Needs attention today** says to replace it, and **Go-live** does not
+  tick the certificate until the hospital's own is installed. Every mode also checks
   the independent Status fallback certificate. Only the worst state is
   published; no name, path, subject,
   fingerprint, or certificate body crosses into Status.

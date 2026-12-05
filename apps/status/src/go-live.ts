@@ -153,8 +153,8 @@ export const GO_LIVE_GUIDE: readonly ({ id: string } & GoLiveGuide)[] = [
   },
   {
     id: "certificate", stage: "reach", owner: "hospital-it",
-    whyEn: "Browsers and phones refuse the site without a valid certificate. With the hospital's own authority, place the certificate, key and CA files on the server first.",
-    whyBg: "Браузърите и телефоните не отварят сайта без валиден сертификат. Ако сертификатът е от собствения удостоверителен орган на болницата, първо поставете на сървъра файловете със сертификата, ключа и CA.",
+    whyEn: "Browsers and phones refuse the site without a valid certificate, and the temporary one made at installation is trusted by no device. With the hospital's own authority, place the certificate, key and CA files on the server first.",
+    whyBg: "Браузърите и телефоните не отварят сайта без валиден сертификат, а временният, направен при инсталирането, не е доверен за никое устройство. Ако сертификатът е от собствения удостоверителен орган на болницата, първо поставете на сървъра файловете със сертификата, ключа и CA.",
     action: { kind: "command", command: "sudo losporctl config certificate operator FULLCHAIN KEY CA", en: "Or: sudo losporctl config certificate acme EMAIL", bg: "Или: sudo losporctl config certificate acme ИМЕЙЛ" },
   },
   {

@@ -98,6 +98,13 @@ grep -qx '! Certificate: expires soon' "$work/out" || fail "the expiring certifi
 grep -Fq -- '- Run: sudo losporctl backup run' "$work/out" || fail "the overdue backup had no next step"
 ok "problems are graded and each gets its next step"
 
+# The installer's temporary certificate is shown as to be replaced, never as valid.
+fixture
+PROBE_SIGNAL="$(printf '%s' "$healthy_signal" | sed 's/"certificate":"valid"/"certificate":"temporary"/')" ctl status \
+  || fail "status failed with a temporary certificate"
+grep -qx '! Certificate: temporary: replace it' "$work/out" || fail "the temporary certificate was not marked for attention"
+ok "a temporary certificate is marked for attention"
+
 # 5. --json is one object with exactly the documented fields.
 fixture
 printf 'LOSPOR-HOSPITAL-UPDATE-STATUS-V1\t2026-09-13T07:00:00Z\t1.4.0\t1.4.1\tupdate-available\t-\t-\n' > "$home/.data/update-status.tsv"

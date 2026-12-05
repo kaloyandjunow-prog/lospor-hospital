@@ -74,6 +74,13 @@ describe("go-live evaluation", () => {
     expect(view.signoffs.every(signoff => !signoff.satisfied)).toBe(true)
   })
 
+  it("the installer's temporary certificate does not tick the certificate", () => {
+    const components = healthy().map(item => item.component === "host-certificate" ? component("host-certificate", "degraded", "HOST_CERTIFICATE_TEMPORARY") : item)
+    const view = evaluateGoLive({ components, terminology, networkLists: set, signoffs: allSigned(), now: NOW })
+    expect(view.state).toBe("GO_LIVE_BLOCKED")
+    expect(view.checks.filter(check => !check.satisfied).map(check => check.id)).toEqual(["certificate"])
+  })
+
   it("needs no terminology package: the release bundles the codes", () => {
     for (const none of [null, { ...terminology, packageId: undefined, activatedAt: undefined }]) {
       const view = evaluateGoLive({ components: healthy(), terminology: none, networkLists: set, signoffs: allSigned(), now: NOW })

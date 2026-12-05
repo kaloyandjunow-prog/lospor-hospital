@@ -438,6 +438,10 @@ case "$tls_mode" in
     ;;
   *) merge_certificate_state unknown ;;
 esac
+# The installer's temporary certificate (mode local) works, but no device trusts it and it is only a start-up
+# certificate: it is reported as temporary, never as valid, so that Go-live does not tick it. A worse state
+# (expired, missing, unknown) still wins; the fallback certificate below can only make it worse.
+if [ "$tls_mode" = local ] && [ "$certificate" = valid ]; then certificate=temporary; fi
 
 observe_certificate_file "$appliance_home/secrets/status/fallback-cert.pem"
 fallback_reload_marker="$appliance_home/.data/runtime/status-fallback-certificate.reload-required"

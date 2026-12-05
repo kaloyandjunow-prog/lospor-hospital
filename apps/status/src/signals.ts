@@ -131,7 +131,7 @@ export type HostObservabilitySignal = {
    */
   keyEscrow: "acknowledged" | "stale" | "missing" | "invalid"
   updateAgent: "healthy" | "stale" | "not-installed" | "unknown"
-  certificate: "valid" | "expiring" | "expired" | "missing" | "unknown"
+  certificate: "valid" | "temporary" | "expiring" | "expired" | "missing" | "unknown"
   services: "healthy" | "degraded" | "unknown"
   restoreLock: "clear" | "present" | "invalid"
   activationLock: "clear" | "present" | "invalid"
@@ -424,7 +424,7 @@ export function parseHostObservabilitySignal(
   if (!["acknowledged", "stale", "missing", "invalid"]
     .includes(String(value.keyEscrow))) return null
   if (!["healthy", "stale", "not-installed", "unknown"].includes(String(value.updateAgent))) return null
-  if (!["valid", "expiring", "expired", "missing", "unknown"].includes(String(value.certificate))) return null
+  if (!["valid", "temporary", "expiring", "expired", "missing", "unknown"].includes(String(value.certificate))) return null
   if (!["healthy", "degraded", "unknown"].includes(String(value.services))) return null
   if (!["clear", "present", "invalid"].includes(String(value.restoreLock))) return null
   if (!["clear", "present", "invalid"].includes(String(value.activationLock))) return null
@@ -528,6 +528,10 @@ export function hostObservabilityObservations(
         : ["unknown", "HOST_UPDATE_AGENT_UNKNOWN"]
   const certificate = signal.certificate === "valid"
     ? ["operational", "HOST_CERTIFICATE_VALID"]
+    // The installer's temporary certificate: it works, no device trusts it, and it is not one to keep. Degraded, so
+    // Go-live (which wants valid) does not tick it and Needs attention says what to do.
+    : signal.certificate === "temporary"
+      ? ["degraded", "HOST_CERTIFICATE_TEMPORARY"]
     : signal.certificate === "expiring"
       ? ["degraded", "HOST_CERTIFICATE_EXPIRING"]
       : signal.certificate === "expired"
