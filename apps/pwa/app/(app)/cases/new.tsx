@@ -204,6 +204,9 @@ export default function NewCaseScreen() {
   const autosaveDraftRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const autosaveInFlightRef = useRef<Promise<void> | null>(null)
   const flushAutosaveRef = useRef<() => void>(() => {})
+  // Set when the clinician has finished the ИЗ № (left the field, or pressed Enter): the case may then be created from the
+  // number alone, as on the web. Typing never sets it.
+  const numberDoneRef = useRef(false)
   const submittingRef = useRef(false)
   const caseIdRef = useRef<string | null>(null)
   const caseLoadedRef = useRef(false)
@@ -353,7 +356,7 @@ export default function NewCaseScreen() {
 
   const tryCreateServerCase = useCallback(async (values: FormInput): Promise<string | null> => {
     if (!draftOwner) throw new Error("Signed-in hospital identity is unavailable")
-    const result = await postPreopServerCase(values, draftIdRef.current, apiFetch, draftOwner)
+    const result = await postPreopServerCase(values, draftIdRef.current, apiFetch, draftOwner, { startedByNumber: numberDoneRef.current })
     if (!result) return null
     if (!result.ok) {
       if (result.status != null) {
@@ -1021,6 +1024,12 @@ export default function NewCaseScreen() {
                 language={language}
                 reference={patientReference}
                 onReferenceChange={setPatientReference}
+                onNumberDone={() => {
+                  if (caseIdRef.current || !getValues("patientNumber")?.trim()) return
+                  numberDoneRef.current = true
+                  if (autosaveDraftRef.current) { clearTimeout(autosaveDraftRef.current); autosaveDraftRef.current = null }
+                  flushAutosaveRef.current()
+                }}
                 allowCorrection
                 onNationalIdAdded={(digits, kind) => {
                   // Held in the form, never saved: what the server accepted is what age and sex may be read from.
