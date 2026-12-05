@@ -626,6 +626,7 @@ function Invoke-WindowWizard {
       Set-RowsVisible @("ClinicalDomain", "ResearchDomain") (-not $ip)
       Set-RowsVisible @("ServerAddress", "PrefixLength", "Gateway", "Dns") $fixed
       Set-RowsVisible @("IpNote") $ip
+      Set-RowsVisible @("DnsNote") (-not $ip)
     }
   }
   function New-TextBox([string] $Value, [switch] $Secret) {
@@ -749,7 +750,7 @@ function Invoke-WindowWizard {
         Add-Field "Gateway" (T "Gateway" "Шлюз") (New-TextBox $a.Gateway) $null
         Add-Field "Dns" (T "DNS servers (comma)" "DNS сървъри (със запетая)") (New-TextBox $a.Dns) $null
         Add-Note -Row "IpNote" (T "The server gets this fixed address itself, so no DNS records and no DHCP reservation are needed. Research is the same address on port 8443. Phones and computers must trust the certificate: it has to be issued for this IP address. The address can become a name later (a server command: losporctl config addresses), but then a new certificate is needed too." "Сървърът получава този постоянен адрес сам, така че не са нужни DNS записи, нито резервация в DHCP. Изследванията са на същия адрес на порт 8443. Телефоните и компютрите трябва да вярват на сертификата: той трябва да е издаден за този IP адрес. По-късно адресът може да стане име (команда на сървъра: losporctl config addresses), но тогава трябва и нов сертификат.")
-        Add-Note (T "Two DNS names in the hospital's DNS, both pointing to this server. If they are missing, the installation waits, shows the server's address and continues once IT adds them. The server takes its address from DHCP; IT reserves it using the MAC address shown at the end." "Две имена в DNS на болницата, и двете към този сървър. Ако липсват, инсталацията изчаква, показва адреса на сървъра и продължава след добавянето им от ИТ. Сървърът получава адреса си от DHCP; ИТ го резервира по MAC адреса, показан накрая.")
+        Add-Note -Row "DnsNote" (T "Two DNS names in the hospital's DNS, both pointing to this server. If they are missing, the installation waits, shows the server's address and continues once IT adds them. The server takes its address from DHCP; IT reserves it using the MAC address shown at the end." "Две имена в DNS на болницата, и двете към този сървър. Ако липсват, инсталацията изчаква, показва адреса на сървъра и продължава след добавянето им от ИТ. Сървърът получава адреса си от DHCP; ИТ го резервира по MAC адреса, показан накрая.")
         Add-Field "HospitalName" (T "Hospital name" "Име на болницата") (New-TextBox $a.HospitalName) $null
         Add-Field "HospitalCity" (T "City" "Град") (New-TextBox $a.HospitalCity) $null
         Add-Field "Proxy" (T "Proxy (optional)" "Прокси (по избор)") (New-TextBox $a.Proxy) $null
