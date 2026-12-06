@@ -267,8 +267,8 @@ export const STRUCTURAL_CONTRACTS = Object.freeze([
   {
     id: "pwa.settings-use-appliance-links",
     source: "pwa",
-    path: "apps/pwa/src/components/settings/SettingsPreferencesView.tsx",
-    required: ['legalDocumentUrl("privacy"', 'legalDocumentUrl("terms"'],
+    path: "apps/pwa/src/components/settings/SettingsSections.tsx",
+    required: ['doc: "privacy" | "terms"', 'legalDocumentUrl(doc, language)'],
     forbidden: ["lospor.org"],
   },
   {
