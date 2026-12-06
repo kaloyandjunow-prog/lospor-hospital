@@ -54,7 +54,7 @@ docker run --rm --entrypoint sh "$curl_image" -c '
 
 # Validate the real Hospital configuration, including reverse proxy and zstd
 # modules, instead of accepting a custom binary that only prints a version.
-docker run --rm "$caddy_image" caddy version | grep -Fq 'v2.11.7'
+docker run --rm "$caddy_image" caddy version | grep -Fq 'v2.11.9'
 modules="$(docker run --rm "$caddy_image" caddy list-modules --packages)"
 printf '%s\n' "$modules" | grep -Fq 'http.handlers.reverse_proxy'
 printf '%s\n' "$modules" | grep -Fq 'http.encoders.zstd'

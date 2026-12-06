@@ -36,7 +36,7 @@ function fixture() {
       nginx: `nginx:1.30.7-alpine@sha256:${"2".repeat(64)}`,
       postgres: `postgres:17.12-trixie@sha256:${"3".repeat(64)}`,
       caddyBuilder: `golang:1.26.11-alpine3.24@sha256:${"4".repeat(64)}`,
-      caddyRuntime: `caddy:2.11.7-alpine@sha256:${"5".repeat(64)}`,
+      caddyRuntime: `caddy:2.11.9-alpine@sha256:${"5".repeat(64)}`,
       curl: `curlimages/curl:8.23.0@sha256:${"6".repeat(64)}`,
       trivy: `aquasec/trivy:0.77.0@sha256:${"7".repeat(64)}`,
     },

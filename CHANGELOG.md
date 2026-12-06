@@ -1,23 +1,20 @@
 # Changelog - LOSPOR Hospital
 
-## [1.18.0] - 2026-12-06
+## [1.18.1] - 2026-12-06
 
-Vendors Core 10.12.0, API 10.12.0, Web 10.12.1 and PWA 10.12.0; Browser stays 0.11.4. **No migration.** The update screen still asks for the verified
-backup first, as for every release.
+Core, API, Web and PWA stay as in 1.18.0 (10.12.0, 10.12.0, 10.12.1, 10.12.0); Browser stays 0.11.4. **No migration.** The update screen still asks for the
+verified backup first, as for every release. A patch: the same schema and the same API as 1.18.0.
 
-### Added
+### Security
 
-- **What is done from a suggestion card folds, and the same is offered again.** A drug, an infusion, a fluid, a shock, a stop, an airway, a line or an
-  event given from a card folds into a greyed row with its tick, the dose and the time, and the card offers the same again in a fresh row below it
-  (a drug stops being offered once its running total reached its maximum). The dose controls close when a dose is charted. In the web and the phone app.
-- **Dismiss and Complication managed.** The card button reads Dismiss (Откажи), not Not now, and so do the suggestion lines and the follow-up panels
-  (timers, reminders, laboratory). Complication managed (Усложнението е овладяно) appears next to it once any suggestion on a complication card
-  was used, and closes the card as done. Checklists keep their Done.
+- **Caddy 2.11.9** (was 2.11.7), the web server that terminates TLS and proxies to the applications. The two releases in between close advisories in
+  `file_server` and `php_fastcgi` (path escapes, a script run through a different path, data-directory exposure), none of which this appliance uses, and add two
+  general hardenings: a request with an invalid or dots-only host is refused with 400, and a request whose `Content-Length` is over the `request_body`
+  limit is refused with 413 at once. The `go-jose/v3` finding (CVE-2026-116587) stays an accepted exception: Caddy 2.11.9 still requires v3, which has no fix.
 
-### Fixed
+### Release tooling (not part of what runs on the appliance)
 
-- **Reintubation and Airway exchange ask the size with buttons.** The two dialogs showed typed text for the tube size, the double-lumen type and side and
-  the LMA size, in the web and the phone app; they now ask what the add-a-device panel asks.
+- The nightly watch reports pinned images and sources that are behind (see [Unreleased]); it found this Caddy.
 
 ## [Unreleased]
 
