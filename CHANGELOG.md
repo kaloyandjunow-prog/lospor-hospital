@@ -25,7 +25,7 @@
   release skips it, as before; the row is still chosen in the release pull request, and the proof's digest is still committed with it.
 ## [1.17.0] - 2026-12-06
 
-Vendors Core, API, Web and PWA 10.11.0; Browser is 0.11.4. **No migration.** The update screen still asks for the verified backup first, as for every
+Vendors Core 10.11.0, Web 10.11.0, API 10.11.1 and PWA 10.11.1; Browser is 0.11.4. **No migration.** The update screen still asks for the verified backup first, as for every
 release. The API drops one route (see Changed).
 
 ### Added
@@ -51,6 +51,11 @@ release. The API drops one route (see Changed).
 - **Quick setup in the intraop timing and the guided tour (with its example case) are gone** from the web, and `GET /v1/cases/demo`, which fed the tour, is removed from the API. Nothing in the
   appliance called it.
 - **The unused `next-pwa` package is removed from the web application**, with the build tools it pulled in.
+- **Queries inside a transaction run one at a time** (API 10.11.1). The bundled clinical baselines, the theatre-change message and the replacement of
+  paediatric drug rules sent several queries at once on one connection, which `pg` 8 reports as deprecated and `pg` 9 removes. The results are the same.
+- **The indicator sweep logs a fixed code only**, never the error object, which can carry case data. This is the edit Hospital already made itself.
+- **The build no longer warns of tracing the whole project** for the folder-exchange health check, and the phone app's patch file is named for the
+  installed version. Neither changes what runs.
 
 ### Security
 
