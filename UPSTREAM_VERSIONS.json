@@ -1,5 +1,5 @@
 {
-  "importedAt": "2026-12-06T07:44:59.436Z",
+  "importedAt": "2026-12-06T07:45:33.121Z",
   "sources": {
     "api": {
       "repository": "kaloyandjunow-prog/lospor-api",
@@ -34,7 +34,7 @@
       "version": "10.11.0",
       "commit": "943cd502dfa07868030cfe00b596295247529b34",
       "path": "vendor/lospor-core",
-      "treeOid": "460b80bdc477bb271dac8a276934dafc11a8fe30"
+      "treeOid": "055217873b2bb944d58027f85149408833e57453"
     },
     "exchangeContract": {
       "owner": "lospor-central",
