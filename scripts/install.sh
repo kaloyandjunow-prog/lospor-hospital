@@ -227,7 +227,9 @@ ask() {
     printf "%s: " "$label" >&2
   fi
   read -r value || value=""
-  eval "$var=\"\${value:-$default}\""
+  # The default is expanded inside eval, never pasted into its text: a default built from an earlier answer (an address,
+  # a name) with a quote or a $( ) in it would otherwise be run as shell code or break the line.
+  eval "$var=\${value:-\$default}"
 }
 
 ask_optional() {

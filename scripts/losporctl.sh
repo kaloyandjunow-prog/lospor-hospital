@@ -169,7 +169,7 @@ grade() {
     keyEscrow:acknowledged|certificate:valid|updateAgent:healthy|updateAgent:not-installed) echo ok ;;
     updateSupply:connected|updateSupply:offline|restoreLock:clear|activationLock:clear) echo ok ;;
     storage:low|storage:unknown|clock:*|backup:aging|offHostBackup:aging|offHostBackup:pending) echo attention ;;
-    offHostBackup:not-configured|keyEscrow:stale|certificate:expiring|certificate:unknown|updateAgent:*) echo attention ;;
+    offHostBackup:not-configured|keyEscrow:stale|certificate:temporary|certificate:expiring|certificate:unknown|updateAgent:*) echo attention ;;
     *) echo action ;;
   esac
 }
@@ -208,6 +208,7 @@ word() {
     *:not-configured) operator_text "not set up" "не е настроено" ;;
     *:stale) operator_text "out of date" "неактуално" ;;
     *:valid) operator_text "valid" "валиден" ;;
+    *:temporary) operator_text "temporary: replace it" "временен: сменете го" ;;
     *:expiring) operator_text "expires soon" "изтича скоро" ;;
     *:expired) operator_text "expired" "изтекъл" ;;
     *:not-installed) operator_text "not used (console updates)" "не се използва (обновяване от конзолата)" ;;

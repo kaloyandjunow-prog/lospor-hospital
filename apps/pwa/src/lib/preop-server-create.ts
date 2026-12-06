@@ -69,12 +69,15 @@ export async function postPreopServerCase(
   draftId: string,
   fetcher: ApiFetch,
   expectedOwner: ExpectedOwner,
+  options: { startedByNumber?: boolean } = {},
 ): Promise<PostPreopServerCaseResult | null> {
   if (!values || Object.keys(values).length === 0) return null
   // A form's own defaults make the object non-empty, so an emptiness check alone
   // let merely opening "New case" create a server draft once the debounce fired.
   // Require something a clinician actually entered.
-  if (!hasClinicianEnteredContent(values)) return null
+  // The ИЗ № is what starts a case, but only once the clinician has finished it (left the field or pressed Enter):
+  // never while it is being typed, so a half-typed number does not become a patient link.
+  if (!options.startedByNumber && !hasClinicianEnteredContent(values)) return null
 
   try {
     const patientNumber = values.patientNumber?.trim()

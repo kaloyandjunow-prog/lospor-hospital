@@ -55,7 +55,6 @@ vi.mock("sonner", () => ({
 }))
 vi.mock("@/lib/autosave-manager", () => ({ autosaveManager: hoisted.autosave, onEventRefused: () => () => {} }))
 vi.mock("@/lib/case-outbox", () => ({ onOutboxChange: () => () => {} }))
-vi.mock("@/context/TourContext", () => ({ useTour: () => ({ setCurrentFormStep: () => {} }) }))
 vi.mock("@/hooks/useCaseLock", () => ({
   useCaseLock: () => ({ isWatching: false, holderName: null, takeover: () => {} }),
 }))

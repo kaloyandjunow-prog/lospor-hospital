@@ -122,6 +122,7 @@ describe("host-observability Status projection", () => {
       signal({ storage: "unknown", backup: "invalid", offHostBackup: "invalid", updateAgent: "not-installed", certificate: "missing", restoreLock: "present", activationLock: "present" }),
       signal({ restoreLock: "invalid", activationLock: "invalid" }),
       signal({ backup: "missing", offHostBackup: "missing", certificate: "unknown" }),
+      signal({ certificate: "temporary" }),
       signal({ offHostBackup: "not-configured" }),
       signal({ offHostBackup: "aging" }),
       signal({ updateSupply: "offline" }),

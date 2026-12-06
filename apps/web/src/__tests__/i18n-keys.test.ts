@@ -62,7 +62,7 @@ function usedKeys(): Map<string, string> {
     // A file scoped to exactly one namespace has it prefixed onto every key.
     // Files with several (or a dynamic one) are read as full paths, which is
     // how this codebase writes them.
-    const namespaces = [...src.matchAll(/(?:useTranslations|getTranslations)\(\s*"([^"]+)"\s*\)/g)].map(m => m[1])
+    const namespaces = [...new Set([...src.matchAll(/(?:useTranslations|getTranslations)\(\s*"([^"]+)"\s*\)/g)].map(m => m[1]))]
     const prefix = namespaces.length === 1 ? `${namespaces[0]}.` : ""
 
     for (const match of src.matchAll(/\bt\(\s*"([a-zA-Z0-9_.]+)"/g)) {

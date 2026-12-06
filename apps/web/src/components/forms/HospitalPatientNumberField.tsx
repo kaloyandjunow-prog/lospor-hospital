@@ -33,7 +33,9 @@ export function HospitalPatientNumberField({
       <Label htmlFor="hospital-patient-number" className="text-xs font-semibold uppercase tracking-wide text-slate-500">
         {bg ? "Болничен номер на пациента" : "Hospital patient number"} <span className="text-red-500">*</span>
       </Label>
-      <Input id="hospital-patient-number" autoComplete="off" maxLength={128} className={inputClassName} {...registration} />
+      <Input id="hospital-patient-number" autoComplete="off" maxLength={128} className={inputClassName} {...registration}
+        // Enter finishes the number like leaving the field does (which saves the case); it must not submit the whole form.
+        onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur() } }} />
       <p className="text-xs text-slate-400">
         {bg
           ? "Остава в болницата. Към централния регистър се изпраща само псевдоним."

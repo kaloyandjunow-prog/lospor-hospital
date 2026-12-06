@@ -1,5 +1,25 @@
 # Changelog - LOSPOR Web App
 
+## [10.11.0] - 2026-12-06
+
+Released with Core 10.11.0, API 10.11.0 and PWA 10.11.0. **Ship it with the API 10.11.0**: it asks for `period=all` and the trends.
+
+### Added
+
+- **Intraosseous access** in the Vascular access tab and from the `IO access` event: the place, the side, the needle (15, 25, 45 mm or
+  manual) and when, as the other lines; a needle that fails stays on the list, marked failed.
+- **Indicators for all time**, next to 30 days, 90 days and 1 year, with a section of trends by month and by year (the figures are
+  Core's, the charts Recharts). A figure never recorded says so. Names as set by the clinician: "За всички времена", "По година",
+  "Дейност и профил на случаите", "Възстановяване от анестезия", "Медикаменти и техника на анестезия", "Време и документация".
+
+### Changed
+
+- The context menu (copy, paste) stays inside text fields.
+
+### Removed
+
+- **Quick setup** in the intraop timing and **the guided tour** (with its example case); `driver.js` is gone.
+
 ## [10.10.1] - 2026-12-01
 
 A patch of the Web alone; Core and API stay 10.10.0.
@@ -24,7 +44,7 @@ A patch of the Web alone; Core and API stay 10.10.0.
 
 ### Security
 
-- `minimatch` 11.0.8 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75, medium). Development tooling only; nothing in what runs for a user changes.
+- `minimatch` 11.0.10 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 and GHSA-3924-r96c-gp9w, medium). `terser` 5.51.4 (GHSA-6jpm-p5cq-9q44, medium; build tooling only). Development tooling only; nothing in what runs for a user changes.
 
 ## [10.10.0] - 2026-12-01
 

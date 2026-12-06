@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest"
-import { hasClinicianEnteredContent } from "./preop-server-create"
+import { describe, expect, it, vi } from "vitest"
+import { hasClinicianEnteredContent, postPreopServerCase } from "./preop-server-create"
 
 /**
  * Opening "New case" used to be enough to create a server draft.
@@ -62,5 +62,38 @@ describe("hasClinicianEnteredContent", () => {
   it("does not count an empty string as entry", () => {
     // A field touched and cleared is still not a recorded observation.
     expect(hasClinicianEnteredContent({ ...freshForm, surgeryName: "" })).toBe(false)
+  })
+})
+
+/**
+ * The ИЗ № starts a case (as on the web), but only once it is finished: the field left, or Enter. Typing never does, so a
+ * half-typed number does not become a patient link; a case from the number alone is made only when the screen says so.
+ */
+describe("postPreopServerCase and the ИЗ № alone", () => {
+  const owner = { userId: "u1", institutionId: "i1" }
+  const numberOnly = { clinicalMode: "ADULT", patientNumber: "12345", diagnoses: [], procedures: [], comorbidities: [], currentMedications: [], allergyDetails: [], labResults: [] } as never
+  const refusing = () => vi.fn(async () => new Response(JSON.stringify({ error: "x" }), { status: 500 }))
+
+  it("does nothing for the number alone while it is only typed", async () => {
+    const fetcher = refusing()
+    expect(await postPreopServerCase(numberOnly, "draft-1", fetcher as never, owner)).toBeNull()
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it("creates the case from the number once it is finished, with the number in the create request", async () => {
+    const fetcher = refusing()
+    await postPreopServerCase(numberOnly, "draft-1", fetcher as never, owner, { startedByNumber: true })
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    const [path, init] = fetcher.mock.calls[0] as unknown as [string, { method: string; body: string }]
+    expect(path).toBe("/api/cases")
+    expect(init.method).toBe("POST")
+    expect(JSON.parse(init.body).patientNumber).toBe("12345")
+  })
+
+  it("still needs a number: finishing an empty field creates nothing", async () => {
+    const fetcher = refusing()
+    const result = await postPreopServerCase({ ...(numberOnly as object), patientNumber: " " } as never, "draft-1", fetcher as never, owner, { startedByNumber: true })
+    expect(result).toMatchObject({ ok: false })
+    expect(fetcher).not.toHaveBeenCalled()
   })
 })

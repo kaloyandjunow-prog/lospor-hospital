@@ -65,6 +65,8 @@ export function attentionItems(input: {
   const certificate = code("host-certificate")
   if (certificate === "HOST_CERTIFICATE_EXPIRED" || certificate === "HOST_CERTIFICATE_MISSING") {
     add({ id: "certificate", level: "now", en: "The HTTPS certificate has expired or is missing. Browsers and phones will refuse the site.", bg: "HTTPS сертификатът е изтекъл или липсва. Браузърите и телефоните няма да отварят сайта.", href: OVERVIEW, actionEn: "Hospital IT: sudo losporctl config certificate", actionBg: "ИТ отдел: sudo losporctl config certificate" })
+  } else if (certificate === "HOST_CERTIFICATE_TEMPORARY") {
+    add({ id: "certificate", level: "today", en: "The HTTPS certificate is the temporary one: every device warns and phones cannot install the app.", bg: "HTTPS сертификатът е временният: всяко устройство предупреждава и телефоните не могат да инсталират приложението.", href: OVERVIEW, actionEn: "Hospital IT: sudo losporctl config certificate operator FULLCHAIN KEY CA", actionBg: "ИТ отдел: sudo losporctl config certificate operator FULLCHAIN KEY CA" })
   } else if (certificate === "HOST_CERTIFICATE_EXPIRING") {
     add({ id: "certificate", level: "soon", en: "The HTTPS certificate expires within 30 days.", bg: "HTTPS сертификатът изтича до 30 дни.", href: OVERVIEW, actionEn: "Hospital IT: renew it", actionBg: "ИТ отдел: подновете го" })
   }

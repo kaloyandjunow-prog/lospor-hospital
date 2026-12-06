@@ -12,7 +12,7 @@ import { gasFootprint } from "./volatile"
  * numbers and flags only: no free text, no identifiers beyond the theatre and
  * the anaesthesiologist the ward figures are grouped by.
  */
-export const CASE_SUMMARY_VERSION = 3
+export const CASE_SUMMARY_VERSION = 4
 
 export type CaseIndicatorSummary = {
   v: number
@@ -22,6 +22,8 @@ export type CaseIndicatorSummary = {
   /** Day of the week (0 Sunday) and hour, in the case's own timezone. */
   weekday: number
   hour: number
+  /** The calendar day it started (YYYY-MM-DD), in the case's own timezone (10.10; absent before version 4). */
+  day?: string
   mode: "ADULT" | "PEDIATRIC"
   ageBand: string | null
   ageYears: number | null
@@ -165,14 +167,18 @@ function minutesBelow(
   return { covered, below: low }
 }
 
-function localParts(date: Date, timezone: string | null): { weekday: number; hour: number } {
+function localParts(date: Date, timezone: string | null): { weekday: number; hour: number; day: string } {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone ?? "Europe/Sofia", weekday: "short", hour: "2-digit", hour12: false }).formatToParts(date)
-    const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.find(part => part.type === "weekday")?.value ?? "")
-    const hour = Number(parts.find(part => part.type === "hour")?.value) % 24
-    return { weekday: weekday < 0 ? date.getUTCDay() : weekday, hour: Number.isFinite(hour) ? hour : date.getUTCHours() }
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: timezone ?? "Europe/Sofia", weekday: "short", hour: "2-digit", hour12: false, year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(date)
+    const part = (type: string) => parts.find(item => item.type === type)?.value ?? ""
+    const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(part("weekday"))
+    const hour = Number(part("hour")) % 24
+    const day = /^\d{4}$/.test(part("year")) ? `${part("year")}-${part("month")}-${part("day")}` : date.toISOString().slice(0, 10)
+    return { weekday: weekday < 0 ? date.getUTCDay() : weekday, hour: Number.isFinite(hour) ? hour : date.getUTCHours(), day }
   } catch {
-    return { weekday: date.getUTCDay(), hour: date.getUTCHours() }
+    return { weekday: date.getUTCDay(), hour: date.getUTCHours(), day: date.toISOString().slice(0, 10) }
   }
 }
 
@@ -242,6 +248,7 @@ export function summarizeCaseIndicators(input: CaseIndicatorInput, config: Indic
     durationMin,
     weekday: local.weekday,
     hour: local.hour,
+    day: local.day,
     mode: input.clinicalMode,
     ageBand: band?.key ?? null,
     ageYears: input.ageDays != null ? Math.floor(input.ageDays / 365.25) : null,

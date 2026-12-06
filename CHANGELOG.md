@@ -23,6 +23,44 @@
   **The release build runs it by itself** for a release whose compatibility row says `service-compatible`: the `rollback-proof` job proves that
   release's own new migrations against the previous published release, and the candidate is not built if a gate fails. A `backup-required`
   release skips it, as before; the row is still chosen in the release pull request, and the proof's digest is still committed with it.
+## [1.17.0] - 2026-12-06
+
+Vendors Core, API, Web and PWA 10.11.0; Browser is 0.11.4. **No migration.** The update screen still asks for the verified backup first, as for every
+release. The API drops one route (see Changed).
+
+### Added
+
+- **Intraosseous access is an access like the others.** The access tree has "Intraosseous" with four places (proximal tibia, distal tibia, proximal
+  humerus, distal femur), each right or left, and a needle of 15, 25 or 45 mm or a manual needle. It can be planned at the preoperative visit, recorded
+  as already in place, or placed in the operating room, where the event and the line are written together. The research export carries it as one
+  OMOP row. Nothing is added to the database: the side is part of the site code and the needle is the line's size and unit.
+- **Indicators over all time, with trends.** The indicator screens, in the web and the phone app, offer "All time" beside the periods, group by the
+  local day, show postoperative nausea and vomiting as observed against expected, and chart each figure by month and by year. The figures behind them
+  are worked out in the background, so opening the screen no longer waits for them.
+- **Phone app:** settings are in sections, in the web's order, each on its own page, and Account changes the password and signs out the other
+  devices. The Timing tab has case notes (1000 characters). A running fluid of the same kind asks whether to stop the first one, run both, or cancel.
+  The long-press menu (cut, copy, paste) stays inside text fields, and Enter in a search field adds what the web's Enter adds.
+- **ИЗ № in the phone app.** Finishing the ИЗ № starts the case, as it does on the web.
+- **A guided installation with two paths.** "Standard" asks the few questions a hospital must answer (plain wording, answers checked as given, a review
+  page and a to-do list at the end); "Advanced" keeps every option. The console installer and the Windows wizard behave the same, and their wording
+  was rewritten in the register of an installer, in English and Bulgarian. The wizard shows the note about DNS names only in DNS mode.
+
+### Changed
+
+- **Go-live: a temporary certificate is never ticked as done.** It is listed as still to do until a real certificate is installed.
+- **Quick setup in the intraop timing and the guided tour (with its example case) are gone** from the web, and `GET /v1/cases/demo`, which fed the tour, is removed from the API. Nothing in the
+  appliance called it.
+- **The unused `next-pwa` package is removed from the web application**, with the build tools it pulled in.
+
+### Security
+
+- **The database image now runs OpenSSL 3.5.10** (was 3.5.7), from the Debian snapshot of 2026-12-05. This removes CVE-2026-107494 and
+  CVE-2026-124709, which the nightly security watch reported from 2026-12-04. PostgreSQL itself, its source and the build stage are unchanged; only the
+  runtime stage and a new image label (`org.lospor.build.runtime-debian-snapshot`) differ.
+- **Caddy and the curl worker are built again**, which takes the same OpenSSL fix (3.5.10-r0) and busybox 1.37.0-r31 (CVE-2026-140044) from Alpine.
+- **`minimatch` 11.0.10** (GHSA-3924-r96c-gp9w and earlier advisories) and **`terser` 5.51.4** (GHSA-6jpm-p5cq-9q44) in the applications' build tools.
+  Neither is part of what runs on the appliance.
+
 ## [1.16.1] - 2026-12-01
 
 Vendors Core and API 10.10.0 and Web and PWA 10.10.1; Browser stays 0.11.3. **No migration.** The update screen still asks for the verified backup first, as

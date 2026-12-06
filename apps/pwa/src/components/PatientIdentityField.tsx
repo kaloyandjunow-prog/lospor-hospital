@@ -17,6 +17,8 @@ type Props = {
   reference: PatientReference | null
   onReferenceChange: (reference: PatientReference) => void
   allowCorrection: boolean
+  /** The ИЗ № is finished (the field was left, or Enter was pressed): the case may be created from it. Never while typing. */
+  onNumberDone?: () => void
   /** Whether this site permits linking by national identifier (ЕГН/ЛНЧ) at all. */
   egnPermitted: boolean
   /** The server accepted this national number for the case: the form holds it (never saved) so age and sex can be read from a valid ЕГН. */
@@ -38,6 +40,7 @@ export function PatientIdentityField({
   reference,
   onReferenceChange,
   allowCorrection,
+  onNumberDone,
   egnPermitted,
   onNationalIdAdded,
 }: Props) {
@@ -77,6 +80,9 @@ export function PatientIdentityField({
             maxLength={128}
             autoCapitalize="characters"
             autoCorrect={false}
+            returnKeyType="done"
+            onBlur={onNumberDone}
+            onSubmitEditing={onNumberDone}
             accessibilityLabel={label}
           />
           <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 16, marginTop: 6 }}>

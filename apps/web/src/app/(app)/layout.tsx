@@ -8,8 +8,6 @@ import { SignOutButton } from "@/components/SignOutButton"
 import { getTranslations, getLocale } from "next-intl/server"
 import { SettingsMenu } from "@/components/SettingsMenu"
 import { OngoingCasesButton } from "@/components/OngoingCasesButton"
-import { TourManager } from "@/components/TourManager"
-import { TourButton } from "@/components/TourButton"
 import { OnboardingGate } from "@/components/OnboardingGate"
 import { OfflineLibraryBanner } from "@/components/OfflineLibraryBanner"
 import { OutboxBadge } from "@/components/OutboxBadge"
@@ -31,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const locale = await getLocale()
 
   return (
-    <TourManager>
+    <>
     <AccountLocaleSync
       accountId={session.user.id}
       accountLocale={session.user.preferences?.ui?.locale ?? session.user.preferredLocale}
@@ -92,7 +90,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
           <div className="flex items-center gap-1 sm:gap-3 md:ml-0 ml-auto md:justify-self-end">
             <OutboxBadge />
-            <TourButton />
             <span data-tour="settings-menu">
               <SettingsMenu userName={session.user?.name} institutionId={session.user?.institutionId} institutionName={session.user?.institutionName} currentLocale={locale} role={session.user.role} lastLoginAt={session.user.lastLoginAt} />
             </span>
@@ -137,6 +134,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </span>
       </footer>
     </div>
-    </TourManager>
+    </>
   )
 }

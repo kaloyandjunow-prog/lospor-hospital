@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import type { VascularLine } from "@lospor/core/vascular-access-lines"
-import { VASCULAR_CATALOG_LEAVES, vascularChoices, vascularTypeOfSite, suggestedArterialGauge, suggestedPeripheralGauge, type VascularPatient, type VascularType } from "@lospor/core/vascular-smart"
+import { VASCULAR_CATALOG_LEAVES, ioPlaceOf, vascularChoices, vascularTypeOfSite, suggestedArterialGauge, suggestedPeripheralGauge, type VascularPatient, type VascularType } from "@lospor/core/vascular-smart"
 import { VascularSmartPanel, type VascularClinicalEvent, type VascularSmartRequest } from "./VascularSmartPanel"
 
 /**
@@ -38,7 +38,7 @@ export function VascularSmart({
   const working = lines.filter(line => !line.failed)
   const ordered = lines.map((line, index) => ({ line, index })).sort((a, b) => Number(!!a.line.failed) - Number(!!b.line.failed) || b.index - a.index)
 
-  const typeName = (type: VascularType, site?: string) => type === "CENTRAL" ? (site?.startsWith("PICC") ? t("picc") : t("central")) : t(type === "PERIPHERAL" ? "peripheral" : "arterial")
+  const typeName = (type: VascularType, site?: string) => type === "CENTRAL" ? (site?.startsWith("PICC") ? t("picc") : t("central")) : t(type === "PERIPHERAL" ? "peripheral" : type === "INTRAOSSEOUS" ? "intraosseous" : "arterial")
   const toggleType = (type: VascularType) => {
     const selected = request?.type === type && request.replacesIndex == null && !request.ward
     setRequest(selected ? null : { type, source: "tab" })
@@ -78,7 +78,7 @@ export function VascularSmart({
           <p className="rounded-xl border border-dashed border-slate-300 dark:border-[#333] p-3 text-sm text-slate-500" data-testid="vascular-smart-empty">{t("none")}</p>
         ) : ordered.map(({ line, index }) => {
           const type = vascularTypeOfSite(line.site) ?? "PERIPHERAL"
-          const detail = [line.depthCm ? `${line.depthCm} cm` : null, line.lumens ? t("lumenCount", { count: line.lumens }) : null, type === "PERIPHERAL" ? null : siteLabel(line.site)].filter(Boolean).join(" · ")
+          const detail = [line.depthCm ? `${line.depthCm} cm` : null, line.lumens ? t("lumenCount", { count: line.lumens }) : null, type === "PERIPHERAL" ? null : type === "INTRAOSSEOUS" ? `${siteLabel(ioPlaceOf(line.site))}, ${siteLabel(line.site)}` : siteLabel(line.site)].filter(Boolean).join(" · ")
           return (
             <div key={`${line.id ?? line.site}-${index}`} data-testid={`vascular-smart-line-${index}`}
               className={`flex items-center gap-2 rounded-xl border border-slate-200 dark:border-[#333] bg-slate-50 dark:bg-[#171717] px-3 py-2 ${line.failed ? "opacity-70 border-dashed" : ""}`}>
@@ -122,7 +122,7 @@ export function VascularSmart({
         </div>
         {showCatalog && (
           <div data-testid="vascular-smart-catalog-list" className="rounded-xl border border-slate-200 dark:border-[#333] p-3 space-y-3">
-            {(["PERIPHERAL", "ARTERIAL", "CENTRAL"] as const).map(group => {
+            {(["PERIPHERAL", "ARTERIAL", "CENTRAL", "INTRAOSSEOUS"] as const).map(group => {
               const sites = VASCULAR_CATALOG_LEAVES.filter(site => site.group === group)
               return (
                 <div key={group} className="space-y-1.5">

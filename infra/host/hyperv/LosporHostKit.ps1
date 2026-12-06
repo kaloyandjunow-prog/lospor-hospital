@@ -313,7 +313,7 @@ function Test-LosporInstallAnswers([hashtable] $Answers) {
     # clinical address is that address; Research is the same address on a port.
     $address = & $value "ServerAddress"
     if (-not (Test-LosporIpv4 $address)) { & $add "ServerAddress" "The server address must be an IPv4 address, for example 192.168.1.50." "Адресът на сървъра трябва да е IPv4 адрес, например 192.168.1.50." }
-    elseif ($address -match '^(0|127|169\.254|22[4-9]|2[3-5][0-9])\.') { & $add "ServerAddress" "Choose the fixed address this server will have on the hospital network." "Изберете постоянния адрес, който сървърът ще има в болничната мрежа." }
+    elseif ($address -match '^(0|127|169\.254|22[4-9]|2[3-5][0-9])\.') { & $add "ServerAddress" "Enter a valid fixed address for the server on the hospital network." "Въведете валиден постоянен адрес на сървъра в болничната мрежа." }
     $prefix = & $value "PrefixLength"
     if ($prefix -notmatch '^\d{1,2}$' -or [int] $prefix -lt 8 -or [int] $prefix -gt 30) { & $add "PrefixLength" "The network prefix is a number from 8 to 30, for example 24 for 255.255.255.0." "Дължината на мрежовия префикс е число от 8 до 30, например 24 за 255.255.255.0." }
     $gateway = & $value "Gateway"
@@ -321,8 +321,8 @@ function Test-LosporInstallAnswers([hashtable] $Answers) {
     elseif ($address -and (Test-LosporIpv4 $address) -and $address -eq $gateway) { & $add "Gateway" "The gateway cannot be the server's own address." "Шлюзът не може да е адресът на самия сървър." }
     $dnsText = & $value "Dns"
     $dnsServers = @($dnsText -split '[,\s;]+' | Where-Object { $_ })
-    if ($dnsServers.Count -eq 0 -or @($dnsServers | Where-Object { -not (Test-LosporIpv4 $_) }).Count -gt 0) { & $add "Dns" "Give one or two DNS servers as IPv4 addresses, separated by a comma." "Дайте един или два DNS сървъра като IPv4 адреси, разделени със запетая." }
-    if ((& $value "AccessMode") -eq "ip" -and $mode -eq "acme") { & $add "TlsMode" "A public authority does not issue certificates for an IP address. Use the hospital's own authority, or a local certificate for testing." "Публичен удостоверител не издава сертификати за IP адрес. Използвайте собствения удостоверителен център на болницата или локален сертификат за тест." }
+    if ($dnsServers.Count -eq 0 -or @($dnsServers | Where-Object { -not (Test-LosporIpv4 $_) }).Count -gt 0) { & $add "Dns" "Enter one or two DNS servers as IPv4 addresses, separated by a comma." "Въведете един или два DNS сървъра като IPv4 адреси, разделени със запетая." }
+    if ((& $value "AccessMode") -eq "ip" -and $mode -eq "acme") { & $add "TlsMode" "A public authority does not issue certificates for an IP address. Use the hospital certificate authority, or a local certificate for testing." "Публичен удостоверител не издава сертификати за IP адрес. Използвайте собствения удостоверителен център на болницата или локален сертификат за тест." }
   }
   if ((& $value "AccessMode") -ne "ip") {
     if ($clinical -notmatch $hostname) { & $add "ClinicalDomain" "The clinical address must be a full DNS name, for example lospor.hospital.bg." "Клиничният адрес трябва да е пълно DNS име, например lospor.hospital.bg." }

@@ -3,12 +3,13 @@
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
 import { installFieldCentring } from "@/lib/centre-field"
+import { allowsContextMenu } from "@/lib/context-menu"
 import { initClockZone } from "@/lib/clock-zone"
 
 /**
  * Two rules for the whole web app (10.8.0).
  *
- * - No browser context menu (right click, or a long press on a tablet), except
+ * - No browser context menu (right click, or a long press on a tablet), except inside a field that takes text,
  *   on the sign-in screen (a password manager or paste may be needed there),
  *   and inside anything marked `data-allow-context-menu`. The two-factor code
  *   field is marked `data-no-context-menu` and never has one, sign-in or not.
@@ -25,6 +26,8 @@ export function GlobalInteractionGuards() {
       if ((event.target as Element | null)?.closest?.("[data-no-context-menu]")) { event.preventDefault(); return }
       if (CONTEXT_MENU_PATHS.some(path => pathname?.startsWith(path))) return
       if ((event.target as Element | null)?.closest?.("[data-allow-context-menu]")) return
+      // Inside a field that takes text the menu is how a number is pasted (an ИЗ № or ЕГН from the hospital system).
+      if (allowsContextMenu(event.target)) return
       event.preventDefault()
     }
     document.addEventListener("contextmenu", onContextMenu)

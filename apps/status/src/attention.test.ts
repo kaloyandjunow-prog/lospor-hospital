@@ -38,6 +38,12 @@ describe("needs attention today", () => {
     expect(items.find(item => item.id === "backup")?.href).toBe("/status/maintenance#maintenance-backups")
   })
 
+  it("says today that the temporary certificate is to be replaced, and where the command is", () => {
+    const items = attentionItems({ ...quiet, components: [component("host-certificate", "degraded", "HOST_CERTIFICATE_TEMPORARY")] })
+    expect(items.map(item => [item.id, item.level])).toEqual([["certificate", "today"]])
+    expect(items[0].actionEn).toContain("losporctl config certificate")
+  })
+
   it("asks for a restore drill when none passed in three months, and sooner when the last one failed", () => {
     const old = attentionItems({ ...quiet, components: [], maintenance: { ...quiet.maintenance, drills: [{ ...recentDrill, completedAt: "2026-05-01T08:00:00Z" }] } })
     expect(old.find(item => item.id === "drill")).toMatchObject({ level: "soon" })

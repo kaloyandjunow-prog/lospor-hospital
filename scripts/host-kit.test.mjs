@@ -648,7 +648,7 @@ test("the wizard follows the installation in a window, and the console keeps its
   assert.match(progressWindow, /BeginInvoke\(\)/)
   assert.match(progressWindow, /System\.Windows\.Forms\.ProgressBar/)
   // Closing it early says what is then left undone.
-  assert.match(progressWindow, /the installation media are not removed and the server is not started for you/)
+  assert.match(progressWindow, /the installation media are not removed and the server is not started/)
 })
 
 test("the kit reports each stage, and the server's step, for the progress window", () => {

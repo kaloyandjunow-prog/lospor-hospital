@@ -28,8 +28,6 @@ import {
   shiftDateKey,
   startInstantForWallClock,
 } from "@/lib/intraop-time"
-import { TEMPLATES, type Template } from "./timeline-templates"
-import { AIRWAY_DEVICES_WITH_SUBOPTIONS } from "@lospor/core/intraop"
 import { serverNow } from "@/lib/intraop-clock"
 
 /** Now on the server clock, in the case zone (10.9.0): never the clock or the zone of this computer. */
@@ -40,7 +38,7 @@ function nowHHMM(zone: string | null) {
 
 export function TimelineSection({
   t, control, watch, setValue, getValues, onAutoSave,
-  timeErrors, setTimeErrors, monDefaultsAppliedRef, setAdvancedMonOpen, setAirwayExpandedDevice, onEndCorrectionOpen,
+  timeErrors, setTimeErrors, onEndCorrectionOpen,
 }: {
   t: (key: string, values?: Record<string, string | number>) => string
   control: Control<IntraopFormFields>
@@ -50,14 +48,10 @@ export function TimelineSection({
   onAutoSave?: (data: IntraopData) => void
   timeErrors: { startTime?: boolean; endTime?: boolean }
   setTimeErrors: (updater: (e: { startTime?: boolean; endTime?: boolean }) => { startTime?: boolean; endTime?: boolean }) => void
-  monDefaultsAppliedRef: { current: boolean }
-  setAdvancedMonOpen: (value: boolean) => void
-  setAirwayExpandedDevice: (v: string | null) => void
   /** The reasons box for a changed end is open (10.1.0): the floating questions step aside meanwhile. */
   onEndCorrectionOpen?: (open: boolean) => void
 }) {
   const locale = useLocale()
-  const [showTemplates, setShowTemplates]   = useState(false)
   // The start and the end are each set from one floating card with the 24-hour wheel (10.9.0), not beside the button and again
   // in a prompt under it: one place to choose a time, and it takes no room in the page.
   const [popover, setPopover] = useState<"start" | "end" | null>(null)
@@ -193,50 +187,8 @@ export function TimelineSection({
     if (endTime) requestEndWallClock(endTime, offset)
   }
 
-  function applyTemplate(tpl: Template) {
-    const currentDevs: string[] = watch("airwayDevices") ?? []
-    const currentTech: string[] = watch("techniques") ?? []
-    if (currentDevs.length || currentTech.length) {
-      if (!window.confirm(t("intraop.timeline.confirmTemplate", { label: t(tpl.labelKey) }))) return
-    }
-    setValue("techniques", tpl.techniques)
-    setValue("airwayDevices", tpl.airwayDevices)
-    if (tpl.airwayTools) setValue("airwayTools", tpl.airwayTools)
-    const MON_FIELDS = ["ecg","spO2Monitor","nbpMonitor","etco2Monitor","tempMonitor","invasiveBP","cvpMonitor","paCatheter","tee","bis","entropyMonitor","nirsMonitor","evokedPotentials","tofMonitor","urinaryCatheter","stomachTube"] as const satisfies readonly (keyof IntraopFormFields)[]
-    MON_FIELDS.forEach(f => setValue(f, tpl.monitoring[f] ?? false))
-    monDefaultsAppliedRef.current = true
-    const ADVANCED = ["etco2Monitor","tempMonitor","invasiveBP","cvpMonitor","paCatheter","tee","bis","entropyMonitor","nirsMonitor","evokedPotentials","tofMonitor","urinaryCatheter","stomachTube"] as const
-    if (ADVANCED.some(f => tpl.monitoring[f])) setAdvancedMonOpen(true)
-    const suboptions: readonly string[] = AIRWAY_DEVICES_WITH_SUBOPTIONS
-    const firstSub = tpl.airwayDevices.find(device => suboptions.includes(device))
-    if (firstSub) setAirwayExpandedDevice(firstSub)
-    setShowTemplates(false)
-  }
-
   return (
     <SectionCard title={t("intraop.timeline.title")}>
-      {/* Quick Setup */}
-      <div>
-        <button type="button"
-          onClick={() => setShowTemplates(v => !v)}
-          className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors border border-slate-200 dark:border-[#333] rounded-lg px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-[#1e1e1e]">
-          <span className={`transition-transform text-xs ${showTemplates ? "rotate-90" : ""}`}>▶</span>
-          {t("intraop.timeline.quickSetup")}
-        </button>
-        {showTemplates && (
-          <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {TEMPLATES.map(tpl => (
-              <button key={tpl.id} type="button"
-                onClick={() => applyTemplate(tpl)}
-                className="text-left rounded-lg border-2 border-slate-200 dark:border-[#333] px-3 py-2.5 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/10 dark:hover:border-blue-600 transition-all group">
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 group-hover:text-blue-700 dark:group-hover:text-blue-300">{t(tpl.labelKey)}</p>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{t(tpl.descKey)}</p>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* START CASE: one button; the time is chosen in the floating card it opens */}
         <div className="relative space-y-1">

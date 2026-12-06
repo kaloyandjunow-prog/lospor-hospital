@@ -43,7 +43,8 @@ printf '%s\n' "${HOSPITAL_EXTERNAL_AI_DEFAULT:-}" > "$INSTALL_RECORD.external-ai
 printf '%s\n' "${HOSPITAL_SUPPORT_URL:-}" > "$INSTALL_RECORD.support-url"
 printf '%s\n' "${HOSPITAL_UPDATE_SUPPLY_MODE:-}" > "$INSTALL_RECORD.update-supply"
 printf '%s|%s|%s\n' "${HOSPITAL_STATUS_ALLOWED_CIDRS:-}" "${HOSPITAL_RESEARCH_ALLOWED_CIDRS:-}" "${HOSPITAL_NETWORK_ALLOW_ALL_PRIVATE:-}" > "$INSTALL_RECORD.networks"
-printf 'HOSPITAL_CLINICAL_DOMAIN=c.test.invalid\nHOSPITAL_STATUS_PORT=3443\n' > .env
+printf 'HOSPITAL_CLINICAL_DOMAIN=%s\nHOSPITAL_STATUS_PORT=3443\nHOSPITAL_TLS_MODE=%s\n' "${HOSPITAL_CLINICAL_DOMAIN:-c.test.invalid}" "${HOSPITAL_TLS_MODE:-}" > .env
+printf '%s|%s|%s|%s\n' "${HOSPITAL_TLS_MODE:-}" "${HOSPITAL_RESEARCH_DOMAIN:-}" "${HOSPITAL_INSTALL_SUPPLY_MODE:-}" "${HOSPITAL_INSTALL_PATH:-}" > "$INSTALL_RECORD.site"
 printf 'reached\n' > "$INSTALL_RECORD"
 STUB
 # The offline launcher is a peer of the online one, not a fallback: the guided
@@ -54,7 +55,8 @@ cat > "$work/scripts/load-offline.sh" <<'STUB'
 cat > "$INSTALL_RECORD.stdin"
 printf '%s\n' "${LOSPOR_DEFAULT_LOCALE:-}" > "$INSTALL_RECORD.locale"
 printf '%s\n' "${HOSPITAL_UPDATE_SUPPLY_MODE:-}" > "$INSTALL_RECORD.update-supply"
-printf 'HOSPITAL_CLINICAL_DOMAIN=c.test.invalid\nHOSPITAL_STATUS_PORT=3443\n' > .env
+printf 'HOSPITAL_CLINICAL_DOMAIN=%s\nHOSPITAL_STATUS_PORT=3443\nHOSPITAL_TLS_MODE=%s\n' "${HOSPITAL_CLINICAL_DOMAIN:-c.test.invalid}" "${HOSPITAL_TLS_MODE:-}" > .env
+printf '%s|%s|%s|%s\n' "${HOSPITAL_TLS_MODE:-}" "${HOSPITAL_RESEARCH_DOMAIN:-}" "${HOSPITAL_INSTALL_SUPPLY_MODE:-}" "${HOSPITAL_INSTALL_PATH:-}" > "$INSTALL_RECORD.site"
 printf 'offline\n' > "$INSTALL_RECORD.launcher"
 printf 'reached\n' > "$INSTALL_RECORD"
 STUB
@@ -111,14 +113,14 @@ ok "a mismatched release lock stops the install before anything is pulled"
 rm -f "$work/record"
 printf 'not-a-digest\n' > "$work/answers"
 if run_guided < "$work/answers"; then fail "a malformed digest was accepted"; fi
-grep -q "not a SHA-256 digest" "$work/out" || fail "malformed digest not reported as such"
+grep -q "Invalid SHA-256 digest" "$work/out" || fail "malformed digest not reported as such"
 ok "a malformed digest is refused before any comparison"
 
 # 3. Mismatched administrator passwords stop the install.
 rm -f "$work/record"
 printf '%s\nfirst-secret\nsecond-secret\n' "$real_digest" > "$work/answers"
 if run_guided < "$work/answers"; then fail "mismatched passwords did not stop the install"; fi
-grep -q "did not match" "$work/out" || fail "no password mismatch message"
+grep -q "do not match" "$work/out" || fail "no password mismatch message"
 [ ! -f "$work/record" ] || fail "the launcher ran despite mismatched passwords"
 ok "mismatched administrator passwords stop the install"
 
@@ -128,7 +130,7 @@ printf '%s\n' "$real_digest" > "$work/answers"
 if run_guided HOSPITAL_BOOTSTRAP_ADMIN_USERNAME='Doctor Name' < "$work/answers"; then
   fail "an invalid Hospital username was accepted"
 fi
-grep -q "First clinical administrator login username" "$work/out" +  || fail "invalid username rules were not shown"
+grep -q "Administrator username (3–64 characters" "$work/out" || fail "invalid username rules were not shown"
 [ ! -f "$work/record" ] || fail "the launcher ran despite an invalid username"
 ok "invalid Hospital usernames stop guided installation"
 
@@ -193,7 +195,7 @@ for variable in $prompted; do
     *)
       # Asked, or given an explicit default and exported: either way the
       # generator never falls through to reading standard input.
-      { grep -q "ask_value $variable " "$root/scripts/install-guided.sh" \
+      { grep -Eq "(ask_value|ask_checked) $variable " "$root/scripts/install-guided.sh" \
         || { grep -q ": \"\${$variable:=" "$root/scripts/install-guided.sh" \
           && grep -Eq "export .*\b$variable\b" "$root/scripts/install-guided.sh"; }; } \
         || missing="$missing $variable" ;;
@@ -240,7 +242,7 @@ printf 'good-secret\ngood-secret\n' > "$work/answers"
 run_guided_pinned HOSPITAL_RELEASE_SIGNING_FINGERPRINT= < "$work/answers" \
   || fail "a pinned appliance re-prompted or failed"
 [ -f "$work/record" ] || fail "the launcher was never reached with a pinned key"
-! grep -q "Expected release.lock SHA-256" "$work/out" || fail "a pinned appliance still asked for the digest"
+! grep -q "Release check code" "$work/out" || fail "a pinned appliance still asked for the digest"
 ok "a pinned appliance installs by signature, with no digest or fingerprint to type"
 
 # 10b. With a pinned key, a lock the pinned key did not sign stops the install.
@@ -409,9 +411,9 @@ ln -s "$work/resumed-home" "$work/.lospor-home"
 printf '%s\nresume-secret\nresume-secret\n' "$(sha256sum "$work/lock" | awk '{print $1}')" > "$work/answers"
 run_guided LOSPOR_DEFAULT_LOCALE= HOSPITAL_CLINICAL_DOMAIN= HOSPITAL_RESEARCH_DOMAIN= HOSPITAL_TLS_MODE= < "$work/answers" \
   || fail "a resumed installation did not complete"
-grep -q "continues with the settings it already wrote" "$work/out" || fail "the resumed settings were not announced"
+grep -q "continues with the settings already saved" "$work/out" || fail "the resumed settings were not announced"
 grep -q "kept.test.invalid" "$work/out" || fail "the kept clinical name was not shown"
-if grep -q "Clinical name (web, phone app, API)" "$work/out"; then fail "a resumed installation was asked for its clinical name"; fi
+if grep -q "Clinical address (server name" "$work/out"; then fail "a resumed installation was asked for its clinical name"; fi
 [ "$(cat "$work/record.locale")" = en ] || fail "the resumed installation did not keep its language"
 [ "$(head -n 1 "$work/record.stdin")" = resume-secret ] || fail "the password did not reach the launcher"
 rm -f "$work/.lospor-home" "$work/.env"
@@ -435,5 +437,94 @@ if run_guided HOSPITAL_BOOTSTRAP_ADMIN_PASSWORD_FILE="$work/missing-password" < 
 fi
 [ ! -f "$work/record" ] || fail "the launcher ran without a password"
 ok "an unattended install reads the password file once and removes it"
+
+# ── The questions a person is asked (10.10) ─────────────────────────────────
+
+# The offline cases above replaced the lock, so its digest is taken afresh.
+real_digest="$(sha256sum "$work/lock" | awk '{print $1}')"
+
+# 28. An invalid address or email in the environment is refused in plain words before anything runs.
+for bad in "HOSPITAL_CLINICAL_DOMAIN=not an address" "HOSPITAL_CLINICAL_DOMAIN=999.1.1.1" "HOSPITAL_BOOTSTRAP_ADMIN_EMAIL=nobody" "HOSPITAL_RESEARCH_DOMAIN=192.168.1.5:99999"; do
+  rm -f "$work/record" "$work/.env"
+  printf '%s\ngood-secret\ngood-secret\n' "$real_digest" > "$work/answers"
+  if run_guided "$bad" < "$work/answers"; then fail "an invalid answer was accepted: $bad"; fi
+  [ ! -f "$work/record" ] || fail "the launcher ran despite: $bad"
+done
+grep -q "Invalid research address" "$work/out" || fail "an invalid research address was not explained"
+rm -f "$work/record" "$work/.env"
+printf '%s\ngood-secret\ngood-secret\n' "$real_digest" > "$work/answers"
+run_guided HOSPITAL_CLINICAL_DOMAIN=192.168.1.50 HOSPITAL_RESEARCH_DOMAIN=192.168.1.50:8443 < "$work/answers" || fail "an IP address with its research port was refused"
+ok "addresses and email are checked before anything is created"
+
+# 29. A person at a terminal is offered the standard path: only the questions that need an answer, wrong answers asked
+#     again, a review before anything runs, and a final summary that says what is still to do. A pseudo-terminal is
+#     used, since the answers are different when nobody could be asked twice.
+if command -v script >/dev/null 2>&1; then
+  person_env="$(printf '%s' "$pinned" | sed 's/HOSPITAL_CLINICAL_DOMAIN=[^ ]*//; s/HOSPITAL_RESEARCH_DOMAIN=[^ ]*//; s/HOSPITAL_TLS_MODE=[^ ]*//; s/HOSPITAL_INSTALL_SUPPLY_MODE=[^ ]*//; s/HOSPITAL_INSTITUTION_NAME=[^ ]*//; s/HOSPITAL_INSTITUTION_CITY=[^ ]*//; s/HOSPITAL_BOOTSTRAP_ADMIN_EMAIL=[^ ]*//; s/HOSPITAL_BOOTSTRAP_ADMIN_USERNAME=[^ ]*//; s/HOSPITAL_BOOTSTRAP_ADMIN_FIRST_NAME=[^ ]*//; s/HOSPITAL_BOOTSTRAP_ADMIN_LAST_NAME=[^ ]*//')"
+  run_person() {
+    rm -f "$work/secrets/release-signing-public.pem"
+    ( cd "$work" && export $person_env HOSPITAL_INSTALL_PLAIN=1 PATH="$work/test-bin:$PATH" INSTALL_RECORD="$work/record" \
+        && script -qec 'sh scripts/install-guided.sh lock lock.sha256 .' /dev/null ) >"$work/out" 2>&1
+  }
+  # Answers arrive one at a time, as a person types them: all at once, the terminal would echo a password before the
+  # installer had switched echo off.
+  feed() { while IFS= read -r feed_line; do sleep 0.25; printf '%s
+' "$feed_line"; done < "$1"; }
+  rm -rf "$work/record" "$work/record.site" "$work/.env" "$work/.lospor-guided-answers"
+  # digest, path (standard), a wrong address then a right one, hospital, city, a wrong email then a right one, username,
+  # names, a password that does not match then one that does, and yes to the review.
+  printf '%s\n1\nnot an address\n192.168.1.50\nn\nTest Hospital\nSofia\nnobody\nadmin@test.invalid\nadmin.one\nAna\nPetrova\nsecret-one\nsecret-two\nsecret-three\nsecret-three\ny\n' "$real_digest" > "$work/answers"
+  feed "$work/answers" | run_person || fail "a person's standard installation did not complete"
+  grep -q "Invalid address" "$work/out" || fail "the wrong address was not explained"
+  grep -q "Invalid email address" "$work/out" || fail "the wrong email was not explained"
+  grep -q "do not match" "$work/out" || fail "the password mismatch was not explained"
+  [ "$(cat "$work/record.site")" = "local|192.168.1.50:8443|connected|standard" ] \
+    || fail "the standard path did not default to the temporary certificate, the same address on 8443 and the connected files (got $(cat "$work/record.site"))"
+  if grep -q "HTTPS certificate type" "$work/out"; then fail "the standard path listed the certificate types"; fi
+  grep -q "Are the HTTPS certificate files from hospital IT available" "$work/out" || fail "the standard path did not ask the one certificate question"
+  grep -q "Temporary certificate in use" "$work/out" || fail "answering no did not say what the temporary certificate means"
+  if grep -q "Where should the system files come from" "$work/out"; then fail "the standard path asked where the files come from"; fi
+  grep -q "Review of answers" "$work/out" || fail "no review was shown"
+  grep -q "Ready for clinical use   no" "$work/out" || fail "the three states were not shown"
+  grep -q "Temporary certificate: every device" "$work/out" || fail "the temporary certificate was not named as still to do"
+  grep -q "A server name can be set later" "$work/out" || fail "the IP address was not described as changeable"
+  [ ! -e "$work/.lospor-guided-answers" ] || fail "the kept answers were left behind after a successful install"
+  printf 'secret-three\nsecret-three\n\n' | cmp -s - "$work/record.stdin" || fail "the password that matched did not reach the launcher"
+  if grep -q "secret-" "$work/out"; then fail "a password appeared in the output"; fi
+  ok "a person gets the standard path: few questions, wrong answers asked again, a review, a final to-do list"
+
+  # 30. Declining the review changes nothing and keeps the answers, without the password, for the next run.
+  rm -rf "$work/record" "$work/record.site" "$work/.env" "$work/.lospor-guided-answers"
+  printf '%s\n1\nlospor.test.invalid\nlospor-research.test.invalid\nn\nTest Hospital\nSofia\nadmin@test.invalid\nadmin.one\nAna\nPetrova\nsecret-one\nsecret-one\nn\n' "$real_digest" > "$work/answers"
+  if feed "$work/answers" | run_person; then fail "declining the review still installed"; fi
+  [ ! -f "$work/record" ] || fail "the launcher ran after the review was declined"
+  grep -q "Nothing has been changed" "$work/out" || fail "declining was not explained"
+  grep -q '^HOSPITAL_CLINICAL_DOMAIN=lospor.test.invalid$' "$work/.lospor-guided-answers" || fail "the answers were not kept"
+  if grep -qi "secret" "$work/.lospor-guided-answers"; then fail "a password was kept with the answers"; fi
+  # The next run offers what was kept: an empty answer takes it.
+  printf '%s\n1\n\n\n\n\n\n\n\n\n\nsecret-one\nsecret-one\ny\n' "$real_digest" > "$work/answers"
+  feed "$work/answers" | run_person || fail "the run that reused the kept answers did not complete"
+  [ "$(cat "$work/record.site")" = "local|lospor-research.test.invalid|connected|standard" ] || fail "the kept answers were not offered as defaults (got $(cat "$work/record.site"))"
+  ok "declining the review changes nothing; the answers (never the password) are kept and offered next time"
+
+  # 30b. Answering yes takes the hospital's own certificate, as the advanced path's first choice, and asks where its CA is.
+  rm -rf "$work/record" "$work/record.site" "$work/.env" "$work/.lospor-guided-answers"
+  printf '%s\n1\nlospor.test.invalid\nlospor-research.test.invalid\ny\n\nTest Hospital\nSofia\nadmin@test.invalid\nadmin.one\nAna\nPetrova\nsecret-one\nsecret-one\ny\n' "$real_digest" > "$work/answers"
+  feed "$work/answers" | run_person || fail "the standard path with the hospital's certificate did not complete"
+  [ "$(cat "$work/record.site")" = "operator|lospor-research.test.invalid|connected|standard" ] || fail "answering yes did not take the hospital's certificate (got $(cat "$work/record.site"))"
+  if grep -q "Temporary certificate in use" "$work/out"; then fail "a hospital certificate was described as temporary"; fi
+  ok "the standard path asks one plain certificate question: yes takes the hospital's own, no the temporary one"
+
+  # 31. The advanced path asks everything it always did.
+  rm -rf "$work/record" "$work/record.site" "$work/.env" "$work/.lospor-guided-answers"
+  printf '%s\n2\n1\nlospor.test.invalid\nlospor-research.test.invalid\n2\nit@test.invalid\nTest Hospital\nSofia\nadmin@test.invalid\nadmin.one\nAna\nPetrova\nsecret-one\nsecret-one\ny\n' "$real_digest" > "$work/answers"
+  feed "$work/answers" | run_person || fail "the advanced path did not complete"
+  [ "$(cat "$work/record.site")" = "acme|lospor-research.test.invalid|connected|advanced" ] || fail "the advanced path did not take the certificate it was given (got $(cat "$work/record.site"))"
+  grep -q "HTTPS certificate type" "$work/out" || fail "the advanced path did not ask about the certificate"
+  ok "the advanced path still asks for the certificate and the rest"
+  rm -rf "$work/.lospor-guided-answers" "$work/.env"
+else
+  printf 'ok - skipped the terminal tests (no script command)\n'
+fi
 
 printf 'guided installer tests passed (%s)\n' "$tests"

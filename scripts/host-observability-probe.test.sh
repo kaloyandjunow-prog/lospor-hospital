@@ -254,8 +254,24 @@ PATH="$mock_bin:$PATH" HOSPITAL_OBSERVABILITY_TEST_ONLY=1 \
   MOCK_CLINICAL_CERTIFICATE=expiring MOCK_RESEARCH_CERTIFICATE=expiring \
   MOCK_FALLBACK_CERTIFICATE=valid \
   sh "$fixture/scripts/host-observability-probe.sh" >/dev/null
-assert_signal certificate=valid
-printf 'ok 7 - local Caddy leaf lifetime is not mistaken for an expiry incident\n'
+assert_signal certificate=temporary
+printf 'ok 7 - local Caddy leaf lifetime is not mistaken for an expiry incident, and the local certificate is reported as temporary, never valid\n'
+
+# Temporary is the best a local certificate can be: an expired leaf, or a fallback certificate that is expiring, is
+# still reported as the worse state.
+PATH="$mock_bin:$PATH" HOSPITAL_OBSERVABILITY_TEST_ONLY=1 \
+  HOSPITAL_OBSERVABILITY_NOW_EPOCH="$now" LOSPOR_APPLIANCE_HOME="$site" \
+  MOCK_CLINICAL_CERTIFICATE=expired MOCK_RESEARCH_CERTIFICATE=valid \
+  MOCK_FALLBACK_CERTIFICATE=valid \
+  sh "$fixture/scripts/host-observability-probe.sh" >/dev/null
+assert_signal certificate=expired
+PATH="$mock_bin:$PATH" HOSPITAL_OBSERVABILITY_TEST_ONLY=1 \
+  HOSPITAL_OBSERVABILITY_NOW_EPOCH="$now" LOSPOR_APPLIANCE_HOME="$site" \
+  MOCK_CLINICAL_CERTIFICATE=valid MOCK_RESEARCH_CERTIFICATE=valid \
+  MOCK_FALLBACK_CERTIFICATE=expiring \
+  sh "$fixture/scripts/host-observability-probe.sh" >/dev/null
+assert_signal certificate=expiring
+printf 'ok 7 - a local certificate that is also expired or expiring is reported as that, not as temporary\n'
 
 # A new fallback file is not a green result until the listener reload has been
 # fingerprint-verified. The marker content itself never crosses the boundary.
