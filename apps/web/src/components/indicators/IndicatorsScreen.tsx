@@ -7,18 +7,16 @@ import { displayClinicalCode } from "@/lib/clinical-display"
 import { READINESS_COPY } from "@/components/case-summary/readiness-labels"
 import { cancellationReasonLabel } from "@lospor/core/case-cancellation"
 import { vitalSignAbbreviation } from "@lospor/core/vital-questions"
-import { calendarDayKey } from "@lospor/core/dashboard-date-scope"
 import { VitalLimitsSection } from "@/components/indicators/VitalLimitsSection"
-import { Section, Panel, Figure, TallyList, SpreadList, TallyChart, Heatmap, FilterBar, agentName, share, spread, percent, type IndicatorResponse as Response, type IndicatorFilters as Filters } from "@/components/indicators/IndicatorWidgets"
+import { IndicatorTrendsSection } from "@/components/indicators/IndicatorTrends"
+import { Section, Panel, Figure, TallyList, SpreadList, TallyChart, Heatmap, FilterBar, agentName, lastDays, share, spread, percent, type IndicatorResponse as Response, type IndicatorFilters as Filters } from "@/components/indicators/IndicatorWidgets"
 
 /**
  * The unit indicators (10.0.0): aggregate figures over the department's
  * cases, for every user in it. Figures on fewer than five cases read "<5".
  */
-const DAY = 86_400_000
-// The department's calendar day, as the API reads it: a UTC day dropped cases started after local midnight.
-const isoDay = (date: Date) => calendarDayKey(date)
-const defaultFilters = (): Filters => ({ from: isoDay(new Date(Date.now() - 89 * DAY)), to: isoDay(new Date()), theatre: "", assignee: "", mode: "", asa: "", procedure: "" })
+// The department's calendar days, as the API reads them (lastDays): a UTC day dropped cases started after local midnight.
+const defaultFilters = (): Filters => ({ ...lastDays(90), theatre: "", assignee: "", mode: "", asa: "", procedure: "" })
 
 export function IndicatorsScreen() {
   const t = useTranslations("indicators")
@@ -31,7 +29,11 @@ export function IndicatorsScreen() {
 
   const query = useMemo(() => {
     const params = new URLSearchParams()
-    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
+    // All time (10.10) asks for every case; its from–to are kept only for going back to a chosen period.
+    for (const [key, value] of Object.entries(filters)) {
+      if (!value || (filters.period === "all" && (key === "from" || key === "to"))) continue
+      params.set(key, value)
+    }
     return params.toString()
   }, [filters])
 
@@ -80,7 +82,8 @@ export function IndicatorsScreen() {
         <p className="text-xs text-slate-500 mt-0.5">{t("spreadLegend")}</p>
       </div>
 
-      <FilterBar filters={filters} set={set} data={data} onClear={() => setFilters(defaultFilters())} />
+      <FilterBar filters={filters} set={set} setPeriod={period => setFilters(previous => ({ ...previous, ...period }))} data={data}
+        onClear={() => setFilters(previous => ({ ...defaultFilters(), period: previous.period, from: previous.from, to: previous.to }))} />
 
       {failed && <p className="text-sm text-red-600 dark:text-red-400">{t("failed")}</p>}
       {loading && !report && <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> {t("loading")}</p>}
@@ -247,7 +250,10 @@ export function IndicatorsScreen() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Figure label={`${t("painAbove")} (> ${data.config.painAbove})`} value={share(report.recovery.painAboveThreshold, t)}
                 sub={report.recovery.painByScale.map(row => `${row.scale.replace("_", "-")}: ${share(row.aboveThreshold, t)}`).join(" · ")} />
-              <Figure label={t("ponv")} value={share(report.recovery.ponv, t)} />
+              <Figure label={t("ponv")} value={share(report.recovery.ponv, t)}
+                sub={report.recovery.ponvObservedExpected?.ratio != null
+                  ? `${t("ponvObservedExpected")}: ${report.recovery.ponvObservedExpected.ratio} · ${t("ponvObservedExpectedSub", { observed: report.recovery.ponvObservedExpected.observed ?? 0, expected: report.recovery.ponvObservedExpected.expected ?? 0 })}`
+                  : undefined} />
               <Figure label={`${t("emergenceDelirium")} (≥ ${data.config.paedAtLeast})`} value={share(report.recovery.emergenceDelirium, t)} />
               <Figure label={t("icu")} value={share(report.recovery.icu, t)}
                 sub={[
@@ -284,6 +290,9 @@ export function IndicatorsScreen() {
               <TallyList rows={report.documentation.topMissing} label={key => (READINESS_COPY[lang] as Record<string, string>)[key] ?? key} />
             </Panel>
           </Section>
+
+          {/* All time (10.10): the same figures month by month, under the same filters. */}
+          {filters.period === "all" && data.trends && <IndicatorTrendsSection trends={data.trends} config={data.config} locale={locale} bandLabel={bandLabel} />}
         </>
       ))}
     </div>

@@ -138,3 +138,40 @@ describe("the unit indicators screen (10.0.0)", () => {
     await waitFor(() => expect(screen.queryByText(/still being worked out/)).toBeNull())
   })
 })
+
+describe("periods and all time (10.10)", () => {
+  const figureCalls = () => fetchMock.mock.calls.map(call => String(call[0])).filter(url => url.startsWith("/api/indicators"))
+
+  it("offers 30 days, 90 days, a year and all time, 90 days chosen at first", async () => {
+    fetchMock.mockReturnValue(ok(response(Array.from({ length: 6 }, (_, index) => row(index)))))
+    renderScreen()
+    await waitFor(() => expect(screen.getByTestId("indicators-cases")).toBeTruthy())
+    const buttons = screen.getByTestId("indicators-periods").querySelectorAll("button")
+    expect([...buttons].map(button => button.textContent)).toEqual(["30 days", "90 days", "1 year", "All time"])
+    expect([...buttons].map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "true", "false", "false"])
+    fireEvent.click(buttons[0])
+    await waitFor(() => expect(figureCalls().at(-1)).toMatch(/from=\d{4}-\d{2}-\d{2}&to=/))
+    const [from, to] = [...figureCalls().at(-1)!.matchAll(/(?:from|to)=(\d{4}-\d{2}-\d{2})/g)].map(match => Date.parse(match[1]))
+    expect((to - from) / 86_400_000).toBe(29)
+  })
+
+  it("all time asks for every case, hides the dates, and adds the trends with a table by year", async () => {
+    const rows = Array.from({ length: 12 }, (_, index) => row(index))
+    const { indicatorTrends } = await import("@lospor/core/indicators")
+    fetchMock.mockImplementation((url: string) => ok({
+      ...response(rows),
+      ...(String(url).includes("period=all") ? { trends: indicatorTrends(rows, { config: DEFAULT_INDICATOR_CONFIG, through: "2026-04" }) } : {}),
+    }))
+    renderScreen()
+    await waitFor(() => expect(screen.getByTestId("indicators-cases")).toBeTruthy())
+    expect(screen.queryByTestId("indicators-trends")).toBeNull()
+    fireEvent.click(screen.getByTestId("indicators-period-all"))
+    await waitFor(() => expect(screen.getByTestId("indicators-trends")).toBeTruthy())
+    expect(figureCalls().at(-1)).toBe("/api/indicators?period=all")
+    expect(screen.queryByLabelText(ind.from)).toBeNull()
+    for (const section of ["activity", "safety", "recovery", "practice", "work"]) expect(screen.getByTestId(`trends-${section}`)).toBeTruthy()
+    const table = screen.getByTestId("trends-years")
+    expect(table.querySelector("thead")!.textContent).toContain("2026")
+    expect(table.textContent).toContain(ind.trend.ponvObservedExpected)
+  })
+})

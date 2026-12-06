@@ -8,7 +8,10 @@ import {
   addVascularLine,
   defaultVascularSite,
   resolveVascularTime,
+  ioPlaceOf,
+  ioSideOf,
   suggestedArterialGauge,
+  suggestedIoNeedle,
   suggestedPeripheralGauge,
   vascularClinicalEvent,
   vascularAsks,
@@ -67,8 +70,9 @@ export function VascularSmartPanel({
   const [centralType, setCentralType] = useState<"CVK" | "PICC">(request.centralType ?? "CVK")
   const asks = vascularAsks(request.type, centralType)
   const [origin, setOrigin] = useState<"here" | "ward">(request.ward ? "ward" : "here")
-  const [site, setSite] = useState<string>(request.site ?? defaultVascularSite(request.type, request.centralType ?? "CVK"))
-  const suggested = request.type === "PERIPHERAL" ? suggestedPeripheralGauge(patient) : request.type === "ARTERIAL" ? suggestedArterialGauge(patient) : "7"
+  const [site, setSite] = useState<string>(() => { const first = request.site ?? defaultVascularSite(request.type, request.centralType ?? "CVK"); return request.type === "INTRAOSSEOUS" ? ioPlaceOf(first) : first })
+  const [side, setSide] = useState<"R" | "L">(ioSideOf(request.site) ?? "R")
+  const suggested = request.type === "PERIPHERAL" ? suggestedPeripheralGauge(patient) : request.type === "ARTERIAL" ? suggestedArterialGauge(patient) : request.type === "INTRAOSSEOUS" ? suggestedIoNeedle(patient) : "7"
   const [size, setSize] = useState<string>(suggested)
   const [lumens, setLumens] = useState<string>("3")
   const [depth, setDepth] = useState<string>("")
@@ -103,6 +107,7 @@ export function VascularSmartPanel({
     const next = addVascularLine(lines, {
       id: clinicalRecordId("vascular", at ?? now()), type: request.type, site,
       size, depthCm: depth, lumens: request.type === "CENTRAL" ? lumens : undefined,
+      ...(request.type === "INTRAOSSEOUS" ? { side } : {}),
       origin, insertedAt: at, replacesIndex: request.replacesIndex ?? null,
       ...(eventId ? { sourceEventId: eventId } : {}),
     })
@@ -116,7 +121,7 @@ export function VascularSmartPanel({
     ? "bg-violet-600 border-violet-600 text-white"
     : "border-slate-200 dark:border-[#333] text-slate-600 dark:text-slate-300 hover:border-violet-400"}`
   const label = (text: string) => <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{text}</p>
-  const typeName = request.type === "CENTRAL" ? (centralType === "PICC" ? t("picc") : t("central")) : t(request.type === "PERIPHERAL" ? "peripheral" : "arterial")
+  const typeName = request.type === "CENTRAL" ? (centralType === "PICC" ? t("picc") : t("central")) : t(request.type === "PERIPHERAL" ? "peripheral" : request.type === "INTRAOSSEOUS" ? "intraosseous" : "arterial")
   const times: Array<[VascularTimeChoice, string]> = origin === "ward"
     ? [["arrived", t("arrived")], ["pick", t("pickWhenPlaced")]]
     : [
@@ -184,6 +189,28 @@ export function VascularSmartPanel({
             {label(t("lumens"))}
             <div className="flex flex-wrap gap-2">
               {ask.values.map(value => <button key={value} type="button" data-testid={`vascular-smart-lumens-${value}`} className={pill(lumens === value)} onClick={() => setLumens(value)}>{value}</button>)}
+            </div>
+          </div>
+        )
+        if (ask.field === "side") return (
+          <div key="side" className="space-y-1.5">
+            {label(t("side"))}
+            <div className="flex flex-wrap gap-2">
+              {ask.values.map(value => <button key={value} type="button" data-testid={`vascular-smart-side-${value}`} className={pill(side === value)} onClick={() => setSide(value)}>{t(value === "R" ? "right" : "left")}</button>)}
+            </div>
+          </div>
+        )
+        if (ask.field === "needle") return (
+          <div key="needle" className="space-y-1.5">
+            {label(t("needle"))}
+            <div className="flex flex-wrap gap-2">
+              {ask.values.map(value => (
+                <button key={value} type="button" data-testid={`vascular-smart-needle-${value}`} className={`${pill(size === value)} inline-flex items-center gap-1.5`} onClick={() => setSize(value)}>
+                  {ask.colors[value] && <span className="inline-block w-2.5 h-2.5 rounded-full border border-black/20" style={{ background: ask.colors[value] }} />}
+                  {value === "manual" ? t("manualNeedle") : `${value} ${ask.unit}`}
+                  {suggested === value && <span className="text-xs font-normal opacity-80">{t("suggested")}</span>}
+                </button>
+              ))}
             </div>
           </div>
         )

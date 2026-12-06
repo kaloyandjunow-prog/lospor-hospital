@@ -44,9 +44,6 @@ function Harness({ defaults, onSave, onEndCorrectionOpen }: { defaults: Partial<
       onAutoSave={data => onSave(data as unknown as Record<string, unknown>)}
       timeErrors={{}}
       setTimeErrors={() => {}}
-      monDefaultsAppliedRef={{ current: false }}
-      setAdvancedMonOpen={() => {}}
-      setAirwayExpandedDevice={() => {}}
       onEndCorrectionOpen={onEndCorrectionOpen}
     />
   )

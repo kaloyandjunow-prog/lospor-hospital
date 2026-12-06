@@ -3,7 +3,8 @@
 import { useTranslations } from "next-intl"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import type { ReactNode } from "react"
-import type { IndicatorConfig, IndicatorsReport, Share, Spread, Tally } from "@lospor/core/indicators"
+import type { IndicatorConfig, IndicatorsReport, IndicatorTrends, Share, Spread, Tally } from "@lospor/core/indicators"
+import { calendarDayKey } from "@lospor/core/dashboard-date-scope"
 
 export type IndicatorResponse = {
   period: { from: string; to: string }
@@ -11,8 +12,18 @@ export type IndicatorResponse = {
   config: IndicatorConfig
   filters: { theatres: { id: string; name: string }[]; anaesthesiologists: { id: string; name: string }[]; procedures: string[] }
   report: IndicatorsReport
+  /** With all time only (10.10). */
+  trends?: IndicatorTrends
 }
-export type IndicatorFilters = { from: string; to: string; theatre: string; assignee: string; mode: string; asa: string; procedure: string }
+/** `period` "all" (10.10) is every case ever recorded; empty, the from–to days apply. */
+export type IndicatorFilters = { period: "" | "all"; from: string; to: string; theatre: string; assignee: string; mode: string; asa: string; procedure: string }
+
+const DAY = 86_400_000
+/** The quick periods, as on the PWA (10.10): the last 30 days, 90 days, a year, or all time. */
+export const PERIOD_DAYS = [30, 90, 365] as const
+export function lastDays(days: number, now = new Date()): Pick<IndicatorFilters, "period" | "from" | "to"> {
+  return { period: "", from: calendarDayKey(new Date(now.getTime() - (days - 1) * DAY)), to: calendarDayKey(now) }
+}
 type Translate = ReturnType<typeof useTranslations<"indicators">>
 
 export function percent(value: number): string { return `${Math.round(value * 100)} %` }
@@ -54,9 +65,12 @@ export function Heatmap({ cells, locale }: { cells: (number | null)[][]; locale:
   const max = Math.max(1, ...cells.flat().map(value => value ?? 0))
   return <div className="overflow-x-auto"><div className="grid gap-px text-xs text-slate-400" style={{ gridTemplateColumns: "2.5rem repeat(24, minmax(0.9rem, 1fr))" }}><span />{Array.from({ length: 24 }, (_, hour) => <span key={hour} className="text-center">{hour % 3 === 0 ? hour : ""}</span>)}{order.map((day, row) => <HeatmapRow key={day} label={days[row]} values={cells[day]} max={max} />)}</div></div>
 }
-export function FilterBar({ filters, set, data, onClear }: { filters: IndicatorFilters; set: (key: keyof IndicatorFilters) => (value: string) => void; data: IndicatorResponse | null; onClear: () => void }) {
+export function FilterBar({ filters, set, setPeriod, data, onClear }: { filters: IndicatorFilters; set: (key: keyof IndicatorFilters) => (value: string) => void; setPeriod: (period: Pick<IndicatorFilters, "period" | "from" | "to">) => void; data: IndicatorResponse | null; onClear: () => void }) {
   const t = useTranslations("indicators")
   const input = "rounded-lg border border-slate-200 dark:border-[#3a3a3a] bg-white dark:bg-[#1a1a1a] px-2.5 py-1.5 text-sm text-slate-700 dark:text-slate-200"
   const changed = filters.theatre || filters.assignee || filters.mode || filters.asa || filters.procedure
-  return <div className="flex flex-wrap items-end gap-2" data-testid="indicators-filters"><label className="text-xs text-slate-500">{t("from")}<input type="date" value={filters.from} max={filters.to} onChange={event => set("from")(event.target.value)} className={`block ${input}`} /></label><label className="text-xs text-slate-500">{t("to")}<input type="date" value={filters.to} min={filters.from} onChange={event => set("to")(event.target.value)} className={`block ${input}`} /></label>{(data?.filters.theatres.length ?? 0) > 0 && <select aria-label={t("theatre")} value={filters.theatre} onChange={event => set("theatre")(event.target.value)} className={input}><option value="">{t("allTheatres")}</option>{data!.filters.theatres.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="none">{t("noTheatre")}</option></select>}<select aria-label={t("clinician")} data-testid="indicators-filter-assignee" value={filters.assignee} onChange={event => set("assignee")(event.target.value)} className={input}><option value="">{t("allAnaesthesiologists")}</option>{data?.filters.anaesthesiologists.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><select aria-label={t("byMode")} value={filters.mode} onChange={event => set("mode")(event.target.value)} className={input}><option value="">{t("allModes")}</option><option value="ADULT">{t("adults")}</option><option value="PEDIATRIC">{t("pediatric")}</option></select><select aria-label={t("asa")} value={filters.asa} onChange={event => set("asa")(event.target.value)} className={input}><option value="">{t("allAsa")}</option>{["I", "II", "III", "IV", "V", "VI"].map(value => <option key={value} value={value}>ASA {value}</option>)}</select>{(data?.filters.procedures.length ?? 0) > 0 && <select aria-label={t("durationByProcedure")} value={filters.procedure} onChange={event => set("procedure")(event.target.value)} className={`${input} max-w-[14rem]`}><option value="">{t("allProcedures")}</option>{data!.filters.procedures.map(item => <option key={item} value={item}>{item}</option>)}</select>}{changed && <button type="button" onClick={onClear} className="text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-2 py-1.5">{t("clear")}</button>}</div>
+  const today = calendarDayKey(new Date())
+  const activeDays = filters.period === "all" ? null : PERIOD_DAYS.find(days => filters.to === today && filters.from === lastDays(days).from) ?? null
+  const chip = (active: boolean) => `rounded-lg border px-2.5 py-1.5 text-sm font-semibold ${active ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300" : "border-slate-200 dark:border-[#3a3a3a] text-slate-600 dark:text-slate-300 hover:border-blue-400"}`
+  return <div className="flex flex-wrap items-end gap-2" data-testid="indicators-filters"><div role="group" className="flex flex-wrap gap-1.5" data-testid="indicators-periods">{PERIOD_DAYS.map(days => <button key={days} type="button" aria-pressed={activeDays === days} onClick={() => setPeriod(lastDays(days))} className={chip(activeDays === days)}>{t(days === 30 ? "period30" : days === 90 ? "period90" : "period365")}</button>)}<button type="button" data-testid="indicators-period-all" aria-pressed={filters.period === "all"} onClick={() => setPeriod({ period: "all", from: filters.from, to: filters.to })} className={chip(filters.period === "all")}>{t("periodAll")}</button></div>{filters.period !== "all" && <><label className="text-xs text-slate-500">{t("from")}<input type="date" value={filters.from} max={filters.to} onChange={event => set("from")(event.target.value)} className={`block ${input}`} /></label><label className="text-xs text-slate-500">{t("to")}<input type="date" value={filters.to} min={filters.from} onChange={event => set("to")(event.target.value)} className={`block ${input}`} /></label></>}{(data?.filters.theatres.length ?? 0) > 0 && <select aria-label={t("theatre")} value={filters.theatre} onChange={event => set("theatre")(event.target.value)} className={input}><option value="">{t("allTheatres")}</option>{data!.filters.theatres.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="none">{t("noTheatre")}</option></select>}<select aria-label={t("clinician")} data-testid="indicators-filter-assignee" value={filters.assignee} onChange={event => set("assignee")(event.target.value)} className={input}><option value="">{t("allAnaesthesiologists")}</option>{data?.filters.anaesthesiologists.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><select aria-label={t("byMode")} value={filters.mode} onChange={event => set("mode")(event.target.value)} className={input}><option value="">{t("allModes")}</option><option value="ADULT">{t("adults")}</option><option value="PEDIATRIC">{t("pediatric")}</option></select><select aria-label={t("asa")} value={filters.asa} onChange={event => set("asa")(event.target.value)} className={input}><option value="">{t("allAsa")}</option>{["I", "II", "III", "IV", "V", "VI"].map(value => <option key={value} value={value}>ASA {value}</option>)}</select>{(data?.filters.procedures.length ?? 0) > 0 && <select aria-label={t("durationByProcedure")} value={filters.procedure} onChange={event => set("procedure")(event.target.value)} className={`${input} max-w-[14rem]`}><option value="">{t("allProcedures")}</option>{data!.filters.procedures.map(item => <option key={item} value={item}>{item}</option>)}</select>}{changed && <button type="button" onClick={onClear} className="text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-2 py-1.5">{t("clear")}</button>}</div>
 }

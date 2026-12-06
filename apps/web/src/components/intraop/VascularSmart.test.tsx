@@ -51,6 +51,17 @@ describe("Smart selection, the Vascular access tab (10.2.0)", () => {
     expect(screen.getByTestId("vascular-smart-site-CVK_EJV").className).toContain("violet")
   })
 
+  it("adds an intraosseous line with its place, side and needle, as the line the IO event writes", () => {
+    const { onChange } = setup()
+    fireEvent.click(screen.getByTestId("vascular-smart-more"))
+    fireEvent.click(screen.getByTestId("vascular-smart-other-INTRAOSSEOUS"))
+    fireEvent.click(screen.getByTestId("vascular-smart-site-IO_HUM_PROX"))
+    fireEvent.click(screen.getByTestId("vascular-smart-side-L"))
+    fireEvent.click(screen.getByTestId("vascular-smart-needle-45"))
+    fireEvent.click(screen.getByTestId("vascular-smart-add"))
+    expect(saved(onChange)[0]).toMatchObject({ site: "IO_HUM_PROX_L", size: "45", sizeUnit: "mm", insertedAt: START })
+  })
+
   it("adds a peripheral line at the start of anaesthesia with the suggested size, no site asked", () => {
     const { onChange } = setup()
     fireEvent.click(screen.getByTestId("vascular-smart-card-PERIPHERAL"))

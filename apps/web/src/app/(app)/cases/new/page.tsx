@@ -32,7 +32,6 @@ import { recordEhrDecisions } from "@/lib/ehr-import"
 import { useLocale, useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { CaseSummary } from "@/components/CaseSummary"
-import { useTour } from "@/context/TourContext"
 import { useCaseLock } from "@/hooks/useCaseLock"
 import { CaseBanners } from "./CaseBanners"
 import {
@@ -70,7 +69,6 @@ export default function NewCasePage() {
   const locale = useLocale()
   const STEPS = [t("case.steps.preop"), t("case.steps.intraop"), t("case.steps.postop"), t("case.steps.summary")]
 
-  const { setCurrentFormStep } = useTour()
 
   const [step, setStep]               = useState(0)
   const [caseId, setCaseId]           = useState<string | null>(null)
@@ -134,12 +132,6 @@ export default function NewCasePage() {
       }
     })
   }, [])
-
-  // Sync current form step into TourContext so TourButton and TourManager can react
-  useEffect(() => {
-    setCurrentFormStep(step)
-    return () => setCurrentFormStep(null)
-  }, [step, setCurrentFormStep])
 
   // Refs for synchronous access inside async callbacks
   const caseIdRef  = useRef<string | null>(null)
