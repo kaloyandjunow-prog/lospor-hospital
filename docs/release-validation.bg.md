@@ -5,8 +5,8 @@
 Hospital release е приемлив само след успешни automated quality workflow и
 Linux appliance drill. Serverless демонстрацията не е част от упражнението.
 
-За клиничния кандидат 1.17.0 координираният набор е Core и Web 10.11.0, а API и
-PWA 10.11.1; Browser е 0.11.4. Прегледайте и внесете промените в този ред: Core,
+За клиничния кандидат 1.18.0 координираният набор е Core, API и PWA 10.12.0, а
+Web 10.12.1; Browser е 0.11.4. Прегледайте и внесете промените в този ред: Core,
 Web, PWA, Browser, API. API е нарочно последен, защото маршрутите за
 финализиране използват общия Core договор. Локалните Hospital package overlay-и
 се запазват, а `UPSTREAM_VERSIONS.json` записва точните commit-и и commit-натите

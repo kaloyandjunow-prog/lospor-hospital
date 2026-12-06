@@ -1,5 +1,24 @@
 # Changelog - LOSPOR Hospital
 
+## [1.18.0] - 2026-12-06
+
+Vendors Core 10.12.0, API 10.12.0, Web 10.12.1 and PWA 10.12.0; Browser stays 0.11.4. **No migration.** The update screen still asks for the verified
+backup first, as for every release.
+
+### Added
+
+- **What is done from a suggestion card folds, and the same is offered again.** A drug, an infusion, a fluid, a shock, a stop, an airway, a line or an
+  event given from a card folds into a greyed row with its tick, the dose and the time, and the card offers the same again in a fresh row below it
+  (a drug stops being offered once its running total reached its maximum). The dose controls close when a dose is charted. In the web and the phone app.
+- **Dismiss and Complication managed.** The card button reads Dismiss (Откажи), not Not now, and so do the suggestion lines and the follow-up panels
+  (timers, reminders, laboratory). Complication managed (Усложнението е овладяно) appears next to it once any suggestion on a complication card
+  was used, and closes the card as done. Checklists keep their Done.
+
+### Fixed
+
+- **Reintubation and Airway exchange ask the size with buttons.** The two dialogs showed typed text for the tube size, the double-lumen type and side and
+  the LMA size, in the web and the phone app; they now ask what the add-a-device panel asks.
+
 ## [Unreleased]
 
 ### Release tooling (not part of what runs on the appliance)

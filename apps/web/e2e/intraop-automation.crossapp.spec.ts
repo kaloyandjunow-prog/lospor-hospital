@@ -107,7 +107,7 @@ for (const locale of LOCALES) {
       await expect.poll(async () => (await events(web.request, caseA)).find(event => event.type === "complication")?.complicationSource, { timeout: 20_000 }).toBe("vitals")
 
       // Logging the question also opens its treatment sheet (Bradycardia: treat now?): put it away, as a clinician would.
-      await phone.page.getByText(locale === "bg" ? "Не сега" : "Not now", { exact: true }).last().click()
+      await phone.page.getByText(locale === "bg" ? "Откажи" : "Dismiss", { exact: true }).last().click()
       await phone.page.waitForTimeout(500)
       // A timed complication from the slot sheet.
       await timetable(phone.page, locale)
@@ -117,7 +117,7 @@ for (const locale of LOCALES) {
       await phone.page.getByText(locale === "bg" ? "Ларингоспазъм" : "Laryngospasm", { exact: true }).click()
       await expect.poll(async () => (await events(web.request, caseA)).filter(event => event.type === "complication").length, { timeout: 20_000 }).toBe(2)
       // The complication opens its "treat now?" sheet: put it away.
-      await phone.page.getByText(locale === "bg" ? "Не сега" : "Not now", { exact: true }).last().click()
+      await phone.page.getByText(locale === "bg" ? "Откажи" : "Dismiss", { exact: true }).last().click()
       await phone.page.waitForTimeout(500)
 
       // A shock.

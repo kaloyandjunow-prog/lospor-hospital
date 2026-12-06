@@ -74,7 +74,7 @@ test("suggestions on the web: a waiting card opens, prefills a dose and tags wha
     const page = await web.newPage()
     await page.goto(`/cases/new?continue=${caseId}&step=1`, { waitUntil: "domcontentloaded" })
 
-    // The card waits as one line with Open and Not now.
+    // The card waits as one line with Open and Dismiss.
     await expect(page.getByTestId("attention-open-card:hypo")).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId("attention-not_now-card:hypo")).toBeVisible()
     await page.getByTestId("attention-open-card:hypo").click()
@@ -89,9 +89,9 @@ test("suggestions on the web: a waiting card opens, prefills a dose and tags wha
     await page.getByRole("button", { name: /^administer$/i }).click({ timeout: 30_000 })
     await expect.poll(async () => (await events(web.request, caseId)).find(event => event.type === "drug" && event.name === "Ephedrine"), { timeout: 20_000 })
       .toMatchObject({ dose: "10", suggestion: "card:Hypotension:ephedrine" })
-    // The row shows what was given, and the card closes with Not now.
-    await expect(page.getByTestId("card-used-ephedrine")).toBeVisible({ timeout: 20_000 })
-    await page.getByTestId("suggestion-card-not-now").click()
+    // The dose folds into a greyed row with its tick, and the card closes with Dismiss.
+    await expect(page.getByTestId("card-used-ephedrine:dose:0")).toBeVisible({ timeout: 20_000 })
+    await page.getByTestId("suggestion-card-dismiss").click()
     await expect.poll(async () => (await events(web.request, caseId)).find(event => event.type === "prompt_answer"), { timeout: 20_000 })
       .toMatchObject({ answerKind: "card", answerFor: "hypo", answer: "not_now" })
   } finally {
