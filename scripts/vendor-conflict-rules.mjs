@@ -157,7 +157,12 @@ export function mergeDataDictionary(base, ours, theirs) {
 }
 
 /** Files the appliance deliberately does not ship, that upstream still changes: they stay removed. */
-const APPLIANCE_REMOVED = new Set(["scripts/crossapp-ci-contract.test.mjs"])
+const APPLIANCE_REMOVED = new Set([
+  "scripts/crossapp-ci-contract.test.mjs",
+  // Upstream API 10.11.1 checks its release-manifest.json against its own package version and Core pin; the appliance renames the package
+  // (1.0.0) and links Core from vendor/, and does not use the manifest.
+  "src/__tests__/release-manifest.test.ts",
+])
 
 function sections(text) {
   const marks = [...text.matchAll(SECTION)]
