@@ -23,6 +23,10 @@ backup first, as for every release.
 
 ### Release tooling (not part of what runs on the appliance)
 
+- **The nightly watch also reports pins that are behind.** `scripts/freshness-watch.mjs` compares each pinned image (Node, nginx, PostgreSQL, Go and Caddy,
+  curl, Trivy) with the registry and each source component (PostgreSQL, zlib, ACL) with its newest release. A newer patch of the same line that has been out
+  more than 14 days fails the night's run; a newer line or a floating tag is a note. Until now only a scanner finding raised a notification, so a new Caddy
+  with advisories nobody scored waited for a CVE. It changes nothing.
 - **The nightly security watch proposes the fix.** When it finds a HIGH or CRITICAL that now has a fix, in an image whose Dockerfile upgrades packages
   while it builds (Caddy, the curl worker), it opens a pull request that stamps that Dockerfile (a new fingerprint, so the next release builds the image
   again instead of reusing the old one). It never merges: CI runs on the pull request, a person merges it, and an appliance gets it with the next

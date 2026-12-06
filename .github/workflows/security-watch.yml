@@ -44,6 +44,15 @@ jobs:
         continue-on-error: true
         run: node scripts/security-watch.mjs expiry release-risk-exceptions.json --warn-days 21
 
+      # Not a scanner finding: a pinned image or source with a newer patch of its own line, out longer than 14 days, so a
+      # Caddy that closes advisories nobody scored does not wait for a CVE (scripts/freshness-watch.mjs). Newer lines and
+      # floating tags are printed as notes.
+      - name: Pinned images and sources behind their newest patch
+        id: freshness
+        continue-on-error: true
+        shell: bash
+        run: node scripts/freshness-watch.mjs release-inputs.json --grace-days 14 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Scan the latest published release's images by digest
         id: scan
         continue-on-error: true
@@ -119,7 +128,7 @@ jobs:
           fi
 
       - name: Fail when the next release would fail
-        if: steps.expiry.outcome != 'success' || steps.scan.outcome != 'success'
+        if: steps.expiry.outcome != 'success' || steps.scan.outcome != 'success' || steps.freshness.outcome != 'success'
         run: |
-          echo "Exceptions: ${{ steps.expiry.outcome }}; published images: ${{ steps.scan.outcome }}. See the steps above." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Exceptions: ${{ steps.expiry.outcome }}; published images: ${{ steps.scan.outcome }}; pins behind: ${{ steps.freshness.outcome }}. See the steps above." | tee -a "$GITHUB_STEP_SUMMARY"
           exit 1
