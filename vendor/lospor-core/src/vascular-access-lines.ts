@@ -5,7 +5,7 @@
  * log, the export and the printed protocol. Nothing is deleted.
  */
 
-export type AccessKind = "VENOUS" | "ARTERIAL" | "CENTRAL"
+export type AccessKind = "VENOUS" | "ARTERIAL" | "CENTRAL" | "INTRAOSSEOUS"
 
 export type VascularLine = {
   id?: string
@@ -31,6 +31,7 @@ export function accessKindOf(site: string | null | undefined): AccessKind | null
   if (site === "ARTERIAL" || site.startsWith("ART_")) return "ARTERIAL"
   if (site === "VEN_CENTRAL" || site.startsWith("CVK") || site.startsWith("PICC")) return "CENTRAL"
   if (site === "VEN_PERIPHERAL" || site === "VENOUS") return "VENOUS"
+  if (site === "VEN_IO" || site.startsWith("IO_")) return "INTRAOSSEOUS"
   return null
 }
 
@@ -45,6 +46,7 @@ export const ACCESS_KIND_OF_COMPLICATION: Readonly<Record<string, AccessKind>> =
 export function accessEventLabel(kind: AccessKind, site?: string | null): string {
   if (kind === "ARTERIAL") return "Art line in"
   if (kind === "CENTRAL") return site?.startsWith("PICC") ? "PICC" : "CVC in"
+  if (kind === "INTRAOSSEOUS") return "IO access"
   return "IV line in"
 }
 

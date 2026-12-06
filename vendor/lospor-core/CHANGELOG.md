@@ -1,5 +1,26 @@
 # Changelog - LOSPOR Core
 
+## [10.11.0] - 2026-12-06
+
+Released with API 10.11.0, Web 10.11.0 and PWA 10.11.0. Nothing here changes a stored column.
+
+### Added
+
+- **Intraosseous access is an access like the others.** The access tree has "Intraosseous" with four places (proximal tibia, distal tibia,
+  proximal humerus, distal femur), each with a right and a left side; the side is the last part of the site code, so one string says
+  where the needle is. A new kind `INTRAOSSEOUS` (`vascular-smart`) asks for the origin, the place, the side and the needle: 15, 25 or 45 mm
+  (the colours of the EZ-IO hubs) or a manual needle. The needle is written as the line's size and unit (`25` and `mm`, or `manual`), so
+  every list, print and export that shows a size already shows it. The `IO access` event writes the event and the line together, as
+  `CVC in` does. The thirteen new terms are in the reviewed wording.
+- **Indicators over all time, with trends.** `aggregateIndicators` over any period, the cases' local day in the summary (summary version
+  4), PONV observed against expected, and `indicatorTrends` with the figures both apps draw (`TREND_FIGURES`, `trendValue`,
+  `trendHypotension`), by month and by year, with the usual rule that a group of fewer than five cases shows nothing.
+
+### Changed
+
+- Cases are grouped in place when the indicators are worked out (the earlier version copied the list for every group).
+- `minimatch` is pinned to 11.0.10 (advisories GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75; build-time only).
+
 ## [10.10.0] - 2026-12-01
 
 Released with API 10.10.0, Web 10.10.0 and PWA 10.10.0. No code change: the Core version moves with them (the four are one version),

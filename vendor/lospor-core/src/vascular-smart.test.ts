@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-  addVascularLine, ARTERIAL_SITES, CENTRAL_SITES, newVascularLine, PERIPHERAL_GAUGES, resolveVascularTime, suggestedArterialGauge,
+  addVascularLine, ARTERIAL_SITES, CENTRAL_SITES, IO_SITES, ioSideOf, ioSiteWithSide, newVascularLine, suggestedIoNeedle, PERIPHERAL_GAUGES, resolveVascularTime, suggestedArterialGauge,
   suggestedPeripheralGauge, vascularAsks, vascularChoices, vascularClinicalEvent, vascularCounts, vascularSiteCrumb, vascularTypeOfSite, VASCULAR_CATALOG_LEAVES, VASCULAR_EVENT_TYPE,
 } from "./vascular-smart"
 
@@ -11,7 +11,8 @@ describe("which kinds of access come first", () => {
   it("leads with all three for general anaesthesia, and with a peripheral line for anything else", () => {
     expect(vascularChoices(["GENERAL_TIVA"]).main).toEqual(["PERIPHERAL", "ARTERIAL", "CENTRAL"])
     expect(vascularChoices([]).main).toEqual(["PERIPHERAL", "ARTERIAL", "CENTRAL"])
-    expect(vascularChoices(["REGIONAL_SPINAL"])).toEqual({ main: ["PERIPHERAL"], other: ["ARTERIAL", "CENTRAL"] })
+    expect(vascularChoices(["REGIONAL_SPINAL"])).toEqual({ main: ["PERIPHERAL"], other: ["ARTERIAL", "CENTRAL", "INTRAOSSEOUS"] })
+    expect(vascularChoices(["GENERAL_TIVA"]).other).toEqual(["INTRAOSSEOUS"])
     expect(vascularChoices(["SEDATION_DEEP"]).main).toEqual(["PERIPHERAL"])
   })
 })
@@ -42,6 +43,7 @@ describe("what each kind asks", () => {
       "ART_RADIAL", "ART_ULNAR", "ART_BRACHIAL", "ART_AXILLARY", "ART_CAROTID", "ART_FEMORAL",
       "CVK_AXILLARY", "CVK_IJV", "CVK_EJV", "CVK_SUBCLAVIAN", "CVK_FEMORAL",
       "PICC_BRACHIAL", "PICC_BASILIC", "PICC_CEPHALIC",
+      "IO_TIB_PROX", "IO_TIB_DIST", "IO_HUM_PROX", "IO_FEM_DIST",
     ])
     expect(VASCULAR_CATALOG_LEAVES.filter(site => site.group === "CENTRAL").every(site => site.centralType)).toBe(true)
   })
@@ -89,7 +91,30 @@ describe("writing the line to the case", () => {
     const both = addVascularLine(first, { id: "v2", type: "PERIPHERAL", size: "20", origin: "here", insertedAt: NOW, replacesIndex: 0 })
     expect(both.map(line => [line.id, line.failed ?? false])).toEqual([["v1", true], ["v2", false]])
     expect(both[0]!.failedAt).toBe(NOW)
-    expect(vascularCounts(both)).toEqual({ PERIPHERAL: 1, ARTERIAL: 0, CENTRAL: 0 })
+    expect(vascularCounts(both)).toEqual({ PERIPHERAL: 1, ARTERIAL: 0, CENTRAL: 0, INTRAOSSEOUS: 0 })
+  })
+
+  it("writes an intraosseous line with its place and side in one code, the needle as its size, and the IO event", () => {
+    const line = newVascularLine({ id: "io1", type: "INTRAOSSEOUS", site: "IO_TIB_PROX", side: "L", size: "25", origin: "here", insertedAt: NOW })
+    expect(line).toMatchObject({ site: "IO_TIB_PROX_L", siteLabel: "Venous › Intraosseous › Proximal tibia › Left", size: "25", sizeUnit: "mm", insertedAt: NOW })
+    expect(vascularTypeOfSite(line.site)).toBe("INTRAOSSEOUS")
+    expect(vascularClinicalEvent("INTRAOSSEOUS", line.site)).toBe("IO access")
+    expect(VASCULAR_EVENT_TYPE["IO access"]).toEqual({ type: "INTRAOSSEOUS" })
+    // A manual needle has no size: its text is the word, with no unit.
+    expect(newVascularLine({ id: "io2", type: "INTRAOSSEOUS", site: "IO_HUM_PROX", side: "R", size: "manual", origin: "ward", insertedAt: null }))
+      .toMatchObject({ site: "IO_HUM_PROX_R", size: "manual", sizeUnit: "", preexisting: true, insertedAt: null })
+    expect(vascularCounts([line])).toEqual({ PERIPHERAL: 0, ARTERIAL: 0, CENTRAL: 0, INTRAOSSEOUS: 1 })
+  })
+
+  it("asks an intraosseous line's place, side and needle, and knows a side from its code", () => {
+    expect(vascularAsks("INTRAOSSEOUS").map(ask => ask.field)).toEqual(["origin", "site", "side", "needle"])
+    expect(IO_SITES.map(site => site.code)).toEqual(["IO_TIB_PROX", "IO_TIB_DIST", "IO_HUM_PROX", "IO_FEM_DIST"])
+    expect(ioSiteWithSide("IO_FEM_DIST", "L")).toBe("IO_FEM_DIST_L")
+    expect(ioSiteWithSide("IO_FEM_DIST_L", "R")).toBe("IO_FEM_DIST_L")
+    expect(ioSideOf("IO_TIB_DIST_R")).toBe("R")
+    expect(ioSideOf("CVK_IJV")).toBeNull()
+    expect(suggestedIoNeedle({ ageYears: 4 })).toBe("15")
+    expect(suggestedIoNeedle({ ageYears: 40 })).toBe("25")
   })
 
   it("names a site the way the catalogue does, and falls back to the code", () => {

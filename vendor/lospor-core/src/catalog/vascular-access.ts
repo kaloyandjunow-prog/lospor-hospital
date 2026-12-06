@@ -8,6 +8,21 @@ export const VASCULAR_ACCESS_TREE: TreeNode[] = [
   ]},
   { v: "VENOUS", label: "Venous", labelBg: "Венозен достъп", children: [
     { v: "VEN_PERIPHERAL", label: "Peripheral IV", labelBg: "Периферен венозен достъп" },
+    // 10.11.0: intraosseous access. The side is the last part of the code, so one string says where the needle is.
+    { v: "VEN_IO", label: "Intraosseous", labelBg: "Интраосален достъп", children: [
+      { v: "IO_TIB_PROX", label: "Proximal tibia", labelBg: "Проксимална тибия", children: [
+        { v: "IO_TIB_PROX_R", label: "Right", labelBg: "Дясна" }, { v: "IO_TIB_PROX_L", label: "Left", labelBg: "Лява" },
+      ]},
+      { v: "IO_TIB_DIST", label: "Distal tibia", labelBg: "Дистална тибия", children: [
+        { v: "IO_TIB_DIST_R", label: "Right", labelBg: "Дясна" }, { v: "IO_TIB_DIST_L", label: "Left", labelBg: "Лява" },
+      ]},
+      { v: "IO_HUM_PROX", label: "Proximal humerus", labelBg: "Проксимален хумерус", children: [
+        { v: "IO_HUM_PROX_R", label: "Right", labelBg: "Дясна" }, { v: "IO_HUM_PROX_L", label: "Left", labelBg: "Лява" },
+      ]},
+      { v: "IO_FEM_DIST", label: "Distal femur", labelBg: "Дистален фемур", children: [
+        { v: "IO_FEM_DIST_R", label: "Right", labelBg: "Дясна" }, { v: "IO_FEM_DIST_L", label: "Left", labelBg: "Лява" },
+      ]},
+    ]},
     { v: "VEN_CENTRAL", label: "Central", labelBg: "Централен венозен достъп", children: [
       { v: "PICC", label: "PICC", labelBg: "PICC", children: [
         { v: "PICC_BRACHIAL", label: "Brachial", labelBg: "Venae brachiales" }, { v: "PICC_BASILIC", label: "Basilic", labelBg: "Vena basilica" }, { v: "PICC_CEPHALIC", label: "Cephalic", labelBg: "Vena cephalica" },

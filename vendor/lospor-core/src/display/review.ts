@@ -296,6 +296,12 @@ export const APPROVED_CLINICAL_DISPLAY_TERMS = [
   ["option:VASCULAR_ACCESS", "VENOUS"],
   ["option:VASCULAR_ACCESS", "VEN_PERIPHERAL"],
   ["option:VASCULAR_ACCESS", "VEN_CENTRAL"],
+  // 10.11.0: intraosseous access, wording chosen by the clinician (places and sides).
+  ["option:VASCULAR_ACCESS", "VEN_IO"],
+  ["option:VASCULAR_ACCESS", "IO_TIB_PROX"], ["option:VASCULAR_ACCESS", "IO_TIB_PROX_R"], ["option:VASCULAR_ACCESS", "IO_TIB_PROX_L"],
+  ["option:VASCULAR_ACCESS", "IO_TIB_DIST"], ["option:VASCULAR_ACCESS", "IO_TIB_DIST_R"], ["option:VASCULAR_ACCESS", "IO_TIB_DIST_L"],
+  ["option:VASCULAR_ACCESS", "IO_HUM_PROX"], ["option:VASCULAR_ACCESS", "IO_HUM_PROX_R"], ["option:VASCULAR_ACCESS", "IO_HUM_PROX_L"],
+  ["option:VASCULAR_ACCESS", "IO_FEM_DIST"], ["option:VASCULAR_ACCESS", "IO_FEM_DIST_R"], ["option:VASCULAR_ACCESS", "IO_FEM_DIST_L"],
   ["option:VASCULAR_ACCESS", "PICC"],
   ["option:VASCULAR_ACCESS", "PICC_BRACHIAL"],
   ["option:VASCULAR_ACCESS", "PICC_BASILIC"],
