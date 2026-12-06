@@ -479,16 +479,19 @@ export type InboxHealth = {
   recentRejections: { file: string; reason: InboxRejectReason; at: string }[]
 }
 
-/** How the folder exchange is doing, read from the folders themselves. */
+/**
+ * How the folder exchange is doing, read from the folders themselves. The folder is an operator path read at run time, so the
+ * two calls below opt out of file tracing (Next would otherwise trace and ship the whole project for them).
+ */
 export async function ehrInboxHealth(input: { root?: string; now?: Date } = {}): Promise<InboxHealth> {
   const root = input.root ?? ehrExchangeRoot()
   const now = input.now ?? new Date()
-  const listing = async (folder: string) => readdir(join(root, folder), { withFileTypes: true })
+  const listing = async (folder: string) => readdir(/*turbopackIgnore: true*/ join(root, folder), { withFileTypes: true })
     .then(entries => entries.filter(entry => entry.isFile()).map(entry => entry.name))
     .catch(() => [] as string[])
 
   const waitingNames = (await listing(INBOX)).filter(name => name.toLowerCase().endsWith(".json"))
-  const waitingTimes = await Promise.all(waitingNames.map(name => stat(join(root, INBOX, name)).then(info => info.mtimeMs).catch(() => null)))
+  const waitingTimes = await Promise.all(waitingNames.map(name => stat(/*turbopackIgnore: true*/ join(root, INBOX, name)).then(info => info.mtimeMs).catch(() => null)))
   const oldest = waitingTimes.filter((time): time is number => time !== null).sort((a, b) => a - b)[0]
 
   // Newest results first; a site's whole retention window is a few thousand at most.
