@@ -6,7 +6,7 @@
     "nginx": "nginx:1.30.7-alpine@sha256:4d1d4ce08432dc7dfe4af762cb224ce6b5273ae878f41e020ea2425d02ea91a4",
     "postgres": "postgres:17.12-trixie@sha256:223efeb196329b55b3b9a13db144956411dbc18e727e59f681c3e0aede6475cf",
     "caddyBuilder": "golang:1.26.11-alpine3.24@sha256:f496f8c537ed506626ee1a6913afb32c45068a48697163c088f604cc775a0c38",
-    "caddyRuntime": "caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f",
+    "caddyRuntime": "caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
     "curl": "curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93",
     "trivy": "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
   },
@@ -55,9 +55,9 @@
     },
     "vulnerabilityReview": {
       "status": "accepted-provenance-only",
-      "release": "1.17.0",
+      "release": "1.18.1",
       "reviewedAt": "2026-12-06",
-      "rationale": "Review for Hospital 1.17.0, recorded on 2026-12-06 under the maintainer's instruction. The source components are those reviewed for Hospital 1.15.0 on 2026-11-30, unchanged: PostgreSQL 17.12 (checked 2026-12-06: still the latest of the 17 line, SHA-256 9cf136a7... as published at ftp.postgresql.org), zlib 1.4 (still the latest release, published 2026-11-05) and ACL 2.4.0 (still the latest release), with the same checksums, the same configure flags, the same compiler and source records, the same builder snapshot and the same builder packages; the review of their advisories for 1.15.0 therefore stands, and the Debian security tracker for acl was not read again for this release. What moved since that review is only the pinned scanner image, Trivy 0.76.2 to 0.77.0 (release-inputs.json, images.trivy), which the review fingerprint includes; nothing built into the database changed. The runtime stage of the image moved separately to the Debian snapshot of 2026-12-05 for OpenSSL 3.5.10 (CVE-2026-107494 and CVE-2026-124709); that stage is not part of the reviewed source inputs.",
+      "rationale": "Review for Hospital 1.18.1, recorded on 2026-12-06 under the maintainer's instruction. The source components are those reviewed for Hospital 1.15.0 and again for 1.17.0, unchanged: PostgreSQL 17.12 (still the latest of the 17 line), zlib 1.4 and ACL 2.4.0 (still the latest releases), with the same checksums, configure flags, compiler and source records, builder snapshot and builder packages. What moved since the 1.17.0 review is only a pinned image the review fingerprint includes: the Caddy runtime base, caddy 2.11.7-alpine to 2.11.9-alpine (digest sha256:003a9780...). Nothing built into the database image changed.",
       "evidenceUrls": [
         "https://www.postgresql.org/support/security/17/",
         "https://www.postgresql.org/docs/17/release-17-12.html",
@@ -68,7 +68,7 @@
         "https://nvd.nist.gov/vuln/detail/CVE-2026-54370",
         "https://nvd.nist.gov/vuln/detail/CVE-2026-85091"
       ],
-      "reviewedSourceFingerprint": "sha256:1eeef7e42fd2b2ab6400b052a7fecb013d6bd31bff87fb7e483c10e765ec3714"
+      "reviewedSourceFingerprint": "sha256:83b61578614145b01c7f77c3b15cbb4588cbd71f75854d4afcaa1213f271f9e1"
     }
   }
 }
