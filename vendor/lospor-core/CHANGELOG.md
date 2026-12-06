@@ -1,5 +1,16 @@
 # Changelog - LOSPOR Core
 
+## [10.12.0] - 2026-12-06
+
+Released with API 10.12.0, Web 10.12.0 and PWA 10.12.0. Nothing here changes a stored column.
+
+### Changed
+
+- **A card action folds and is offered again.** `resolveCard` returns, for each drug, infusion, fluid, shock, stop, airway, access or event row that was
+  done from a card, one folded row per time it was done (key `row:dose:N`, `collapsed`, with its tick and the dose and time) and, below them, a fresh
+  row offering the same again (key `row:next`, `repeat`; a drug row stops being offered once its running total has reached its maximum).
+  `RowUse` lists every entry in `doses`. Questions, relabels, also-log, open-card, resolve, memory and oxygen rows stay one row each, and a card
+  with a used row still stays out of the waiting list.
 ## [10.11.0] - 2026-12-06
 
 Released with API 10.11.0, Web 10.11.0 and PWA 10.11.0. Nothing here changes a stored column.
