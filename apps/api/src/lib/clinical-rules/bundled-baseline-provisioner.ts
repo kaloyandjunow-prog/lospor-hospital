@@ -133,8 +133,8 @@ async function inspectState(
   const publicationIds = artifacts.map(publicationEvidenceId)
   const auditIds = artifacts.map(auditEvidenceId)
   const clinicalModes = artifacts.map(artifact => artifact.identity.clinicalMode)
-  const [principals, accountCount, sessionCount, presets, selections, audits] = await Promise.all([
-    tx.technicalPrincipal.findMany({
+  // One query at a time: a transaction holds one connection, and pg is dropping support for overlapping queries on it (pg 9).
+  const principals = await tx.technicalPrincipal.findMany({
       where: {
         OR: [
           { id: principal.id },
@@ -142,10 +142,10 @@ async function inspectState(
         ],
       },
       orderBy: { id: "asc" },
-    }),
-    tx.user.count({ where: { id: principal.id } }),
-    tx.authSession.count({ where: { userId: principal.id } }),
-    tx.clinicalPreset.findMany({
+    })
+  const accountCount = await tx.user.count({ where: { id: principal.id } })
+  const sessionCount = await tx.authSession.count({ where: { userId: principal.id } })
+  const presets = await tx.clinicalPreset.findMany({
       where: {
         OR: [
           ...artifacts.flatMap(artifact => [
@@ -165,12 +165,12 @@ async function inspectState(
         publicationEvidence: true,
       },
       orderBy: { id: "asc" },
-    }),
-    tx.platformClinicalPresetSelection.findMany({
+    })
+  const selections = await tx.platformClinicalPresetSelection.findMany({
       where: { clinicalMode: { in: clinicalModes } },
       orderBy: { clinicalMode: "asc" },
-    }),
-    tx.auditLog.findMany({
+    })
+  const audits = await tx.auditLog.findMany({
       where: {
         OR: [
           { id: { in: auditIds } },
@@ -179,8 +179,7 @@ async function inspectState(
         ],
       },
       orderBy: { createdAt: "asc" },
-    }),
-  ])
+    })
   return { principals, accountCount, sessionCount, presets, selections, audits }
 }
 
