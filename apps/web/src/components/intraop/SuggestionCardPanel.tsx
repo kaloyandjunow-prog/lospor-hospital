@@ -276,6 +276,20 @@ export function SuggestionCardPanel({
       <ol className="px-3 py-2 space-y-1.5">
         {rows.map(row => {
           const used = row.used
+          if (row.collapsed && used) {
+            // A dose already given: folded and greyed with its tick; the next dose is the fresh row below.
+            return (
+              <li key={row.key} data-testid={`card-dose-${row.key}`} className="rounded-lg border border-slate-100 dark:border-[#262626] px-2 py-1.5 opacity-55">
+                <span className="flex items-center gap-2 w-full">
+                  <span className="w-4 h-4 shrink-0 rounded-full border bg-emerald-500 border-emerald-500 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>
+                  <span className="flex-1 min-w-0 text-sm break-words">{say(row.title, locale)}</span>
+                  <span className="text-xs text-emerald-600 dark:text-emerald-400" data-testid={`card-used-${row.key}`}>
+                    {[used.lastAmount ? `${used.lastAmount} ${used.lastUnit ?? ""}`.trim() : null, timeOf(used.lastTs)].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+              </li>
+            )
+          }
           const prefill = prefillText(row)
           const head = (
             <span className="flex items-start gap-2 w-full text-left">
@@ -302,7 +316,7 @@ export function SuggestionCardPanel({
             </span>
           )
           return (
-            <li key={row.id} data-testid={`card-row-${row.id}`} className="rounded-lg border border-slate-100 dark:border-[#262626] px-2 py-1.5">
+            <li key={row.key ?? row.id} data-testid={`card-row-${row.id}`} className="rounded-lg border border-slate-100 dark:border-[#262626] px-2 py-1.5">
               {opensSheet(row) && !arrestDrugOf(row) ? (
                 <button type="button" style={{ pointerEvents: "auto" }} disabled={readOnly} className="w-full disabled:opacity-60"
                   onClick={event => onRow({ row, rect: event.currentTarget.getBoundingClientRect(), complication, host: event.currentTarget.closest("li")?.querySelector<HTMLElement>("[data-row-host]") ?? null })}>
@@ -330,11 +344,18 @@ export function SuggestionCardPanel({
         })}
       </ol>
       <div className="flex justify-end gap-2 px-3 pb-3">
-        <button type="button" style={{ pointerEvents: "auto" }} disabled={readOnly} data-testid="suggestion-card-not-now"
+        <button type="button" style={{ pointerEvents: "auto" }} disabled={readOnly} data-testid="suggestion-card-dismiss"
           onClick={() => { write(cardCloseOps(complication, "not_now", nowIso())); onMinimise() }}
           className="text-xs px-3 py-1.5 rounded-full border border-red-300 text-red-500">
-          {t("notNow")}
+          {t("dismiss")}
         </button>
+        {card.kind !== "checklist" && rows.some(row => row.used) && (
+          <button type="button" style={{ pointerEvents: "auto" }} disabled={readOnly} data-testid="suggestion-card-managed"
+            onClick={() => { write(cardCloseOps(complication, "done", nowIso())); onMinimise() }}
+            className="text-xs px-3 py-1.5 rounded-full border border-emerald-400 text-emerald-600">
+            {t("managed")}
+          </button>
+        )}
         {card.kind === "checklist" && (
           <button type="button" style={{ pointerEvents: "auto" }} disabled={readOnly} data-testid="suggestion-card-done"
             onClick={() => { write(cardCloseOps(complication, "done", nowIso())); onMinimise() }}

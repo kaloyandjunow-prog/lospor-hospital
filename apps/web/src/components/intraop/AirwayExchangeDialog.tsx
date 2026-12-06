@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { X } from "lucide-react"
-import { AIRWAY_DEVICE_REQUIRED_FIELDS } from "@lospor/core/intraop"
+import { airwayAsks } from "@lospor/core/airway-smart"
 import {
   airwayDevicesInUse,
   replaceAirwayDevice,
@@ -38,12 +38,15 @@ export function AirwayExchangeDialog({ entries, deviceOptions, deviceLabel, reas
 }) {
   const t = useTranslations("intraop.airwayExchange")
   const ta = useTranslations("intraop.airway")
+  const ts = useTranslations("intraop.airwaySmart")
   const inUse = useMemo(() => airwayDevicesInUse(entries), [entries])
   const [reason, setReason] = useState<AirwayExchangeReason | null>(fixedReason ?? null)
   const [outId, setOutId] = useState<string | null>(inUse.length > 0 ? inUse[inUse.length - 1]!.id : null)
   const [device, setDevice] = useState<string | null>(inUse.length > 0 ? inUse[inUse.length - 1]!.device : null)
   const [details, setDetails] = useState<Details>(() => ({ ...(inUse[inUse.length - 1]?.details as Details | undefined) }))
-  const fields = device ? (AIRWAY_DEVICE_REQUIRED_FIELDS as Record<string, readonly string[]>)[device] ?? [] : []
+  // The same questions the add-a-device panel asks, answered with buttons: sizes, cuff, and the double-lumen type and side.
+  const asks = device ? airwayAsks(device) : []
+  const fields = asks.map(ask => ask.field as string)
 
   function save() {
     if (!device || !reason) return
@@ -100,28 +103,23 @@ export function AirwayExchangeDialog({ entries, deviceOptions, deviceLabel, reas
             ))}
           </div>
         </div>
-        {fields.length > 0 && (
-          <div className="flex flex-wrap gap-3">
-            {fields.map(field => field.endsWith("Cuffed") ? (
-              <label key={field} className="flex items-center gap-1.5 text-xs">
-                <input type="checkbox" checked={details[field] === true} onChange={event => setDetails(prev => ({ ...prev, [field]: event.target.checked }))} />
-                {ta("cuffed")}
-              </label>
-            ) : (
-              <label key={field} className="text-xs flex flex-col gap-0.5">
-                <span className="text-slate-500">{field === "dltType" ? ta("dltType") : field === "dltSide" ? ta("dltSide") : field === "lmaSize" ? ta("lmaSize") : field === "dltSize" ? ta("dltSizeFr") : ta("tubeSizeMmId")}</span>
-                <input data-testid={`airway-field-${field}`} value={String(details[field] ?? "")}
-                  inputMode={field === "dltType" || field === "dltSide" ? "text" : "decimal"}
-                  onChange={event => {
-                    const raw = event.target.value
-                    const number = Number(raw.replace(",", "."))
-                    setDetails(prev => ({ ...prev, [field]: field === "dltType" || field === "dltSide" || raw === "" || !Number.isFinite(number) ? raw : number }))
-                  }}
-                  className="w-24 px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent" />
-              </label>
-            ))}
+        {asks.map(ask => (
+          <div key={ask.field} className="space-y-1.5">
+            <p className="text-xs text-slate-500">{ask.kind === "cuff" ? ts("cuff") : ask.kind === "size" ? ts("size") : ask.field === "dltType" ? ta("dltType") : ta("dltSide")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {ask.kind === "cuff" && (
+                <>
+                  <button type="button" data-testid="airway-exchange-cuffed" className={pill(details[ask.field] === true)} onClick={() => setDetails(prev => ({ ...prev, [ask.field]: true }))}>{ts("cuffed")}</button>
+                  <button type="button" data-testid="airway-exchange-uncuffed" className={pill(details[ask.field] === false)} onClick={() => setDetails(prev => ({ ...prev, [ask.field]: false }))}>{ts("uncuffed")}</button>
+                </>
+              )}
+              {ask.kind !== "cuff" && ask.values.map(value => (
+                <button key={String(value)} type="button" data-testid={`airway-exchange-${ask.field}-${value}`} className={pill(details[ask.field] === value)}
+                  onClick={() => setDetails(prev => ({ ...prev, [ask.field]: value }))}>{String(value)}</button>
+              ))}
+            </div>
           </div>
-        )}
+        ))}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="text-xs px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-600">{t("cancel")}</button>
           <button type="button" data-testid="airway-exchange-save" disabled={!device || !reason} onClick={save}

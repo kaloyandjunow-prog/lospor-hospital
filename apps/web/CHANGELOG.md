@@ -1,5 +1,29 @@
 # Changelog - LOSPOR Web App
 
+## [10.12.1] - 2026-12-06
+
+Released with Core 10.12.0, API 10.12.0 and PWA 10.12.0. Tests only: nothing a user sees changes.
+
+### Changed
+
+- The end-to-end tests that press the suggestion buttons follow 10.12.0: Dismiss (Откажи) instead of Not now, and the dose a card folds is
+  `card-used-<row>:dose:0`.
+## [10.12.0] - 2026-12-06
+
+Released with Core 10.12.0, API 10.12.0 and PWA 10.12.0. No change to the API contract.
+
+### Changed
+
+- **A card action folds and is offered again.** What is done from a suggestion card (a drug, an infusion, a fluid, a shock, a stop, an airway, a line, an event)
+  folds into a greyed row with its tick, the dose and the time, and the same is offered again in a fresh row below it. The dose controls close once a dose
+  is charted.
+- **Dismiss and Complication managed.** The card button reads Dismiss (Откажи), not Not now, and so do the suggestion lines and follow-up panels.
+  Complication managed (Усложнението е овладяно) appears next to it once any suggestion on the card was used and closes the card as done.
+
+### Fixed
+
+- **Airway exchange asks the size with buttons.** Reintubation and Airway exchange showed typed text fields for the tube size, the double-lumen type and side, and the LMA size; they now ask exactly what the add-a-device panel asks (sizes, cuffed or not, type, side) with buttons.
+
 ## [10.11.0] - 2026-12-06
 
 Released with Core 10.11.0, API 10.11.0 and PWA 10.11.0. **Ship it with the API 10.11.0**: it asks for `period=all` and the trends.

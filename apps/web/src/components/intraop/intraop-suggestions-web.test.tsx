@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { parseIntraopAutomation } from "@lospor/core/intraop-automation"
 import { applyIntraopEventOps } from "@lospor/core/intraop-timetable-edit"
@@ -146,14 +146,31 @@ describe("the card beside the chart", () => {
     expect(screen.getByTestId("card-row-ephedrine").textContent).toContain("2 mg")
   }))
 
-  it("shows ✓ with the dose and time once a row was charted", () => withFakeNow(() => {
-    openCard([hypotension, { id: "d1", ts: at(0), type: "drug", name: "Ephedrine", dose: "6", unit: "mg" }])
-    expect(screen.getByTestId("card-used-ephedrine").textContent).toContain("6 mg")
+  it("folds a dose given into a greyed row with its tick, and proposes another dose below it", () => withFakeNow(() => {
+    const { sheet } = openCard([hypotension, { id: "d1", ts: at(0), type: "drug", name: "Ephedrine", dose: "6", unit: "mg" }])
+    expect(screen.getByTestId("card-used-ephedrine:dose:0").textContent).toContain("6 mg")
+    const folded = screen.getByTestId("card-dose-ephedrine:dose:0")
+    expect(folded.querySelector("button")).toBeNull()
+    const next = screen.getByTestId("card-row-ephedrine")
+    expect(folded.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(next.textContent).toContain("10 mg")
+    fireEvent.click(next.querySelector("button")!)
+    expect(sheet.calls.openDrug[0][0]).toMatchObject({ name: "Ephedrine", suggestion: "card:Hypotension:ephedrine" })
   }))
 
-  it("Not now writes the card's answer and minimises it", () => withFakeNow(() => {
+  it("offers Complication managed only once a suggestion was used, and it closes the card as done", () => withFakeNow(() => {
+    const first = openCard([hypotension])
+    expect(screen.queryByTestId("suggestion-card-managed")).toBeNull()
+    cleanup()
+    const { onEventOps } = openCard([hypotension, { id: "d1", ts: at(0), type: "drug", name: "Ephedrine", dose: "6", unit: "mg" }])
+    expect(first).toBeTruthy()
+    fireEvent.click(screen.getByTestId("suggestion-card-managed"))
+    expect(onEventOps.mock.calls[0][0].add[0]).toMatchObject({ type: "prompt_answer", answerKind: "card", answer: "done" })
+  }))
+
+  it("Dismiss writes the card's answer and minimises it", () => withFakeNow(() => {
     const { onEventOps } = openCard([hypotension])
-    fireEvent.click(screen.getByTestId("suggestion-card-not-now"))
+    fireEvent.click(screen.getByTestId("suggestion-card-dismiss"))
     expect(onEventOps.mock.calls[0][0].add[0]).toMatchObject({ type: "prompt_answer", answerKind: "card", answer: "not_now" })
   }))
 
@@ -193,12 +210,29 @@ describe("the airway picker, embedded", () => {
   it("a reintubation keeps both tubes, the first failed", () => {
     const onSave = vi.fn()
     render(<AirwayExchangeDialog entries={[tube]} deviceOptions={options} deviceLabel={code => code} reason="reintubation" at={at(0)} onSave={onSave} onCancel={vi.fn()} />)
-    fireEvent.change(screen.getByTestId("airway-field-oralTubeSize"), { target: { value: "8" } })
+    fireEvent.click(screen.getByTestId("airway-exchange-oralTubeSize-8"))
     fireEvent.click(screen.getByTestId("airway-exchange-save"))
     const [next] = onSave.mock.calls[0] as [AirwayDeviceEntry[]]
     expect(next).toHaveLength(2)
     expect(next[0]).toMatchObject({ id: "a", status: "failed", endedAt: at(0) })
     expect(next[1]).toMatchObject({ device: "ORAL_ETT", details: { oralTubeSize: 8, oralCuffed: true }, status: "in_use", insertedAt: at(0) })
+  })
+
+  it("asks the size with buttons, not typed text, for every device that has one", () => {
+    const ids = (device: string) => {
+      const { container, unmount } = render(<AirwayExchangeDialog entries={[{ ...tube, device, details: {} }]} deviceOptions={[{ value: device, label: device }]} deviceLabel={code => code} reason="reintubation" at={at(0)} onSave={vi.fn()} onCancel={vi.fn()} />)
+      const found = [...container.querySelectorAll("[data-testid^=\"airway-exchange-\"]")].map(node => node.getAttribute("data-testid")!)
+      const typed = container.querySelectorAll("[data-testid^=\"airway-field-\"], input[type=text]").length
+      unmount()
+      return { found, typed }
+    }
+    expect(ids("ORAL_ETT").found).toEqual(expect.arrayContaining(["airway-exchange-oralTubeSize-7.5", "airway-exchange-cuffed", "airway-exchange-uncuffed"]))
+    expect(ids("NASAL_ETT").found).toEqual(expect.arrayContaining(["airway-exchange-nasalTubeSize-7"]))
+    expect(ids("LMA").found).toEqual(expect.arrayContaining(["airway-exchange-lmaSize-4"]))
+    expect(ids("ENDOBRONCHIAL_TUBE").found.some(id => id.startsWith("airway-exchange-endobronchialSize-"))).toBe(true)
+    const dlt = ids("DOUBLE_LUMEN_TUBE")
+    for (const prefix of ["dltType", "dltSide", "dltSize"]) expect(dlt.found.some(id => id.startsWith(`airway-exchange-${prefix}-`))).toBe(true)
+    for (const device of ["ORAL_ETT", "NASAL_ETT", "LMA", "DOUBLE_LUMEN_TUBE", "ENDOBRONCHIAL_TUBE"]) expect(ids(device).typed).toBe(0)
   })
 
   it("Airway exchange asks why first; a planned exchange marks the old device replaced", () => {
@@ -207,7 +241,7 @@ describe("the airway picker, embedded", () => {
     expect((screen.getByTestId("airway-exchange-save") as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByTestId("airway-reason-planned"))
     fireEvent.click(screen.getByTestId("airway-device-LMA"))
-    fireEvent.change(screen.getByTestId("airway-field-lmaSize"), { target: { value: "4" } })
+    fireEvent.click(screen.getByTestId("airway-exchange-lmaSize-4"))
     fireEvent.click(screen.getByTestId("airway-exchange-save"))
     const [next] = onSave.mock.calls[0] as [AirwayDeviceEntry[]]
     expect(next.map(entry => [entry.device, entry.status])).toEqual([["ORAL_ETT", "replaced"], ["LMA", "in_use"]])

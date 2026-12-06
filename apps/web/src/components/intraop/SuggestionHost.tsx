@@ -252,9 +252,9 @@ function FollowUpPanel({ entry, attention, sheets, context, onClose }: {
       </div>
       <div className="flex flex-wrap gap-2">{offers}</div>
       <div className="flex justify-end">
-        <button type="button" style={{ pointerEvents: "auto" }} data-testid="follow-up-not-now" disabled={!attention.canAnswer}
+        <button type="button" style={{ pointerEvents: "auto" }} data-testid="follow-up-dismiss" disabled={!attention.canAnswer}
           onClick={() => { attention.answer(entry.key, "not_now"); onClose() }}
-          className="text-xs px-3 py-1.5 rounded-full border border-red-300 text-red-500">{t("notNow")}</button>
+          className="text-xs px-3 py-1.5 rounded-full border border-red-300 text-red-500">{t("dismiss")}</button>
       </div>
     </aside>
   )
