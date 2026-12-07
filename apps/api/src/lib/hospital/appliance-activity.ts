@@ -2,6 +2,8 @@ import "server-only"
 
 import { prisma } from "@/lib/prisma"
 import { clinicalAiCapabilities } from "@/lib/hospital/ai-boundary"
+import { calendarDayKey } from "@lospor/core/dashboard-date-scope"
+import { departmentZone } from "@/lib/hospital/iz-year"
 import { mistralKeyCheck, type MistralKeyCheck } from "@/lib/hospital/mistral-key-check"
 
 /**
@@ -22,7 +24,7 @@ export type ApplianceActivity = {
   activeUsers: number
   activeClinical: number
   activeResearch: number
-  /** Oldest first, one entry per UTC day, ending today. */
+  /** Oldest first, one entry per calendar day of the department's zone (Hospital 1.18.2; UTC before), ending today. */
   days: { day: string; started: number; finalized: number }[]
 }
 
@@ -38,19 +40,19 @@ export type ApplianceIntegrations = {
   ai: { enabled: boolean; check?: MistralKeyCheck }
 }
 
-const dayKey = (time: number) => new Date(time).toISOString().slice(0, 10)
-
-/** The last `count` UTC days, oldest first, each with its counts (zero when absent). */
+/** The last `count` calendar days of `zone`, oldest first, each with its counts (zero when absent). */
 export function dayBuckets(
   now: number,
   started: ReadonlyMap<string, number>,
   finalized: ReadonlyMap<string, number>,
   count = ACTIVITY_DAYS,
+  zone = "UTC",
 ): ApplianceActivity["days"] {
-  const today = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate())
+  // Counted back on the date itself, never in 24-hour steps: a day with a clock change is 23 or 25 hours long.
+  const [year, month, day] = calendarDayKey(new Date(now), zone).split("-").map(Number)
   return Array.from({ length: count }, (_, index) => {
-    const day = dayKey(today - (count - 1 - index) * 86_400_000)
-    return { day, started: started.get(day) ?? 0, finalized: finalized.get(day) ?? 0 }
+    const key = new Date(Date.UTC(year!, month! - 1, day! - (count - 1 - index))).toISOString().slice(0, 10)
+    return { day: key, started: started.get(key) ?? 0, finalized: finalized.get(key) ?? 0 }
   })
 }
 
@@ -58,7 +60,9 @@ type DayCount = { day: string; count: bigint }
 
 export async function applianceActivity(now = Date.now()): Promise<ApplianceActivity | null> {
   try {
-    const since = new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate()) - (ACTIVITY_DAYS - 1) * 86_400_000)
+    const zone = departmentZone()
+    // A day more than the chart needs: the buckets decide what is shown, this only bounds the query.
+    const since = new Date(now - (ACTIVITY_DAYS + 1) * 86_400_000)
     const [sessions, started, finalized] = await Promise.all([
       prisma.authSession.findMany({
         where: {
@@ -70,10 +74,10 @@ export async function applianceActivity(now = Date.now()): Promise<ApplianceActi
         distinct: ["userId"],
       }),
       prisma.$queryRaw<DayCount[]>`
-        SELECT to_char("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "day", COUNT(*)::bigint AS "count"
+        SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${zone}, 'YYYY-MM-DD') AS "day", COUNT(*)::bigint AS "count"
         FROM "Case" WHERE "createdAt" >= ${since} GROUP BY 1`,
       prisma.$queryRaw<DayCount[]>`
-        SELECT to_char("finalizedAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "day", COUNT(*)::bigint AS "count"
+        SELECT to_char(("finalizedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${zone}, 'YYYY-MM-DD') AS "day", COUNT(*)::bigint AS "count"
         FROM "Case" WHERE "finalizedAt" >= ${since} GROUP BY 1`,
     ])
     const research = sessions.filter(session => session.user.accountKind === "RESEARCH_ONLY").length
@@ -82,7 +86,7 @@ export async function applianceActivity(now = Date.now()): Promise<ApplianceActi
       activeUsers: sessions.length,
       activeClinical: sessions.length - research,
       activeResearch: research,
-      days: dayBuckets(now, toMap(started), toMap(finalized)),
+      days: dayBuckets(now, toMap(started), toMap(finalized), ACTIVITY_DAYS, zone),
     }
   } catch {
     return null

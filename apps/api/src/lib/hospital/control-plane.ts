@@ -216,6 +216,20 @@ function safeEhrUrl(field: string) {
 }
 
 /**
+ * The IPv4 address an IPv4-mapped IPv6 host carries (`::ffff:169.254.169.254`, which a URL turns into `::ffff:a9fe:a9fe`),
+ * as dotted text; any other host as it is. Without it the metadata address passed as an IPv6 spelling of itself.
+ */
+function ipv4InsideIpv6(host: string): string {
+  const dotted = /^(?:0{0,4}:){2,5}ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(host)
+  if (dotted) return dotted[1]!
+  const hex = /^(?:0{0,4}:){2,5}ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host)
+  if (!hex) return host
+  const high = Number.parseInt(hex[1]!, 16)
+  const low = Number.parseInt(hex[2]!, 16)
+  return `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`
+}
+
+/**
  * Link-local addresses, including the address every major cloud's metadata
  * service answers on (169.254.169.254). Never a legitimate EHR destination
  * on any protocol -- unlike a genuine private network address, nothing a
@@ -224,7 +238,7 @@ function safeEhrUrl(field: string) {
  * insecure-endpoint override.
  */
 function isLinkLocalOrMetadataHost(hostname: string): boolean {
-  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase()
+  const host = ipv4InsideIpv6(hostname.replace(/^\[|\]$/g, "").toLowerCase())
 
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)
   if (v4) {

@@ -421,6 +421,14 @@ describe("where an EHR transport may be pointed", () => {
     })).toThrow()
   })
 
+  it("refuses the metadata address written as an IPv4-mapped IPv6 address (1.18.2)", () => {
+    for (const host of ["[::ffff:169.254.169.254]", "[::ffff:a9fe:a9fe]", "[0:0:0:0:0:ffff:169.254.169.254]"]) {
+      expect(() => ehrTransportEndpointSchema.parse({ ...base, endpoint: `https://${host}/latest/meta-data/` })).toThrow()
+    }
+    // An ordinary address in the same spelling is not link-local.
+    expect(ehrTransportEndpointSchema.parse({ ...base, endpoint: "https://[::ffff:10.4.1.20]/fhir" }).endpoint).toContain("ffff")
+  })
+
   // The fix must not break the actual use case: a real on-prem EHR reached
   // over https at a private address, with no override needed at all.
   it("still accepts a genuine private address over https, unconditionally", () => {

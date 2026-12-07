@@ -26,7 +26,7 @@ describe.skipIf(!runPostgres)("v3 baselines installed by the update are ready (H
     await prisma?.$disconnect()
   })
 
-  it("reports both modes READY on the v3 the provisioner selects", async () => {
+  it("reports both modes READY on the baseline the provisioner selects (v5 since 10.7.0)", async () => {
     const { provisionBundledClinicalBaselinesInSerializableTransaction } = await import("@/lib/clinical-rules/bundled-baseline-provisioner")
     const { assessSelectedHospitalClinicalBaseline } = await import("@/lib/hospital/clinical-baseline-readiness")
     const { Prisma } = await import("@/generated/prisma/client")
@@ -36,7 +36,7 @@ describe.skipIf(!runPostgres)("v3 baselines installed by the update are ready (H
       expect(installed.v3.outcome).toBe("installed")
       for (const mode of ["ADULT", "PEDIATRIC"] as const) {
         const readiness = await assessSelectedHospitalClinicalBaseline(mode, tx)
-        expect(readiness).toMatchObject({ baselineReady: true, reasonCode: "READY", selected: { version: 3 } })
+        expect(readiness).toMatchObject({ baselineReady: true, reasonCode: "READY", selected: { version: 5 } })
       }
       throw rollback
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120_000 })).rejects.toBe(rollback)

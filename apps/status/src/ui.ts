@@ -469,6 +469,7 @@ export const EVENT_MESSAGE_BG: Record<string, string> = {
   STATUS_MAINTENANCE_ROTATION_REQUESTED: "Заявена е смяна на вътрешните пароли от Status",
   STATUS_MAINTENANCE_ESCROW_REQUESTED: "Заявено е копие на ключовете и паролите от Status",
   STATUS_SECRETS_ESCROW_DOWNLOADED: "Копие на ключовете и паролите е изтеглено от Status",
+  STATUS_MAINTENANCE_REQUEST_WRITE_FAILED: "Заявка за поддръжка не можа да бъде записана на сървъра",
 }
 
 for (const code of STATUS_SECURITY_EVENT_CODES) {
@@ -974,20 +975,20 @@ function baselineReason(
 ): string {
   const reasons: Record<ClinicalBaselineReadiness["reasonCode"], [string, string]> = {
     READY: [
-      "The exact selected, published v2 baseline matches the bundled release.",
-      "Избраната публикувана базова конфигурация v2 съвпада точно с доставената със системата.",
+      "The selected, published baseline matches the one bundled with this release.",
+      "Избраната публикувана базова конфигурация съвпада точно с доставената със системата.",
     ],
     SELECTION_MISSING: [
       "No platform baseline is selected.",
       "Не е избрана базова конфигурация за системата.",
     ],
     IDENTITY_MISMATCH: [
-      "The selected platform preset is not the expected bundled v2 baseline.",
-      "Избраният набор не е очакваната базова конфигурация v2, доставена със системата.",
+      "The selected platform preset is not the expected bundled baseline.",
+      "Избраният набор не е очакваната базова конфигурация, доставена със системата.",
     ],
     VERSION_MISMATCH: [
-      "The selected baseline is not the expected v2 version.",
-      "Избраната базова конфигурация не е очакваната версия v2.",
+      "The selected baseline is not the expected version.",
+      "Избраната базова конфигурация не е очакваната версия.",
     ],
     NOT_PUBLISHED: [
       "The selected baseline is not published.",
@@ -1640,8 +1641,8 @@ export function renderControlPlane(
   const ehrTransportCredentialSection = ehrTransport && (ehrTransport.transport === "FHIR" || ehrTransport.transport === "HL7V2")
     ? `
     <div class="component"><h3>${localize(locale, "Replace the EHR transport credential", "Нови данни за достъп до БИС")}</h3><p class="component-detail">${localize(locale, "Enter a new credential for the currently chosen transport. Status passes it once to the private API; neither the plaintext nor the sealed value is returned to or stored by Status.", "Данните се пазят шифровани и не се показват повече.")}</p><form method="post" action="/status/control/ehr-transport/credential"><label>${localize(locale, "New transport credential", "Данни за достъп")}<input name="credential" type="password" autocomplete="off" minlength="1" maxlength="4096" required></label><label>${localize(locale, "Replacement reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Replace credential", "Запазване")}</button></form></div>
-    <div class="component"><h3>${localize(locale, "Remove the EHR transport credential", "Премахване на данните за достъп до БИС")}</h3><p>${localize(locale, "Removal immediately prevents the FHIR/HL7v2 transport from reaching its endpoint. It does not change which transport is chosen or any historical record.", "Връзката с БИС спира веднага. Вече получените данни остават.")}</p><form method="post" action="/status/control/ehr-transport/credential/remove"><label class="check"><input type="checkbox" name="confirmation" value="REMOVE-EHR-TRANSPORT-CREDENTIAL" required> ${localize(locale, "I understand that this removes the stored transport credential", "Потвърждавам премахването")}</label><label>${localize(locale, "Removal reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit" class="danger">${localize(locale, "Remove credential", "Премахване на данните за достъп")}</button></form></div>
-    ` : `<div class="empty">${localize(locale, "A watched folder needs no credential. Choose FHIR or HL7v2 above to configure one.", "При връзка чрез папка не са нужни данни за достъп.")}</div>`
+    <div class="component"><h3>${localize(locale, "Remove the EHR transport credential", "Премахване на данните за достъп до БИС")}</h3><p>${localize(locale, "Removal immediately prevents the FHIR transport from reaching its endpoint. It does not change which transport is chosen or any historical record.", "Връзката с БИС спира веднага. Вече получените данни остават.")}</p><form method="post" action="/status/control/ehr-transport/credential/remove"><label class="check"><input type="checkbox" name="confirmation" value="REMOVE-EHR-TRANSPORT-CREDENTIAL" required> ${localize(locale, "I understand that this removes the stored transport credential", "Потвърждавам премахването")}</label><label>${localize(locale, "Removal reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit" class="danger">${localize(locale, "Remove credential", "Премахване на данните за достъп")}</button></form></div>
+    ` : `<div class="empty">${localize(locale, "A watched folder needs no credential. Choose FHIR above to configure one.", "При връзка чрез папка не са нужни данни за достъп.")}</div>`
   // ── which numbering a patient's number belongs to ─────────────────────────
   //
   // A hospital numbers the same person several ways -- admission number,
@@ -1766,7 +1767,7 @@ export function renderControlPlane(
       ${dateFact(localize(locale, "Credential last changed", "Последна промяна на данните за достъп"), ehrTransport.credentialChangedAt, locale)}
       ${dateFact(localize(locale, "Transport last changed", "Последна смяна на начина на връзка"), ehrTransport.transportChangedAt, locale)}
       ${dateFact(localize(locale, "State last updated", "Последна проверка в"), ehrTransport.updatedAt, locale)}
-    </div><p>${localize(locale, "A watched folder is a filesystem path the hospital system writes into; it carries no secret and is fully configured the moment it is chosen. FHIR and HL7v2 reach outside the appliance and need a sealed credential below. Proposed values from any transport are staged for a clinician to review field by field -- nothing is written into a case on arrival.", "Папка: БИС записва файлове в папка на сървъра; не са нужни данни за достъп. FHIR и HL7v2: сървърът се свързва с БИС и са нужни данни за достъп. При всички начини лекарят преглежда и потвърждава всяко поле; нищо не се записва автоматично.")}</p>
+    </div><p>${localize(locale, "A watched folder is a filesystem path the hospital system writes into; it carries no secret and is fully configured the moment it is chosen. FHIR reaches outside the appliance and needs a sealed credential below. Proposed values from any transport are staged for a clinician to review field by field -- nothing is written into a case on arrival.", "Папка: БИС записва файлове в папка на сървъра; не са нужни данни за достъп. FHIR: сървърът се свързва с БИС и са нужни данни за достъп. При всички начини лекарят преглежда и потвърждава всяко поле; нищо не се записва автоматично.")}</p>
     <form method="post" action="/status/control/ehr-transport/policy"><label for="ehr-transport-select">${localize(locale, "EHR import transport", "Връзка с БИС")}</label><select id="ehr-transport-select" name="transport"><option value="" ${!ehrTransport.transport ? "selected" : ""}>${localize(locale, "None (adapter disabled)", "Изключено")}</option>${ehrTransportOption("FOLDER", "Watched folder", "Папка на сървъра")}${ehrTransportOption("FHIR", "FHIR", "FHIR")}<option value="HL7V2" disabled>${localize(locale, "HL7v2 — not yet available", "HL7v2 (още не се поддържа)")}</option></select><label>${localize(locale, "Transport change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save transport policy", "Запазване")}</button></form><form method="post" action="/status/control/ehr-transport/retention"><label for="ehr-retention-days">${localize(locale, "Days staged EHR data is kept before it is deleted (1 to 14)", "Срок за съхранение на непрегледаните данни от БИС (1–14 дни)")}</label><input id="ehr-retention-days" name="days" type="number" min="1" max="14" value="${ehrTransport.stagingRetentionDays ?? 14}" required><p class="component-detail">${localize(locale, "Imports nobody reviewed, and the files the folder transport kept, are deleted by the daily retention run. They are offered to clinicians for at most 14 days, so they are never kept longer.", "След срока данните, които лекар не е прегледал, се изтриват автоматично.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save retention", "Запазване")}</button></form></div>
     ${ehrTransportCredentialSection}
     ${ehrEndpointSection}
@@ -2305,7 +2306,9 @@ export function renderRelease(view: ReleaseView, locale: StatusLocale = "bg", au
     localize(locale, "Hospital appliance release", "Версия на инсталацията"),
     `<div class="shell">${statusHeader("/status/release", locale, audience, localize(locale, "Appliance release", "Версия на инсталацията"))}<main>${notice}${error}<section class="section" aria-labelledby="release-title"><h2 id="release-title">${localize(locale, "This appliance", "Тази инсталация")}</h2><div class="card"><div class="facts">${facts}</div>${agent}</div></section>${dossierSection(view, locale)}<section class="section" aria-labelledby="action-title"><h2 id="action-title">${localize(locale, "Updating", "Обновяване")}</h2><div class="card">${steps}</div></section></main><footer class="foot">${localize(locale, "Applying an update restarts the clinical services and can change the database. It is deliberately a separate step from downloading one.", "Прилагането рестартира клиничните услуги и може да промени базата данни, затова е отделна стъпка.")}</footer></div>`,
     locale,
-    true,
+    // Reloaded every fifteen seconds only while something is running and this page follows it. Otherwise the page holds the
+    // administrator-password form of "Update the server", and a reload would empty a password half typed (1.18.2).
+    busy || Boolean(view.server?.busy),
   )
 }
 
