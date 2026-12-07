@@ -15,6 +15,7 @@ import {
   resolveCard,
   stopRowTargets,
   suggestionCardFor,
+  withImpliedArrest,
   type ResolvedCard,
   type ResolvedRow,
   type SuggestionContext,
@@ -68,11 +69,13 @@ export function SuggestionHost({ attention, sheets }: { attention: WebIntraopAtt
   // then), so it is resolved from the log by its complication, not the list.
   const card = useMemo<{ card: ResolvedCard; complication: LogEvent } | null>(() => {
     if (!opened?.startsWith("card:") || !suggestions) return null
-    const complication = log.find(event => event.id === opened.slice(5) && event.type === "complication")
+    // The waiting list builds an arrest implied by "CPR started" from the log with that arrest added, so the card is looked up there too.
+    const withArrest = withImpliedArrest(log)
+    const complication = withArrest.find(event => event.id === opened.slice(5) && event.type === "complication")
     const def = complication ? suggestionCardFor(complication.label) : undefined
     if (!complication || !def) return null
     return {
-      card: resolveCard(def, { log, patient: suggestions.patient, preop: suggestions.preop, complication, tofMonitor: suggestions.tofMonitor, now: suggestions.now }),
+      card: resolveCard(def, { log: withArrest, patient: suggestions.patient, preop: suggestions.preop, complication, tofMonitor: suggestions.tofMonitor, now: suggestions.now }),
       complication,
     }
   }, [opened, log, suggestions])
