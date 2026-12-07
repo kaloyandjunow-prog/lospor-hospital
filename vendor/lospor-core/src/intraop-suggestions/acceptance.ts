@@ -1,6 +1,7 @@
 import type { LogEvent } from "../intraop-types"
 import { cardAutomationId, labAutomationId, readingAutomationId, REMINDER_IDS, reverseAutomationId, timerAutomationId, AUTOMATION_IDS } from "./automations"
 import { suggestionCardFor } from "./catalogue"
+import { withImpliedArrest } from "./implied-arrest"
 import type { TimerKind } from "./timers"
 import { SEQUENCE_EVENTS, SUCCESSION_ANSWER_KIND, SUCCESSION_DISMISS_ANSWER } from "../event-succession"
 import { VITAL_QUESTION_KINDS, vitalQuestionAutomationId } from "../intraop-automation"
@@ -49,7 +50,8 @@ function automationOfAnswer(kind: string, answerFor: string | undefined, log: Lo
   if (vitalKind) return vitalQuestionAutomationId(vitalKind)
   if (kind.startsWith("context:")) return knownAutomationId(kind) ? kind : null
   if (kind === "card") {
-    const complication = log.find(event => event.id === answerFor && event.type === "complication")
+    // An arrest implied by "CPR started" is a card too: its answer names the implied id, which only this view of the log holds.
+    const complication = withImpliedArrest(log).find(event => event.id === answerFor && event.type === "complication")
     const def = suggestionCardFor(complication?.label)
     return def ? cardAutomationId(def.complications[0]!) : null
   }

@@ -35,6 +35,12 @@ describe("what became of the suggestions on a case", () => {
     expect(suggestionOutcomes(log)).toEqual([{ id: "card:Hypotension", outcome: "accepted" }])
   })
 
+  it("counts the card of an arrest implied by CPR started, closed with Not now or Done", () => {
+    const cpr: LogEvent = { id: "cpr1", ts: T, type: "clinical_event", label: "CPR started" }
+    expect(suggestionOutcomes([cpr, answer("card", "implied-arrest:cpr1")])).toEqual([{ id: "card:Cardiac arrest", outcome: "dismissed" }])
+    expect(suggestionOutcomes([cpr, answer("card", "implied-arrest:cpr1", "done")])).toEqual([{ id: "card:Cardiac arrest", outcome: "accepted" }])
+  })
+
   it("counts a card closed with Not now and nothing given as dismissed; Done as accepted", () => {
     expect(suggestionOutcomes([complication("c1", "Hypotension"), answer("card", "c1")])).toEqual([{ id: "card:Hypotension", outcome: "dismissed" }])
     expect(suggestionOutcomes([complication("c1", "Hypotension"), answer("card", "c1", "done")])).toEqual([{ id: "card:Hypotension", outcome: "accepted" }])

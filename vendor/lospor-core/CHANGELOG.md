@@ -1,5 +1,14 @@
 # Changelog - LOSPOR Core
 
+## [10.12.2] - 2026-12-07
+
+Released with API 10.12.2, Web 10.12.2 and PWA 10.12.2. Nothing here changes a stored column.
+
+### Fixed
+
+- **The suggestion statistics count the card of an arrest implied by "CPR started".** A "Not now" or "Done" on that card names the implied arrest
+  (`implied-arrest:<id>`), which exists only in the log with the implied arrest added; `suggestionOutcomes` looked it up in the raw log and counted nothing.
+
 ## [10.12.0] - 2026-12-06
 
 Released with API 10.12.0, Web 10.12.0 and PWA 10.12.0. Nothing here changes a stored column.

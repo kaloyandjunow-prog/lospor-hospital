@@ -1190,7 +1190,7 @@ describe("Status Hospital control plane", () => {
       }),
     })
     expect(response.status).toBe(409)
-    expect(await response.text()).toContain("Изберете FHIR или HL7v2 като канал")
+    expect(await response.text()).toContain("Изберете FHIR като канал")
   })
 
   it("chooses the external-AI models from the offered list", async () => {

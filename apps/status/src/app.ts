@@ -310,7 +310,7 @@ function controlPlaneMessage(code: string, locale: StatusLocale): string {
     EHR_TRANSPORT_CREDENTIAL_REQUIRED: ["Enter the new EHR transport credential. Nothing was changed.", "Въведете новите данни за достъп до БИС. Нищо не е променено."],
     EHR_TRANSPORT_CREDENTIAL_UNREADABLE: ["The stored EHR transport credential cannot be opened with this appliance key. Replace or remove it, or choose the transport again.", "Запазените данни за достъп до БИС не могат да бъдат отворени с ключа на тази система. Заменете ги, премахнете ги или изберете канала отново."],
     EHR_FOLDER_REQUESTS_NOT_ACTIVE: ["Requests to the hospital system work only over a watched folder. Choose the watched folder as the transport first. Nothing was changed.", "Заявките към болничната система работят само чрез наблюдавана папка. Първо изберете наблюдаваната папка като канал. Нищо не е променено."],
-    EHR_TRANSPORT_NOT_CREDENTIALED: ["Choose FHIR or HL7v2 as the transport before setting a credential. A watched folder needs none.", "Изберете FHIR или HL7v2 като канал, преди да зададете данни за достъп. Наблюдаваната папка не изисква такива."],
+    EHR_TRANSPORT_NOT_CREDENTIALED: ["Choose FHIR as the transport before setting a credential. A watched folder needs none.", "Изберете FHIR като канал, преди да зададете данни за достъп. Наблюдаваната папка не изисква такива."],
     PREOP_PROFILE_CATALOG_INCOMPLETE: ["The preoperative profile must include every bundled question its population is asked. Nothing was changed.", "Профилът за предоперативна оценка трябва да съдържа всички вградени въпроси, които се задават на тази група. Нищо не е променено."],
     PREOP_QUESTION_OTHER_POPULATION: ["A question that population is never asked cannot be in its profile. Nothing was changed.", "Въпрос, който не се задава на тази група, не може да е в нейния профил. Нищо не е променено."],
     DUPLICATE_PREOP_QUESTION_ORDER: ["Each preoperative question needs a unique order number. Nothing was changed.", "Всеки въпрос за предоперативна оценка трябва да има уникален номер за подреждане. Нищо не е променено."],
@@ -1704,7 +1704,12 @@ export function createStatusApp({
   // specialties of one population (1.7.0): each form is read on top of the
   // configuration in use and the whole of it sent back.
   app.post("/status/control/preop-sections", async context => {
-    const parsed = await context.req.raw.clone().formData().catch(() => null)
+    // The page to answer on is read from the form, so the form is read here, before sensitiveControlAction's own checks. Only
+    // a request that would pass them is read at all (1.18.2): an unauthenticated or cross-origin post, or one that declares a
+    // body larger than this form may be, used to be read in full first.
+    const declared = Number(context.req.header("content-length") ?? "0")
+    const mayRead = sameOrigin(context.req.raw) && passwordAccountSession(context) === "ok" && Number.isFinite(declared) && declared <= 65_536
+    const parsed = mayRead ? await context.req.raw.clone().formData().catch(() => null) : null
     const part = parsed?.get("part")
     const page = part === "postop" ? "postop" : part === "orders" || part === "specialties" ? "preop/orders" : "preop/sections"
     return sensitiveControlAction(

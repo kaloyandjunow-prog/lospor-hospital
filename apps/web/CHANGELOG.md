@@ -1,5 +1,15 @@
 # Changelog - LOSPOR Web App
 
+## [10.12.2] - 2026-12-07
+
+Released with Core 10.12.2, API 10.12.2 and PWA 10.12.2.
+
+### Fixed
+
+- **"Next steps" for cardiac arrest no longer opens an empty window.** When CPR was started but no arrest was logged, the waiting list shows the arrest card
+  built from the implied arrest; opening it looked the arrest up in the log as saved, found nothing and showed the empty follow-up panel. The card is now
+  found where the list found it. The follow-ups of an arrest (rhythm check, adrenaline, amiodarone) open the same card.
+
 ## [10.12.1] - 2026-12-06
 
 Released with Core 10.12.0, API 10.12.0 and PWA 10.12.0. Tests only: nothing a user sees changes.

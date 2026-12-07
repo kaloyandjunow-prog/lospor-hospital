@@ -35,7 +35,7 @@ export type IzYearChoice = {
  * The hospital's zone (Hospital 1.15): the one set in Status, which the API also declares to the clients; Sofia when none is
  * set, as before. The year of the ИЗ № follows it.
  */
-function departmentZone(): string {
+export function departmentZone(): string {
   const configured = process.env.LOSPOR_CLOCK_TIMEZONE?.trim()
   return configured && isValidTimeZone(configured) ? configured : DASHBOARD_TIMEZONE
 }

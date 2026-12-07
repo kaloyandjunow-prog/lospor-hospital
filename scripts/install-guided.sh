@@ -780,13 +780,18 @@ if [ ! -f .env ] && [ -z "$resumed_site" ]; then
   # (signing in still needs the password and MFA) and the Research website
   # answers nobody; Status says so under "Needs attention" and on Go-live.
   # Lists given in the environment are used as they are.
+  # What the operator confirmed themselves covers both lists. The confirmation made here for Status's default does not
+  # cover Research (1.18.2): a Research list naming every private network used to pass whenever Status's was left unset.
+  operator_confirmed_private="${HOSPITAL_NETWORK_ALLOW_ALL_PRIVATE:-}"
   [ -n "${HOSPITAL_STATUS_ALLOWED_CIDRS:-}" ] || HOSPITAL_NETWORK_ALLOW_ALL_PRIVATE=confirmed
   : "${HOSPITAL_STATUS_ALLOWED_CIDRS:=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16}"
   : "${HOSPITAL_RESEARCH_ALLOWED_CIDRS:=127.0.0.1/32}"
   : "${HOSPITAL_NETWORK_ALLOW_ALL_PRIVATE:=}"
   network_override=""
   [ "$HOSPITAL_NETWORK_ALLOW_ALL_PRIVATE" != confirmed ] || network_override="--allow-all-rfc1918"
-  HOSPITAL_RESEARCH_ALLOWED_CIDRS="$(python3 scripts/network-boundaries.py --locale "$LOSPOR_DEFAULT_LOCALE" $network_override "$HOSPITAL_RESEARCH_ALLOWED_CIDRS")" \
+  research_override=""
+  [ "$operator_confirmed_private" != confirmed ] || research_override="--allow-all-rfc1918"
+  HOSPITAL_RESEARCH_ALLOWED_CIDRS="$(python3 scripts/network-boundaries.py --locale "$LOSPOR_DEFAULT_LOCALE" $research_override "$HOSPITAL_RESEARCH_ALLOWED_CIDRS")" \
     || die "$(msg research_cidrs)"
   HOSPITAL_STATUS_ALLOWED_CIDRS="$(python3 scripts/network-boundaries.py --locale "$LOSPOR_DEFAULT_LOCALE" $network_override "$HOSPITAL_STATUS_ALLOWED_CIDRS")" \
     || die "$(msg status_cidrs)"

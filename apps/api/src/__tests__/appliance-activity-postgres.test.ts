@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { config as loadDotenv } from "dotenv"
 
+import { calendarDayKey } from "@lospor/core/dashboard-date-scope"
+import { departmentZone } from "@/lib/hospital/iz-year"
+
 vi.mock("server-only", () => ({}))
 
 const runPostgres = process.env.LOSPOR_POSTGRES_INTEGRATION === "true"
@@ -22,7 +25,8 @@ describe.skipIf(!runPostgres)("appliance activity totals, PostgreSQL", () => {
   const research = `activity-research-${suffix}`
   const idle = `activity-idle-${suffix}`
   const now = Date.now()
-  const today = new Date(now).toISOString().slice(0, 10)
+  // The department's calendar day (1.18.2), not the UTC one: between midnight and 02:00 or 03:00 in Sofia they differ.
+  const today = calendarDayKey(new Date(now), departmentZone())
   const minutes = (value: number) => new Date(now - value * 60_000)
 
   const user = (id: string, accountKind: "CLINICAL" | "RESEARCH_ONLY") => prisma.user.create({

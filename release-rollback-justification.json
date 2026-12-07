@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "_comment": "Why this release declares the rollback policy it does. Required when the policy is backup-required, because that declaration costs a site an emergency database restore to recover from any failed activation, and nothing else makes anyone justify it: verify-rollback-compatibility.sh short-circuits on backup-required and asks for no evidence, while service-compatible must ship a digest-matched proof. The heavier claim was the cheaper one to make, so it was inherited by copying the row forward.",
-  "release": "1.18.1",
+  "release": "1.18.2",
   "policy": "backup-required",
-  "justification": "Updates the Caddy runtime to 2.11.9; no change to Core, API, Web, PWA or the schema, so the previous services work on the same database; the update still asks for the verified backup first.",
+  "justification": "No migration and no change to the request and response contract: Core, API, Web and PWA 10.12.2 correct the cardiac-arrest card opened from the waiting list, and the Hospital changes are Status text, one installer check, and day counting; the update screen still asks for the verified backup first.",
   "assessedBy": "maintainer",
-  "assessedAt": "2026-12-06"
+  "assessedAt": "2026-12-07"
 }

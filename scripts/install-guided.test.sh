@@ -162,6 +162,29 @@ run_guided HOSPITAL_STATUS_ALLOWED_CIDRS= HOSPITAL_RESEARCH_ALLOWED_CIDRS= < "$w
 ! grep -q "CIDR" "$work/out" || fail "the installer still asked about networks"
 ok "the network lists are left to Status: every private network for Status, none for Research"
 
+# 6c. The default confirmed for Status is not a confirmation for Research (1.18.2): a Research list naming every private
+#     network is refused when only Status's was left to the default; the operator's own confirmation still covers it.
+all_private='10.0.0.0/8 172.16.0.0/12 192.168.0.0/16'
+# Only with a real python3: the stand-in used without one accepts every list.
+if [ "$python_validation" -eq 1 ]; then
+  rm -f "$work/record" "$work/.env"
+  printf '%s
+good-secret
+good-secret
+' "$real_digest" > "$work/answers"
+  if run_guided HOSPITAL_STATUS_ALLOWED_CIDRS= HOSPITAL_RESEARCH_ALLOWED_CIDRS="$all_private" < "$work/answers"; then
+    fail "a Research list naming every private network was accepted without the operator's confirmation"
+  fi
+  [ ! -f "$work/record" ] || fail "the launcher ran despite an unsafe Research list"
+fi
+rm -f "$work/record" "$work/.env"
+printf '%s
+good-secret
+good-secret
+' "$real_digest" > "$work/answers"
+run_guided HOSPITAL_NETWORK_ALLOW_ALL_PRIVATE=confirmed HOSPITAL_STATUS_ALLOWED_CIDRS= HOSPITAL_RESEARCH_ALLOWED_CIDRS="$all_private" < "$work/answers"   || fail "the operator's own confirmation no longer covers the Research list"
+ok "the default confirmed for Status does not cover Research; the operator's own confirmation does"
+
 # 6. The password is never echoed.
 if grep -q "good-secret" "$work/out"; then fail "the password appeared in the output"; fi
 ok "the administrator password is never echoed"

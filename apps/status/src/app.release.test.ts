@@ -284,6 +284,13 @@ describe("asking for an update", () => {
 
   // A page that reloads every fifteen seconds while somebody reads a warning
   // loses their place. This is the one page that must be read.
+  it("reloads the release page by itself only while an update is running (1.18.2)", async () => {
+    const { renderRelease } = await import("./ui.js")
+    const base = { installedVersion: "1.0.0", windowDescription: "", agentMode: "healthy" as const, mayPrepare: true, mayApply: true }
+    expect(renderRelease({ ...base, agentPhase: "applying" } as never, "en")).toContain('http-equiv="refresh"')
+    expect(renderRelease({ ...base, agentPhase: "idle", server: { hostOs: null, busy: false, mayManage: true } } as never, "en")).not.toContain('http-equiv="refresh"')
+  })
+
   it("does not put the confirmation page on a refresh timer", async () => {
     const { app, auth } = setup()
     const cookie = await signIn(app, auth)

@@ -185,6 +185,18 @@ describe("the card beside the chart", () => {
     expect(onEventOps.mock.calls.at(-1)![0].add[0]).toMatchObject({ answerKind: "card", answer: "done" })
   }))
 
+  it("a CPR started without an arrest logged still opens its card, not an empty popup", () => withFakeNow(() => {
+    const cpr: LogEvent = { id: "cpr1", ts: at(-2), type: "clinical_event", label: "CPR started", recordedAt: at(-2) }
+    const hook = renderHook(() => useIntraopAttention({ log: [cpr], onEventOps: vi.fn(), suggestions: context() }))
+    const line = hook.result.current.entries.find(entry => entry.suggestion?.item.type === "card")!
+    expect(line.key).toBe("card:implied-arrest:cpr1")
+    act(() => hook.result.current.open(line.key))
+    render(<SuggestionHost attention={hook.result.current} sheets={sheets()} />)
+    expect(screen.getByTestId("suggestion-card")).toBeTruthy()
+    expect(screen.queryByTestId("suggestion-follow-up")).toBeNull()
+    expect(screen.getByTestId("card-branch-shockable")).toBeTruthy()
+  }))
+
   it("an arrest charted afterwards: Give writes 1 mg at once, and ROSC at a typed time spreads the doses", () => withFakeNow(() => {
     const arrest: LogEvent = { id: "c1", ts: at(-30), type: "complication", label: "Cardiac arrest", recordedAt: at(-30) }
     const dose: LogEvent = { id: "arrest-dose-adrenaline-c1-1", ts: at(-30), type: "drug", name: "Epinephrine / Adrenaline", dose: "1000", unit: "mcg", timeApproximate: true }

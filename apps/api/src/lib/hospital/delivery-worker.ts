@@ -366,6 +366,9 @@ async function pollReceipt(
       nextAttemptAt: new Date(Date.now() + POLL_DELAY_MS),
       leaseOwner: null,
       leaseExpiresAt: null,
+      // Asking whether a receipt has come is not a failed attempt. Claiming the batch counted it, and every fifteen-second
+      // poll left the count higher, so a real failure afterwards waited as if it were the hundredth.
+      attemptCount: { decrement: 1 },
     },
   })
   return false
