@@ -1,5 +1,39 @@
 # Changelog - LOSPOR Hospital
 
+## [1.18.2] - 2026-12-07
+
+Core, API, Web and PWA 10.12.2 (were 10.12.0, 10.12.0, 10.12.1, 10.12.0); Browser stays 0.11.4. **No migration.** The update screen still asks for the
+verified backup first, as for every release. The same schema as 1.18.1; the API's contract does not change, only the version it names.
+
+### Fixed
+
+- **"Next steps" for cardiac arrest opens its card.** When CPR was started but no arrest had been logged, the notification bar offered "Cardiac arrest: next
+  steps" and Open showed an empty window on the web and an empty sheet on the phone. The card is built from an arrest the app infers from "CPR started"; the
+  window looked for it among the entries saved on the case, found nothing and fell back to an empty follow-up panel. The follow-ups of an arrest (rhythm
+  check, adrenaline, amiodarone) opened the same empty window and now open the card. The statistics of the suggestions counted a Not now or Done on that card
+  as nothing (Core 10.12.2).
+- **The Status overview counts cases by the hospital's own day.** The thirty days of cases started and finished were cut at midnight UTC, so a case begun
+  between midnight and 02:00 or 03:00 in Sofia counted for the day before. They follow the time zone set under Clock.
+- **Central delivery waits as long as it should after a real failure.** Asking Central whether a receipt had come (every fifteen seconds) counted as a failed
+  attempt, so after a while a real failure waited up to two hours for its next try instead of half a minute.
+- **The Updates page no longer reloads while you type.** It reloaded every fifteen seconds and emptied the administrator password typed for "Update the
+  server". It now reloads only while an update is running.
+- **The installer's network check.** With the Status network list left to the installer's default, a Research list naming every private network (10/8,
+  172.16/12, 192.168/16) was accepted without the confirmation the installer asks of the operator. Only the Status list is covered by that default now; an
+  operator's own confirmation still covers both. Only an installation with answers given in advance was affected.
+- **Wording in Status.** The EHR page no longer offers HL7v2 in its texts (the watched folder and FHIR are the choices), the Clinical guidance readiness no longer
+  says "v2" (the baseline in use is v5), and a maintenance request that could not be written has its Bulgarian text.
+
+### Security
+
+- **The EHR address check refuses the cloud metadata address in its IPv4-mapped IPv6 spelling** (`https://[::ffff:169.254.169.254]/`), as it already refused
+  the plain one. Only an administrator in Status could enter an address.
+- Status reads the form of the preoperative sections only after it has checked the origin, the sign-in and the size of the request.
+
+### Release tooling (not part of what runs on the appliance)
+
+- The Postgres test that checks the clinical baseline readiness expects the baseline the provisioner selects (v5); it still expected v3.
+
 ## [1.18.1] - 2026-12-06
 
 Core, API, Web and PWA stay as in 1.18.0 (10.12.0, 10.12.0, 10.12.1, 10.12.0); Browser stays 0.11.4. **No migration.** The update screen still asks for the
