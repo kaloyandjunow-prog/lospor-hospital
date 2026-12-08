@@ -109,6 +109,32 @@ describe("exchange contract", () => {
   })
 })
 
+describe("manifest rules added in 2.9.4", () => {
+  it("refuses one case twice, whatever its actions", () => {
+    const manifest = validManifest()
+    manifest.cases.push({ ...manifest.cases[0]!, action: "WITHDRAW" })
+    const result = validateManifest(manifest)
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors).toContain("cases[1] duplicates a case")
+  })
+
+  it("refuses two tables sharing a file, and names that would reach outside the archive or the manifest", () => {
+    const manifest = validManifest()
+    manifest.tables.push({ ...manifest.tables[0]!, table: "visit_occurrence" })
+    const shared = validateManifest(manifest)
+    expect(shared.ok).toBe(false)
+    if (!shared.ok) expect(shared.errors).toContain("tables[1] duplicates a file name")
+
+    for (const filename of ["manifest.json", "../person.csv", "/person.csv", `a${String.fromCharCode(92)}person.csv`]) {
+      const bad = validManifest()
+      bad.tables[0]!.filename = filename
+      const result = validateManifest(bad)
+      expect(result.ok, filename).toBe(false)
+      if (!result.ok) expect(result.errors).toContain("tables[0].filename is not allowed")
+    }
+  })
+})
+
 describe("which contract a batch was written to (2.9.1)", () => {
   it("is taken by a Central whose contract is not older, by major.minor", () => {
     expect(centralTakesContract("2.9.1", "2.9.1")).toBe(true)

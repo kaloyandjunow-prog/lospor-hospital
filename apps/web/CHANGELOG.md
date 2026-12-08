@@ -1,5 +1,14 @@
 # Changelog - LOSPOR Web App
 
+## [10.12.3] - 2026-12-08
+
+Released with Core 10.12.2, API 10.12.3 and PWA 10.12.3.
+
+### Fixed
+
+- **A case note that could not be saved is now shown.** The note autosave checks the answer and shows a red message ("Бележката не можа да бъде запазена…")
+  instead of failing silently. Text typed but not yet saved is sent when you leave the screen or close the tab.
+
 ## [10.12.2] - 2026-12-07
 
 Released with Core 10.12.2, API 10.12.2 and PWA 10.12.2.

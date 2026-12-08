@@ -24,7 +24,7 @@ export const COMPATIBILITY_MONTHS = 24
  * Hospital asks before it sends and holds its batches until Central catches
  * up.
  */
-export const EXCHANGE_CONTRACT_VERSION = "2.9.3"
+export const EXCHANGE_CONTRACT_VERSION = "2.9.4"
 
 /**
  * What a Central that announces no contract is taken to speak. Every Central
@@ -440,8 +440,10 @@ export function validateManifest(value: unknown): ManifestValidation {
       if (item.operationStartedAt !== null && !iso(item.operationStartedAt)) {
         errors.push(`cases[${index}].operationStartedAt is invalid`)
       }
-      const key = `${String(item.casePseudonym)}:${String(item.action)}`
-      if (seen.has(key)) errors.push(`cases[${index}] duplicates a case action`)
+      // One entry per case, whatever its action. An UPSERT and a WITHDRAW for the same case in one batch load
+      // its rows and then mark it withdrawn, leaving clinical rows behind for a case that is meant to be gone.
+      const key = String(item.casePseudonym)
+      if (seen.has(key)) errors.push(`cases[${index}] duplicates a case`)
       seen.add(key)
     })
   }
@@ -449,13 +451,24 @@ export function validateManifest(value: unknown): ManifestValidation {
     errors.push("tables must be an array")
   } else {
     const seen = new Set<string>()
+    const seenFiles = new Set<string>()
     value.tables.forEach((item, index) => {
       if (!object(item)) {
         errors.push(`tables[${index}] must be an object`)
         return
       }
       if (!isOmopTable(item.table)) errors.push(`tables[${index}].table is invalid`)
-      if (!text(item.filename)) errors.push(`tables[${index}].filename is required`)
+      if (!text(item.filename)) {
+        errors.push(`tables[${index}].filename is required`)
+      } else {
+        // The archive is read by path: a name must point at one plain file, once, and never at the manifest.
+        if (item.filename === "manifest.json" || item.filename.includes("..") ||
+            item.filename.startsWith("/") || item.filename.includes("\\")) {
+          errors.push(`tables[${index}].filename is not allowed`)
+        }
+        if (seenFiles.has(item.filename)) errors.push(`tables[${index}] duplicates a file name`)
+        seenFiles.add(item.filename)
+      }
       if (!revision(item.rowCount)) errors.push(`tables[${index}].rowCount is invalid`)
       if (!revision(item.byteSize)) errors.push(`tables[${index}].byteSize is invalid`)
       if (!text(item.sha256) || !HEX_64.test(item.sha256)) {
