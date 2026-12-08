@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useCallback } from "react"
+import { useState, useRef, useCallback, useEffect } from "react"
 import { useTranslations } from "next-intl"
 import { DoorOpen, StickyNote, X } from "lucide-react"
 
@@ -33,17 +33,53 @@ export function CaseMeta({
   const [open, setOpen]   = useState(false)
   const [notes, setNotes] = useState(initialNotes ?? "")
   const timerRef          = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // The last edit the debounce is still holding, so that leaving the page can send it instead of dropping it.
+  const pendingRef        = useRef<string | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
 
-  const saveNotes = useCallback((value: string) => {
-    if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => {
-      fetch(`/api/cases/${caseId}`, {
+  const send = useCallback(async (value: string, keepalive = false) => {
+    try {
+      const response = await fetch(`/api/cases/${caseId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notes: value }),
+        keepalive,
       })
-    }, 800)
+      // A refusal (the case is being edited elsewhere, or was handed on) is as much a failure as a dropped
+      // connection: the note on screen is not the note on the server, and nothing used to say so.
+      if (!response.ok) throw new Error(String(response.status))
+      setSaveFailed(false)
+    } catch {
+      setSaveFailed(true)
+    }
   }, [caseId])
+
+  const saveNotes = useCallback((value: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    pendingRef.current = value
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null
+      pendingRef.current = null
+      void send(value)
+    }, 800)
+  }, [send])
+
+  // Send an edit still waiting out its delay when the component goes away (another case, another page) or the
+  // tab is closed. keepalive lets the request finish after the page is gone.
+  useEffect(() => {
+    const flush = () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = null
+      const value = pendingRef.current
+      pendingRef.current = null
+      if (value !== null) void send(value, true)
+    }
+    window.addEventListener("pagehide", flush)
+    return () => {
+      window.removeEventListener("pagehide", flush)
+      flush()
+    }
+  }, [send])
 
   function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
     if (!canWrite) return
@@ -99,6 +135,11 @@ export function CaseMeta({
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
+            {saveFailed && (
+              <p role="alert" className="px-3 pt-2 text-xs font-medium text-red-600 dark:text-red-400">
+                {t("case.notesNotSaved")}
+              </p>
+            )}
             <textarea
               autoFocus={canWrite}
               readOnly={!canWrite}
