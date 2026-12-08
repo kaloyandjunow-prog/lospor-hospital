@@ -7,6 +7,7 @@ import {
   resolveResearchContext,
   type ResearchContext,
 } from "./access"
+import { ResearchQueryTooLargeError } from "./limits"
 
 function actionForPermission(permission: keyof ResearchPermissionSet): ResearchDataAction {
   if (permission === "inspectCases") return "inspectCases"
@@ -51,6 +52,12 @@ export async function authorizeResearchRequest(
 export function researchRouteError(error: unknown): NextResponse {
   if (error instanceof SyntaxError) {
     return NextResponse.json({ error: "Invalid JSON request", code: "INVALID_JSON" }, { status: 400 })
+  }
+  if (error instanceof ResearchQueryTooLargeError) {
+    return NextResponse.json(
+      { error: error.message, code: "RESEARCH_QUERY_TOO_LARGE" },
+      { status: 413 },
+    )
   }
   console.error("[research] RESEARCH_REQUEST_FAILED")
   void emitStatusEvent("RESEARCH_REQUEST_FAILED", {})
