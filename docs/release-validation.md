@@ -6,7 +6,7 @@ A Hospital release is acceptable only after the automated quality workflow and
 this Linux appliance drill both pass. The serverless demonstration is not part
 of the drill.
 
-For the 1.18.3 clinical candidate, the coordinated client pins are Core 10.12.2
+For the 1.19.0 clinical candidate, the coordinated client pins are Core 10.12.2
 and API, Web and PWA 10.12.3; Browser is 0.11.4. Promote and review them in this
 order: Core, Web, PWA, Browser, API. API is deliberately last because its
 finalization routes consume the shared Core contract. The Hospital candidate

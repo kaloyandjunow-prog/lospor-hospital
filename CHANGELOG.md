@@ -1,6 +1,6 @@
 # Changelog - LOSPOR Hospital
 
-## [1.18.3] - 2026-12-08
+## [1.19.0] - 2026-12-08
 
 API, Web and PWA 10.12.3 (were 10.12.2); Core 10.12.2 and Browser 0.11.4 stay. Exchange contract 2.9.4 (Central 2.9.4; no column changes, so a Central 2.9.3
 keeps working, but update Central first). **No migration.** The update screen still asks for the verified backup first, as for every release.
