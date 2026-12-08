@@ -38,8 +38,8 @@
     },
     "exchangeContract": {
       "owner": "lospor-central",
-      "version": "2.9.3",
-      "sha256": "0c00946f122eff313b62a357780123dd7013e5ed132e4582e5ec8ec47247bc71"
+      "version": "2.9.4",
+      "sha256": "84c33eec0fa25ce3a64dba65969df60dee7db5abaab04271db66487d404f7e76"
     }
   }
 }
