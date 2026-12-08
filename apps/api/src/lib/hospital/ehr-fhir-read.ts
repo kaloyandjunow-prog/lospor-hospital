@@ -21,6 +21,39 @@ export type FhirReadResult =
   | { ok: false; errorCode: string }
 
 /**
+ * The most a single FHIR answer may weigh. A page of results is a few hundred resources; this is far above that,
+ * and far below what would put the API out of memory if a misconfigured or hostile server never stopped sending.
+ */
+export const MAX_FHIR_RESPONSE_BYTES = 32 * 1024 * 1024
+
+const TOO_LARGE = Symbol("too-large")
+
+/** The response body as JSON, or TOO_LARGE once it passes the limit (declared up front, or counted as it arrives). */
+async function readBoundedJson(response: Response): Promise<unknown | typeof TOO_LARGE> {
+  const declared = Number(response.headers?.get?.("content-length"))
+  if (Number.isFinite(declared) && declared > MAX_FHIR_RESPONSE_BYTES) {
+    await response.body?.cancel?.().catch(() => undefined)
+    return TOO_LARGE
+  }
+  const reader = response.body?.getReader?.()
+  // Not a streaming response (a test double, or an exotic fetch): nothing to count as it arrives.
+  if (!reader) return response.json()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > MAX_FHIR_RESPONSE_BYTES) {
+      await reader.cancel().catch(() => undefined)
+      return TOO_LARGE
+    }
+    chunks.push(value)
+  }
+  return JSON.parse(Buffer.concat(chunks, total).toString("utf8"))
+}
+
+/**
  * One authenticated GET.
  *
  * Shared with discovery, which had its own private copy: the two must classify
@@ -44,7 +77,8 @@ export async function fhirGetJson(
     if (!response.ok) {
       return { ok: false, errorCode: classifyFhirStatus(response.status).errorCode }
     }
-    return { ok: true, body: await response.json() }
+    const body = await readBoundedJson(response)
+    return body === TOO_LARGE ? { ok: false, errorCode: "RESPONSE_TOO_LARGE" } : { ok: true, body }
   } catch (error) {
     const aborted = error instanceof Error && error.name === "AbortError"
     return { ok: false, errorCode: aborted ? "TIMEOUT" : "UNREACHABLE" }
@@ -255,6 +289,10 @@ export async function findFhirEncounterResource(input: {
 
   const entries = bundleEntries(result.body)
   if (entries.length !== 1) return null
+  // `_count` is a hint: a server may return one entry on a page and say there are more (Bundle.total, or a next
+  // link). One entry is then not the only stay, and guessing would attach another admission's results.
+  const total = (result.body as { total?: unknown } | null)?.total
+  if ((typeof total === "number" && total > 1) || nextPageUrl(result.body)) return null
   return typeof entries[0].id === "string" && entries[0].id ? entries[0] : null
 }
 

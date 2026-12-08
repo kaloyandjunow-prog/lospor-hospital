@@ -23,6 +23,9 @@ export class CentralApiError extends Error {
   }
 }
 
+/** Central's answers are small JSON documents; this is far above any of them. */
+const MAX_CENTRAL_RESPONSE_BYTES = 16 * 1024 * 1024
+
 type RequestOptions = {
   method?: string
   body?: Buffer | string
@@ -75,7 +78,16 @@ async function centralRequest<T>(
       })() : {}),
     }, incoming => {
       const chunks: Buffer[] = []
-      incoming.on("data", chunk => chunks.push(Buffer.from(chunk)))
+      let received = 0
+      incoming.on("data", chunk => {
+        received += chunk.length
+        if (received > MAX_CENTRAL_RESPONSE_BYTES) {
+          // Central answers with receipts and capabilities, a few kilobytes. More than this is not Central.
+          request.destroy(new Error("Central response is too large"))
+          return
+        }
+        chunks.push(Buffer.from(chunk))
+      })
       incoming.on("end", () => resolve({
         status: incoming.statusCode ?? 500,
         contentType: String(incoming.headers["content-type"] ?? ""),

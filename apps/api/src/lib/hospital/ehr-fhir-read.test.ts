@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { bundleEntries, fetchPatientResources, findFhirEncounter, findFhirEncounterResource, findFhirPatient } from "./ehr-fhir-read"
+import { MAX_FHIR_RESPONSE_BYTES, bundleEntries, fetchPatientResources, fhirGetJson, findFhirEncounter, findFhirEncounterResource, findFhirPatient } from "./ehr-fhir-read"
 
 const OPTIONS = { endpoint: "https://fhir.example.org/r4", credential: "token" }
 
@@ -277,6 +277,27 @@ describe("scoping to the admission the record number names", () => {
     })).toBeNull()
   })
 
+  // `_count` is only a hint, so one entry on the first page is not proof that
+  // there is one stay. The server says so in Bundle.total or a next link.
+  it("declines the one encounter on a page when the server says there are more", async () => {
+    const entry = [{ resource: { resourceType: "Encounter", id: "e1" } }]
+    for (const bundle of [
+      { resourceType: "Bundle", total: 2, entry },
+      { resourceType: "Bundle", entry, link: [{ relation: "next", url: "https://fhir.example.org/Encounter?page=2" }] },
+    ]) {
+      expect(await findFhirEncounter({
+        ...OPTIONS, patientId: "p1", identifier: "42", fetchImpl: json(bundle),
+      })).toBeNull()
+      expect(await findFhirEncounterResource({
+        ...OPTIONS, patientId: "p1", identifier: "42", fetchImpl: json(bundle),
+      })).toBeNull()
+    }
+    // A total of one, with no next page, is the ordinary answer.
+    expect(await findFhirEncounter({
+      ...OPTIONS, patientId: "p1", identifier: "42", fetchImpl: json({ resourceType: "Bundle", total: 1, entry }),
+    })).toBe("e1")
+  })
+
   // A server with no Encounter support is ordinary, not broken.
   it("treats a server without encounters as simply unscoped", async () => {
     expect(await findFhirEncounter({
@@ -472,5 +493,35 @@ describe("following a relative next link", () => {
     })
     expect(dialled).toHaveLength(1)
     expect(result.truncated).toBe(true)
+  })
+})
+
+describe("how much of one answer is read", () => {
+  const url = "https://fhir.example.org/r4/Patient"
+
+  it("reads an ordinary streamed answer", async () => {
+    const impl = (async () => new Response(JSON.stringify({ resourceType: "Bundle" }), { status: 200 })) as unknown as typeof fetch
+    expect(await fhirGetJson(url, "token", impl)).toEqual({ ok: true, body: { resourceType: "Bundle" } })
+  })
+
+  it("refuses an answer whose declared length is over the limit, without reading it", async () => {
+    const body = new ReadableStream({ pull() { throw new Error("must not be read") } })
+    const impl = (async () => new Response(body, {
+      status: 200, headers: { "content-length": String(MAX_FHIR_RESPONSE_BYTES + 1) },
+    })) as unknown as typeof fetch
+    expect(await fhirGetJson(url, "token", impl)).toEqual({ ok: false, errorCode: "RESPONSE_TOO_LARGE" })
+  })
+
+  it("stops reading an answer that never ends, whatever it declared", async () => {
+    let pulled = 0
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1
+        controller.enqueue(new Uint8Array(4 * 1024 * 1024))
+      },
+    })
+    const impl = (async () => new Response(body, { status: 200 })) as unknown as typeof fetch
+    expect(await fhirGetJson(url, "token", impl)).toEqual({ ok: false, errorCode: "RESPONSE_TOO_LARGE" })
+    expect(pulled).toBeLessThan(20)
   })
 })
