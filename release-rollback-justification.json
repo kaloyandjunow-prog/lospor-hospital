@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "_comment": "Why this release declares the rollback policy it does. Required when the policy is backup-required, because that declaration costs a site an emergency database restore to recover from any failed activation, and nothing else makes anyone justify it: verify-rollback-compatibility.sh short-circuits on backup-required and asks for no evidence, while service-compatible must ship a digest-matched proof. The heavier claim was the cheaper one to make, so it was inherited by copying the row forward.",
-  "release": "1.18.2",
+  "release": "1.18.3",
   "policy": "backup-required",
-  "justification": "No migration and no change to the request and response contract: Core, API, Web and PWA 10.12.2 correct the cardiac-arrest card opened from the waiting list, and the Hospital changes are Status text, one installer check, and day counting; the update screen still asks for the verified backup first.",
+  "justification": "A patch of 1.18.2: bounds on what is read from the hospital system and from Central, a safer encounter lookup, a stuck delivery claim is released, Central 2.9.4 contract, upstream 10.12.3; no migration.",
   "assessedBy": "maintainer",
-  "assessedAt": "2026-12-07"
+  "assessedAt": "2026-12-08"
 }

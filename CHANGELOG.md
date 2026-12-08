@@ -1,5 +1,23 @@
 # Changelog - LOSPOR Hospital
 
+## [1.18.3] - 2026-12-08
+
+API, Web and PWA 10.12.3 (were 10.12.2); Core 10.12.2 and Browser 0.11.4 stay. Exchange contract 2.9.4 (Central 2.9.4; no column changes, so a Central 2.9.3
+keeps working, but update Central first). **No migration.** The update screen still asks for the verified backup first, as for every release.
+
+### Fixed
+
+- **The hospital information system can no longer make Hospital guess an encounter.** When the lookup by the ИЗ number finds several stays, or says there are
+  more results on a next page, Hospital treats the encounter as not found and falls back to the year window, instead of taking the first one.
+- **A hospital system or Central that answers with an endless or enormous reply is cut off.** Replies from the EHR (over 32 MB) and from Central (over 16 MB)
+  are refused with a clear error; the delivery is retried later.
+- **One broken delivery no longer stalls the queue.** If anything fails while a delivery to the hospital system is being prepared, its claim is released with
+  the error `PROCESSING_FAILED` and the worker goes on with the next one.
+- **A case note that could not be saved is shown in red** (web), and text typed but not yet saved is sent when you leave the screen or close the tab.
+- **Queued clinical work cannot land in another account** (phone app in the browser): if the signed-in account changed while a save was waiting, it is dropped.
+- **Research:** a benchmark that names only institutions you may not see now returns nothing instead of a wider group. A request that would read more than
+  250,000 cases (or 1,000,000 rows of a distribution) answers 413 `RESEARCH_QUERY_TOO_LARGE` instead of exhausting memory. Narrow the period or the institutions.
+
 ## [1.18.2] - 2026-12-07
 
 Core, API, Web and PWA 10.12.2 (were 10.12.0, 10.12.0, 10.12.1, 10.12.0); Browser stays 0.11.4. **No migration.** The update screen still asks for the
