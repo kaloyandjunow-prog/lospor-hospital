@@ -2,7 +2,7 @@
 
 ## [1.20.0] - 2026-12-11
 
-Core, API, Web and PWA 10.13.0 (were 10.12.2 and 10.12.3); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **No migration.** The update screen still
+Core, API and Web 10.13.0 and PWA 10.13.1 (were 10.12.2 and 10.12.3; PWA 10.13.1 changes only tests); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **No migration.** The update screen still
 asks for the verified backup first, as for every release.
 
 ### Added
