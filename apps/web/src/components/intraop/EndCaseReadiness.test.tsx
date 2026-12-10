@@ -58,6 +58,14 @@ describe("the check before ending the case, as on the phone", () => {
     confirm.mockRestore()
   })
 
+  it("opens with an infusion still running: the End case window is where that is settled", () => {
+    const running = { ...DONE, keyEvents: { log: [{ id: "i1", ts: "2026-10-04T08:05:00Z", type: "infusion_start", infId: "p1", name: "Propofol", rate: "6", unit: "mg/kg/h" }] } }
+    const { result } = renderHook(() => useEndCaseCheck({ record: () => running, locale: "en", onGo: () => {} }))
+    let allowed = false
+    act(() => { allowed = result.current.before() })
+    expect(allowed).toBe(true)
+  })
+
   it("ends straight away when the record is complete", () => {
     const { result } = renderHook(() => useEndCaseCheck({ record: () => DONE, locale: "en", onGo: () => {} }))
     let allowed = false

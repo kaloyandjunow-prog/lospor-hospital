@@ -33,12 +33,12 @@ export function chartAfterEndCase(
   const after = (key: string) => goesOn.has(key) ? { continuesAfterEnd: true as const } : {}
   return {
     ...d,
-    agents: d.agents.map(a => agentCols.has(a.startCol) ? { ...a, endCol: col, stopped: true as const, endCaseStop: true, ...after(`agent-${a.startCol}`) } : a),
-    infusions: (d.infusions ?? []).map(i => infusionIds.has(i.id) ? { ...i, endCol: col, stopped: true as const, endCaseStop: true, ...after(`inf-${i.id}`) } : i),
+    agents: d.agents.map(a => agentCols.has(a.startCol) ? { ...a, endCol: Math.max(col, a.startCol), stopped: true as const, endCaseStop: true, ...after(`agent-${a.startCol}`) } : a),
+    infusions: (d.infusions ?? []).map(i => infusionIds.has(i.id) ? { ...i, endCol: Math.max(col, i.startCol), stopped: true as const, endCaseStop: true, ...after(`inf-${i.id}`) } : i),
     fluids: (d.fluids ?? []).map(fluid => {
       const ended = endedFluidById.get(fluid.id)
-      return ended ? { ...finalizedFluid(fluid, ended.amount, ended.endTs, col), endCaseStop: true, ...after(`fluid-${fluid.id}`) } : fluid
+      return ended ? { ...finalizedFluid(fluid, ended.amount, ended.endTs, Math.max(col, fluid.startCol)), endCaseStop: true, ...after(`fluid-${fluid.id}`) } : fluid
     }),
-    gasSettings: (d.gasSettings ?? []).map(g => gasIds.has(g.id) ? { ...g, endCol: col, stopped: true as const, endCaseStop: true, ...after(`gas-${g.id}`) } : g),
+    gasSettings: (d.gasSettings ?? []).map(g => gasIds.has(g.id) ? { ...g, endCol: Math.max(col, g.startCol), stopped: true as const, endCaseStop: true, ...after(`gas-${g.id}`) } : g),
   }
 }

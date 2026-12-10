@@ -35,7 +35,7 @@ export function HandoverButton({
   const [pending,     setPending]     = useState(hasPendingTransfer ?? false)
   const [withdrawing, setWithdrawing] = useState(false)
   const [error,       setError]       = useState<string | null>(null)
-  const [dropPos,     setDropPos]     = useState({ bottom: 0, right: 0 })
+  const [dropPos,     setDropPos]     = useState<{ top?: number; bottom?: number; right: number; maxHeight?: number }>({ bottom: 0, right: 0 })
   const btnRef = useRef<HTMLButtonElement>(null)
 
   // Everyone may hand a case on; the role decides what handing it on *means*.
@@ -149,7 +149,7 @@ export function HandoverButton({
           e.preventDefault(); e.stopPropagation()
           if (!pending) {
             const r = btnRef.current?.getBoundingClientRect()
-            if (r) setDropPos({ bottom: window.innerHeight - r.top + 4, right: window.innerWidth - r.right })
+            if (r) setDropPos(handoverMenuPosition(r, window.innerWidth, window.innerHeight))
             setOpen(v => !v)
           }
         }}
@@ -186,8 +186,8 @@ export function HandoverButton({
         <>
           <div className="fixed inset-0 z-[9998]" onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(false) }} />
           <div
-            className="fixed z-[9999] w-72 bg-white dark:bg-[#1e1e1e] border border-slate-200 dark:border-[#3a3a3a] rounded-xl shadow-xl p-3 space-y-2"
-            style={{ bottom: dropPos.bottom, right: dropPos.right }}
+            className="fixed z-[9999] w-72 max-w-[calc(100vw-16px)] overflow-y-auto bg-white dark:bg-[#1e1e1e] border border-slate-200 dark:border-[#3a3a3a] rounded-xl shadow-xl p-3 space-y-2"
+            style={{ top: dropPos.top, bottom: dropPos.bottom, right: dropPos.right, maxHeight: dropPos.maxHeight }}
             onClick={e => { e.preventDefault(); e.stopPropagation() }}
           >
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
@@ -264,4 +264,22 @@ export function HandoverButton({
       )}
     </div>
   )
+}
+
+const MENU_WIDTH = 288 // w-72
+const MENU_ROOM = 320
+const EDGE = 8
+
+/**
+ * Where the colleague menu opens: lined up with the button's right edge, but never past either side of the screen
+ * (a button near the left edge on a tablet pushed it off the left, 10.12.4), and below the button when there is no
+ * room above it. Where neither side has its full room it takes the larger, and scrolls within what is there.
+ */
+export function handoverMenuPosition(button: { top: number; bottom: number; right: number }, width: number, height: number): { top?: number; bottom?: number; right: number; maxHeight: number } {
+  const right = Math.max(EDGE, Math.min(width - button.right, width - MENU_WIDTH - EDGE))
+  const above = button.top - 4 - EDGE
+  const below = height - button.bottom - 4 - EDGE
+  return button.top >= MENU_ROOM || above > below
+    ? { bottom: height - button.top + 4, right, maxHeight: above }
+    : { top: button.bottom + 4, right, maxHeight: below }
 }

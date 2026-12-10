@@ -32,7 +32,7 @@ function startAt(digits: string) {
 // 16 Oct 2026, 10:00 in Sofia.
 const NOW = new Date("2026-10-16T07:00:00Z")
 
-function Harness({ defaults, onSave, onEndCorrectionOpen }: { defaults: Partial<IntraopFormFields>; onSave: (data: Record<string, unknown>) => void; onEndCorrectionOpen?: (open: boolean) => void }) {
+function Harness({ defaults, onSave, onEndCorrectionOpen, onEndCase }: { defaults: Partial<IntraopFormFields>; onSave: (data: Record<string, unknown>) => void; onEndCorrectionOpen?: (open: boolean) => void; onEndCase?: (at: string | null) => void }) {
   const { control, watch, setValue, getValues } = useForm<IntraopFormFields>({ defaultValues: { timezone: SOFIA, ...defaults } as never })
   return (
     <TimelineSection
@@ -45,6 +45,7 @@ function Harness({ defaults, onSave, onEndCorrectionOpen }: { defaults: Partial<
       timeErrors={{}}
       setTimeErrors={() => {}}
       onEndCorrectionOpen={onEndCorrectionOpen}
+      onEndCase={onEndCase}
     />
   )
 }
@@ -178,6 +179,19 @@ describe("the date beside the start and end of surgery", () => {
       expect(saves.at(-1)).not.toHaveProperty("endTime", expect.stringMatching(/./))
     })
 
+    it("offers End case only once the case is started, so an end can never hide Start case", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      expect(screen.getByText("intraop.timeline.startCase")).toBeTruthy()
+      expect(screen.queryByText("intraop.timeline.endCase")).toBeNull()
+      startAt("0600")
+      expect(screen.getByText("intraop.timeline.endCase")).toBeTruthy()
+    })
+
+    it("offers Start case on a case saved with an end and no start", () => {
+      render(<Harness defaults={{ endTime: "10:00" }} onSave={() => {}} />)
+      expect(screen.getByText("intraop.timeline.startCase")).toBeTruthy()
+    })
+
     it("does not ask for a start a few hours back", () => {
       render(<Harness defaults={{}} onSave={() => {}} />)
       startAt("0600")
@@ -257,5 +271,55 @@ describe("the date beside the start and end of surgery", () => {
       expect(screen.getByTestId("intraop-end-time").textContent).toContain("09:45")
       expect(screen.queryByTestId("intraop-end-popover")).toBeNull()
     })
+  })
+})
+
+describe("ending a running case from the time section", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW) })
+  afterEach(() => { vi.useRealTimers() })
+  // Started at 08:00 in Sofia, running at 10:00.
+  const STARTED = { startTime: "08:00", startedAt: "2026-10-16T05:00:00.000Z" }
+
+  it("End now opens End case, which stops or continues what runs, instead of saving a bare end", () => {
+    const saves: Record<string, unknown>[] = []
+    const onEndCase = vi.fn()
+    render(<Harness defaults={STARTED} onSave={data => saves.push(data)} onEndCase={onEndCase} />)
+    fireEvent.click(screen.getByText("intraop.timeline.endCase"))
+    fireEvent.click(screen.getByTestId("intraop-end-now"))
+    expect(onEndCase).toHaveBeenCalledWith(null)
+    expect(saves).toHaveLength(0)
+    expect(screen.queryByTestId("intraop-end-popover")).toBeNull()
+  })
+
+  it("an end that has come opens End case at that end", () => {
+    const saves: Record<string, unknown>[] = []
+    const onEndCase = vi.fn()
+    render(<Harness defaults={STARTED} onSave={data => saves.push(data)} onEndCase={onEndCase} />)
+    fireEvent.click(screen.getByText("intraop.timeline.endCase"))
+    act(() => { typeTime("0930") })
+    fireEvent.click(screen.getByTestId("intraop-end-confirm"))
+    expect(onEndCase).toHaveBeenCalledWith("2026-10-16T06:30:00.000Z")
+    expect(saves).toHaveLength(0)
+  })
+
+  it("with a planned end tomorrow, an end time passed today ends the case today", () => {
+    const onEndCase = vi.fn()
+    render(<Harness defaults={{ ...STARTED, endTime: "07:00", endTimeNextDay: true, endedAt: "2026-10-17T04:00:00.000Z" }} onSave={() => {}} onEndCase={onEndCase} />)
+    fireEvent.click(screen.getByTestId("intraop-end-time"))
+    act(() => { typeTime("0930") })
+    expect(screen.getByTestId("intraop-end-duration").textContent).toContain("1 h 30 min")
+    fireEvent.click(screen.getByTestId("intraop-end-confirm"))
+    expect(onEndCase).toHaveBeenCalledWith("2026-10-16T06:30:00.000Z")
+  })
+
+  it("an end still ahead stays a planned end, and the case keeps running", () => {
+    const saves: Record<string, unknown>[] = []
+    const onEndCase = vi.fn()
+    render(<Harness defaults={STARTED} onSave={data => saves.push(data)} onEndCase={onEndCase} />)
+    fireEvent.click(screen.getByText("intraop.timeline.endCase"))
+    act(() => { typeTime("1130") })
+    fireEvent.click(screen.getByTestId("intraop-end-confirm"))
+    expect(onEndCase).not.toHaveBeenCalled()
+    expect(saves.at(-1)!.endedAt).toBe("2026-10-16T08:30:00.000Z")
   })
 })

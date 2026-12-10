@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { contextLinkAnswerOps, type ContextLinkAnswer } from "@lospor/core/intraop-suggestions"
 import { airwayDeviceEntriesOf, airwayPrimaryConflict, isPrimaryAirwayDevice } from "@lospor/core/airway-device-entries"
 import { techniqueHasSide, type TechniqueSide } from "@lospor/core/technique-smart"
-import { isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
+import { localTimeOf } from "@lospor/core/intraop-time"
 import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
 import { CaseTimeWheel } from "@/components/time/CaseTimeWheel"
 import type { WebIntraopAttention } from "@/lib/use-intraop-attention"
@@ -33,8 +33,10 @@ export function ContextLinkPanel({ entry, attention, sheets, onClose }: {
   // The hours and minutes only: the case has a start, so the day follows from it (the first such time at or after it).
   const [picked, setPicked] = useState(() => {
     const instant = new Date(link?.suggestedAt ?? sheets.nowIso())
-    const zone = link?.timeZone
-    return (zone && isValidTimeZone(zone) ? localTimeOf(instant, zone) : null) ?? instant.toISOString().slice(11, 16)
+    // Shown in the zone it is saved in (below): the case's, then the hospital's, then the device's. A case without its
+    // own zone showed the hour in UTC here and saved it in the hospital's zone (10.12.4).
+    const zone = clinicalTimeZone(link?.timeZone)
+    return (zone ? localTimeOf(instant, zone) : null) ?? instant.toISOString().slice(11, 16)
   })
   const pickedClock = clockTimeFromHhmm(picked)
   const timeIso = useMemo<string | null>(() => {

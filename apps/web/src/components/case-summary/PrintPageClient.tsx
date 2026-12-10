@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Link from "next/link"
+import { PrintBackLink } from "@/components/PrintBackLink"
 import { ArrowLeft, Printer, FileDown } from "lucide-react"
 import { useLocale } from "next-intl"
 import { CaseSummary } from "@/components/CaseSummary"
@@ -86,10 +86,10 @@ export function PrintPageClient({ caseId, initialData, autoPrint, printToken, bu
 
       {/* Control bar — screen only */}
       <div className="no-print flex items-center justify-between gap-3 flex-wrap mb-3">
-        <Link href={`/cases/${caseId}`}
+        <PrintBackLink href={`/cases/${caseId}`} fromPhone={!!printToken}
           className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
           <ArrowLeft className="h-4 w-4" /> {T.back}
-        </Link>
+        </PrintBackLink>
         <div className="flex items-center gap-2">
           <a href={pdfHref}
             className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm">

@@ -33,20 +33,29 @@ const TEXT = {
  * `record` is read at the moment End is pressed, so it sees the chart as it
  * stands then.
  */
+/**
+ * What the End case window itself settles (as the PWA, 10.9.0): something still running, an entry after the end, a stop
+ * entered ahead. They block leaving intraop afterwards; they never keep closed the one window that settles them. Counting
+ * them here kept End case from opening on any case with an infusion or a fluid still running.
+ */
+const SETTLED_IN_END_CASE: ReadonlySet<string> = new Set(["running_at_case_end", "entries_after_case_end", "unconfirmed_stops"])
+
 export function useEndCaseCheck({ record, locale, onGo }: {
   record: () => Record<string, unknown>
   locale: "en" | "bg"
   onGo: (area: IntraopArea) => void
-}): { before: () => boolean; panel: ReactNode } {
+}): { before: (endAt?: string | null) => boolean; panel: ReactNode } {
   const [shown, setShown] = useState<CaseReadiness | null>(null)
 
-  function before(): boolean {
+  /** `endAt`: an end chosen in the time section; the chart is judged as ended then, not now. */
+  function before(endAt?: string | null): boolean {
     const check = caseReadiness(
-      { clinicalMode: "ADULT", preop: {}, intraop: { ...record(), endedAt: serverNow().toISOString() }, postop: null },
+      { clinicalMode: "ADULT", preop: {}, intraop: { ...record(), endedAt: endAt ?? serverNow().toISOString() }, postop: null },
       { omitPostop: true },
     )
-    const blockers = check.blockers.filter(item => item.target.stage === "intraop")
-    const warnings = check.warnings.filter(item => item.target.stage === "intraop")
+    const opens = (item: { kind: string; target: { stage: string } }) => item.target.stage === "intraop" && !SETTLED_IN_END_CASE.has(item.kind)
+    const blockers = check.blockers.filter(opens)
+    const warnings = check.warnings.filter(opens)
     if (blockers.length > 0) {
       setShown({ ready: false, blockers, warnings: [] })
       return false

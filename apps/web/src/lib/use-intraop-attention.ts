@@ -74,12 +74,14 @@ function attentionOpsAcknowledged(current: LogEvent[], ops: IntraopEventOps): bo
  * the PWA uses them, so the two cannot list or write differently; the web only
  * adds the time of day, in the case's own zone, and the event's label.
  */
-export function useIntraopAttention({ caseId = null, log, endedAt, timeZone, locale = "en", onEventOps, readOnly, vitals = null, suggestions: suggestionBase = null }: {
+export function useIntraopAttention({ caseId = null, log, endedAt, endCaseAt = null, timeZone, locale = "en", onEventOps, readOnly, vitals = null, suggestions: suggestionBase = null }: {
   caseId?: string | null
   log: LogEvent[]
   /** The screen's language: the questions are said in it, from Core. */
   locale?: string
   endedAt?: string | null
+  /** The end End case is asked at from the time section (10.12.4): what came after it is answered first. Null is now. */
+  endCaseAt?: string | null
   timeZone?: string | null
   onEventOps?: (ops: IntraopEventOps) => void | Promise<void>
   readOnly?: boolean
@@ -103,8 +105,8 @@ export function useIntraopAttention({ caseId = null, log, endedAt, timeZone, loc
     [log, minute, endedAt, timeZone, locale, vitals, suggestions],
   )
   const endCaseEntries = useMemo(
-    () => decorate(intraopAttentionItems(log, { now: minute, endedAt: endedAt ?? minute }), timeZone, locale),
-    [log, minute, endedAt, timeZone, locale],
+    () => decorate(intraopAttentionItems(log, { now: minute, endedAt: endCaseAt ?? endedAt ?? minute }), timeZone, locale),
+    [log, minute, endedAt, endCaseAt, timeZone, locale],
   )
 
   // Attention actions can be answered from a sheet while the chart is also
@@ -113,6 +115,7 @@ export function useIntraopAttention({ caseId = null, log, endedAt, timeZone, loc
   // log snapshot.
   const logRef = useRef(log)
   const endedAtRef = useRef(endedAt)
+  const endCaseAtRef = useRef(endCaseAt)
   const vitalsRef = useRef(vitals)
   const suggestionsRef = useRef(suggestionBase)
   const onEventOpsRef = useRef(onEventOps)
@@ -130,10 +133,11 @@ export function useIntraopAttention({ caseId = null, log, endedAt, timeZone, loc
       log,
     )
     endedAtRef.current = endedAt
+    endCaseAtRef.current = endCaseAt
     vitalsRef.current = vitals
     suggestionsRef.current = suggestionBase
     onEventOpsRef.current = onEventOps
-  }, [log, endedAt, vitals, suggestionBase, onEventOps])
+  }, [log, endedAt, endCaseAt, vitals, suggestionBase, onEventOps])
   const enqueue = useCallback((produce: () => IntraopEventOps | null | undefined | Promise<IntraopEventOps | null | undefined>) => {
     const apply = (ops: IntraopEventOps | null | undefined): void | Promise<void> => {
       if (!ops || isEmptyIntraopEventOps(ops)) return
@@ -194,7 +198,7 @@ export function useIntraopAttention({ caseId = null, log, endedAt, timeZone, loc
     const at = new Date(Math.floor(serverNow().getTime() / 60_000) * 60_000)
     enqueue(() => intraopResolveAttention(logRef.current, key, action, {
       now: serverNow(),
-      endedAt: endedAtRef.current ?? (atEndCase ? at : null),
+      endedAt: (atEndCase ? endCaseAtRef.current : null) ?? endedAtRef.current ?? (atEndCase ? at : null),
       vitals: vitalsRef.current,
       suggestions: suggestionsRef.current ? { ...suggestionsRef.current, now: serverNow() } : null,
     }, choice))
