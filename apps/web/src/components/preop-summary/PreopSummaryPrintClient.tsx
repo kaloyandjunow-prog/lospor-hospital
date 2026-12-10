@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Printer } from "lucide-react"
+import { ArrowLeft, FileDown, Printer } from "lucide-react"
 import { useLocale } from "next-intl"
 import { toast } from "sonner"
 import {
@@ -14,17 +14,16 @@ import {
 import { consentTemplateFor, preopDocumentLayout, preopDocumentPages } from "./PreopDocumentPages"
 import { preopSummaryLabels } from "./labels"
 import type { PreopSummaryData } from "./facts"
-import { PrintLogo } from "@/components/PrintLogo"
 
 const TXT = {
   en: {
-    back: "Back to the summary", print: "Print",
+    back: "Back to the summary", print: "Print", pdf: "Download PDF",
     hint: "Print settings: A4 · portrait · background graphics ON. Patient name and ID stay blank — fill them in by hand.",
     duplex: "Layout D: print on both sides of one sheet.",
     recordFailed: "The print could not be recorded on the case. Print again when you are back online.",
   },
   bg: {
-    back: "Към обобщението", print: "Печат",
+    back: "Към обобщението", print: "Печат", pdf: "Изтегли PDF",
     hint: "Настройки за печат: A4 · портрет · включени фонови графики. Името и ИД на пациента остават празни — попълват се на ръка.",
     duplex: "Вариант D: отпечатайте двустранно на един лист.",
     recordFailed: "Отпечатването не можа да бъде отбелязано в случая. Отпечатайте отново, когато връзката се възстанови.",
@@ -107,9 +106,8 @@ export function PreopSummaryPrintClient({ caseId, data, printToken, pdfMode, ini
     if (!response?.ok) toast.error(T.recordFailed)
   }
 
-  // LOSPOR Hospital prints this page in the browser: the appliance makes no
-  // server PDF (the PDF route answers 410), so Print is the one action, and a
-  // PDF is the browser's own "Save as PDF" when the device offers it.
+  const techniqueQuery = layout === "C" ? `&techniques=${chosen.join(",")}` : ""
+  const pdfHref = `/api/cases/${caseId}/pdf?doc=preop-summary&lang=${locale === "bg" ? "bg" : "en"}${techniqueQuery}${printToken ? `&print_token=${printToken}` : ""}`
 
   // Server-rendered with its data: ready for headless Chrome as soon as it loads.
   return (
@@ -125,7 +123,6 @@ export function PreopSummaryPrintClient({ caseId, data, printToken, pdfMode, ini
           * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
       `}</style>
-      <PrintLogo institution={data.institution} />
       <div className="max-w-[820px] mx-auto">
         {!pdfMode ? (
           <div className="preop-print-chrome flex flex-wrap items-center gap-2 mb-3">
@@ -133,6 +130,9 @@ export function PreopSummaryPrintClient({ caseId, data, printToken, pdfMode, ini
               <ArrowLeft className="h-4 w-4" /> {T.back}
             </Link>
             <div className="ml-auto flex gap-2">
+              <a href={pdfHref} onClick={() => { void recordPrint() }} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700" data-testid="preop-summary-pdf">
+                <FileDown className="h-4 w-4" /> {T.pdf}
+              </a>
               <button type="button" onClick={() => { void recordPrint().finally(() => window.print()) }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" data-testid="preop-summary-print">
                 <Printer className="h-4 w-4" /> {T.print}
               </button>
