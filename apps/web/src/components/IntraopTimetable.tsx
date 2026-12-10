@@ -98,6 +98,7 @@ import { mayCommitVitalDefault } from "@lospor/core/monitoring-values"
 import { useUnitPreferences } from "@/hooks/useUnitPreferences"
 import { createDrugChipResolver } from "@/components/intraop/drug-chip-resolver"
 import { createEndDropHandlers } from "@/components/intraop/end-drop-handlers"
+import { endCaseColumn, useEndCaseWindow, type EndCaseRequest } from "@/components/intraop/use-end-case-window"
 import { useTimetableHistory } from "@/components/intraop/useTimetableHistory"
 import { TimetableToolbar } from "@/components/intraop/TimetableToolbar"
 import { TimetableMenuHost } from "@/components/intraop/TimetableMenuHost"
@@ -160,10 +161,10 @@ interface Props {
   showJetRow?: boolean
   data: TimetableData
   onChange: (d: TimetableData) => void
-  onEndCase?: () => void
+  onEndCase?: (endedAt?: string) => void; endCaseRequest?: EndCaseRequest | null; onEndCaseRequestDone?: () => void // see use-end-case-window
   /** A death charted in theatre (10.2.0): the postop destination becomes Deceased. */
   onDeath?: () => void
-  beforeEndCase?: () => boolean // checked by End now; false keeps the case running (1.5.0)
+  beforeEndCase?: (endAt?: string | null) => boolean // checked by End now; false keeps the case running (1.5.0)
   onResumeCase?: () => void
   /** The saved end instant: a reopened ended case can still be resumed (9.12.1). */
   endedAt?: string | null
@@ -243,7 +244,7 @@ export function IntraopTimetable({
   showAgentRow = false,
   data,
   onChange,
-  onEndCase, beforeEndCase, onDeath,
+  onEndCase, beforeEndCase, onDeath, endCaseRequest = null, onEndCaseRequestDone,
   onResumeCase,
   endedAt, attention, suggestionForm, showJetRow = false,
   autoEnded = false,
@@ -445,10 +446,8 @@ export function IntraopTimetable({
       ? ((localStorage.getItem("timetableLayout") as "expand" | "scroll") ?? "expand")
       : "expand"
   )
-  // End Case Modal
-  const [showEndModal, setShowEndModal] = useState(false)
-  // Keyboard shortcuts popup
-  const [showHotkeys, setShowHotkeys] = useState(false)
+  const endCase = useEndCaseWindow(endCaseRequest, beforeEndCase, onEndCaseRequestDone)
+  const [showHotkeys, setShowHotkeys] = useState(false) // keyboard shortcuts popup
   // Inline discontinue: infusion/agent two-step confirm; fluid volume prompt
   const [discConfirmId, setDiscConfirmId] = useState<string | null>(null)
   const [discFluidState, setDiscFluidState] = useState<FluidStopState | null>(null)
@@ -910,12 +909,12 @@ export function IntraopTimetable({
   const { handleEndDrop } = createEndDropHandlers({ agents, infusions: data.infusions ?? [], fluids: data.fluids ?? [], endDrop: (target, stopped) => menuEndDrop?.(target, stopped) })
 
   function handleEndCaseConfirm(result: EndCaseResult) {
-    onChangeRef.current(chartAfterEndCase(dataRef.current, result, nowCol ?? 0, finalizedFluid))
+    onChangeRef.current(chartAfterEndCase(dataRef.current, result, endCaseColumn(endCase.at, gridStartMs, INTERVAL, colCount, nowCol), finalizedFluid))
     startWindow(serverNow())
-    onEndCase?.()
+    onEndCase?.(endCase.at ?? undefined)
     if (result.continuedItems.length > 0) onPostopContinued?.(result.continuedItems)
     if (result.infusionTotals.length > 0) onInfusionTotals?.(result.infusionTotals)
-    setShowEndModal(false)
+    endCase.close()
   }
 
   // ── Extend drag-and-drop ─────────────────────────────────────────────────────
@@ -1490,7 +1489,7 @@ export function IntraopTimetable({
                     <div className="absolute bottom-full right-0 mb-2 z-50 bg-white dark:bg-[#2a2a2a] border border-slate-200 dark:border-[#3a3a3a] rounded-xl shadow-xl p-3 space-y-2 min-w-[160px]">
                       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("intraop.timetable.endCaseEllipsis")}</p>
                       <button type="button"
-                        onClick={() => { setShowEndPrompt(false); if (beforeEndCase?.() === false) return; setShowEndModal(true) }}
+                        onClick={() => { setShowEndPrompt(false); if (beforeEndCase?.() === false) return; endCase.show() }}
                         className="w-full text-left text-sm font-medium px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
                         {uiCopy.timetable.endNow}
                       </button>
@@ -1721,7 +1720,7 @@ export function IntraopTimetable({
           <div className="flex gap-2">
             <button type="button" onClick={() => setDeathPrompt(false)} className="flex-1 rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-600">{t("intraop.suggestions.notNow")}</button>
             <button type="button" data-testid="death-end-case-yes"
-              onClick={() => { setDeathPrompt(false); if (beforeEndCase?.() === false) return; setShowEndModal(true) }}
+              onClick={() => { setDeathPrompt(false); if (beforeEndCase?.() === false) return; endCase.show() }}
               className="flex-1 rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white dark:bg-slate-200 dark:text-slate-900">{t("intraop.suggestions.endCase")}</button>
           </div>
         </div>
@@ -1893,7 +1892,7 @@ export function IntraopTimetable({
       deleteInfPrompt={deleteInfPrompt}
       onCancelDelete={() => setDeleteInfPrompt(null)}
       onDeleteInfusion={id => { removeInfusion(id); setDeleteInfPrompt(null) }}
-      showEndModal={showEndModal}
+      showEndModal={endCase.open}
       agents={agents.filter(a => !a.stopped && !a.planned)}
       infusions={(data.infusions ?? []).filter(i => !i.stopped && !i.planned)}
       fluids={(data.fluids ?? []).filter(f => !f.stopped && !f.planned)}
@@ -1903,7 +1902,8 @@ export function IntraopTimetable({
       tbw={tbw}
       afterEnd={attention?.endCaseEntries ?? []}
       onResolveAfterEnd={(key, action) => attention?.answer(key, action, true)}
-      onDismissEnd={() => setShowEndModal(false)}
+      endAt={endCase.at}
+      onDismissEnd={endCase.close}
       onConfirmEnd={handleEndCaseConfirm}
     />
     {showHotkeys && <HotkeysModal onClose={() => setShowHotkeys(false)} />}

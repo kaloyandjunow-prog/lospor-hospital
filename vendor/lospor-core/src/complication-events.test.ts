@@ -80,6 +80,9 @@ describe("correcting an end", () => {
     expect(isIntraopEndCorrection(null, "2026-11-01T09:50:00Z")).toBe(false)
     expect(isIntraopEndCorrection("2026-11-01T10:00:00Z", null)).toBe(false)
     expect(isIntraopEndCorrection("2026-11-01T10:00:00Z", "2026-11-01T10:00:00.000Z")).toBe(false)
+    // A planned end still ahead is replaced by ending the case, not corrected.
+    expect(isIntraopEndCorrection("2026-11-01T10:30:00Z", "2026-11-01T10:05:00Z", Date.parse("2026-11-01T10:06:00Z"))).toBe(false)
+    expect(isIntraopEndCorrection("2026-11-01T10:30:00Z", "2026-11-01T10:05:00Z", Date.parse("2026-11-01T10:31:00Z"))).toBe(true)
     expect(isIntraopEndCorrectionReason("WRONG_TIME_ENTERED")).toBe(true)
     expect(isIntraopEndCorrectionReason("because")).toBe(false)
   })

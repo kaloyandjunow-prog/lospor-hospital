@@ -213,6 +213,9 @@ function after(log: LogEvent[], since: string): LogEvent[] {
   return sortIntraopEvents(log).filter(event => ms(event.ts) >= start)
 }
 
+/** The infusions that deepen the anaesthesia, as both apps offer them under Deepen anaesthesia. */
+const DEEPEN_INFUSIONS = ["Propofol", "Remifentanil", "Sufentanil", "Dexmedetomidine"]
+
 function uses(events: LogEvent[], amountOf: (event: LogEvent) => string | undefined = event => event.dose, unitOf: (event: LogEvent) => string | undefined = event => event.unit): RowUse | null {
   if (events.length === 0) return null
   const last = events[events.length - 1]!
@@ -276,6 +279,15 @@ function rowUse(row: RowDef, context: RowContext): RowUse | null {
       : null
     case "airway": return uses(later.filter(event => event.type === "clinical_event" && (event.label === "Reintubation" || event.label === "Intubated" || event.label === "Airway exchange")), () => undefined, () => undefined)
     case "access": return uses(later.filter(event => event.type === "clinical_event" && accessEventLabels(row.access).includes(event.label ?? "")), () => undefined, () => undefined)
+    case "deepen": {
+      // A volatile started or turned up (a change is another start of the same agent), or a hypnotic or opioid
+      // infusion started or its rate changed. Without this the card never counted as treated and kept coming back.
+      const infusionNames = new Map(context.log.filter(event => event.type === "infusion_start" && event.infId).map(event => [event.infId!, event.name ?? ""]))
+      const deepens = (name: string | undefined) => !!name && DEEPEN_INFUSIONS.some(drug => name.startsWith(drug))
+      return uses(later.filter(event => event.type === "agent_start"
+        || ((event.type === "infusion_start" || event.type === "infusion_rate") && deepens(event.name ?? (event.infId ? infusionNames.get(event.infId) : undefined)))),
+      event => event.type === "agent_start" ? event.value : event.rate, event => event.type === "agent_start" ? "%" : event.unit)
+    }
     default: return null
   }
 }

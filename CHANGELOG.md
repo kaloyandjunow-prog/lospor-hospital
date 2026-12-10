@@ -1,5 +1,36 @@
 # Changelog - LOSPOR Hospital
 
+## [1.20.0] - 2026-12-11
+
+Core, API and Web 10.13.0 and PWA 10.13.1 (were 10.12.2 and 10.12.3; PWA 10.13.1 changes only tests); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **No migration.** The update screen still
+asks for the verified backup first, as for every release.
+
+### Added
+
+- **Display settings follow the account.** Theme (dark or light), text size, the intraoperative layout and the case reminders are saved to the user's
+  account, so the web and the phone app on any tablet or computer open the same way. A device that already had its own choice keeps it until the user
+  changes it; nothing is overwritten on the first sign-in.
+- **A calmer intraoperative layout** in the phone app, to choose in Settings → Appearance. The classic layout stays the default.
+- **End case from the time section** (web) and from the Time tab (phone app), with the same check of what is still running as the End case button.
+
+### Changed
+
+- **Back closes what is open first** (phone app): a popup, a step of a case menu or a settings category closes with Back before the screen is left. On a
+  print page opened from the phone app, Back closes that tab and returns to the phone app.
+- **End case shows only once the case has started.**
+- **Deepening the anaesthesia counts as treating** the tachycardia and hypertension cards, so they no longer stay open after it.
+
+### Fixed
+
+- **End case pressed while a case is still loading** says the case is loading, instead of a false "start time and technique missing".
+- **Replacing a planned end that is still ahead** is no longer recorded as a correction of the end time.
+
+### Security
+
+- **The database image runs glibc 2.41-12+deb13u6**, which removes CVE-2026-136270 (HIGH), reported by the nightly security watch from 2026-12-10. The runtime
+  packages come from the Debian snapshot of 2026-12-10; PostgreSQL itself, its source and the build stage are unchanged.
+- Advisories with no fix are accepted again for the 1.20.x line (see `release-risk-exceptions.json`).
+
 ## [1.19.0] - 2026-12-08
 
 API, Web and PWA 10.12.3 (were 10.12.2); Core 10.12.2 and Browser 0.11.4 stay. Exchange contract 2.9.4 (Central 2.9.4; no column changes, so a Central 2.9.3

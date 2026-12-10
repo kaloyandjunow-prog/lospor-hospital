@@ -1,5 +1,32 @@
 # Changelog - LOSPOR Web App
 
+## [10.13.0] - 2026-12-10
+
+Released with Core 10.13.0, API 10.13.0 and PWA 10.13.0.
+
+### Added
+
+- **Theme and text size follow the account.** They were kept in one browser only. They are now saved with the account's other settings, so the same setup
+  shows on every browser and phone you sign in on. A browser's own earlier choice is kept only where the account has never stored one. The login page keeps
+  its own theme switch.
+
+### Fixed
+
+- **End case from the time section.** End now, or an end time that has passed, saved a bare end and left everything running, so the stops written later fell
+  after the end and the case could not be finalised. On a running case they now open the chart's End case window, which stops or continues each running
+  item at that end. The stops fall in the chosen end's column, never before an item's own start, and entries after the end are asked about. An end still
+  ahead stays a planned end; a time picked on a running case ends it at the most recent moment with that clock time.
+- **End case shows only once the case is started.** Ending first hid Start case and the case could never be finalised. A case saved with an end and no start
+  can still be started.
+- **The check before End case** no longer counts what the End case window itself settles (something still running, entries after the end), which kept it
+  from opening on any case with an infusion or fluid running, and it judges the chart at the chosen end, not now.
+- **Tablets.** Dashboard rows stack on two lines below 1280 px; the Assign menu stays on screen and scrolls; print pages opened from the phone app return to
+  it on "back"; the context link suggests its time in the case's zone, not UTC.
+
+### Changed
+
+- Dependencies: Next 16.5.1, Sentry 11.26, next-intl 4.17.2, lucide-react 1.89, Playwright 1.66.
+
 ## [10.12.3] - 2026-12-08
 
 Released with Core 10.12.2, API 10.12.3 and PWA 10.12.3.

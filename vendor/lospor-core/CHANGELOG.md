@@ -1,5 +1,29 @@
 # Changelog - LOSPOR Core
 
+## [10.13.0] - 2026-12-10
+
+Released with API 10.13.0, Web 10.13.0 and PWA 10.13.0. Nothing here changes a stored column: the new settings are fields of the
+account's preferences JSON.
+
+### Added
+
+- **Settings follow the account.** The clinical preferences gain five fields that the apps kept on one device until now: `theme`
+  (`dark` | `light`), `uiScale` (text size in percent, 80–150 in steps of 5, `parseUiScalePercent`), `intraopLayout` (the phone
+  app's timetable, `classic` | `calm`), `caseReminders` and `vitalsReminderMinutes` (3, 5, 10 or 15). The defaults are what the
+  apps showed before (dark, 100 %, classic, off, 5 minutes). Parse, normalize, merge, apply and combine treat them like the other
+  fields: the account's value wins, and a device's own earlier choice fills only a field the account has never stored.
+
+### Fixed
+
+- **Deepening the anaesthesia counts as treating the card.** The "deepen" row of the tachycardia and hypertension cards had no use
+  rule, so choosing it never marked the card as acted on and "treat now?" kept being offered. A volatile started or turned up, or a
+  propofol, remifentanil, sufentanil or dexmedetomidine infusion started or its rate changed after the complication, now counts as
+  the row used.
+- **Replacing a planned end still ahead is not an end correction.** `isIntraopEndCorrection(before, after, now)` counted any change
+  of a saved end as a correction that needs a reason. A planned end set ahead on the time section, then replaced by ending the case
+  earlier, was refused as an unexplained correction and the case could not be finalised. An end still ahead of now has not ended
+  the case, so replacing it is an ending.
+
 ## [10.12.2] - 2026-12-07
 
 Released with API 10.12.2, Web 10.12.2 and PWA 10.12.2. Nothing here changes a stored column.

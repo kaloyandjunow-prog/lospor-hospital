@@ -228,6 +228,16 @@ describe("rows under conditions", () => {
 })
 
 describe("what was given since the complication", () => {
+  it("counts deepening (a volatile turned up, or a propofol or opioid rate raised) as treating the card", () => {
+    const sevoUp: LogEvent = { id: "ag-up", ts: at(2), type: "agent_start", name: "Sevoflurane", value: "2.5" }
+    expect(row(card("Tachycardia", { log: [sevoUp] }), "deepen")?.used).toMatchObject({ count: 1, lastAmount: "2.5", lastUnit: "%" })
+    const propofol: LogEvent = { id: "inf-p", ts: at(-30), type: "infusion_start", infId: "p1", name: "Propofol", rate: "6", unit: "mg/kg/h" }
+    const propofolUp: LogEvent = { id: "inf-p-up", ts: at(3), type: "infusion_rate", infId: "p1", rate: "8", unit: "mg/kg/h" }
+    expect(row(card("Hypertension", { log: [propofol, propofolUp] }), "deepen")?.used).toMatchObject({ count: 1, lastAmount: "8" })
+    const noradrenalineUp: LogEvent = { id: "inf-n-up", ts: at(3), type: "infusion_start", infId: "n1", name: "Noradrenaline", rate: "0.05" }
+    expect(row(card("Hypertension", { log: [noradrenalineUp] }), "deepen")?.used).toBeNull()
+  })
+
   it("marks a row used, with the last dose, only for doses after the onset", () => {
     const before = drug("Ephedrine", -5, "6", { unit: "mg" })
     const afterDose = drug("Ephedrine", 2, "10", { unit: "mg" })

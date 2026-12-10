@@ -229,8 +229,10 @@ export function DashboardSearch({
             // which the server would refuse to save from anyway.
             const href = isComplete || isCancelled || !canWrite ? `/cases/${c.id}` : `/cases/new?continue=${c.id}`
             return (
-              <div key={c.id} data-testid="case-row" data-case-code={c.caseCode ?? undefined} className="flex items-center justify-between py-3 px-2 hover:bg-slate-100 dark:hover:bg-[#2a2a2a] rounded-lg transition-colors group">
-                <Link href={href} className="min-w-0 flex-1">
+              <div key={c.id} data-testid="case-row" data-case-code={c.caseCode ?? undefined} className="flex flex-col xl:flex-row xl:items-center xl:justify-between py-3 px-2 hover:bg-slate-100 dark:hover:bg-[#2a2a2a] rounded-lg transition-colors group">
+                {/* Below 1280 px (a tablet, a narrow window) the row's buttons go on a line of their own under the case,
+                    so the procedure and diagnosis keep the full width instead of being squeezed beside them. */}
+                <Link href={href} className="min-w-0 xl:flex-1">
                   <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="font-medium text-slate-800 dark:text-slate-100 truncate">
@@ -261,11 +263,11 @@ export function DashboardSearch({
                   })()}
                   </div>
                 </Link>
-                <div className="flex items-center gap-2 ml-4 shrink-0">
+                <div data-testid="case-row-actions" className="flex flex-wrap items-center gap-2 mt-2 xl:mt-0 xl:ml-4 xl:flex-nowrap xl:shrink-0">
                   {asaBadge(c.preop?.asaScore ?? null)}
                   {dispositionBadge(c.postop?.disposition ?? null, locale)}
                   {c.caseCode && (
-                    <span className="w-[5.5rem] text-center font-mono text-xs text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-[#2a2a2a] px-1.5 py-0.5 rounded">
+                    <span className="min-w-[5.5rem] whitespace-nowrap text-center font-mono text-xs text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-[#2a2a2a] px-1.5 py-0.5 rounded">
                       {c.caseCode}
                     </span>
                   )}
@@ -314,7 +316,7 @@ export function DashboardSearch({
                     caseStatus={c.status}
                     hasPendingTransfer={c.transfers.length > 0}
                   />
-                  <span className="w-24 text-right text-xs text-slate-400">
+                  <span className="ml-auto xl:ml-0 xl:w-24 whitespace-nowrap text-right text-xs text-slate-400">
                     {c.intraop?.monthYear
                       ? (() => { const [y, m] = c.intraop!.monthYear!.split("-"); return new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" }).format(new Date(Number(y), Number(m) - 1, 1)) })()
                       : new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "numeric" }).format(c.createdAt)}

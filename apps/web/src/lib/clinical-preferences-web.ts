@@ -13,6 +13,7 @@ import {
 } from "@lospor/core/clinical-preferences"
 import { setBulgarianNameSwitches } from "@lospor/core/display"
 import { readCaseLayout } from "./case-layout"
+import { applyAccountDisplayWeb, browserDisplayTheServerLacks, readBrowserDisplay } from "./account-display-web"
 import { CLINICAL_PREFERENCES_SNAPSHOT_KEY as SNAPSHOT_KEY } from "./bulgarian-names-web"
 const DIRTY_KEY = "losporClinicalPreferencesDirtyV1"
 const OWNER_KEY = "losporClinicalPreferencesOwnerV1"
@@ -300,7 +301,12 @@ async function runSyncWebClinicalPreferences(): Promise<ClinicalPreferences> {
     const localPatch = readStoredPatch()
     const dirtyRaw = localStorage.getItem(DIRTY_KEY)
     const pending = readPendingPatch()
-    const localIntent = dirtyRaw === "true" ? localPatch : pending
+    const intent = dirtyRaw === "true" ? localPatch : pending
+    // This browser's own theme and size fill what the account has never stored (10.13.0), once.
+    const fromBrowser = browserDisplayTheServerLacks(readBrowserDisplay(), data.preferences)
+    const localIntent = Object.keys(fromBrowser).length > 0
+      ? combineClinicalPreferencesPatches(fromBrowser, intent)
+      : intent
     const merged = localIntent
       ? applyClinicalPreferencesPatch(
           mergeClinicalPreferences(data.preferences, {}),
@@ -309,7 +315,8 @@ async function runSyncWebClinicalPreferences(): Promise<ClinicalPreferences> {
       : mergeClinicalPreferences(data.preferences, {})
     if (!currentOwner(guard.epoch, guard.ownerId)) return readWebClinicalPreferences()
     writeWebClinicalPreferences(merged)
-    if (localIntent && !await pushPreferences(pending ?? localPatch, dirtyRaw !== "true", guard)) {
+    applyAccountDisplayWeb(merged)
+    if (localIntent && !await pushPreferences(localIntent, dirtyRaw !== "true", guard)) {
       if (!dirtyRaw && currentOwner(guard.epoch, guard.ownerId)) writePendingPatch(merged)
     }
     return merged

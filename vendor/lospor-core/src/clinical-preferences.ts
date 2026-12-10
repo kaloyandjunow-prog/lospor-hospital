@@ -98,6 +98,30 @@ export type ClinicalPreferences = {
   timetableLayout: TimetableLayout
   /** Whether the intraoperative vitals chart opens expanded. */
   vitalsChartExpanded: boolean
+  /** Dark or light, on every device the clinician signs in on (10.13.0). */
+  theme: AppTheme
+  /** Text and control size in percent, 80–150 in steps of 5 (10.13.0). */
+  uiScale: number
+  /** The phone app's intraoperative timetable: the classic rows or the new layout (10.13.0). */
+  intraopLayout: IntraopLayout
+  /** Phone app reminders while a case is open (10.13.0). */
+  caseReminders: boolean
+  /** Minutes between the phone app's vitals reminders: 3, 5, 10 or 15 (10.13.0). */
+  vitalsReminderMinutes: VitalsReminderMinutes
+}
+
+export type AppTheme = "dark" | "light"
+export type IntraopLayout = "classic" | "calm"
+export const UI_SCALE_RANGE = { min: 80, max: 150, step: 5, default: 100 } as const
+export const VITALS_REMINDER_MINUTES = [3, 5, 10, 15] as const
+export type VitalsReminderMinutes = typeof VITALS_REMINDER_MINUTES[number]
+
+/** A size in percent, stepped and kept in range; anything unreadable is the default. */
+export function parseUiScalePercent(value: unknown): number {
+  const number = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN
+  if (!Number.isFinite(number)) return UI_SCALE_RANGE.default
+  const stepped = Math.round(number / UI_SCALE_RANGE.step) * UI_SCALE_RANGE.step
+  return Math.min(UI_SCALE_RANGE.max, Math.max(UI_SCALE_RANGE.min, stepped))
 }
 
 export type ClinicalPreferencesPatch = {
@@ -123,6 +147,11 @@ export type ClinicalPreferencesPatch = {
   caseLayout?: Partial<CaseLayoutPreferences>
   timetableLayout?: TimetableLayout
   vitalsChartExpanded?: boolean
+  theme?: AppTheme
+  uiScale?: number
+  intraopLayout?: IntraopLayout
+  caseReminders?: boolean
+  vitalsReminderMinutes?: VitalsReminderMinutes
 }
 
 export const DEFAULT_CLINICAL_PREFERENCES: ClinicalPreferences = {
@@ -161,6 +190,11 @@ export const DEFAULT_CLINICAL_PREFERENCES: ClinicalPreferences = {
   },
   timetableLayout: "expand",
   vitalsChartExpanded: true,
+  theme: "dark",
+  uiScale: UI_SCALE_RANGE.default,
+  intraopLayout: "classic",
+  caseReminders: false,
+  vitalsReminderMinutes: 5,
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -272,6 +306,13 @@ export function parseClinicalPreferencesPatch(value: unknown): ClinicalPreferenc
   if (typeof input.vitalsChartExpanded === "boolean") {
     patch.vitalsChartExpanded = input.vitalsChartExpanded
   }
+  if (input.theme === "dark" || input.theme === "light") patch.theme = input.theme
+  if (typeof input.uiScale === "number" && Number.isFinite(input.uiScale)) patch.uiScale = parseUiScalePercent(input.uiScale)
+  if (input.intraopLayout === "classic" || input.intraopLayout === "calm") patch.intraopLayout = input.intraopLayout
+  if (typeof input.caseReminders === "boolean") patch.caseReminders = input.caseReminders
+  if ((VITALS_REMINDER_MINUTES as readonly unknown[]).includes(input.vitalsReminderMinutes)) {
+    patch.vitalsReminderMinutes = input.vitalsReminderMinutes as VitalsReminderMinutes
+  }
   return patch
 }
 
@@ -304,6 +345,11 @@ export function normalizeClinicalPreferences(value: unknown): ClinicalPreference
     caseLayout: { ...DEFAULT_CLINICAL_PREFERENCES.caseLayout, ...patch.caseLayout },
     timetableLayout: patch.timetableLayout ?? DEFAULT_CLINICAL_PREFERENCES.timetableLayout,
     vitalsChartExpanded: patch.vitalsChartExpanded ?? DEFAULT_CLINICAL_PREFERENCES.vitalsChartExpanded,
+    theme: patch.theme ?? DEFAULT_CLINICAL_PREFERENCES.theme,
+    uiScale: patch.uiScale ?? DEFAULT_CLINICAL_PREFERENCES.uiScale,
+    intraopLayout: patch.intraopLayout ?? DEFAULT_CLINICAL_PREFERENCES.intraopLayout,
+    caseReminders: patch.caseReminders ?? DEFAULT_CLINICAL_PREFERENCES.caseReminders,
+    vitalsReminderMinutes: patch.vitalsReminderMinutes ?? DEFAULT_CLINICAL_PREFERENCES.vitalsReminderMinutes,
   }
 }
 
@@ -339,6 +385,11 @@ export function mergeClinicalPreferences(
     caseLayout: { ...device.caseLayout, ...server.caseLayout },
     timetableLayout: server.timetableLayout ?? device.timetableLayout,
     vitalsChartExpanded: server.vitalsChartExpanded ?? device.vitalsChartExpanded,
+    theme: server.theme ?? device.theme,
+    uiScale: server.uiScale ?? device.uiScale,
+    intraopLayout: server.intraopLayout ?? device.intraopLayout,
+    caseReminders: server.caseReminders ?? device.caseReminders,
+    vitalsReminderMinutes: server.vitalsReminderMinutes ?? device.vitalsReminderMinutes,
   })
 }
 
@@ -432,6 +483,11 @@ export function combineClinicalPreferencesPatches(
     if (patch.vitalsChartExpanded !== undefined) {
       combined.vitalsChartExpanded = patch.vitalsChartExpanded
     }
+    if (patch.theme) combined.theme = patch.theme
+    if (patch.uiScale !== undefined) combined.uiScale = patch.uiScale
+    if (patch.intraopLayout) combined.intraopLayout = patch.intraopLayout
+    if (patch.caseReminders !== undefined) combined.caseReminders = patch.caseReminders
+    if (patch.vitalsReminderMinutes !== undefined) combined.vitalsReminderMinutes = patch.vitalsReminderMinutes
   }
   return combined
 }

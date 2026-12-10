@@ -31,6 +31,8 @@ export interface EndCaseModalProps {
    */
   afterEnd?: IntraopAttentionEntry[]
   onResolveAfterEnd?: (key: string, action: IntraopAttentionAction) => void
+  /** The end chosen in the time section (an end that has passed), or null for now: fluids are counted up to it. */
+  endAt?: string | null
   onDismiss: () => void
   onConfirm: (result: {
     continuedItems: string[]
@@ -44,7 +46,7 @@ export interface EndCaseModalProps {
   }) => void
 }
 
-export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weightBasis, ibw = null, tbw = null, afterEnd = [], onResolveAfterEnd, onDismiss, onConfirm }: EndCaseModalProps) {
+export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weightBasis, ibw = null, tbw = null, afterEnd = [], onResolveAfterEnd, endAt = null, onDismiss, onConfirm }: EndCaseModalProps) {
   const locale = useLocale()
   const copy = useIntraopUiCopy()
   // A TCI infusion is totalled by its model, for this patient (2026-10-18).
@@ -90,7 +92,7 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
     const finalizedFluidWithAmounts: { id: string; amount: number; category: string; endTs: string }[] = []
     const discontinuedGasIds: string[] = []
     const continuesAfterEnd: string[] = []
-    const fluidEndTs = serverNow().toISOString()
+    const fluidEndTs = endAt ?? serverNow().toISOString()
 
     for (const a of agents) {
       const d = decisions[`agent-${a.startCol}`]
@@ -231,7 +233,7 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
               </div>
               {d === "discontinue" && (() => {
                 const bagVol = Number(f.bagVolumeMl ?? f.volume) || 500
-                const estimatedRateVolume = isRate ? fluidDeliveredVolumeMl(f, serverNow()) : 0
+                const estimatedRateVolume = isRate ? fluidDeliveredVolumeMl(f, endAt ?? serverNow()) : 0
                 const displayedAmount = fluidAmounts[f.id] ?? (isRate ? String(estimatedRateVolume) : "0")
                 const curAmt = Number(displayedAmount) || 0
                 const fb = fluidFullBag[f.id] ?? null

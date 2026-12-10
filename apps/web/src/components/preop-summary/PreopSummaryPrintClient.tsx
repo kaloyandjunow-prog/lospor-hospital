@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Link from "next/link"
+import { PrintBackLink } from "@/components/PrintBackLink"
 import { ArrowLeft, Printer } from "lucide-react"
 import { useLocale } from "next-intl"
 import { toast } from "sonner"
@@ -129,9 +129,9 @@ export function PreopSummaryPrintClient({ caseId, data, printToken, pdfMode, ini
       <div className="max-w-[820px] mx-auto">
         {!pdfMode ? (
           <div className="preop-print-chrome flex flex-wrap items-center gap-2 mb-3">
-            <Link href={`/cases/${caseId}/preop-summary`} className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900">
+            <PrintBackLink href={`/cases/${caseId}/preop-summary`} fromPhone={!!printToken} className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900">
               <ArrowLeft className="h-4 w-4" /> {T.back}
-            </Link>
+            </PrintBackLink>
             <div className="ml-auto flex gap-2">
               <button type="button" onClick={() => { void recordPrint().finally(() => window.print()) }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" data-testid="preop-summary-print">
                 <Printer className="h-4 w-4" /> {T.print}

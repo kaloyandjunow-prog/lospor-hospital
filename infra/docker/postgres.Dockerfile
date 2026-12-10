@@ -205,8 +205,8 @@ RUN set -eux; \
     cp /usr/bin/flock /usr/local/bin/flock; \
     rm -f /etc/apt/sources.list.d/pgdg.list; \
     sed -i \
-      -e 's|URIs: http://deb.debian.org/debian$|URIs: http://snapshot.debian.org/archive/debian/20261205T000000Z|' \
-      -e 's|URIs: http://deb.debian.org/debian-security$|URIs: http://snapshot.debian.org/archive/debian-security/20261205T000000Z|' \
+      -e 's|URIs: http://deb.debian.org/debian$|URIs: http://snapshot.debian.org/archive/debian/20261210T000000Z|' \
+      -e 's|URIs: http://deb.debian.org/debian-security$|URIs: http://snapshot.debian.org/archive/debian-security/20261210T000000Z|' \
       /etc/apt/sources.list.d/debian.sources; \
     apt_retry() { \
       attempt=0; \
@@ -223,6 +223,10 @@ RUN set -eux; \
     apt_retry apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=5 update; \
     apt_retry apt-get -o Acquire::Retries=5 install --yes --no-install-recommends \
       bash-static=5.2.37-2+b10 \
+      libc-bin=2.41-12+deb13u6 \
+      libc-l10n=2.41-12+deb13u6 \
+      libc6=2.41-12+deb13u6 \
+      locales=2.41-12+deb13u6 \
       libpcre2-8-0=10.46-1~deb13u3 \
       libssl3t64=3.5.10-1~deb13u1 \
       libzstd1=1.5.7+dfsg-1+deb13u1 \
@@ -373,7 +377,7 @@ COPY --from=runtime / /
 
 LABEL org.opencontainers.image.base.name="docker.io/library/postgres:17.12-trixie" \
       org.lospor.build.debian-snapshot="20261126T000000Z" \
-      org.lospor.build.runtime-debian-snapshot="20261205T000000Z" \
+      org.lospor.build.runtime-debian-snapshot="20261210T000000Z" \
       org.lospor.build.postgresql-source-sha256="9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55" \
       org.lospor.build.zlib-source-sha256="4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c" \
       org.lospor.build.acl-source-sha256="e661131456d2708a01c614a0f400e11d7d1bfaeb6f3e74b75bb980b72f0161a3"
