@@ -34,7 +34,7 @@
       "description": "Locally hosted perioperative documentation and research",
       "themeColor": "#090b0c",
       "backgroundColor": "#090b0c",
-      "lang": "en",
+      "lang": "bg",
       "scope": "/app/",
       "startUrl": "/app/"
     },
