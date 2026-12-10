@@ -1,40 +1,40 @@
 {
-  "importedAt": "2026-12-10T22:42:59.127Z",
+  "importedAt": "2026-12-10T22:45:33.523Z",
   "sources": {
     "api": {
       "repository": "kaloyandjunow-prog/lospor-api",
-      "version": "10.12.3",
-      "commit": "cc35086d7d8e84a79144ba98acebec3f2e291698",
+      "version": "10.13.0",
+      "commit": "ecba16ace0d05f3c3a14277cbea158312a9c97d8",
       "path": "apps/api",
-      "treeOid": "d6dd74cf8f6749fa112c7927d6fa7a3b0788afc8"
+      "treeOid": "aca9b27d71895ce7b42997c7999d86c54cd395dd"
     },
     "web": {
       "repository": "kaloyandjunow-prog/lospor-app",
-      "version": "10.12.3",
-      "commit": "900aa73d5655d96751ea44ce4160b5fb9a3c0990",
+      "version": "10.13.0",
+      "commit": "ef94354cfc5551ce32e23c7b126527b5d87bb9f8",
       "path": "apps/web",
-      "treeOid": "94ff3a7dd05b2b96802e77ae4fe6925d2ef67e62"
+      "treeOid": "400efff0a1926df9063595bcf7e9c6c77f1d75c2"
     },
     "pwa": {
       "repository": "kaloyandjunow-prog/lospor-mobile",
-      "version": "10.12.3",
-      "commit": "573afa613b97d789c6f23ff5db398c9a4b667f51",
+      "version": "10.13.0",
+      "commit": "5fbe9924bb1a02ed414727ef081a4270eb9b5d54",
       "path": "apps/pwa",
-      "treeOid": "140015b85309650cd30b68dd7d00a7c99fa0d864"
+      "treeOid": "887c395713ca4239200dfa3ae53330040f674884"
     },
     "browser": {
       "repository": "kaloyandjunow-prog/lospor-browser",
       "version": "0.11.4",
       "commit": "f96628ea60e5f47bf2492572b2de1426046cd59a",
       "path": "apps/browser",
-      "treeOid": "1f89c10811f9cc312b6af38635006f3b4e6f3d15"
+      "treeOid": "07b5a7489e7f45bb24c584eb469021b96201c612"
     },
     "core": {
       "repository": "kaloyandjunow-prog/lospor-core",
-      "version": "10.12.2",
-      "commit": "63237333935dedf30fb2474964a32e527fd38b99",
+      "version": "10.13.0",
+      "commit": "97b1f9238ef7755d12703a257e84c6a73d898c3c",
       "path": "vendor/lospor-core",
-      "treeOid": "e25c726a31ed49678d46d51b263558f6925d16c5"
+      "treeOid": "07c529a04a408793e8baafccae80629a6e193f0d"
     },
     "exchangeContract": {
       "owner": "lospor-central",
