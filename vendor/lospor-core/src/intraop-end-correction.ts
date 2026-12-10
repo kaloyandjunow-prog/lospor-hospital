@@ -41,10 +41,13 @@ const instant = (value: Date | string | null | undefined): number | null => {
 /**
  * Whether a change of end is a correction that needs a reason: the case had
  * an end and gets a different one. Ending a case (no end before) and Resume
- * (the end removed) are not corrections.
+ * (the end removed) are not corrections. Nor is replacing a planned end that is
+ * still ahead of `now`: the case had not ended, so ending it then (End case
+ * after a planned end was set on the Time tab) is an ending, not a correction.
  */
-export function isIntraopEndCorrection(before: Date | string | null | undefined, after: Date | string | null | undefined): boolean {
+export function isIntraopEndCorrection(before: Date | string | null | undefined, after: Date | string | null | undefined, now: Date | number = Date.now()): boolean {
   const was = instant(before)
-  const now = instant(after)
-  return was != null && now != null && was !== now
+  const next = instant(after)
+  if (was == null || next == null || was === next) return false
+  return was <= (now instanceof Date ? now.getTime() : now)
 }
