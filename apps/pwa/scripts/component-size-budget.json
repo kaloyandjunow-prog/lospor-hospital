@@ -1,5 +1,5 @@
 {
-  "app/(app)/cases/new.tsx": 1377,
+  "app/(app)/cases/new.tsx": 1367,
   "src/components/IntraopTimetable.tsx": 1074,
   "app/(app)/settings.tsx": 218,
   "app/(app)/index.tsx": 748,
@@ -8,8 +8,8 @@
   "src/components/intraop/DrugSheet.tsx": 524,
   "app/(app)/cases/postop/[id].tsx": 585,
   "app/(auth)/register.tsx": 336,
-  "src/components/preop/PreopFormWidgets.tsx": 416,
-  "src/components/ClinicalNumberInput.tsx": 481,
+  "src/components/preop/PreopFormWidgets.tsx": 414,
+  "src/components/ClinicalNumberInput.tsx": 477,
   "src/components/intraop/tabs/AirwayTab.tsx": 167,
   "src/components/intraop/FluidSheet.test.tsx": 447,
   "app/(app)/cases/[id].tsx": 369
