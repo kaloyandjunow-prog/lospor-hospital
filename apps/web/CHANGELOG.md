@@ -1,5 +1,33 @@
 # Changelog - LOSPOR Web App
 
+## [10.14.0] - 2026-12-11
+
+Released with Core 10.14.0, API 10.14.0 and PWA 10.14.0.
+
+### Added
+
+- **Nil by mouth for adults and emergencies.** The fasting section now works for adults too, behind its own switch:
+  - A planned case gets a fasting order in hours before surgery. The button fills the guideline hours (ASA/ESAIC for adults,
+    APAGBI for children) or the hospital's own.
+  - An emergency, adult or child, records the time of the last intake of each kind, or "Неизвестно", and shows from when the
+    patient counts as fasted.
+  - **"Фактори с повишен риск за аспирация"** is a list read from the record, with nothing to tick: GLP-1 agonists and opioids
+    from the home medications, reflux or hiatal hernia, gastroparesis and bowel obstruction from the diagnoses and comorbidities,
+    and the pregnancy answer. With none it says "Без данни за повишен риск от аспирация на стомашно съдържимо". Any factor, an
+    emergency or an unknown last intake shows **"Пълен стомах – RSI"**.
+- **The intraop record shows it:** the full-stomach warning, an emergency's last intakes (red when the patient was not yet
+  fasted at the start of surgery) and an adult's order as clock times.
+- **The preop summary is a report.** Layouts B to E print a grey side column (allergy, patient, ASA, airway, fasting, scores,
+  vital signs) and numbered sections: diagnosis and operation, the questionnaire, conditions and medications, the physical
+  examination, every laboratory result flagged against its range, the ward instructions in a frame, and the conclusion.
+  Fields the summary left out before now print (examination text, preop notes, family anaesthesia history, more airway
+  findings, every lab instead of the first 16). An empty or switched-off section prints no heading. Type is larger (12 px).
+  Layout A (Document No. 2) keeps its official form.
+- **The ward instructions lead with the fasting order**, in words. Patient copy, Document 2 and the consent take an adult's
+  hours.
+- **"Действия със случая" on the preop summary:** edit, print, hand over, operating theatre, planned date, nurses, team and
+  cancelling the procedure (or undoing it), by the same rules as on the dashboard. Start intraop stays beside it.
+
 ## [10.13.0] - 2026-12-10
 
 Released with Core 10.13.0, API 10.13.0 and PWA 10.13.0.

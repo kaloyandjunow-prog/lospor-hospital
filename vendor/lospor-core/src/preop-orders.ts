@@ -30,6 +30,7 @@ export type PreopSectionKey =
   | "LABS"
   | "PLANNED_ANAESTHESIA"
   | "PEDIATRIC_FASTING"
+  | "ADULT_FASTING"
   | "WARD_ORDERS"
   | "MEDICATION_INSTRUCTIONS"
   | "PREMEDICATION"
@@ -65,6 +66,8 @@ export const PREOP_SWITCHABLE_SECTIONS: readonly PreopSectionDefinition[] = Obje
   { key: "LABS", labelEn: "Laboratory", labelBg: "Изследвания", populations: ["ADULT", "PEDIATRIC"], formSection: "labs" },
   { key: "PLANNED_ANAESTHESIA", labelEn: "Planned anaesthesia", labelBg: "Планирана анестезия", populations: ["ADULT", "PEDIATRIC"] },
   { key: "PEDIATRIC_FASTING", labelEn: "Nil by mouth", labelBg: "Гладуване", populations: ["PEDIATRIC"] },
+  // Adults (10.14.0): the same section, its own switch, the adult times.
+  { key: "ADULT_FASTING", labelEn: "Nil by mouth", labelBg: "Гладуване", populations: ["ADULT"] },
   { key: "WARD_ORDERS", labelEn: "Preoperative ward orders", labelBg: "Назначения в предоперативното отделение", populations: ["ADULT", "PEDIATRIC"] },
   { key: "MEDICATION_INSTRUCTIONS", labelEn: "Medication instructions", labelBg: "Указания за медикаментите", populations: ["ADULT", "PEDIATRIC"], requires: "CURRENT_MEDICATIONS" },
   { key: "PREMEDICATION", labelEn: "Premedication", labelBg: "Премедикация", populations: ["ADULT", "PEDIATRIC"] },
@@ -239,6 +242,20 @@ export type PreopSectionConfig = {
    * hospital turns it on in Status; absent, from an older server, it is off.
    */
   diagnosesFreeText?: boolean
+  /**
+   * The hospital's own minimum fasting hours per intake (10.14.0), over the
+   * guideline. Absent or empty: the guideline (APAGBI for children, ASA/ESAIC
+   * for adults). Read through fastingPolicyFor.
+   */
+  fastingMinimumHours?: Partial<Record<string, number>>
+}
+
+/**
+ * The profile row a hospital minimum is stored under, beside the section
+ * switches, with the hours in the row's number (10.14.0). No row: the guideline.
+ */
+export function fastingHoursRow(category: string): string {
+  return `FASTING_HOURS_${category}`
 }
 
 // ── Current medications typed as written (10.6.0) ──────────────────────────

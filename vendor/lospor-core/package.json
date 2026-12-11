@@ -1,6 +1,6 @@
 {
   "name": "@lospor/core",
-  "version": "10.13.0",
+  "version": "10.14.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
@@ -92,6 +92,7 @@
     "./research": "./src/research.ts",
     "./display": "./src/display/index.ts",
     "./pediatric": "./src/pediatric.ts",
+    "./fasting": "./src/fasting.ts",
     "./preop-documents": "./src/preop-documents.ts",
     "./preop-plan": "./src/preop-plan.ts",
     "./preop-orders": "./src/preop-orders.ts",

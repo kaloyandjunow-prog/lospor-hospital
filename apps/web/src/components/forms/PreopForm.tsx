@@ -1,5 +1,6 @@
 "use client"
 
+import { NilByMouthSection } from "@/components/forms/NilByMouthSection"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { PreopErrorSummary } from "@/components/forms/PreopErrorSummary"
 import { preopFocusTab, preopSectionForErrors, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
@@ -37,7 +38,6 @@ import { displayOption, resolveDisplayOption } from "@/lib/clinical-display"
 import { schema, type PreopData } from "@/components/forms/preopSchema"
 import {
   PediatricRiskAndCalculators,
-  PediatricFastingFields,
   PediatricVitalReferenceNote,
   ClinicalModeAgeFields,
 } from "@/components/forms/PediatricPreopSections"
@@ -164,7 +164,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
       // had measured -- indistinguishable, in the stored record, from readings
       // that were. An unrecorded observation must stay unrecorded.
       comorbidities: [], diagnoses: [], procedures: [], currentMedications: [], allergyDetails: [],
-      pediatricFasting: [],
+      pediatricFasting: [], adultFasting: [], fastingIntake: [],
       ...Object.fromEntries(Object.entries(defaultValues ?? {}).filter(([, v]) => v !== undefined && v !== null)),
     },
   })
@@ -189,6 +189,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
   // Which optional sections this hospital asks, for adults or for children.
   const sectionConfig = useMemo(() => preopSectionConfigFor(profiles?.sectionConfigs, preopMode), [profiles, preopMode])
   const sectionOn = (key: keyof typeof sectionConfig.sections) => sectionConfig.sections[key]
+  const fastingOn = sectionOn(preopMode === "PEDIATRIC" ? "PEDIATRIC_FASTING" : "ADULT_FASTING") // nil by mouth, 10.14.0
   // Which preoperative vitals this hospital requires for this population (10.6.0).
   const vitalsRequired = useMemo(() => preopVitalsRequirementFor(sectionConfig), [sectionConfig])
   const shown = (stableKey: string) => isPreopQuestionShown(preopProfile, stableKey, preopMode)
@@ -1052,11 +1053,9 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
         </SectionCard>
       )}
 
-      {isPediatric && sectionOn("PEDIATRIC_FASTING") && (
-        <SectionCard id="preop-sec-fasting" title={t("preop.fastingSection")}>
-          <PediatricFastingFields control={control} setValue={setValue} />
-        </SectionCard>
-      )}
+      {fastingOn && <SectionCard id="preop-sec-fasting" title={t("preop.fastingSection")}>
+        <NilByMouthSection control={control} setValue={setValue} population={preopMode} hospitalHours={sectionConfig.fastingMinimumHours} />
+      </SectionCard>}
       {/* What the ward is to do before the operation (9.16.0). */}
       {sectionOn("WARD_ORDERS") && (
         <SectionCard id="preop-sec-ward-orders" title={t("preop.orders.wardTitle")}>

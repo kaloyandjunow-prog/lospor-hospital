@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "_comment": "Why this release declares the rollback policy it does. Required when the policy is backup-required, because that declaration costs a site an emergency database restore to recover from any failed activation, and nothing else makes anyone justify it: verify-rollback-compatibility.sh short-circuits on backup-required and asks for no evidence, while service-compatible must ship a digest-matched proof. The heavier claim was the cheaper one to make, so it was inherited by copying the row forward.",
-  "release": "1.20.0",
+  "release": "1.21.0",
   "policy": "backup-required",
-  "justification": "Vendors upstream 10.13.0 (account-wide display settings, Back closes popups first, the calm intraop layout) and rebuilds the database image for the glibc fix; no migration, so rolling back needs the verified backup only as for every release.",
+  "justification": "Upstream 10.14.0: nil by mouth for adults and emergencies with aspiration risk read from the record, the preop summary as a report with the case-actions menu; Status sets the hospital's own fasting hours; Caddy rebuilt with klauspost/compress 1.20.5 (CVE-2026-116591). One additive migration, so a minor version.",
   "assessedBy": "maintainer",
-  "assessedAt": "2026-12-10"
+  "assessedAt": "2026-12-11"
 }

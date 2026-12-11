@@ -168,3 +168,48 @@ describe("the typed-diagnosis switch (1.15)", () => {
     expect(preopSectionsUpdateFromForm(sections, "ADULT", "sections", { diagnoses_free_text: "true" }, REASON).diagnosesFreeText).toBeUndefined()
   })
 })
+
+describe("the hospital's own fasting hours (1.21.0)", () => {
+  const withFasting = () => {
+    const sections = preopSectionsFixture()
+    sections.fasting = {
+      ADULT: { guideline: "ASA 2017 · ESAIC 2011", categories: [
+        { key: "CLEAR_FLUIDS", labelEn: "Clear fluids", labelBg: "Бистри течности", guidelineHours: 2 },
+        { key: "FATTY_MEAL", labelEn: "Fatty or fried meal", labelBg: "Мазна или пържена храна", guidelineHours: 8 },
+      ] },
+      PEDIATRIC: { guideline: "APAGBI 2023", categories: [
+        { key: "CLEAR_FLUIDS", labelEn: "Clear fluids", labelBg: "Бистри течности", guidelineHours: 1 },
+      ] },
+    }
+    sections.configs.ADULT = { ...sections.configs.ADULT!, fastingMinimumHours: { FATTY_MEAL: 6 } }
+    return sections
+  }
+
+  it("shows the guideline in grey and the hospital's own hours, per population", () => {
+    const html = renderPreopSectionsEditor(withFasting(), "bg")
+    expect(html).toContain('name="fasting_FATTY_MEAL" inputmode="decimal" maxlength="4" value="6" placeholder="8" data-testid="fasting-FATTY_MEAL-ADULT"')
+    expect(html).toContain('name="fasting_CLEAR_FLUIDS" inputmode="decimal" maxlength="4" value="" placeholder="2" data-testid="fasting-CLEAR_FLUIDS-ADULT"')
+    expect(html).toContain('placeholder="1" data-testid="fasting-CLEAR_FLUIDS-PEDIATRIC"')
+    expect(html).toContain("APAGBI 2023")
+    expect(preopSectionsShape(withFasting())).toBe(true)
+  })
+
+  it("sends a number as the hospital's hours and an empty field as the guideline", () => {
+    const update = preopSectionsUpdateFromForm(withFasting(), "ADULT", "sections", { fasting_CLEAR_FLUIDS: "", fasting_FATTY_MEAL: "6,5" }, REASON)
+    expect(update.fastingMinimumHours).toEqual({ CLEAR_FLUIDS: null, FATTY_MEAL: 6.5 })
+    expect(preopSectionsUpdateFromForm(withFasting(), "ADULT", "orders", {}, REASON).fastingMinimumHours).toBeUndefined()
+  })
+
+  it("refuses hours that are not whole or half hours from 0 to 24", () => {
+    for (const bad of ["25", "2.3", "-1", "two", "1e1"]) {
+      expect(() => preopSectionsUpdateFromForm(withFasting(), "ADULT", "sections", { fasting_CLEAR_FLUIDS: bad }, REASON))
+        .toThrow(PreopSectionsFormError)
+    }
+  })
+
+  it("is not shown, and sends nothing, while the API does not offer it", () => {
+    const sections = preopSectionsFixture()
+    expect(renderPreopSectionsEditor(sections, "bg")).not.toContain("fasting_")
+    expect(preopSectionsUpdateFromForm(sections, "ADULT", "sections", { fasting_CLEAR_FLUIDS: "3" }, REASON).fastingMinimumHours).toBeUndefined()
+  })
+})

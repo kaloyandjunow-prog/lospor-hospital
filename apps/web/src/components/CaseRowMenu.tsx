@@ -22,7 +22,7 @@ const COPY = {
 } as const
 type Copy = (typeof COPY)[keyof typeof COPY]
 
-export function CaseRowMenu({ caseId, locale, plannedSurgeryDate, canPlan, canAssignNurses, canHandOverToNurse = false, canTakeCase = false, children }: {
+export function CaseRowMenu({ caseId, locale, plannedSurgeryDate, canPlan, canAssignNurses, canHandOverToNurse = false, canTakeCase = false, label, leading, children }: {
   caseId: string
   locale: string
   plannedSurgeryDate: string | null
@@ -32,6 +32,10 @@ export function CaseRowMenu({ caseId, locale, plannedSurgeryDate, canPlan, canAs
   canHandOverToNurse?: boolean
   /** A nurse putting herself on a case that has no nurse. */
   canTakeCase?: boolean
+  /** A word beside the icon, where the menu stands on its own (the preop summary) rather than at the end of a row. */
+  label?: string
+  /** The page's own actions, first in the menu (the preop summary: edit, print, hand over, theatre). */
+  leading?: ReactNode
   /** The row's own harmful actions (delete, cancel), shown inside the menu. */
   children?: ReactNode
 }) {
@@ -92,11 +96,12 @@ export function CaseRowMenu({ caseId, locale, plannedSurgeryDate, canPlan, canAs
     <div ref={ref} className="relative" onClick={event => event.stopPropagation()}>
       <button ref={trigger} type="button" aria-label={copy.menu} aria-haspopup="menu" aria-expanded={open} data-testid="case-row-menu"
         onClick={() => { setPlace({ visibility: "hidden" }); setOpen(value => !value) }}
-        className="flex size-11 items-center justify-center rounded-lg border border-slate-200 dark:border-[#3a3a3a] text-slate-600 dark:text-[#bbb] hover:bg-slate-100 dark:hover:bg-[#2a2a2a]">
-        <MoreHorizontal className="h-5 w-5" />
+        className={`flex ${label ? "min-h-11 gap-1.5 px-3 text-sm font-semibold" : "size-11 justify-center"} items-center rounded-lg border border-slate-200 dark:border-[#3a3a3a] text-slate-600 dark:text-[#bbb] hover:bg-slate-100 dark:hover:bg-[#2a2a2a]`}>
+        <MoreHorizontal className="h-5 w-5" />{label ? <span>{label}</span> : null}
       </button>
       {open ? (
         <div ref={panel} role="menu" style={place} className="fixed z-[60] w-72 rounded-xl border border-slate-200 dark:border-[#3a3a3a] bg-white dark:bg-[#1f1f1f] p-1.5 shadow-xl">
+          {leading ? <div className="mb-1 border-b border-slate-100 dark:border-[#2a2a2a] pb-1 flex flex-col gap-1 [&>*]:w-full [&>div>button]:min-h-11 [&>div>button]:w-full [&>div>button]:justify-start [&>div>button]:gap-2 [&>div>button]:border-0 [&>div>button]:bg-transparent [&>div>button]:px-3 [&>div>button]:text-sm [&>div>button]:font-semibold [&>div>button]:text-slate-800 dark:[&>div>button]:text-slate-100 [&>div>button:hover]:bg-slate-100 dark:[&>div>button:hover]:bg-[#2a2a2a]">{leading}</div> : null}
           {canPlan ? <button type="button" role="menuitem" className={item} data-testid="case-row-planned-date" onClick={() => { setOpen(false); setDialog("date") }}>{copy.planned}{plannedSurgeryDate ? ` · ${plannedSurgeryDate.split("-").reverse().join(".")}` : ""}</button> : null}
           {canAssignNurses ? <button type="button" role="menuitem" className={item} data-testid="case-row-nurses" onClick={() => { setOpen(false); setDialog("nurses") }}>{copy.nurses}</button> : null}
           {canTakeCase ? <button type="button" role="menuitem" className={item} data-testid="case-row-take-case" onClick={() => { setOpen(false); void takeCase() }}>{copy.take}</button> : null}

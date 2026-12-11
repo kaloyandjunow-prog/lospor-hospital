@@ -8,6 +8,7 @@ import { getMedicationWarnings } from "@/lib/risk-derivation"
 import { allergyRecords, uncheckedAllergies } from "@lospor/core/allergy-drug-check"
 import type { PreopSummary } from "@/components/forms/preop-summary"
 import { PediatricIntraopReference } from "./PediatricIntraopReference"
+import { IntraopFasting } from "./IntraopFasting"
 
 /**
  * The preoperative assessment, condensed, at the top of the intraoperative
@@ -65,6 +66,7 @@ export function IntraopPreopSummary({ preop, ibw: calcIbw, isPediatric, surgeryS
         {preop.mallampati && <span className="text-slate-600 dark:text-slate-300">Mallampati {preop.mallampati}</span>}
         {preop.difficultAirwayHistory && <span className="font-semibold text-orange-700 dark:text-orange-400">{t("intraop.difficultAirwayHistory")}</span>}
       </div>
+      <IntraopFasting preop={preop} isPediatric={isPediatric} surgeryStart={surgeryStart} timezone={timezone} />
       {preop.allergies && preop.allergyDetails && preop.allergyDetails.length > 0 && (
         <p className="text-sm font-semibold text-red-700 dark:text-red-400">
           {t("intraop.allergiesPrefix")} {preop.allergyDetails.map(a => a.label).join(", ")}

@@ -716,10 +716,11 @@ export function allergyLine(allergens: readonly (string | null | undefined)[], l
 /** One nil-by-mouth assignment: this intake stops so many hours before the operation. */
 export type ConsentFastingRow = { category: string; hoursBefore: number }
 
-const FASTING_ORDER = ["CLEAR_FLUIDS", "BREAST_MILK", "INFANT_FORMULA_UNDER_1_YEAR", "SOLID_FOOD_OR_COW_MILK"]
+// Adults since 10.14.0: milk, a light meal, fatty food.
+const FASTING_ORDER = ["CLEAR_FLUIDS", "BREAST_MILK", "INFANT_FORMULA_UNDER_1_YEAR", "SOLID_FOOD_OR_COW_MILK", "NON_HUMAN_MILK", "LIGHT_MEAL", "FATTY_MEAL"]
 const FASTING_WORDS: Record<"en" | "bg", Record<string, string>> = {
-  bg: { CLEAR_FLUIDS: "вода или чай", BREAST_MILK: "кърма", INFANT_FORMULA_UNDER_1_YEAR: "адаптирано мляко", SOLID_FOOD_OR_COW_MILK: "друга храна или краве мляко" },
-  en: { CLEAR_FLUIDS: "water or tea", BREAST_MILK: "breast milk", INFANT_FORMULA_UNDER_1_YEAR: "formula milk", SOLID_FOOD_OR_COW_MILK: "other food or cow's milk" },
+  bg: { CLEAR_FLUIDS: "вода или чай", BREAST_MILK: "кърма", INFANT_FORMULA_UNDER_1_YEAR: "адаптирано мляко", SOLID_FOOD_OR_COW_MILK: "друга храна или краве мляко", NON_HUMAN_MILK: "мляко", LIGHT_MEAL: "лека храна", FATTY_MEAL: "мазна или пържена храна" },
+  en: { CLEAR_FLUIDS: "water or tea", BREAST_MILK: "breast milk", INFANT_FORMULA_UNDER_1_YEAR: "formula milk", SOLID_FOOD_OR_COW_MILK: "other food or cow's milk", NON_HUMAN_MILK: "milk", LIGHT_MEAL: "a light meal", FATTY_MEAL: "fatty or fried food" },
 }
 // A lookahead, not \b: \b only knows Latin letters, so "Гладуване" never matched it.
 const FASTING_HEADING = /^##\s+(гладуване|nil by mouth|fasting)(?=\s|\[|$)/i

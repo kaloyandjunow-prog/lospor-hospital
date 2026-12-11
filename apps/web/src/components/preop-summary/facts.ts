@@ -13,6 +13,10 @@ import { broselowZone } from "@lospor/core/broselow"
 import { specialtyLabel } from "@lospor/core/nhis-specialties"
 import { holdHoursText, medicationInstructionText, wardOrderText, type PreopMedicationInstruction, type PreopWardOrder } from "@lospor/core/preop-orders"
 import { premedicationEntries } from "@lospor/core/premedication"
+import { getLabByName, getLabSeverity, parseLabValue, suppliedRange, type LabResult } from "@lospor/core/labs"
+import { ASPIRATION_RISK_LABELS, fastingOrderText, fastingOverview, pregnancyOnRecord } from "@lospor/core/fasting"
+import { resolvedTimeZone } from "@lospor/core/intraop-time"
+import { reportLabels } from "./report-labels"
 import { displayOptionEntry } from "@/lib/clinical-display"
 import type { CaseDetail } from "@/types/case-detail"
 import { printGeneratedDate } from "@/components/case-summary/print-format"
@@ -24,6 +28,8 @@ export type PreopSummaryData = CaseDetail & {
   user?: { name: string; title?: string | null } | null
   preopDocuments?: PreopDocumentsResponse | null
   preopQuestionnaire?: PreopQuestionnaireItem[] | null
+  /** The hospital's own fasting minimums (10.14.0), for an emergency's "fasted from". */
+  fastingMinimumHours?: Partial<Record<string, number>> | null
 }
 
 export type Tag = { label?: string; code?: string }
@@ -49,6 +55,30 @@ export function listOfLabels(raw: unknown): Tag[] {
 const personName = titledName
 
 /**
+ * Nil by mouth on the sheet (10.14.0): a planned case's order (also in words
+ * for the ward), or an emergency's last intakes with from when it counts as
+ * fasted; and the full-stomach reasons, whichever it is.
+ */
+function fastingFacts(data: PreopSummaryData, lang: "en" | "bg", zone: string | null) {
+  const p = data.preop
+  // The record the aspiration-risk factors are read from, as the sheet reads it; the pregnancy answer from its questionnaire.
+  const record = p ? {
+    ...p, clinicalMode: data.clinicalMode,
+    diagnoses: listOfLabels(p.diagnosesJson).length > 0 ? listOfLabels(p.diagnosesJson) : listOfLabels(p.diagnosis),
+    comorbidities: listOfLabels(p.comorbidities),
+    currentMedications: listOfLabels(p.currentMedications),
+  } : null
+  const overview = fastingOverview(record, { timeZone: zone ?? resolvedTimeZone(), hospitalHours: data.fastingMinimumHours, pregnant: pregnancyOnRecord(data.preopQuestionnaire) })
+  return {
+    fasting: overview.order,
+    fastingOrder: fastingOrderText(overview.order, lang),
+    fastedFrom: overview.fastedFrom,
+    intakeUnknown: overview.intakeUnknown,
+    fullStomach: overview.fullStomach.map(key => ASPIRATION_RISK_LABELS[key][lang]),
+  }
+}
+
+/**
  * What every layout prints about the case, worked out once: the sheets only
  * arrange it. Nothing here is the patient's name or ID -- those are lines
  * for the pen on every layout.
@@ -57,6 +87,9 @@ export function summaryFacts(data: PreopSummaryData, locale: string, printedAt: 
   const L: PreopSummaryLabels = preopSummaryLabels(locale)
   const lang: "en" | "bg" = locale === "bg" ? "bg" : "en"
   const p = data.preop
+  // Free text the API sends with every preop column, not in Core's case shape.
+  const text = p as (typeof p & { physicalExamReport?: string | null; notes?: string | null }) | null | undefined
+  const R = reportLabels(lang)
   const zone = data.intraop?.timezone ?? null
   const ageYears = preopAgeInYears(p)
 
@@ -83,6 +116,27 @@ export function summaryFacts(data: PreopSummaryData, locale: string, printedAt: 
     p?.spO2 ? `SpO₂ ${p.spO2} %` : null,
     p?.temperature ? `${L.temp} ${p.temperature} °C` : null,
   ].filter(Boolean).join(" · ")
+
+  // The vital signs one by one, for the sheet's side column; a reading that could not be taken says so.
+  const reading = (label: string, value: string | null, unobtainable: boolean | null | undefined) =>
+    unobtainable === true ? { label, value: R.notMeasurable } : value ? { label, value } : null
+  const vitalRows = [
+    reading(L.bp, p?.bpSystolic && p?.bpDiastolic ? `${p.bpSystolic}/${p.bpDiastolic}` : null, p?.bpUnobtainable),
+    reading(L.hr, p?.heartRate ? String(p.heartRate) : null, p?.heartRateUnobtainable),
+    reading(L.rr, p?.respiratoryRate ? String(p.respiratoryRate) : null, p?.respiratoryRateUnobtainable),
+    reading("SpO₂", p?.spO2 ? `${p.spO2} %` : null, p?.spO2Unobtainable),
+    reading(L.temp, p?.temperature ? `${p.temperature} °C` : null, p?.temperatureUnobtainable),
+  ].filter((row): row is { label: string; value: string } => row !== null)
+
+  // Every laboratory result, flagged against the laboratory's own range when it sent one, LOSPOR's otherwise.
+  const labRows = (p?.labResults ?? []).filter(lab => lab?.value).map(lab => {
+    const test = getLabByName(lab.test)
+    const number = parseLabValue(lab.value)
+    const severity = test && number != null ? getLabSeverity(test, number, suppliedRange(lab as unknown as LabResult)) : null
+    const takenAt = typeof lab.takenAt === "string" ? lab.takenAt : null
+    return { test: lab.test, value: lab.value, unit: lab.unit, flag: severity === "normal" ? null : severity, takenAt }
+  })
+  const drawTimes = [...new Set(labRows.map(row => row.takenAt).filter((at): at is string => !!at))]
 
   // The case's own copy of each order, printed in the sheet's language.
   const wardOrders = Array.isArray(p?.preopWardOrders) ? p.preopWardOrders as PreopWardOrder[] : []
@@ -129,7 +183,18 @@ export function summaryFacts(data: PreopSummaryData, locale: string, printedAt: 
     hasAllergy: p?.allergies === true || p?.latexAllergy === true,
     allergyLine: allergyLine(listOfLabels(p?.allergyDetails).map(tag => tag.label), p?.latexAllergy === true, L.latex),
     labs: (p?.labResults ?? []).filter(lab => lab?.value),
-    fasting: p?.pediatricFasting ?? [],
+    labRows,
+    /** One draw: its time goes in the heading. Several: each row says when. */
+    labDrawnAt: drawTimes.length === 1 ? printGeneratedDate(new Date(drawTimes[0]!), locale, zone) : null,
+    labsDrawnApart: drawTimes.length > 1,
+    labTime: (at: string | null) => at ? printGeneratedDate(new Date(at), locale, zone) : "",
+    vitalRows,
+    asaText: p?.asaScore ? `${p.asaScore}${p.emergencySurgery ? " E" : ""}` : null,
+    otherScores: scores.filter(score => !score.startsWith("ASA ")),
+    examReport: text?.physicalExamReport?.trim() || null,
+    notes: text?.notes?.trim() || null,
+    R,
+    ...fastingFacts(data, lang, zone),
     orders,
     medicationOrders,
     premedication,

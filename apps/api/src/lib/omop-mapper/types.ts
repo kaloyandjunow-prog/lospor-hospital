@@ -469,6 +469,9 @@ export type CaseRow = {
     ageApproxDays?: number | null
     bodySurfaceAreaM2?: number | null
     pediatricFasting?: unknown
+    adultFasting?: unknown
+    fastingIntake?: unknown
+    fastingIntakeUnknown?: boolean | null
     sex: string
     heightCm: number | null
     weightKg: number | null

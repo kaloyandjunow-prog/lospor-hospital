@@ -1,4 +1,5 @@
 import "server-only"
+import { ADULT_FASTING_POLICY, PEDIATRIC_FASTING_POLICY, fastingCategoriesFor, fastingCategoryLabel, fastingMinimumHours, type FastingPolicy } from "@lospor/core/fasting"
 import { ADVISOR_MODELS, VISION_MODELS } from "@/lib/hospital/external-ai-models"
 
 import { createHash, X509Certificate } from "node:crypto"
@@ -484,6 +485,9 @@ export const preopSectionsUpdateSchema = z.object({
   medicationsFreeText: z.boolean().optional(),
   // Whether a diagnosis or comorbidity may be typed as written (1.15). Left out, it stays as it is.
   diagnosesFreeText: z.boolean().optional(),
+  // The hospital's own minimum fasting hours per intake (1.21.0); a null goes back to the guideline. The service checks
+  // the intakes and the hours against Core.
+  fastingMinimumHours: z.record(z.string().max(40), z.number().min(0).max(24).nullable()).optional(),
   reason: z.string().trim().min(10).max(1000),
 }).strict()
 
@@ -1776,7 +1780,25 @@ async function preopSectionsControlView() {
     vitalsSwitches: PREOP_VITALS_SETTING_LABELS.map(entry => ({ ...entry })),
     medicationsFreeText: { ...PREOP_MEDICATIONS_FREE_TEXT_LABEL },
     ...diagnosesSwitchView([configOf("ADULT"), configOf("PEDIATRIC")]),
+    fasting: fastingControlView(),
   }
+}
+
+/**
+ * The fasting intakes of each population with the guideline's hours (1.21.0): Status has no Core, so it is told what
+ * the hospital's own minimum hours replace.
+ */
+export function fastingControlView() {
+  const view = (policy: FastingPolicy) => ({
+    guideline: policy.name ?? `${policy.id} ${policy.version}`,
+    categories: fastingCategoriesFor(policy.population).map(category => ({
+      key: category,
+      labelEn: fastingCategoryLabel(category, "en"),
+      labelBg: fastingCategoryLabel(category, "bg"),
+      guidelineHours: fastingMinimumHours(policy, category),
+    })),
+  })
+  return { ADULT: view(ADULT_FASTING_POLICY), PEDIATRIC: view(PEDIATRIC_FASTING_POLICY) }
 }
 
 /**
@@ -1807,6 +1829,7 @@ export async function updateHospitalPreopSections(input: z.infer<typeof preopSec
       medicationsFreeText: parsed.medicationsFreeText,
       // Untyped on purpose: the vendored API before 10.9.0 does not know the key and ignores it.
       ...(parsed.diagnosesFreeText === undefined ? {} : { diagnosesFreeText: parsed.diagnosesFreeText } as Record<string, unknown>),
+      ...(parsed.fastingMinimumHours === undefined ? {} : { fastingMinimumHours: parsed.fastingMinimumHours }),
     }, parsed.reason, parsed.population)
     await logAuditInTransaction(tx, actor.id, "HOSPITAL_PREOP_SECTIONS_UPDATE", profile.id, {
       reasonRecorded: Boolean(parsed.reason),

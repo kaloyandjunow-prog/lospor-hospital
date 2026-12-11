@@ -278,3 +278,82 @@ describe("the ward orders and medication instructions", () => {
     expect(screen.queryByTestId("doc2-premed-morning")).toBeNull()
   })
 })
+
+describe("the report layout (2026-12-11)", () => {
+  const sections = () => [...screen.getByTestId("preop-summary-sheet").querySelectorAll("[data-section]")].map(node => (node as HTMLElement).dataset.section)
+
+  it("prints every preop field that was filled in: exam, notes, airway extras, readings that could not be taken", () => {
+    render(<PreopSummarySheet locale="bg" printedAt={PRINTED} data={data({
+      physicalExamReport: "Корем болезнен в дясна илиачна ямка", notes: "Пълен стомах — RSI",
+      mallampati: "II", retrognathia: true, facialHair: true, cormackLehane: "III", airwayUnobtainable: false,
+      bpSystolic: 148, bpDiastolic: 92, heartRateUnobtainable: true, asaScore: "II", emergencySurgery: true,
+      familyAnesthesiaProblems: true, familyAnesthesiaDetails: "Майка: продължително събуждане",
+      plannedProcedure: "Апендектомия", procedureUndetermined: true,
+    })} />)
+    const sheet = screen.getByTestId("preop-summary-sheet").textContent ?? ""
+    expect(sheet).toContain("Корем болезнен в дясна илиачна ямка")
+    expect(sheet).toContain("Пълен стомах — RSI")
+    expect(sheet).toContain("Ретрогнатия")
+    expect(sheet).toContain("Брада / лицево окосмяване")
+    expect(sheet).toContain("Cormack–Lehane (прогнозна): III")
+    expect(sheet).toContain("АН 148/92")
+    expect(sheet).toContain("СЧ неизмерим")
+    expect(sheet).toContain("Майка: продължително събуждане")
+    expect(sheet).toContain("обемът ще се определи по време на операцията")
+    expect(screen.getByTestId("preop-summary-asa").textContent).toBe("II E")
+  })
+
+  it("prints every laboratory result, flagged against its range", () => {
+    render(<PreopSummarySheet locale="en" printedAt={PRINTED} data={data({ labResults: [
+      { test: "Haemoglobin (Hb)", value: "142", unit: "g/L" },
+      { test: "Leucocytes (WBC)", value: "14.2", unit: "×10⁹/L" },
+      ...Array.from({ length: 18 }, (_, index) => ({ test: `Test ${index}`, value: String(index + 1), unit: "u" })),
+    ] })} />)
+    const rows = screen.getByTestId("preop-summary-labs").querySelectorAll("tbody tr")
+    expect(rows).toHaveLength(20)
+    expect((rows[0] as HTMLElement).dataset.flag).toBe("none")
+    expect((rows[1] as HTMLElement).dataset.flag).toBe("high")
+    expect(rows[1]!.textContent).toContain("↑ high")
+  })
+
+  it("prints the fasting hours in the side column, and a line for the pen when none were set", () => {
+    const { unmount } = render(<PreopSummarySheet locale="en" printedAt={PRINTED} data={data({ pediatricFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 2 }, { category: "SOLID_FOOD_OR_COW_MILK", hoursBefore: 6 }] })} />)
+    expect(screen.getByTestId("preop-summary-fasting").textContent).toBe("2 hClear fluids6 hSolid food or cow's milk")
+    unmount()
+    render(<PreopSummarySheet locale="en" printedAt={PRINTED} data={data({})} />)
+    expect(screen.getByTestId("preop-summary-fasting-pen")).toBeTruthy()
+  })
+
+  it("leaves out an empty section and numbers the rest without a gap", () => {
+    render(<PreopSummarySheet locale="en" printedAt={PRINTED} data={data({ plannedProcedure: "Appendicectomy", labResults: [] }, { preopQuestionnaire: [] })} />)
+    expect(sections()).toEqual(["case", "conclusion"])
+    const headings = [...screen.getByTestId("preop-summary-sheet").querySelectorAll("[data-section] h3")].map(node => node.textContent)
+    expect(headings).toEqual(["I. Diagnosis and operation", "II. Conclusion"])
+  })
+})
+
+describe("nil by mouth on the sheet (10.14.0)", () => {
+  it("prints an adult's order in the side column and in words for the ward", () => {
+    render(<PreopSummarySheet locale="bg" printedAt={PRINTED} data={data({ adultFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 2 }, { category: "LIGHT_MEAL", hoursBefore: 6 }] }, { clinicalMode: "ADULT" })} />)
+    expect(screen.getByTestId("preop-summary-fasting").textContent).toContain("6 hЛека храна")
+    expect(screen.getByTestId("preop-summary-fasting-order").textContent).toContain("Гладуване: Бистри течности 2 h, лека храна 6 h преди операцията")
+    expect(screen.queryByTestId("preop-summary-full-stomach")).toBeNull()
+  })
+
+  it("prints an emergency's last intake, from when it is fasted, and a full stomach", () => {
+    render(<PreopSummarySheet locale="bg" printedAt={PRINTED} data={data({
+      emergencySurgery: true, adultFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 2 }],
+      fastingIntake: [{ category: "CLEAR_FLUIDS", lastAt: "2026-12-11T04:00:00.000Z" }], currentMedications: [{ label: "Семаглутид", atcCode: "A10BJ06" }],
+    }, { clinicalMode: "ADULT" })} />)
+    expect(screen.getByTestId("preop-summary-fasted-from").textContent).toContain("06:00")
+    expect(screen.getByTestId("preop-summary-fasted-from").textContent).toContain("на гладно от 08:00")
+    expect(screen.getByTestId("preop-summary-full-stomach").textContent).toContain("Пълен стомах – RSI")
+    expect(screen.queryByTestId("preop-summary-fasting-order")).toBeNull()
+  })
+
+  it("prints that nobody knows the last intake", () => {
+    render(<PreopSummarySheet locale="bg" printedAt={PRINTED} data={data({ emergencySurgery: true, fastingIntakeUnknown: true }, { clinicalMode: "ADULT" })} />)
+    expect(screen.getByTestId("preop-summary-intake-unknown").textContent).toBe("Последният прием е неизвестен")
+    expect(screen.queryByTestId("preop-summary-fasting-pen")).toBeNull()
+  })
+})

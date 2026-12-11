@@ -4,12 +4,16 @@ import { useCallback, useMemo, useState } from "react"
 import { useWatch, type Control, type UseFormSetValue } from "react-hook-form"
 import { useTranslations } from "next-intl"
 import {
-  APAGBI_FASTING_POLICY_2023,
-  isFastingAssignmentBelowMinimum,
-  PEDIATRIC_FASTING_CATEGORIES,
-  policyFastingAssignments,
-  type PediatricFastingCategory,
-} from "@lospor/core/pediatric"
+  fastingAssignmentsFor,
+  fastingCategoriesFor,
+  fastingMinimumHours,
+  HOSPITAL_FASTING_POLICY_ID,
+  isAssignmentBelowPolicy,
+  PEDIATRIC_FASTING_POLICY,
+  type FastingAssignment,
+  type FastingCategory,
+  type FastingPolicy,
+} from "@lospor/core/fasting"
 import { Button } from "@/components/ui/button"
 import { Wheel } from "@/components/time/Wheel"
 import { CasePopover } from "@/components/forms/sections/CasePopover"
@@ -69,28 +73,45 @@ function HoursWheel({ value, minimum, unit, setLabel, clearLabel, onChange, test
   )
 }
 
-export function PediatricFastingFields({ control, setValue }: { control: Control<PreopData>; setValue: UseFormSetValue<PreopData> }) {
-  const t = useTranslations("pediatric")
-  const fastingRows = useWatch({ control, name: "pediatricFasting" })
-  const fastingByCategory = useMemo(() => new Map((fastingRows ?? []).map(row => [row.category, row])), [fastingRows])
+/** The words for a policy: the guideline by name, or the hospital's own times. */
+function policyWording(policy: FastingPolicy): "Pediatric" | "Adult" | "Hospital" {
+  if (policy.id === HOSPITAL_FASTING_POLICY_ID) return "Hospital"
+  return policy.population === "PEDIATRIC" ? "Pediatric" : "Adult"
+}
 
-  function assignFasting(category: PediatricFastingCategory, raw: string) {
+/**
+ * The nil-by-mouth assignment of a planned case: hours before surgery per
+ * intake, a wheel each. Children (APAGBI) since 4.6.0, adults (ASA/ESAIC)
+ * since 10.14.0, either following the hospital's own times from Status.
+ */
+export function PediatricFastingFields({ control, setValue, policy = PEDIATRIC_FASTING_POLICY }: {
+  control: Control<PreopData>
+  setValue: UseFormSetValue<PreopData>
+  policy?: FastingPolicy
+}) {
+  const t = useTranslations("pediatric")
+  const field = policy.population === "PEDIATRIC" ? "pediatricFasting" : "adultFasting"
+  const fastingRows = useWatch({ control, name: field }) as FastingAssignment[] | undefined
+  const fastingByCategory = useMemo(() => new Map((fastingRows ?? []).map(row => [row.category, row])), [fastingRows])
+  const wording = policyWording(policy)
+  const write = (rows: FastingAssignment[]) => setValue(field, rows as never, { shouldDirty: true })
+
+  function assignFasting(category: FastingCategory, hoursBefore: number | null) {
     const remaining = (fastingRows ?? []).filter(row => row.category !== category)
-    const hoursBefore = raw === "" ? null : Number(raw)
     if (hoursBefore == null || !Number.isFinite(hoursBefore) || hoursBefore < 0) {
-      setValue("pediatricFasting", remaining, { shouldDirty: true })
+      write(remaining)
       return
     }
-    setValue("pediatricFasting", [...remaining, { category, hoursBefore: Math.min(hoursBefore, 24), policyId: APAGBI_FASTING_POLICY_2023.id, policyVersion: APAGBI_FASTING_POLICY_2023.version }], { shouldDirty: true })
+    write([...remaining, { category, hoursBefore: Math.min(hoursBefore, 24), policyId: policy.id, policyVersion: policy.version }])
   }
 
   return <div data-testid="preop-fasting">
-    <div className="mb-1 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("npoTitle")}</p><Button type="button" size="sm" variant="outline" onClick={() => setValue("pediatricFasting", policyFastingAssignments(), { shouldDirty: true })}>{t("npoUsePolicy")}</Button></div>
+    <div className="mb-1 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("npoTitle")}</p><Button type="button" size="sm" variant="outline" onClick={() => write(fastingAssignmentsFor(policy))}>{wording === "Pediatric" ? t("npoUsePolicy") : t(`npoUse${wording}`)}</Button></div>
     <p className="mb-3 text-xs text-slate-500">{t("npoHint")}</p>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {PEDIATRIC_FASTING_CATEGORIES.map(category => {
+      {fastingCategoriesFor(policy.population).map(category => {
         const row = fastingByCategory.get(category)
-        const minimum = APAGBI_FASTING_POLICY_2023.minimumHours[category]
+        const minimum = fastingMinimumHours(policy, category)
         return <div key={category} className="space-y-1 text-xs font-semibold text-slate-500" data-testid={`npo-${category}`}>
           <span className="block">{t(`fastingCategories.${category}`)}</span>
           <HoursWheel
@@ -100,12 +121,12 @@ export function PediatricFastingFields({ control, setValue }: { control: Control
             unit={t("npoHoursBefore")}
             setLabel={t("npoSet")}
             clearLabel={t("npoClear")}
-            onChange={hours => assignFasting(category, hours == null ? "" : String(hours))}
+            onChange={hours => assignFasting(category, hours)}
           />
-          {row && isFastingAssignmentBelowMinimum(row) && <span className="block font-normal text-amber-600">{t("npoBelowMinimum", { hours: minimum })}</span>}
+          {row && isAssignmentBelowPolicy(row, policy) && <span className="block font-normal text-amber-600">{wording === "Pediatric" ? t("npoBelowMinimum", { hours: minimum }) : t(`npoBelowMinimum${wording}`, { hours: minimum })}</span>}
         </div>
       })}
     </div>
-    <p className="mt-2 text-xs text-slate-400">{APAGBI_FASTING_POLICY_2023.id} {APAGBI_FASTING_POLICY_2023.version}</p>
+    <p className="mt-2 text-xs text-slate-400">{wording === "Hospital" ? t("npoHospitalPolicy") : policy.name ?? `${policy.id} ${policy.version}`}</p>
   </div>
 }

@@ -82,7 +82,7 @@ export function preopDocumentPages({ data, locale, printedAt, techniques }: {
           caseCode={data.caseCode}
           mode={CONSENT_MODE[layout]}
           techniques={techniques}
-          fasting={data.preop?.pediatricFasting}
+          fasting={data.preop?.pediatricFasting?.length ? data.preop.pediatricFasting : data.preop?.adultFasting}
           plannedAnaesthesia={plannedAnaesthesiaText(data.preop?.plannedAnaesthesia, locale === "bg" ? "bg" : "en")}
         />
       ),

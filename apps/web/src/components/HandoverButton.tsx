@@ -185,7 +185,11 @@ export function HandoverButton({
       {open && typeof document !== "undefined" && createPortal(
         <>
           <div className="fixed inset-0 z-[9998]" onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(false) }} />
+          {/* A dialog, so a menu it is opened from (the preop summary's case menu) stays open under it. */}
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("transfer.selectColleague")}
             className="fixed z-[9999] w-72 max-w-[calc(100vw-16px)] overflow-y-auto bg-white dark:bg-[#1e1e1e] border border-slate-200 dark:border-[#3a3a3a] rounded-xl shadow-xl p-3 space-y-2"
             style={{ top: dropPos.top, bottom: dropPos.bottom, right: dropPos.right, maxHeight: dropPos.maxHeight }}
             onClick={e => { e.preventDefault(); e.stopPropagation() }}
