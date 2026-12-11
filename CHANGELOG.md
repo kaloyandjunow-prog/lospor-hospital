@@ -1,5 +1,37 @@
 # Changelog - LOSPOR Hospital
 
+## [1.21.0] - 2026-12-11
+
+Core, API, Web and PWA 10.14.0 (were 10.13.0, PWA 10.13.1); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **One migration**, which only adds
+columns (`20261212120000_adult_fasting`); the update screen asks for the verified backup first, as for every release. Update Central to 2.9.5 first if it
+should name the new adult fasting concept (2000000078); a Central 2.9.4 still accepts every batch.
+
+### Added
+
+- **Nil by mouth for adults and emergencies.** The fasting section of the preop form now works for adults too, with its own switch in Status:
+  - A planned case gets a fasting order in hours before surgery. The button fills the guideline times (ASA/ESAIC for adults: clear fluids 2 h, milk
+    6 h, light meal 6 h, fatty or fried meal 8 h; APAGBI for children) or the hospital's own.
+  - An emergency, adult or child, records the time of the last intake of each kind, or "Неизвестно", and shows from when the patient counts as fasted.
+  - **"Фактори с повишен риск за аспирация"** is a list read from the record, with nothing to tick: GLP-1 agonists and opioids from the home
+    medications, reflux or hiatal hernia, gastroparesis and bowel obstruction from the diagnoses, and the pregnancy answer. Any of them, an emergency or
+    an unknown last intake shows **"Пълен стомах – RSI"**.
+  - The intraop record shows the warning, an emergency's last intakes (red when not yet fasted at the start of surgery) and an adult's order as clock
+    times; the printed ward instructions lead with the order in words.
+- **The hospital's own fasting hours in Status** (Preoperative form → Sections), for adults and for children: an empty field follows the guideline,
+  shown in grey; a number replaces it in the form's button and on the printout, which then names them as the hospital's times.
+- **The preop summary is a report.** Its first page (layouts B to E) has a grey side column (allergy, patient, ASA, airway, fasting, scores, vital
+  signs) and numbered sections, including the examination text, every laboratory result flagged against its range and the ward instructions in a frame.
+  An empty or switched-off section prints no heading. Layout A (Document No. 2) keeps its official form.
+- **"Действия със случая" on the preop summary** (web and phone app): edit, print, hand over, operating theatre, planned date, nurses, team and cancelling
+  the procedure, by the same rules as on the dashboard.
+- **Research export:** an adult's fasting hours (concept 2000000078) and an emergency's last oral intake (LOINC 67517-3, or Unknown).
+
+### Security
+
+- **The reverse proxy (Caddy) is built with klauspost/compress 1.20.5**, which removes CVE-2026-116591 (HIGH), reported by the nightly security watch on
+  2026-12-11.
+- Advisories with no fix are accepted again for the 1.21.x line (see `release-risk-exceptions.json`): only go-jose/v3 in Caddy, re-checked that day.
+
 ## [1.20.0] - 2026-12-11
 
 Core, API and Web 10.13.0 and PWA 10.13.1 (were 10.12.2 and 10.12.3; PWA 10.13.1 changes only tests); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **No migration.** The update screen still
