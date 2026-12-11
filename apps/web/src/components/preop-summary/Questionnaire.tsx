@@ -59,7 +59,7 @@ export function Questionnaire({ items, lang, L, variant }: {
 
   const compact = variant === "compact"
   return (
-    <div className={`${compact ? "columns-3 text-[8.5px]" : "columns-2 text-[10px]"} gap-x-5 leading-snug`} data-testid="preop-questionnaire">
+    <div className={`${compact ? "columns-3 text-[10px]" : "columns-2 text-[11.5px]"} gap-x-5 leading-snug`} data-testid="preop-questionnaire">
       {groups.map(group => (
         <div key={group.section} className="mb-1.5">
           <div className="break-after-avoid font-bold uppercase tracking-[0.08em] text-[0.85em] text-slate-500 border-b border-slate-200 mb-0.5">{sectionLabels[group.section]}</div>

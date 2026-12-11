@@ -114,6 +114,9 @@ export function TheatreButton({ caseId, theatre, theatres }: {
           <div className="fixed inset-0 z-[9998]" onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(false) }} />
           <div
             data-testid="theatre-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("theatre.choose")}
             className="fixed z-[9999] w-64 bg-white dark:bg-[#1e1e1e] border border-slate-200 dark:border-[#3a3a3a] rounded-xl shadow-xl p-3 space-y-2"
             style={{ bottom: dropPos.bottom, right: dropPos.right }}
             onClick={e => { e.preventDefault(); e.stopPropagation() }}

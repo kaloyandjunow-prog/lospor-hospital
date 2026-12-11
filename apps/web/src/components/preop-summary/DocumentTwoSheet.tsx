@@ -22,7 +22,9 @@ export function DocumentTwoSheet({ data, locale, printedAt }: { data: PreopSumma
   const facts = summaryFacts(data, locale, printedAt)
   const { L, p, orders, medicationOrders, premedication } = facts
   const fastHours = (category: string) => facts.fasting.find(row => row.category === category)?.hoursBefore ?? null
-  const solids = fastHours("SOLID_FOOD_OR_COW_MILK")
+  // The paper has one line for food: an adult's longest food or milk time (10.14.0), a child's solids.
+  const foodHours = ["SOLID_FOOD_OR_COW_MILK", "LIGHT_MEAL", "FATTY_MEAL", "NON_HUMAN_MILK"].map(fastHours).filter((hours): hours is number => hours != null)
+  const solids = foodHours.length > 0 ? Math.max(...foodHours) : null
   const water = fastHours("CLEAR_FLUIDS")
 
   return (

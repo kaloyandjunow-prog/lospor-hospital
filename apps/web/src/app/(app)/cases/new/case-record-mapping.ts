@@ -11,6 +11,7 @@ import { POSTOP_PAIN_ITEM_FIELDS } from "@lospor/core/postop-pain"
 import type { PreopData } from "@/components/forms/PreopForm"
 import type { IntraopData } from "@/components/forms/IntraopForm"
 import type { PostopData } from "@/components/forms/PostopForm"
+import { pregnancyOnRecord } from "@lospor/core/fasting"
 import type { PreopSummary } from "@/components/forms/preop-summary"
 import type { CaseDetailPreop, CaseDetailIntraop, CaseDetailPostop } from "@/types/case-detail"
 import { calcBMI } from "@/lib/scores"
@@ -225,6 +226,9 @@ export function dbPreopToForm(
     pediatricFasting: Array.isArray(p.pediatricFasting)
       ? p.pediatricFasting as PreopData["pediatricFasting"]
       : [],
+    adultFasting: Array.isArray(p.adultFasting) ? p.adultFasting as PreopData["adultFasting"] : [],
+    fastingIntake: Array.isArray(p.fastingIntake) ? p.fastingIntake as PreopData["fastingIntake"] : [],
+    fastingIntakeUnknown: typeof p.fastingIntakeUnknown === "boolean" ? p.fastingIntakeUnknown : null,
     preopWardOrders: Array.isArray(p.preopWardOrders)
       ? p.preopWardOrders as PreopData["preopWardOrders"]
       : [],
@@ -353,6 +357,12 @@ export function preopSummaryForIntraop(preop: PreopData): PreopSummary {
     plannedProcedure:      plannedProcedureText(preop.procedures) || null,
     emergencySurgery:      preop.emergencySurgery ?? null,
     pediatricFasting:      preop.pediatricFasting ?? null,
+    adultFasting:          preop.adultFasting ?? null,
+    fastingIntake:         preop.fastingIntake ?? null,
+    fastingIntakeUnknown:  preop.fastingIntakeUnknown ?? null,
+    // The record the aspiration-risk factors are read from (10.14.0).
+    diagnoses:             preop.diagnoses ?? null,
+    pregnant:              pregnancyOnRecord(preop.preopAnswers),
     plannedTechniques:     preop.plannedAnaesthesia?.techniques ?? [],
   }
 }

@@ -168,6 +168,19 @@ export const schema = z.object({
     policyId: z.string(),
     policyVersion: z.string(),
   })).default([]),
+  // An adult's assignment (10.14.0), the same shape with the adult intakes.
+  adultFasting: z.array(z.object({
+    category: z.enum(["CLEAR_FLUIDS", "NON_HUMAN_MILK", "LIGHT_MEAL", "FATTY_MEAL"]),
+    hoursBefore: z.number().min(0).max(24),
+    policyId: z.string(),
+    policyVersion: z.string(),
+  })).default([]),
+  // An emergency's last intakes (10.14.0), instead of an assignment.
+  fastingIntake: z.array(z.object({
+    category: z.enum(["CLEAR_FLUIDS", "BREAST_MILK", "INFANT_FORMULA_UNDER_1_YEAR", "SOLID_FOOD_OR_COW_MILK", "NON_HUMAN_MILK", "LIGHT_MEAL", "FATTY_MEAL"]),
+    lastAt: z.string(),
+  })).default([]),
+  fastingIntakeUnknown: z.boolean().nullable().optional(),
 
   // Vitals
   bpSystolic: preopNumber("bpSystolic").nullable().optional(),

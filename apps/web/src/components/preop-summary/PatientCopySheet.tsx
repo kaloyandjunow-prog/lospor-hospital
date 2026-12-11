@@ -3,6 +3,8 @@ import { Blank } from "./parts"
 
 const CHILD_CATEGORIES = ["SOLID_FOOD_OR_COW_MILK", "INFANT_FORMULA_UNDER_1_YEAR", "BREAST_MILK", "CLEAR_FLUIDS"]
 const ADULT_CATEGORIES = ["SOLID_FOOD_OR_COW_MILK", "CLEAR_FLUIDS"]
+// An adult's assignment (10.14.0), longest first, as the patient reads it.
+const ADULT_ASSIGNED = ["FATTY_MEAL", "LIGHT_MEAL", "NON_HUMAN_MILK", "CLEAR_FLUIDS"]
 
 /**
  * Layout E, the page that goes home: large type, for a patient or parent at
@@ -13,11 +15,11 @@ const ADULT_CATEGORIES = ["SOLID_FOOD_OR_COW_MILK", "CLEAR_FLUIDS"]
 export function PatientCopySheet({ data, locale, printedAt }: { data: PreopSummaryData; locale: string; printedAt: Date }) {
   const facts = summaryFacts(data, locale, printedAt)
   const { L } = facts
-  const assigned = new Map(facts.fasting.map(row => [row.category, row.hoursBefore]))
+  const assigned = new Map<string, number>(facts.fasting.map(row => [row.category, row.hoursBefore]))
   const categories = facts.child
     ? (assigned.size > 0 ? CHILD_CATEGORIES.filter(category => assigned.has(category)) : CHILD_CATEGORIES)
-    : ADULT_CATEGORIES
-  const label = (category: string) => facts.child ? L.fastingCategories[category] : L.adultFasting[category]
+    : assigned.size > 0 ? ADULT_ASSIGNED.filter(category => assigned.has(category)) : ADULT_CATEGORIES
+  const label = (category: string) => facts.child ? L.fastingCategories[category] : L.adultFasting[category] ?? L.fastingCategories[category]
 
   return (
     <div className="preop-patient-copy bg-white text-slate-900 text-[13px] leading-relaxed" data-testid="preop-patient-copy">

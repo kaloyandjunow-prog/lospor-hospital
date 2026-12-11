@@ -269,7 +269,10 @@
       "CLEAR_FLUIDS": "Бистри течности",
       "BREAST_MILK": "Кърма",
       "INFANT_FORMULA_UNDER_1_YEAR": "Адаптирано мляко под 1 година",
-      "SOLID_FOOD_OR_COW_MILK": "Твърда храна или краве мляко"
+      "SOLID_FOOD_OR_COW_MILK": "Твърда храна или краве мляко",
+      "NON_HUMAN_MILK": "Мляко",
+      "LIGHT_MEAL": "Лека храна",
+      "FATTY_MEAL": "Мазна или пържена храна"
     },
     "calculators": "Педиатрични изчисления",
     "bsa": "Телесна повърхност",
@@ -293,7 +296,12 @@
     "npoHoursBefore": "h преди операцията",
     "npoBelowMinimum": "По-кратко от минимума по APAGBI от {hours} h",
     "npoStopBy": "{category}: до {time} ({hours} h преди)",
-    "npoPreviousDay": "предния ден"
+    "npoPreviousDay": "предния ден",
+    "npoUseAdult": "Попълни часовете по ASA/ESAIC",
+    "npoUseHospital": "Попълни часовете на болницата",
+    "npoBelowMinimumAdult": "По-кратко от минимума по ASA/ESAIC от {hours} h",
+    "npoBelowMinimumHospital": "По-кратко от минимума на болницата от {hours} h",
+    "npoHospitalPolicy": "Часовете на болницата, зададени в Status"
   },
   "common": {
     "appName": "LOSPOR",
@@ -2797,5 +2805,21 @@
     "undoConfirm": "Потвърдете възстановяването",
     "label": "Отменена процедура",
     "closedRedirect": "Процедурата е отменена: случаят се отваря само за преглед."
+  },
+  "fasting": {
+    "emergencyHint": "Спешна операция: запишете кога пациентът е ял и пил за последно, вместо да назначавате гладуване.",
+    "lastIntake": "Последен прием",
+    "unknown": "Неизвестно",
+    "unknownHint": "Не се знае кога пациентът е ял или пил за последно.",
+    "clear": "Изчисти",
+    "fastedFrom": "{category}: последно {last}, на гладно от {fasted}",
+    "nextDay": "на следващия ден",
+    "risksTitle": "Фактори с повишен риск за аспирация",
+    "risksNone": "Без данни за повишен риск от аспирация на стомашно съдържимо",
+    "fullStomach": "Пълен стомах – RSI",
+    "because": "Причини: {reasons}",
+    "wardPreview": "В назначенията към отделението ще пише:",
+    "intakeUnknownLine": "Последният прием е неизвестен",
+    "notFastedAtStart": "не е на гладно при началото на операцията"
   }
 }

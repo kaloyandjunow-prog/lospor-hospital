@@ -15,7 +15,7 @@ import type { SummaryFacts } from "./facts"
 export function Section({ title, hint, children, className }: { title: string; hint?: string; children: ReactNode; className?: string }) {
   return (
     <section className={`break-inside-avoid ${className ?? ""}`}>
-      <h3 className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-blue-900 dark:text-blue-300 border-b border-blue-100 dark:border-blue-900/60 pb-0.5 mb-1">
+      <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-blue-900 dark:text-blue-300 border-b border-blue-100 dark:border-blue-900/60 pb-0.5 mb-1">
         {title}{hint ? <span className="ml-1.5 font-normal normal-case tracking-normal text-slate-400">{hint}</span> : null}
       </h3>
       {children}
@@ -25,7 +25,7 @@ export function Section({ title, hint, children, className }: { title: string; h
 
 export function Line({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex gap-2 text-[10.5px] leading-snug">
+    <div className="flex gap-2 text-[12px] leading-snug">
       <span className="text-slate-500 shrink-0">{label}</span>
       <span className="font-semibold text-slate-900">{value}</span>
     </div>
@@ -35,7 +35,7 @@ export function Line({ label, value }: { label: string; value: ReactNode }) {
 /** A labelled line to write on. */
 export function PenLine({ label, width = "28mm" }: { label: string; width?: string }) {
   return (
-    <div className="flex items-end gap-2 text-[10.5px] h-[7mm]">
+    <div className="flex items-end gap-2 text-[12px] h-[7mm]">
       <span className="text-slate-500 shrink-0" style={{ width }}>{label}</span>
       <span className="flex-1 border-b border-dotted border-slate-400 dark:border-slate-500" />
     </div>
@@ -58,7 +58,7 @@ export function Box({ ticked = false }: { ticked?: boolean }) {
 
 export function NameIdLines({ L }: { L: PreopSummaryLabels }) {
   return (
-    <div className="grid grid-cols-2 gap-4 text-[10px] text-slate-500">
+    <div className="grid grid-cols-2 gap-4 text-[11.5px] text-slate-600">
       <div className="flex items-end gap-2 h-[7mm]"><span className="shrink-0">{L.name}</span><span className="flex-1 border-b border-slate-400 dark:border-slate-500" /></div>
       <div className="flex items-end gap-2 h-[7mm]"><span className="shrink-0">{L.id}</span><span className="flex-1 border-b border-slate-400 dark:border-slate-500" /></div>
     </div>
@@ -152,7 +152,7 @@ export function SignerLines({ ageYears, locale, L }: { ageYears: number | null; 
 export function ConsultationFooter({ facts, caseCode, note }: { facts: SummaryFacts; caseCode?: string | null; note?: string }) {
   const { L } = facts
   return (
-    <footer className="mt-auto pt-2 border-t border-slate-300 text-[10.5px] space-y-1.5">
+    <footer className="mt-auto pt-2 border-t border-slate-300 text-[12px] space-y-1.5">
       <div className="flex items-end gap-3">
         <span className="text-slate-500">{L.consultedBy}:</span>
         <span className="font-semibold">{facts.consultant ?? ""}</span>
@@ -172,7 +172,7 @@ export function ConsultationFooter({ facts, caseCode, note }: { facts: SummaryFa
 export function SheetNote({ facts, caseCode, note }: { facts: SummaryFacts; caseCode?: string | null; note?: string }) {
   const { L } = facts
   return (
-    <div className="flex justify-between gap-3 text-[9px] text-slate-400">
+    <div className="flex justify-between gap-3 text-[10px] text-slate-500">
       <span>LOSPOR{caseCode ? ` · ${L.caseLbl} ${caseCode}` : ""}{note ? ` · ${note}` : ""}</span>
       <span>{L.printed} {facts.printedText}</span>
     </div>
