@@ -100,6 +100,14 @@ export type PreopSectionConfigView = {
   medicationsFreeText?: boolean
   /** Whether a diagnosis or comorbidity may be typed as written (1.15); absent is off. */
   diagnosesFreeText?: boolean
+  /** The hospital's own minimum fasting hours per intake (1.21.0); an intake absent follows the guideline. */
+  fastingMinimumHours?: Record<string, number>
+}
+
+/** A population's fasting intakes and the guideline's hours (1.21.0), for the hospital's own times. */
+export type PreopFastingView = {
+  guideline: string
+  categories: Array<{ key: string; labelEn: string; labelBg: string; guidelineHours: number }>
 }
 
 /**
@@ -120,6 +128,8 @@ export type PreopSectionsView = {
   medicationsFreeText?: { labelEn: string; labelBg: string }
   /** The typed-diagnosis switch's label (1.15), once the API stores it. */
   diagnosesFreeText?: { labelEn: string; labelBg: string }
+  /** Each population's fasting intakes (1.21.0), once the API offers the hospital's own hours. */
+  fasting?: Record<PreopPopulation, PreopFastingView>
 }
 
 /** One population's whole configuration, as the API's preop-sections control takes it. */
@@ -131,6 +141,8 @@ export type PreopSectionsUpdate = {
   vitals?: PreopVitalsSettingsView
   medicationsFreeText?: boolean
   diagnosesFreeText?: boolean
+  /** The hospital's own minimum fasting hours (1.21.0); a null goes back to the guideline. */
+  fastingMinimumHours?: Record<string, number | null>
   reason: string
 }
 
@@ -1313,13 +1325,19 @@ export function preopSectionsShape(value: unknown): value is PreopSectionsView {
     && Array.isArray(entry.consultSpecialtyKeys) && entry.consultSpecialtyKeys.every(item => text(item, 20))
     && (entry.vitals === undefined || (isRecord(entry.vitals) && VITALS_KEYS.every(key => typeof (entry.vitals as Record<string, unknown>)[key] === "boolean")))
     && (entry.medicationsFreeText === undefined || typeof entry.medicationsFreeText === "boolean")
-    && (entry.diagnosesFreeText === undefined || typeof entry.diagnosesFreeText === "boolean"))
+    && (entry.diagnosesFreeText === undefined || typeof entry.diagnosesFreeText === "boolean")
+    && (entry.fastingMinimumHours === undefined || (isRecord(entry.fastingMinimumHours)
+      && Object.values(entry.fastingMinimumHours).every(hours => typeof hours === "number" && Number.isFinite(hours) && hours >= 0 && hours <= 24))))
+  const fastingView = (entry: unknown) => isRecord(entry) && text(entry.guideline, 100) && Array.isArray(entry.categories)
+    && entry.categories.length <= 10 && entry.categories.every(item => isRecord(item) && text(item.key, 40)
+      && text(item.labelEn, 200) && text(item.labelBg, 200) && typeof item.guidelineHours === "number" && Number.isFinite(item.guidelineHours))
   const labelled = (entry: unknown) => isRecord(entry) && text(entry.labelEn, 300) && text(entry.labelBg, 300)
   return Array.isArray(value.definitions) && value.definitions.every(definition)
     && (value.vitalsSwitches === undefined || (Array.isArray(value.vitalsSwitches) && value.vitalsSwitches.length === VITALS_KEYS.length
       && value.vitalsSwitches.every(entry => labelled(entry) && VITALS_KEYS.includes((entry as { key: unknown }).key as typeof VITALS_KEYS[number]))))
     && (value.medicationsFreeText === undefined || labelled(value.medicationsFreeText))
     && (value.diagnosesFreeText === undefined || labelled(value.diagnosesFreeText))
+    && (value.fasting === undefined || (isRecord(value.fasting) && populations.every(population => fastingView((value.fasting as Record<string, unknown>)[population]))))
     && Array.isArray(value.fixed) && value.fixed.every(fixedSection)
     && (value.postopFixed === undefined || (Array.isArray(value.postopFixed) && value.postopFixed.every(fixedSection)))
     && Array.isArray(value.specialties) && value.specialties.length <= 500 && value.specialties.every(item => isRecord(item)

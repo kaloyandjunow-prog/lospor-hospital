@@ -103,6 +103,22 @@ function orderRows(current: PreopSectionConfigView, body: Record<string, unknown
 }
 
 /**
+ * The hospital's own minimum fasting hours (1.21.0): an empty field is the guideline (null); a number is whole or half
+ * hours from 0 to 24, with a point or a comma.
+ */
+function fastingHoursFromForm(categories: Array<{ key: string }>, body: Record<string, unknown>): Record<string, number | null> {
+  const hours: Record<string, number | null> = {}
+  for (const category of categories) {
+    const raw = fieldText(body, `fasting_${category.key}`).replace(",", ".")
+    if (raw === "") { hours[category.key] = null; continue }
+    const value = Number(raw)
+    if (!/^\d{1,2}(\.\d+)?$/.test(raw) || value > 24 || Math.round(value * 2) !== value * 2) throw new PreopSectionsFormError("INVALID_FASTING_HOURS")
+    hours[category.key] = value
+  }
+  return hours
+}
+
+/**
  * One population's configuration with one form's changes in it. Throws
  * PreopSectionsFormError for a form the configuration cannot take.
  */
@@ -149,6 +165,8 @@ export function preopSectionsUpdateFromForm(
     if (part === "sections" && sections.diagnosesFreeText) {
       next.diagnosesFreeText = ticked(body, "diagnoses_free_text")
     }
+    const fasting = sections.fasting?.[population]
+    if (part === "sections" && fasting) next.fastingMinimumHours = fastingHoursFromForm(fasting.categories, body)
   } else if (part === "orders") {
     next.orderOptions = orderRows(current, body, newKey)
   } else {

@@ -45,7 +45,7 @@ function sectionSwitches(sections: PreopSectionsView, population: Population, an
     return `<label class="check"><input type="checkbox" name="section_${escapeHtml(definition.key)}" value="true" ${config.sections[definition.key] !== false ? "checked" : ""} data-testid="section-${escapeHtml(definition.key)}-${population.id}"> ${label(definition, locale)}${needsNote}</label>`
   }).join("")
   const part = form === "POSTOP" ? "postop" : "sections"
-  const extra = form === "PREOP" ? `${vitalsSwitches(sections, config, population, locale)}${medicationsSwitch(sections, config, population, locale)}${diagnosesSwitch(sections, config, population, locale)}` : ""
+  const extra = form === "PREOP" ? `${vitalsSwitches(sections, config, population, locale)}${medicationsSwitch(sections, config, population, locale)}${diagnosesSwitch(sections, config, population, locale)}${fastingHours(sections, config, population, locale)}` : ""
   return `<form method="post" action="/status/control/preop-sections#${anchor}"><input type="hidden" name="part" value="${part}"><input type="hidden" name="population" value="${population.id}"><div class="checks">${rows}</div>${extra}${confirm(locale)}<button type="submit">${localize(locale, "Save the sections for", "Запазване за")} ${localize(locale, population.en, population.bg).toLowerCase()}</button></form>`
 }
 
@@ -84,6 +84,21 @@ function diagnosesSwitch(sections: PreopSectionsView, config: PreopSectionConfig
   return `<fieldset class="checks" data-testid="diagnoses-free-text-${population.id}"><legend>${localize(locale, "Diagnoses and comorbidities", "Диагнози и придружаващи заболявания")}</legend><label class="check"><input type="checkbox" name="diagnoses_free_text" value="true" ${config.diagnosesFreeText === true ? "checked" : ""} data-testid="diagnoses-free-text-box-${population.id}"> ${label(entry, locale)}</label><p class="component-detail">${localize(locale,
     "A diagnosis typed this way has no ICD-10 code: a comma makes each part its own entry, and research receives it as written text (concept 0).",
     "Така въведената диагноза няма МКБ-10 код: запетая отделя всяка част като отделен запис, а към изследванията отива като написан текст (concept 0).")}</p></fieldset>`
+}
+
+/**
+ * The hospital's own minimum fasting hours (1.21.0), under the sections. Empty follows the guideline, shown in grey; a
+ * number replaces it on the form's button and on the printout, which then names the hospital's own times.
+ */
+function fastingHours(sections: PreopSectionsView, config: PreopSectionConfigView, population: Population, locale: StatusLocale): string {
+  const fasting = sections.fasting?.[population.id]
+  if (!fasting) return ""
+  const own = config.fastingMinimumHours ?? {}
+  const guideline = escapeHtml(fasting.guideline)
+  const rows = fasting.categories.map(category => `<label>${label(category, locale)} (h)<input name="fasting_${escapeHtml(category.key)}" inputmode="decimal" maxlength="4" value="${own[category.key] ?? ""}" placeholder="${category.guidelineHours}" data-testid="fasting-${escapeHtml(category.key)}-${population.id}"></label>`).join("")
+  return `<fieldset data-testid="fasting-hours-${population.id}"><legend>${localize(locale, "Nil by mouth: minimum hours before surgery", "Гладуване: минимални часове преди операцията")}</legend><p class="component-detail">${localize(locale,
+    `Empty: the guideline (${guideline}), shown in grey. A number of the hospital's own, 0 to 24 in whole or half hours, replaces it in the form's button and on the printout, which then names the hospital's own times.`,
+    `Празно: по препоръките (${guideline}), показани в сиво. Число на болницата, от 0 до 24 в цели или половин часове, ги заменя в бутона на формата и в разпечатката, където се посочват като часове на болницата.`)}</p>${rows}</fieldset>`
 }
 
 /** Preoperative form · Sections. */
