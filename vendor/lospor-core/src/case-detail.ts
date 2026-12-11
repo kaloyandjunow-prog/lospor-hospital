@@ -191,6 +191,12 @@ export type CaseDetailPreopDto = Record<string, unknown> & {
   coldsAirwayDevice?: string | null
   coldsSurgery?: string | null
   pediatricFasting?: PediatricFastingDto[] | null
+  /** An adult's nil-by-mouth assignment (10.14.0), as the children's: Core fasting FastingAssignment. */
+  adultFasting?: PediatricFastingDto[] | null
+  /** An emergency's last intakes (10.14.0), either population: Core fasting FastingIntake. */
+  fastingIntake?: { category: string; lastAt: string }[] | null
+  /** An emergency whose last intake nobody knows (10.14.0). */
+  fastingIntakeUnknown?: boolean | null
   /** The anaesthesia planned at the preop visit (optional): Core preop-plan PlannedAnaesthesia. */
   plannedAnaesthesia?: Record<string, unknown> | null
   labResults: LabResultDto[] | null

@@ -207,3 +207,14 @@ describe("consentWithAssignedFasting", () => {
       .toBe("## Fasting\n\nPlease follow these hours.\n- water or tea — 2 hours before anaesthesia.\n\n## Declaration")
   })
 })
+
+describe("consentWithAssignedFasting for adults (10.14.0)", () => {
+  it("prints an adult's assignment under the adult consent's fasting heading", () => {
+    const text = consentWithAssignedFasting(BUNDLED_CONSENT_TEMPLATES.ADULT.body, [
+      { category: "FATTY_MEAL", hoursBefore: 8 },
+      { category: "CLEAR_FLUIDS", hoursBefore: 2 },
+      { category: "LIGHT_MEAL", hoursBefore: 6 },
+    ])
+    expect(text).toContain("- вода или чай — 2 часа преди анестезията;\n- лека храна — 6 часа преди анестезията;\n- мазна или пържена храна — 8 часа преди анестезията.")
+  })
+})

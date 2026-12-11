@@ -1,5 +1,30 @@
 # Changelog - LOSPOR Core
 
+## [10.14.0] - 2026-12-11
+
+Released with API 10.14.0, Web 10.14.0 and PWA 10.14.0.
+
+### Added
+
+- **Nil by mouth for adults and emergencies** (`@lospor/core/fasting`). One reading of the fasting section for the form, the
+  summary and the intraop record:
+  - A planned case gets a fasting order in hours before surgery. Adults follow ASA 2017 · ESAIC 2011 (clear fluids 2 h, milk
+    6 h, light meal 6 h, fatty or fried meal 8 h) and children APAGBI 2023, unless the hospital has set its own minimums
+    (`fastingPolicyFor`).
+  - An emergency, adult or child, records the last intake of each kind, or that it is not known, and the time each intake
+    counts as fasted (`fastedFromTimes`, `lastIntakeInstant`). `fastingOverview` also says whether the patient was fasted
+    by the start of surgery.
+  - **Aspiration risk is read from the record, never ticked** (`aspirationRisksOnRecord`): a GLP-1 agonist or an opioid in
+    the home medications, gastroparesis, reflux or hiatal hernia, bowel obstruction or ileus in the diagnoses or comorbidities,
+    and a "yes" to the pregnancy question (`pregnancyOnRecord`). Any of them, an emergency or an unknown last intake gives
+    the "Full stomach – RSI" warning (`fullStomachReasons`).
+  - The ward order in one sentence (`fastingOrderText`), e.g. "Бистри течности 2 h, мляко 6 h, лека храна 6 h, мазна или
+    пържена храна 8 h преди операцията".
+- **`ADULT_FASTING`**, a preop section the hospital can switch on or off, like `PEDIATRIC_FASTING`. The section config
+  carries the hospital's fasting minimums.
+- Preop DTO: `adultFasting`, `fastingIntake`, `fastingIntakeUnknown`.
+- The consent's fasting list also prints an adult's order.
+
 ## [10.13.0] - 2026-12-10
 
 Released with API 10.13.0, Web 10.13.0 and PWA 10.13.0. Nothing here changes a stored column: the new settings are fields of the
