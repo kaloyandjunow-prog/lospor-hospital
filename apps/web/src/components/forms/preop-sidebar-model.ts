@@ -61,7 +61,7 @@ export function buildPreopSidebarModel({
     { id: "risk", label: t("preop.riskSection"), missing: anyMissing("asaScore") },
     ...(sectionOn("PLANNED_ANAESTHESIA") ? [{ id: "planned", label: t("preop.plannedAnaesthesia"), missing: false }] : []),
     ...(sectionOn("PREMEDICATION") ? [{ id: "premedication", label: t("preop.premedication.title"), missing: false }] : []),
-    ...(isPediatric && sectionOn("PEDIATRIC_FASTING") ? [{ id: "fasting", label: t("preop.fastingSection"), missing: false }] : []),
+    ...(sectionOn(preopMode === "PEDIATRIC" ? "PEDIATRIC_FASTING" : "ADULT_FASTING") ? [{ id: "fasting", label: t("preop.fastingSection"), missing: false }] : []),
     ...(sectionOn("WARD_ORDERS") ? [{ id: "ward-orders", label: t("preop.orders.wardTitle"), missing: false }] : []),
     ...(sectionOn("MEDICATION_INSTRUCTIONS") ? [{ id: "medication-instructions", label: t("preop.orders.medicationTitle"), missing: false }] : []),
     { id: "notes", label: t("preop.notesLabel"), missing: false },
