@@ -546,6 +546,14 @@ export function createAutosaveManager(deps: AutosaveManagerDeps) {
       return () => listeners.delete(listener)
     },
     saveSection,
+    /**
+     * Whether a section's form holds anything the server has not confirmed: typed and waiting for its save,
+     * being sent, or queued offline. Editing cues (10.15.0) take in another person's change only when not.
+     */
+    hasUnsavedChanges(caseId: string, section: CaseSection, fullPayload: Record<string, unknown>): boolean {
+      if ((states.get(caseId)?.queuedSections ?? []).includes(section)) return true
+      return snapshots.unsaved(caseId, section, fullPayload).length > 0
+    },
     appendEvent,
     stageEventMutation,
     dismissRefused,

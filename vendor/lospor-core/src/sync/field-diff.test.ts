@@ -89,3 +89,21 @@ describe("createSectionSnapshotStore", () => {
     expect(store.diff("c2", "preop", { b: 2 })).toEqual({ b: 2 })
   })
 })
+
+describe("differingFieldKeys", () => {
+  it("names what differs, with empty and missing counted alike", async () => {
+    const { differingFieldKeys } = await import("./field-diff")
+    expect(differingFieldKeys({ a: 1, b: null, c: ["x"], d: "y" }, { a: 1, b: "", c: [], d: "y", e: undefined })).toEqual(["c"])
+    expect(differingFieldKeys(undefined, { a: "", b: "z" })).toEqual(["b"])
+  })
+})
+
+describe("differingFieldKeys, a colleague emptying a field", () => {
+  it("counts a missing value as a clear only when asked, and never for what was empty anyway", async () => {
+    const { differingFieldKeys } = await import("./field-diff")
+    const open = { smoking: "YES", notes: "x", age: null }
+    const theirs = { smoking: undefined, notes: "x", age: undefined }
+    expect(differingFieldKeys(open, theirs)).toEqual([])
+    expect(differingFieldKeys(open, theirs, { undefinedClears: true })).toEqual(["smoking"])
+  })
+})

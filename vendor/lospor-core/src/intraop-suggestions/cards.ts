@@ -284,8 +284,24 @@ function rowUse(row: RowDef, context: RowContext): RowUse | null {
       // infusion started or its rate changed. Without this the card never counted as treated and kept coming back.
       const infusionNames = new Map(context.log.filter(event => event.type === "infusion_start" && event.infId).map(event => [event.infId!, event.name ?? ""]))
       const deepens = (name: string | undefined) => !!name && DEEPEN_INFUSIONS.some(drug => name.startsWith(drug))
-      return uses(later.filter(event => event.type === "agent_start"
-        || ((event.type === "infusion_start" || event.type === "infusion_rate") && deepens(event.name ?? (event.infId ? infusionNames.get(event.infId) : undefined)))),
+      // Only a change that makes the patient deeper counts: turning a volatile or an infusion down is not treatment.
+      const ordered = sortIntraopEvents(context.log)
+      const raised = (event: (typeof ordered)[number]): boolean => {
+        const at = ordered.indexOf(event)
+        const before = at < 0 ? [] : ordered.slice(0, at)
+        if (event.type === "agent_start") {
+          const last = [...before].reverse().find(item => (item.type === "agent_start" || item.type === "agent_stop") && (item.name ?? "") === (event.name ?? ""))
+          const was = last?.type === "agent_start" ? Number(last.value) : null
+          const now = Number(event.value)
+          return was === null || !Number.isFinite(was) || !Number.isFinite(now) || now > was
+        }
+        const last = [...before].reverse().find(item => (item.type === "infusion_start" || item.type === "infusion_rate") && item.infId === event.infId && item.rate != null)
+        if (event.type === "infusion_start" || !last || event.rate == null) return true
+        const now = Number(event.rate), was = Number(last.rate)
+        return !Number.isFinite(now) || !Number.isFinite(was) || now > was
+      }
+      return uses(later.filter(event => (event.type === "agent_start"
+        || ((event.type === "infusion_start" || event.type === "infusion_rate") && deepens(event.name ?? (event.infId ? infusionNames.get(event.infId) : undefined)))) && raised(event)),
       event => event.type === "agent_start" ? event.value : event.rate, event => event.type === "agent_start" ? "%" : event.unit)
     }
     default: return null

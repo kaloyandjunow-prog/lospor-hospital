@@ -248,6 +248,18 @@ export function pregnancyOnRecord(answers: unknown): boolean {
   })
 }
 
+const icdCoded = (tag: Tag) => /^[A-Z]\d/.test(codeOf(tag))
+// A label is read only when the tag carries no ICD-10 code (a code is exact, and a different code is a different
+// disease), and only the gastro-intestinal meanings: vesicoureteral reflux and a urinary or arterial obstruction are not
+// reasons for a full stomach.
+// \b does not see Cyrillic letters, so the Bulgarian abbreviation is bounded by what is not a letter instead.
+const GERD_TEXT = /gastro-?o?esophageal|gastro-?oesophageal|(?<![\p{L}])gerd(?![\p{L}])|reflux (disease|oesophagitis|esophagitis)|hiatal|гастро-?езофагеал|(?<![\p{L}])герб(?![\p{L}])|рефлуксна болест|рефлуксен езофагит|хиатал/u
+// A bare "reflux" or "рефлукс" is read as gastro-oesophageal unless it names the urinary tract or kidney.
+const OTHER_REFLUX = /ureter|vesico|urinary|renal|kidney|nephr|уретер|везико|урин|бъбре|пикочн|нефр/u
+const BARE_REFLUX = /reflux|рефлукс/u
+const gerdText = (text: string) => GERD_TEXT.test(text) || (BARE_REFLUX.test(text) && !OTHER_REFLUX.test(text))
+const BOWEL_OBSTRUCTION_TEXT = /(bowel|intestinal|gastrointestinal|small[- ]bowel|large[- ]bowel|pyloric|gastric outlet) obstruction|obstruction of (the )?(small |large )?(intestine|bowel|colon|pylorus|stomach)|gastric outlet|ileus|илеус|(чревна|механична|адхезивна|пилорна|дуоденална|странгулационна|обтурационна)\s+непроходимост|непроходимост на (червата|червото|тънките? черва|дебелите? черва|тънкото|дебелото|пилора|дванадесетопръстника|стомаха|сигмата|ректума)|непроходимост на (тънк|дебел|черв)/u
+
 /**
  * The aspiration-risk factors on the record.
  * GLP-1: ATC A10BJ, tirzepatide A10BX16, or the name. Opioids: ATC N02A.
@@ -266,8 +278,8 @@ export function aspirationRisksOnRecord(record: {
   if (medications.some(tag => /^A10BJ|^A10BX16/.test(atcOf(tag)) || /semaglutid|liraglutid|dulaglutid|exenatid|tirzepatid|семаглутид|лираглутид|дулаглутид|ексенатид|тирзепатид/.test(textOf(tag)))) found.add("GLP1_AGONIST")
   if (medications.some(tag => /^N02A/.test(atcOf(tag)))) found.add("OPIOIDS")
   if (conditions.some(tag => /^K31\.?84/.test(codeOf(tag)) || /gastropares|гастропарез/.test(textOf(tag)))) found.add("DIABETIC_GASTROPARESIS")
-  if (conditions.some(tag => /^K2[1]|^K44/.test(codeOf(tag)) || /reflux|рефлукс|hiatal|хиатал/.test(textOf(tag)))) found.add("GERD_HIATAL_HERNIA")
-  if (conditions.some(tag => /^K56/.test(codeOf(tag)) || /obstruction|ileus|илеус|непроходим/.test(textOf(tag)))) found.add("BOWEL_OBSTRUCTION")
+  if (conditions.some(tag => /^K2[1]|^K44/.test(codeOf(tag)) || (!icdCoded(tag) && gerdText(textOf(tag))))) found.add("GERD_HIATAL_HERNIA")
+  if (conditions.some(tag => /^K56/.test(codeOf(tag)) || (!icdCoded(tag) && BOWEL_OBSTRUCTION_TEXT.test(textOf(tag))))) found.add("BOWEL_OBSTRUCTION")
   if (record.pregnant === true) found.add("PREGNANCY")
   return ASPIRATION_RISK_FACTORS.map(item => item.key).filter(key => found.has(key))
 }

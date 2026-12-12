@@ -238,6 +238,15 @@ describe("what was given since the complication", () => {
     expect(row(card("Hypertension", { log: [noradrenalineUp] }), "deepen")?.used).toBeNull()
   })
 
+  it("does not count turning a volatile or an infusion down as deepening", () => {
+    const sevoOn: LogEvent = { id: "ag-on", ts: at(-20), type: "agent_start", name: "Sevoflurane", value: "3" }
+    const sevoDown: LogEvent = { id: "ag-down", ts: at(2), type: "agent_start", name: "Sevoflurane", value: "1.5" }
+    expect(row(card("Tachycardia", { log: [sevoOn, sevoDown] }), "deepen")?.used).toBeNull()
+    const propofol: LogEvent = { id: "inf-p", ts: at(-30), type: "infusion_start", infId: "p1", name: "Propofol", rate: "10", unit: "mg/kg/h" }
+    const propofolDown: LogEvent = { id: "inf-p-dn", ts: at(3), type: "infusion_rate", infId: "p1", rate: "6", unit: "mg/kg/h" }
+    expect(row(card("Hypertension", { log: [propofol, propofolDown] }), "deepen")?.used).toBeNull()
+  })
+
   it("marks a row used, with the last dose, only for doses after the onset", () => {
     const before = drug("Ephedrine", -5, "6", { unit: "mg" })
     const afterDose = drug("Ephedrine", 2, "10", { unit: "mg" })

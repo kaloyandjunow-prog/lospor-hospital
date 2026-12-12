@@ -1,6 +1,6 @@
 {
   "name": "@lospor/core",
-  "version": "10.14.0",
+  "version": "10.15.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
@@ -74,7 +74,9 @@
     "./time-entry": "./src/time-entry.ts",
     "./drug-colors-iso": "./src/drug-colors-iso.ts",
     "./infusion-lane-color": "./src/infusion-lane-color.ts",
+    "./case-activity": "./src/case-activity.ts",
     "./case-presence": "./src/case-presence.ts",
+    "./quick-login": "./src/quick-login.ts",
     "./clinical-roles": "./src/clinical-roles.ts",
     "./agent-labels": "./src/agent-labels.ts",
     "./intraop-timetable-edit": "./src/intraop-timetable-edit.ts",

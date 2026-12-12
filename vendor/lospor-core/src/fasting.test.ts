@@ -68,6 +68,23 @@ describe("nil by mouth for both populations (10.14.0)", () => {
     expect(aspirationRisksOnRecord({})).toEqual([])
   })
 
+  it("does not mistake other reflux or obstruction for a full stomach", () => {
+    expect(aspirationRisksOnRecord({
+      diagnoses: [{ label: "Vesicoureteral reflux", code: "N13.7" }, { label: "Urinary tract obstruction" }, { label: "Артериална непроходимост" }, { label: "Везикоуретерален рефлукс" }],
+    })).toEqual([])
+    expect(aspirationRisksOnRecord({ diagnoses: [{ label: "Gastro-oesophageal reflux disease" }, { label: "Small bowel obstruction" }] }))
+      .toEqual(["GERD_HIATAL_HERNIA", "BOWEL_OBSTRUCTION"])
+    expect(aspirationRisksOnRecord({ comorbidities: [{ label: "Reflux", code: "N13.7" }] })).toEqual([])
+    for (const label of ["Непроходимост на тънките черва", "Механична непроходимост", "Pyloric obstruction", "Gastric outlet obstruction", "Адхезивна непроходимост"]) {
+      expect(aspirationRisksOnRecord({ diagnoses: [{ label }] }), label).toEqual(["BOWEL_OBSTRUCTION"])
+    }
+    expect(aspirationRisksOnRecord({ diagnoses: [{ label: "Артериална непроходимост" }, { label: "Obstruction of the ureter" }] })).toEqual([])
+    // The common Bulgarian abbreviation, and a bare "reflux" with no code, still count.
+    expect(aspirationRisksOnRecord({ comorbidities: [{ label: "ГЕРБ" }] })).toEqual(["GERD_HIATAL_HERNIA"])
+    expect(aspirationRisksOnRecord({ comorbidities: [{ label: "Рефлукс" }] })).toEqual(["GERD_HIATAL_HERNIA"])
+    expect(aspirationRisksOnRecord({ comorbidities: [{ label: "Везикоуретерален рефлукс" }, { label: "Vesicoureteral reflux" }, { label: "Reflux nephropathy" }] })).toEqual([])
+  })
+
   it("treats an emergency, an unknown intake and any factor on the record as a full stomach", () => {
     expect(fullStomachReasons({})).toEqual([])
     expect(fullStomachReasons({ emergency: true, intakeUnknown: true, risks: ["OPIOIDS", "NOT_A_FACTOR", "OPIOIDS"] })).toEqual(["EMERGENCY", "INTAKE_UNKNOWN", "OPIOIDS"])

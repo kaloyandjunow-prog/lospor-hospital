@@ -577,3 +577,38 @@ describe("a patch queued behind this device's own event", () => {
     await expect(autosave.flushCase("case-1")).resolves.toMatchObject({ discarded: 1 })
   })
 })
+
+// Editing cues (10.15.0): another person's change comes into an open form only while it has nothing unsaved.
+describe("hasUnsavedChanges", () => {
+  it("is false for what the server confirmed, empty and missing counted alike", () => {
+    const autosave = manager(memoryKV())
+    autosave.hydrateSection("case-1", "preop", { ageYears: 40, notes: null, allergies: null }, 5)
+    expect(autosave.hasUnsavedChanges("case-1", "preop", { ageYears: 40, notes: "", allergies: [], other: undefined })).toBe(false)
+    expect(autosave.hasUnsavedChanges("case-1", "preop", { ageYears: 41 })).toBe(true)
+  })
+
+  it("is true until a save is confirmed, and while a failed save waits in the queue", async () => {
+    const kv = memoryKV()
+    let release: (value: unknown) => void = () => {}
+    const sendPatch = vi.fn(() => new Promise(resolve => { release = resolve }))
+    const autosave = manager(kv, sendPatch)
+    autosave.hydrateSection("case-1", "preop", { ageYears: 40 }, 5)
+    const saving = autosave.saveSection("case-1", "preop", { ageYears: 41 })
+    expect(autosave.hasUnsavedChanges("case-1", "preop", { ageYears: 41 })).toBe(true)
+    await new Promise<void>(resolve => { setTimeout(resolve, 0) })
+    release({ preopRevision: 6 })
+    await saving
+    expect(autosave.hasUnsavedChanges("case-1", "preop", { ageYears: 41 })).toBe(false)
+
+    const offline = manager(memoryKV(), vi.fn(async () => { throw new TypeError("offline") }))
+    offline.hydrateSection("case-1", "postop", { disposition: "WARD" }, 1)
+    await offline.saveSection("case-1", "postop", { disposition: "ICU" })
+    expect(offline.hasUnsavedChanges("case-1", "postop", { disposition: "WARD" })).toBe(true)
+  })
+
+  it("is true with no confirmed copy as soon as anything is filled in", () => {
+    const autosave = manager(memoryKV())
+    expect(autosave.hasUnsavedChanges("case-1", "preop", { notes: "", list: [] })).toBe(false)
+    expect(autosave.hasUnsavedChanges("case-1", "preop", { notes: "x" })).toBe(true)
+  })
+})
