@@ -42,6 +42,7 @@ import { renderPreopDocuments } from "./preop-documents-ui.js"
 import { preopTabFor, renderPostopFormEditor, renderPreopOrderListsEditor, renderPreopSectionsEditor, renderPreopTabs } from "./preop-sections-ui.js"
 import { DRUG_COLORS_STYLE, renderDrugColorsPage, type DrugColorsQuery } from "./drug-colors-ui.js"
 import { renderOperatingTheatresPage, THEATRES_STYLE } from "./operating-theatres-ui.js"
+import { renderEditingCuesPage, renderQuickLoginPage } from "./quick-login-ui.js"
 import { INDICATORS_STYLE, renderIndicatorsPage } from "./indicators-ui.js"
 import { INTRAOP_STYLE, renderIntraopPage } from "./intraop-ui.js"
 import { READINGS_STYLE, renderReadingsPage } from "./readings-ui.js"
@@ -1544,6 +1545,8 @@ export function renderControlPlane(
   const postopPage = renderPostopFormEditor(preopSections, locale)
   const drugColorsPage = renderDrugColorsPage(view?.drugColors, locale, drugColorsQuery)
   const theatresPage = renderOperatingTheatresPage(view?.operatingTheatres, locale)
+  const quickLoginPage = renderQuickLoginPage(view?.quickLogin, locale)
+  const editingCuesPage = renderEditingCuesPage(view?.caseActivity, locale)
   const indicatorsPage = renderIndicatorsPage(view?.indicators, locale)
   // Three tabs on one page: the switches, the Unusual readings and the acceptance trend. None is a menu entry of its own.
   const intraopPage = section === "intraop/readings" ? renderReadingsPage(readings, locale)
@@ -1980,6 +1983,8 @@ export function renderControlPlane(
     { slug: "intraop", label: localize(locale, "SPS — Smart Prediction System", "SPS — Система за интелигентно прогнозиране"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "SPS — Smart Prediction System", "SPS — Система за интелигентно прогнозиране")}</h2><div class="card">${intraopPage}</div></section>` },
     { slug: "postop", label: localize(locale, "Postoperative form", "Следоперативна форма"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Postoperative form", "Следоперативна форма")}</h2><div class="card">${postopPage || `<div class="empty">${localize(locale, "This API does not offer the postoperative sections yet.", "Този API още не предлага разделите на следоперативната форма.")}</div>`}</div></section>` },
     { slug: "theatres", label: localize(locale, "Operating theatres", "Операционни зали"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Operating theatres", "Операционни зали")}</h2><div class="card">${theatresPage}</div></section>` },
+    { slug: "quick-login", label: localize(locale, "Quick login", "Бърз вход"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Quick login", "Бърз вход")}</h2><div class="card">${quickLoginPage}</div></section>` },
+    { slug: "editing-cues", label: localize(locale, "Who is editing what", "Кой какво редактира"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Who is editing what", "Кой какво редактира")}</h2><div class="card">${editingCuesPage}</div></section>` },
     { slug: "indicators", label: localize(locale, "Unit indicators", "Индикатори на отделението"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Unit indicators", "Индикатори на отделението")}</h2><div class="card">${indicatorsPage}</div></section>` },
     { slug: "drug-colors", label: localize(locale, "Drug colours", "Цветове на лекарствата"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Drug colours", "Цветове на лекарствата")}</h2><div class="card">${drugColorsPage}</div></section>` },
     // 1.11.0: the hospital's own details and colleagues' cases have pages of their own.

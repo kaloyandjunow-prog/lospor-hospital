@@ -301,6 +301,13 @@ const VIEW: ControlPlaneView = {
       answeredAt: "2026-09-02T09:00:00.000Z",
     }],
   },
+  caseActivity: { enabled: false },
+  quickLogin: {
+    policy: { enabled: false, pinLength: 4, maxAttempts: 5, passwordEveryDays: 30, recentDays: 14, idleLogoutMinutes: null },
+    limits: { maxAttempts: { min: 3, max: 10 }, passwordEveryDays: { min: 1, max: 90 }, recentDays: { min: 1, max: 60 } },
+    pinLengths: [4, 6], idleMinutes: [15, 30, 60],
+    tablets: [],
+  },
 }
 
 const AMLODIPINE = {
@@ -333,6 +340,9 @@ function setup() {
     changeOperatingTheatres: vi.fn(async () => {}),
     updateIndicators: vi.fn(async () => {}),
     updateIntraopAutomation: vi.fn(async () => {}),
+    setCaseActivity: vi.fn(async () => {}),
+    setQuickLoginPolicy: vi.fn(async () => {}),
+    changeQuickLoginTablet: vi.fn(async () => null),
     configureCentral: vi.fn(async () => {}),
     setCentralPolicy: vi.fn(async () => {}),
     retryCentralBatch: vi.fn(async () => {}),
@@ -741,6 +751,76 @@ describe("Status Hospital control plane", () => {
     expect(controlPlane.setCaseVisibilityPolicy).toHaveBeenCalledWith({
       enabled: false,
       reason: "Restrict colleague case reading for a review",
+    })
+  })
+
+  describe("quick login and the editing cues (10.15.0)", () => {
+    const QUICK_LOGIN = {
+      policy: { enabled: false, pinLength: 4, maxAttempts: 5, passwordEveryDays: 30, recentDays: 14, idleLogoutMinutes: null },
+      limits: { maxAttempts: { min: 3, max: 10 }, passwordEveryDays: { min: 1, max: 90 }, recentDays: { min: 1, max: 60 } },
+      pinLengths: [4, 6], idleMinutes: [15, 30, 60],
+      tablets: [{ id: "t1", name: "Theatre 2", state: "WAITING" as const, pairedAt: null, pairingExpiresAt: "2026-09-03T08:00:00.000Z", lastUsedAt: null, people: 0 }],
+    }
+    const post = (app: ReturnType<typeof setup>["app"], cookie: string, path: string, fields: Record<string, string>) => app.request(path, {
+      method: "POST",
+      headers: origin({ cookie, "content-type": "application/x-www-form-urlencoded" }),
+      body: new URLSearchParams({ reason: "The ward asked for it", password: "Initial password phrase1!", ...fields }),
+    })
+
+    it("saves the quick-login policy only with the password and a reason", async () => {
+      const { app, auth, controlPlane } = setup()
+      vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, quickLogin: QUICK_LOGIN })
+      const cookie = await passwordCookie(app, auth)
+      const refused = await post(app, cookie, "/status/control/quick-login", { enabled: "true", pinLength: "6", maxAttempts: "5", passwordEveryDays: "30", recentDays: "14", idleLogoutMinutes: "30", password: "wrong password phrase" })
+      expect(refused.status).toBe(401)
+      expect(controlPlane.setQuickLoginPolicy).not.toHaveBeenCalled()
+      const saved = await post(app, cookie, "/status/control/quick-login", { enabled: "true", pinLength: "6", maxAttempts: "5", passwordEveryDays: "30", recentDays: "14", idleLogoutMinutes: "30" })
+      expect(saved.status).toBe(200)
+      expect(controlPlane.setQuickLoginPolicy).toHaveBeenCalledWith({
+        enabled: true, pinLength: 6, maxAttempts: 5, passwordEveryDays: 30, recentDays: 14, idleLogoutMinutes: 30, reason: "The ward asked for it",
+      })
+    })
+
+    it("refuses a value outside the limits the API sent", async () => {
+      const { app, auth, controlPlane } = setup()
+      vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, quickLogin: QUICK_LOGIN })
+      const cookie = await passwordCookie(app, auth)
+      const response = await post(app, cookie, "/status/control/quick-login", { enabled: "true", pinLength: "5", maxAttempts: "5", passwordEveryDays: "30", recentDays: "14", idleLogoutMinutes: "never" })
+      expect(response.status).toBeGreaterThanOrEqual(400)
+      expect(controlPlane.setQuickLoginPolicy).not.toHaveBeenCalled()
+    })
+
+    it("shows a new tablet's one-time code once, in the answer, and never on the page afterwards", async () => {
+      const { app, auth, controlPlane } = setup()
+      vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, quickLogin: QUICK_LOGIN })
+      vi.spyOn(controlPlane, "changeQuickLoginTablet").mockResolvedValue({ pairingCode: "K7MQ3XPA", pairingExpiresAt: "2026-09-03T08:00:00.000Z", name: "Theatre 3" })
+      const cookie = await passwordCookie(app, auth)
+      const answer = await post(app, cookie, "/status/control/quick-login/tablets", { action: "add", name: "Theatre 3" })
+      expect(await answer.text()).toContain("K7MQ-3XPA")
+      expect(controlPlane.changeQuickLoginTablet).toHaveBeenCalledWith({ action: "add", name: "Theatre 3" })
+      const page = await app.request("/status/control/quick-login", { headers: { cookie } })
+      expect(await page.text()).not.toContain("K7MQ")
+    })
+
+    it("removes a tablet through its own form", async () => {
+      const { app, auth, controlPlane } = setup()
+      vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, quickLogin: QUICK_LOGIN })
+      const cookie = await passwordCookie(app, auth)
+      const response = await post(app, cookie, "/status/control/quick-login/tablets", { action: "remove", id: "t1" })
+      expect(response.status).toBe(200)
+      expect(controlPlane.changeQuickLoginTablet).toHaveBeenCalledWith({ action: "remove", id: "t1" })
+    })
+
+    it("switches the editing cues with the password and a reason", async () => {
+      const { app, auth, controlPlane } = setup()
+      vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, caseActivity: { enabled: false } })
+      const cookie = await passwordCookie(app, auth)
+      const refused = await post(app, cookie, "/status/control/editing-cues", { enabled: "true", password: "wrong password phrase" })
+      expect(refused.status).toBe(401)
+      expect(controlPlane.setCaseActivity).not.toHaveBeenCalled()
+      const saved = await post(app, cookie, "/status/control/editing-cues", { enabled: "true" })
+      expect(saved.status).toBe(200)
+      expect(controlPlane.setCaseActivity).toHaveBeenCalledWith({ enabled: true, reason: "The ward asked for it" })
     })
   })
 
@@ -2348,6 +2428,8 @@ describe("the 1.11.0 pages in every skin", () => {
   const pages: Record<string, string[]> = {
     "/status/control/hospital": ['action="/status/control/hospital-name"', 'data-testid="hospital-logo-control"'],
     "/status/control/case-access": ['action="/status/control/case-visibility"'],
+    "/status/control/quick-login": ['data-testid="quick-login-policy"'],
+    "/status/control/editing-cues": ['data-testid="editing-cues-policy"'],
     "/status/control/preop/questions": ["data-preop-order-row", 'action="/status/control/preop-profile'],
     "/status/control/preop": ['href="/status/control/preop/questions"'],
     "/status/control/clinical": ['action="/status/control/guidance"'],
@@ -2399,7 +2481,7 @@ describe("every Status page can be reached by clicking, in every skin", () => {
     "/status/control/hospital", "/status/control/theatres", "/status/control/identity", "/status/control/indicators",
     "/status/control/ehr", "/status/control/codes", "/status/control/ai",
     "/status/control/research", "/status/control/central",
-    "/status/control/case-access", "/status/control/history",
+    "/status/control/case-access", "/status/control/quick-login", "/status/control/editing-cues", "/status/control/history",
     "/status/maintenance/backups", "/status/maintenance/host-os", "/status/maintenance/escrow", "/status/maintenance/support",
   ]
   // Shown inside another page instead of having a link of its own: the modern

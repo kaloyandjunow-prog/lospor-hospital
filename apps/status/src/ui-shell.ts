@@ -107,6 +107,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   ] },
   { id: "people", en: "Accounts", bg: "Акаунти", items: [
     { id: "accounts", path: "/status/accounts", en: "Accounts", bg: "Профили", descEn: "Everyone who signs in to LOSPOR, and the Status administrators.", descBg: "Всички, които влизат в LOSPOR, и администраторите на Status.", audiences: PASSWORD },
+    { id: "quick-login", path: "/status/control/quick-login", en: "Quick login", bg: "Бърз вход", descEn: "Name and PIN sign-in on registered tablets, and the tablets themselves.", descBg: "Вход с име и ПИН на регистрирани таблети, и самите таблети.", audiences: PASSWORD },
+    { id: "editing-cues", path: "/status/control/editing-cues", en: "Who is editing what", bg: "Кой какво редактира", descEn: "Whether colleagues see who has a case open and what was just changed.", descBg: "Дали колегите виждат кой е отворил случая и какво току-що е променено.", audiences: PASSWORD },
     { id: "case-access", path: "/status/control/case-access", en: "Colleagues' cases", bg: "Достъп до случаите на колеги", descEn: "Whether clinicians can read the cases their colleagues recorded.", descBg: "Дали лекарите могат да четат случаите, записани от колегите им.", audiences: PASSWORD },
     { id: "history", path: "/status/control/history", en: "Change history", bg: "История на промените", descEn: "Who changed which setting or account, and when.", descBg: "Кой коя настройка или кой профил е променил, и кога.", audiences: PASSWORD },
   ] },

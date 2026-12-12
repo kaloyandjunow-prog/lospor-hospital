@@ -84,6 +84,7 @@ import { PreopSectionsFormError, isPreopSectionsPart, preopSectionsUpdateFromFor
 import { drugColorUpdateFromForm, type DrugColorsQuery } from "./drug-colors-ui.js"
 import { theatreListChangeFromForm } from "./operating-theatres-ui.js"
 import { indicatorsUpdateFromForm } from "./indicators-ui.js"
+import { quickLoginPolicyFromForm, quickLoginTabletChangeFromForm } from "./quick-login-ui.js"
 import { intraopUpdateFromForm } from "./intraop-ui.js"
 import { readingsUpdateFromForm } from "./readings-ui.js"
 import { UNUSUAL_READINGS_SCRIPT } from "./readings-script.js"
@@ -1495,6 +1496,9 @@ export function createStatusApp({
   app.get("/status/control/case-access", context => controlGet(context, "case-access"))
   app.get("/status/control/theatres", context => controlGet(context, "theatres"))
   app.get("/status/control/indicators", context => controlGet(context, "indicators"))
+  // 10.15.0: quick login on registered tablets, and who is editing what.
+  app.get("/status/control/quick-login", context => controlGet(context, "quick-login"))
+  app.get("/status/control/editing-cues", context => controlGet(context, "editing-cues"))
   app.get("/status/control/intraop", context => controlGet(context, "intraop"))
   // The Unusual readings tab of the SPS page: not a page of its own in any menu.
   app.get("/status/control/intraop/readings", context => controlGet(context, "intraop/readings"))
@@ -2107,6 +2111,36 @@ export function createStatusApp({
     },
     locale => localize(locale, "The SPS settings were saved and audited. Open records pick them up the next time they are opened.", "Настройките на SPS са запазени и записани в одитния журнал. Отворените записи ги прилагат при следващото отваряне."),
     "intraop",
+  ))
+
+  // Quick login (10.15.0): the policy, then the tablets. A new or renewed tablet's one-time code is in the answer
+  // and shown once, in the notice; it is never in the page afterwards.
+  app.post("/status/control/quick-login", context => sensitiveControlAction(
+    context,
+    async body => {
+      const view = (await controlPlane.get()).quickLogin
+      if (!view) throw new ControlPlaneClientError("INVALID_CONTROL_REQUEST")
+      return controlPlane.setQuickLoginPolicy(quickLoginPolicyFromForm(view, body, formText(body, "reason", 10, 1000)))
+    },
+    locale => localize(locale, "The quick-login settings were saved and audited.", "Настройките на бързия вход са запазени и записани в одитния журнал."),
+    "quick-login",
+  ))
+  app.post("/status/control/quick-login/tablets", context => sensitiveControlAction(
+    context,
+    async body => {
+      formText(body, "reason", 10, 1000)
+      return controlPlane.changeQuickLoginTablet(quickLoginTabletChangeFromForm(body))
+    },
+    (locale, pairing) => pairing
+      ? localize(locale, `Tablet "${pairing.name}": type this code on the tablet within 30 minutes. It is shown only now: ${pairing.pairingCode.slice(0, 4)}-${pairing.pairingCode.slice(4)}`, `Таблет „${pairing.name}“: въведете този код на таблета до 30 минути. Показва се само сега: ${pairing.pairingCode.slice(0, 4)}-${pairing.pairingCode.slice(4)}`)
+      : localize(locale, "The tablet change was saved and audited.", "Промяната на таблета е запазена и записана в одитния журнал."),
+    "quick-login",
+  ))
+  app.post("/status/control/editing-cues", context => sensitiveControlAction(
+    context,
+    body => controlPlane.setCaseActivity({ enabled: formBoolean(body, "enabled"), reason: formText(body, "reason", 10, 1000) }),
+    locale => localize(locale, "The setting was saved and audited. Open records pick it up within a minute.", "Настройката е запазена и записана в одитния журнал. Отворените записи я прилагат до минута."),
+    "editing-cues",
   ))
 
   // The Unusual readings tab saves the limits and the cases a band needs, over the settings already in force.
