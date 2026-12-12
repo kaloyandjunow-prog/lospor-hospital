@@ -26,12 +26,7 @@ import { autosaveDelayMs, isDiscreteTapChange } from "@/lib/preop-autosave-caden
 import { coldsFieldLabels, PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { patientReferenceFromResponse, type PatientReference } from "@/lib/patient-reference"
-import { EgnAgeNote } from "@/components/EgnAgeNote"
-import { PatientIdentityField } from "@/components/PatientIdentityField"
-import { EhrImportOffer } from "@/components/EhrImportOffer"
-import { recordEhrDecisions } from "@/lib/ehr-import"
-import { ehrFieldLabel } from "@/lib/ehr-field-labels"
-import { applyClinicalModeSwitch, applyEhrImportToForm, modeSwitchWouldDiscard, toggleClinicalMode } from "@/lib/clinical-mode-switch"
+import { HospitalPatientIdentity } from "@/components/HospitalPatientIdentity"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
 import { startIntraop } from "@/lib/start-intraop"
 import { usePreopDocumentSettings } from "@/lib/preop-documents"
@@ -245,11 +240,6 @@ export default function NewCaseScreen() {
   const pediatricMode = clinicalMode === "PEDIATRIC"
 
   const rcriInputs = useWatch({ control, name: ["rcriIschemicHeart", "rcriCHF", "rcriCVD", "rcriInsulinDM", "rcriCreatinine"] })
-  // The record number as typed, for the import lookup. Watched rather than
-  // read from getValues so the offer appears as soon as it is entered.
-  const patientNumberWatch = useWatch({ control, name: "patientNumber" })
-  const patientNationalIdWatch = useWatch({ control, name: "patientNationalId" })
-  const patientNationalIdTypeWatch = useWatch({ control, name: "patientNationalIdType" })
   const stopbangInputs = useWatch({ control, name: ["stopbangSnoring", "stopbangTired", "stopbangObserved", "stopbangBP", "stopbangNeck"] })
   // Not yet known (10.0.0): sets the procedure search aside.
   const procedureUndetermined = useWatch({ control, name: "procedureUndetermined" })
@@ -771,20 +761,6 @@ export default function NewCaseScreen() {
     }
   }
 
-  // ИЗ № unless the site permits ЕГН and the clinician says so.
-  // The ЕГН finds the patient across admissions; without one, the record number.
-  // An ЛНЧ is not looked up in the hospital system: it has no ЕГН for it to match.
-  const identifierType: "IZ" | "EGN" = patientNationalIdTypeWatch !== "LNCH" && patientNationalIdWatch?.trim() ? "EGN" : "IZ"
-
-  // Accepting is what brings the case into being: the imported values are
-  // usually what make it saveable. ensureCaseForAi does that and returns the
-  // id. A failure loses the decision record, not the values.
-  const recordAcceptedBeforeCase = async (importId: string, appliedKeys: string[]) => {
-    const id = await ensureCaseForAi()
-    if (!id) return
-    await recordEhrDecisions(id, importId, appliedKeys, [])
-  }
-
   const ensureCaseForAi = () => ensureSavedCaseForAi({
     caseIdRef, autosaveInFlightRef, createCase: () => tryCreateServerCase(getValues()),
   })
@@ -1001,56 +977,18 @@ export default function NewCaseScreen() {
               </Text>
             )}
             <SectionCard title={tc("sectionPatient")} activitySection="patient" onLayout={(y) => { sectionY.current.patient = y }} visible={showSection("patient")}>
-              <PatientIdentityField
-                caseId={caseId}
-                egnPermitted={ehrImportCapability.egnPermitted}
-                control={control}
+              <HospitalPatientIdentity
+                control={control} getValues={getValues} setValue={setValue} caseId={caseId} language={language}
                 error={localizedPreopValidationMessage(errors.patientNumber?.message, tc)}
-                language={language}
-                reference={patientReference}
-                onReferenceChange={setPatientReference}
+                reference={patientReference} onReferenceChange={setPatientReference}
                 onNumberDone={() => {
                   if (caseIdRef.current || !getValues("patientNumber")?.trim()) return
                   numberDoneRef.current = true
                   if (autosaveDraftRef.current) { clearTimeout(autosaveDraftRef.current); autosaveDraftRef.current = null }
                   flushAutosaveRef.current()
                 }}
-                allowCorrection
-                onNationalIdAdded={(digits, kind) => {
-                  // Held in the form, never saved: what the server accepted is what age and sex may be read from.
-                  setValue("patientNationalId", digits)
-                  setValue("patientNationalIdType", kind)
-                }}
-              />
-              {ehrImportCapability.egnPermitted ? (
-                <EgnAgeNote
-                  control={control}
-                  setValue={setValue}
-                  language={language}
-                  onSwitchMode={pediatricModeCapability.enabled ? next => applyClinicalModeSwitch(next,
-                    { ageYears: getValues("ageYears"), ageValue: getValues("ageValue"), ageUnit: getValues("ageUnit") }, setValue as never) : undefined}
-                  modeSwitchWouldDiscard={() => modeSwitchWouldDiscard(field => getValues(field as never))}
-                />
-              ) : null}
-              {/* Directly under the number, because that is what it answers.
-                  The offer only exists once the case has an id and this
-                  deployment says it has a hospital system to ask. */}
-              <EhrImportOffer
-                caseId={caseId}
-                onAcceptedBeforeCase={recordAcceptedBeforeCase}
-                onRequestModeChange={pediatricModeCapability.enabled
-                  ? () => toggleClinicalMode(pediatricMode, getValues, setValue as never) : undefined}
-                identifierType={identifierType}
-                identifier={((patientNationalIdTypeWatch !== "LNCH" ? patientNationalIdWatch?.trim() : null) || patientNumberWatch) ?? null}
-                available={ehrImportCapability.enabled}
-                transport={ehrImportCapability.transport}
-                folderRequests={ehrImportCapability.folderRequests}
-                language={language}
-                current={getValues() as unknown as Record<string, unknown>}
-                currentClinicalMode={pediatricMode ? "PEDIATRIC" : "ADULT"}
-                labelFor={field => ehrFieldLabel(field, language)}
-                modeChangeAvailable={pediatricModeCapability.enabled}
-                onApply={(patch, modeChange) => applyEhrImportToForm(patch, modeChange, getValues as never, setValue as never)}
+                ehrImport={ehrImportCapability} pediatricModeCapability={pediatricModeCapability} pediatricMode={pediatricMode}
+                ensureCase={() => ensureCaseForAi()}
               />
               <PediatricModeAgeFields
                 control={control}
