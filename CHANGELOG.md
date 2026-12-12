@@ -8,7 +8,7 @@ Both new features are **off until you switch them on in Status**, so nothing cha
 
 ### Added
 
-- **Quick login on registered tablets** (Status → Accounts → Quick login, with a Settings page and a Tablets page). A person signs in on a tablet with their name and a short PIN instead of
+- **Quick login on registered tablets** (Status → System communication → Quick login, with a Settings page and a Tablets page). A person signs in on a tablet with their name and a short PIN instead of
   typing the password.
   - **Registering a tablet.** Add the tablet in Status; it shows an 8-character one-time code, valid 30 minutes and shown once. Typed on the tablet,
     it makes that tablet trusted. A tablet can be renamed, given a new code or removed, and removing it signs out everyone on it at once.
@@ -22,7 +22,7 @@ Both new features are **off until you switch them on in Status**, so nothing cha
   - **A locked or forgotten PIN.** Wrong PINs lock the PIN until the person signs in with their password. If they have forgotten the password, issue a
     recovery link in Accounts: setting the new password removes the old PIN and its lock, and they choose a new PIN in Settings.
   - Switching it off signs out everyone who signed in with a PIN. Every step is in the change history.
-- **Who is editing what** (Status → Working together, a new group beside Colleagues' cases). The case page shows who else is in the case and in which section, glows what a colleague just entered
+- **Simultaneous entry** (Status → System communication, beside Colleagues' cases). The case page shows who else is in the case and in which section, glows what a colleague just entered
   or changed, and the open chart and the preop and postop forms take in a colleague's change without a reload. Nothing is overwritten while you type.
   It shows names, never patient details.
 - **Case layouts** moved to Settings, under Appearance.

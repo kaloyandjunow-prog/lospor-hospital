@@ -150,6 +150,6 @@ export function renderEditingCuesPage(view: CaseActivityView | null | undefined,
     return `<div class="component" id="editing-cues">${intro}<div class="empty">${localize(locale, "This API does not offer it yet.", "Не е налично в тази версия.")}</div></div>`
   }
   return `<div class="component" id="editing-cues">${intro}<form method="post" action="${EDITING_CUES_PATH}#editing-cues" data-testid="editing-cues-policy">`
-    + `<label class="check"><input type="checkbox" name="enabled" value="true"${view.enabled ? " checked" : ""}> ${localize(locale, "Show who is editing what", "Показване кой какво редактира")}</label>`
+    + `<label class="check"><input type="checkbox" name="enabled" value="true"${view.enabled ? " checked" : ""}> ${localize(locale, "Allow simultaneous entry", "Разрешаване на симултанно попълване")}</label>`
     + `${confirm(locale)}<button type="submit">${localize(locale, "Save", "Запазване")}</button></form></div>`
 }
