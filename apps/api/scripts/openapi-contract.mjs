@@ -462,6 +462,31 @@ export const schemas = {
     enabled: { type: "boolean" },
     reason: { type: "string", minLength: 10, maxLength: 1000 },
   }, ["enabled", "reason"]),
+  HospitalCaseActivityPolicyRequest: object({
+    enabled: { type: "boolean", description: "Whether colleagues see who has a case open and what was just changed." },
+    reason: { type: "string", minLength: 10, maxLength: 1000 },
+  }, ["enabled", "reason"]),
+  HospitalCaseActivityPolicyResponse: object({ enabled: { type: "boolean" } }, ["enabled"]),
+  HospitalQuickLoginPolicyRequest: object({
+    enabled: { type: "boolean" },
+    pinLength: { type: "integer", enum: [4, 6] },
+    maxAttempts: { type: "integer", minimum: 3, maximum: 10, description: "Wrong PINs in a row before the password is needed." },
+    passwordEveryDays: { type: "integer", minimum: 1, maximum: 90 },
+    recentDays: { type: "integer", minimum: 1, maximum: 60, description: "A tablet lists people who signed in there within this many days." },
+    idleLogoutMinutes: nullable({ type: "integer", enum: [15, 30, 60], description: "Null never signs an unused tablet out." }),
+    reason: { type: "string", minLength: 10, maxLength: 1000 },
+  }, ["enabled", "reason"]),
+  HospitalQuickLoginPolicyResponse: object({ enabled: { type: "boolean" } }, ["enabled"]),
+  HospitalQuickLoginTabletRequest: object({
+    action: { type: "string", enum: ["add", "renew", "rename", "remove"] },
+    id: { type: "string", minLength: 1, maxLength: 64, description: "The tablet, for renew, rename and remove." },
+    name: { type: "string", minLength: 1, maxLength: 60, description: "The tablet's name, for add and rename." },
+  }, ["action"]),
+  HospitalQuickLoginTabletResponse: object({
+    pairingCode: { type: "string", description: "The one-time code of an added or renewed tablet, shown once and never stored readably." },
+    pairingExpiresAt: { type: "string", format: "date-time" },
+    name: { type: "string" },
+  }),
   HospitalExternalAiPolicyRequest: object({
     externalAiEnabled: { type: "boolean" },
     reason: { type: "string", minLength: 10, maxLength: 1000 },
@@ -2317,6 +2342,30 @@ add("POST", "/v1/internal/hospital/control-plane/case-visibility", "Enable or di
   parameters: [statusControlBearer],
   requestBody: body(ref("HospitalCaseVisibilityPolicyRequest")),
   result: ref("HospitalCaseVisibilityPolicyResponse"),
+  errors: [400, 401, 404, 409, 500, 503],
+  stability: "internal",
+  tag: "internal",
+})
+add("POST", "/v1/internal/hospital/control-plane/case-activity", "Switch the editing cues (who is in a case and what was just changed) on or off", {
+  parameters: [statusControlBearer],
+  requestBody: body(ref("HospitalCaseActivityPolicyRequest")),
+  result: ref("HospitalCaseActivityPolicyResponse"),
+  errors: [400, 401, 404, 409, 500, 503],
+  stability: "internal",
+  tag: "internal",
+})
+add("POST", "/v1/internal/hospital/control-plane/quick-login", "Set the quick-login policy for registered tablets", {
+  parameters: [statusControlBearer],
+  requestBody: body(ref("HospitalQuickLoginPolicyRequest")),
+  result: ref("HospitalQuickLoginPolicyResponse"),
+  errors: [400, 401, 404, 409, 500, 503],
+  stability: "internal",
+  tag: "internal",
+})
+add("POST", "/v1/internal/hospital/control-plane/quick-login-tablets", "Add, rename, give a new code to, or remove a registered tablet", {
+  parameters: [statusControlBearer],
+  requestBody: body(ref("HospitalQuickLoginTabletRequest")),
+  result: ref("HospitalQuickLoginTabletResponse"),
   errors: [400, 401, 404, 409, 500, 503],
   stability: "internal",
   tag: "internal",
