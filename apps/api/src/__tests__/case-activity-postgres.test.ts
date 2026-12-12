@@ -33,8 +33,8 @@ describe.skipIf(!runPostgres)("editing cues, PostgreSQL", () => {
     previousPolicy = await prisma.caseActivityPolicy.findUnique({ where: { id: "local" }, select: { enabled: true } })
     await prisma.caseActivityPolicy.deleteMany({ where: { id: "local" } })
     await prisma.user.createMany({ data: [
-      { id: doctorId, email: `${doctorId}@test.invalid`, passwordHash: "x", name: "doctor", title: "д-р", firstName: "Иван", lastName: "Петров" },
-      { id: nurseId, email: `${nurseId}@test.invalid`, passwordHash: "x", name: "nurse", firstName: "Мария", lastName: "Иванова" },
+      { id: doctorId, email: `${doctorId}@test.invalid`, username: doctorId, usernameCanonical: doctorId.toLowerCase(), passwordHash: "x", name: "doctor", title: "д-р", firstName: "Иван", lastName: "Петров" },
+      { id: nurseId, email: `${nurseId}@test.invalid`, username: nurseId, usernameCanonical: nurseId.toLowerCase(), passwordHash: "x", name: "nurse", firstName: "Мария", lastName: "Иванова" },
     ] })
     await prisma.case.create({ data: { id: caseId, userId: doctorId, createdById: doctorId } })
   })
