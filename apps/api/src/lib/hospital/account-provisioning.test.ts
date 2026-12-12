@@ -42,6 +42,9 @@ function setup() {
     hospitalInstallation: {
       findFirst: vi.fn().mockResolvedValue(null),
     },
+    quickLoginPin: {
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+    },
     passwordResetToken: {
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
@@ -386,6 +389,27 @@ describe("Hospital account provisioning", () => {
         entityId: "user-1",
         detail: { linkPurposeCode: "ACTIVATION" },
       },
+    })
+  })
+
+  it("removes a quick-login PIN, and so its lock, when the administrator's recovery link sets a new password", async () => {
+    const { prisma, tx } = setup()
+    tx.quickLoginPin.deleteMany.mockResolvedValue({ count: 1 })
+    tx.hospitalAccountAccessToken.findUnique.mockResolvedValue({
+      id: "link-1",
+      userId: "user-1",
+      purpose: "RECOVERY",
+      consumedAt: null,
+      invalidatedAt: null,
+      expiresAt: new Date(NOW.getTime() + 60_000),
+      user: { id: "user-1", role: "MEMBER", accountKind: "CLINICAL", activatedAt: NOW, deletedAt: null },
+    })
+    const { consumeHospitalAccountToken } = await import("./account-provisioning")
+    await expect(consumeHospitalAccountToken(prisma, TOKEN, "NewStrong1!", NOW))
+      .resolves.toEqual({ matched: true, purpose: "RECOVERY", userId: "user-1" })
+    expect(tx.quickLoginPin.deleteMany).toHaveBeenCalledWith({ where: { userId: "user-1" } })
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ userId: "user-1", action: "QUICK_LOGIN_PIN_REMOVE" }),
     })
   })
 
