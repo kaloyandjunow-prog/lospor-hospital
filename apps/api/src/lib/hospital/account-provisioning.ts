@@ -390,7 +390,7 @@ async function issueHospitalAccountToken(
         : "HOSPITAL_ACCOUNT_RECOVERY_ISSUED",
       user.id,
       {
-        // The URL, token, and token hash are intentionally absent.
+        // Nothing that could open the link is written here.
         expiresAt: expiry.toISOString(),
         priorLinksInvalidated: invalidated.count,
       },
