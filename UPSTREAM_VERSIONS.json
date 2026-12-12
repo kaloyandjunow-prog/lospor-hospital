@@ -1,40 +1,40 @@
 {
-  "importedAt": "2026-12-11T13:44:14.950Z",
+  "importedAt": "2026-12-12T21:22:07.649Z",
   "sources": {
     "api": {
       "repository": "kaloyandjunow-prog/lospor-api",
       "version": "10.14.0",
       "commit": "a80de598c5ebf23bcef3f3ba88e30a5dac5247bb",
       "path": "apps/api",
-      "treeOid": "11478cdd3557979f9ffc5f1c38539943d47afe39"
+      "treeOid": "b983ab0eaa517271eed3cc08fc800633a8a783e3"
     },
     "web": {
       "repository": "kaloyandjunow-prog/lospor-app",
       "version": "10.14.0",
       "commit": "76bc4fd14aec41c661346d399b0817e02a66dc22",
       "path": "apps/web",
-      "treeOid": "a63c0bc393cbd30324d8b0b86ac3472ce10ecb93"
+      "treeOid": "2ff98a4713859ff000708e864731c611653ec983"
     },
     "pwa": {
       "repository": "kaloyandjunow-prog/lospor-mobile",
       "version": "10.14.0",
       "commit": "1aa3beafc635a97a020dca621a07a04575cf2efd",
       "path": "apps/pwa",
-      "treeOid": "d68ac9a62029dfd453019dff63ff3832caac963e"
+      "treeOid": "f08343cad71a100b32b67596466ca9dfaf4481c7"
     },
     "browser": {
       "repository": "kaloyandjunow-prog/lospor-browser",
       "version": "0.11.4",
       "commit": "f96628ea60e5f47bf2492572b2de1426046cd59a",
       "path": "apps/browser",
-      "treeOid": "92344984897558be3de37dae877c4c0c4c0de7f8"
+      "treeOid": "b8d2c001cb0075efcfe9c4ccb7a302e5a051b31c"
     },
     "core": {
       "repository": "kaloyandjunow-prog/lospor-core",
-      "version": "10.14.0",
-      "commit": "ad954f154d2d75de4b36a23d28bfd62225b556d8",
+      "version": "10.15.0",
+      "commit": "2b5c1e31657752dc409a0b8512e8ed09b6dbeeaa",
       "path": "vendor/lospor-core",
-      "treeOid": "4040fc008c45c1920b032e31b02e4b5778ec0e3d"
+      "treeOid": "d56c4880c1ea0ef4f57ae6774cbedab89b38a006"
     },
     "exchangeContract": {
       "owner": "lospor-central",
