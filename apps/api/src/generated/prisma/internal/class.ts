@@ -229,6 +229,46 @@ export interface PrismaClient<
   get authSession(): Prisma.AuthSessionDelegate<ExtArgs, { omit: OmitOpts }>;
 
   /**
+   * `prisma.quickLoginPolicy`: Exposes CRUD operations for the **QuickLoginPolicy** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more QuickLoginPolicies
+    * const quickLoginPolicies = await prisma.quickLoginPolicy.findMany()
+    * ```
+    */
+  get quickLoginPolicy(): Prisma.QuickLoginPolicyDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.quickLoginTablet`: Exposes CRUD operations for the **QuickLoginTablet** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more QuickLoginTablets
+    * const quickLoginTablets = await prisma.quickLoginTablet.findMany()
+    * ```
+    */
+  get quickLoginTablet(): Prisma.QuickLoginTabletDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.quickLoginTabletUser`: Exposes CRUD operations for the **QuickLoginTabletUser** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more QuickLoginTabletUsers
+    * const quickLoginTabletUsers = await prisma.quickLoginTabletUser.findMany()
+    * ```
+    */
+  get quickLoginTabletUser(): Prisma.QuickLoginTabletUserDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.quickLoginPin`: Exposes CRUD operations for the **QuickLoginPin** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more QuickLoginPins
+    * const quickLoginPins = await prisma.quickLoginPin.findMany()
+    * ```
+    */
+  get quickLoginPin(): Prisma.QuickLoginPinDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
    * `prisma.mfaLoginChallenge`: Exposes CRUD operations for the **MfaLoginChallenge** model.
     * Example usage:
     * ```ts
@@ -347,6 +387,16 @@ export interface PrismaClient<
     * ```
     */
   get indicatorPolicy(): Prisma.IndicatorPolicyDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.caseActivityPolicy`: Exposes CRUD operations for the **CaseActivityPolicy** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more CaseActivityPolicies
+    * const caseActivityPolicies = await prisma.caseActivityPolicy.findMany()
+    * ```
+    */
+  get caseActivityPolicy(): Prisma.CaseActivityPolicyDelegate<ExtArgs, { omit: OmitOpts }>;
 
   /**
    * `prisma.intraopAutomationPolicy`: Exposes CRUD operations for the **IntraopAutomationPolicy** model.
