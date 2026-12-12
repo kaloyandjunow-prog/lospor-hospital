@@ -90,6 +90,7 @@ export function renderQuickLoginPage(view: QuickLoginView | null | undefined, lo
       ? localize(locale, "On: people who have signed in on a registered tablet can use their PIN there.", "Включено: хората, влизали с парола на регистриран таблет, могат да ползват ПИН там.")
       : localize(locale, "Off: every tablet asks for the password. Switching it off signs out everyone who signed in with a PIN.", "Изключено: всеки таблет иска парола. Изключването отписва всички, влезли с ПИН.")}</p>`
     + `<label>${localize(locale, "PIN length", "Дължина на ПИН")}<select name="pinLength">${pins}</select></label>`
+    + `<p class="component-detail">${localize(locale, "Changing the length removes everyone's PIN: each person chooses a new one in Settings after their next password sign-in.", "Промяната на дължината премахва ПИН на всички: всеки избира нов в Настройки след следващия вход с парола.")}</p>`
     + number("maxAttempts", localize(locale, "Wrong PINs in a row before the password is needed", "Грешни ПИН подред, преди да се иска парола"), policy.maxAttempts, limits.maxAttempts)
     + number("passwordEveryDays", localize(locale, "The password is asked again after (days)", "Паролата се иска отново след (дни)"), policy.passwordEveryDays, limits.passwordEveryDays)
     + number("recentDays", localize(locale, "A tablet lists people who signed in within (days)", "Таблетът показва хората, влизали през последните (дни)"), policy.recentDays, limits.recentDays)

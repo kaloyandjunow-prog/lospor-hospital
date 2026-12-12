@@ -17,7 +17,8 @@ Both new features are **off until you switch them on in Status**, so nothing cha
   - **The PIN.** 4 or 6 digits, never a repeated digit or a straight run. It is stored only as a hash, and a password change or reset removes it.
     The set-password page (the link or QR code from Status → Accounts) offers to choose a PIN together with the new password.
   - **Limits you set:** wrong PINs in a row before the password is asked (default 5), how often the full password is asked again (default 30 days),
-    how long a tablet lists a name, and signing out an unused tablet after 15, 30 or 60 minutes.
+    how long a tablet lists a name, and signing out an unused tablet after 15, 30 or 60 minutes. **Changing the PIN length removes everyone's PIN**; each
+    person chooses a new one in Settings after their next password sign-in.
   - Switching it off signs out everyone who signed in with a PIN. Every step is in the change history.
 - **Who is editing what** (Status → Accounts). The case page shows who else is in the case and in which section, glows what a colleague just entered
   or changed, and the open chart and the preop and postop forms take in a colleague's change without a reload. Nothing is overwritten while you type.
