@@ -50,6 +50,7 @@ export function SectionJumpStrip({ sections, anchorPrefix, testId, className = "
           <button
             key={section.id}
             type="button"
+            data-activity-anchor={`${anchorPrefix}${section.id}`}
             onClick={() => jump(section.id)}
             aria-current={active === section.id ? "true" : undefined}
             className={`relative shrink-0 rounded-full border px-3 py-1 text-xs font-medium pointer-coarse:min-h-11 pointer-coarse:px-4 ${

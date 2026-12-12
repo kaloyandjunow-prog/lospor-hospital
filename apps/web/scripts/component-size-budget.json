@@ -5,7 +5,7 @@
   "src/app/(app)/cases/new/page.tsx": 785,
   "src/components/forms/IntraopForm.tsx": 708,
   "src/components/CaseSummary.tsx": 99,
-  "src/components/SettingsMenu.tsx": 773,
+  "src/components/SettingsMenu.tsx": 772,
   "src/components/clinical-rules/DoseProfileEditor.tsx": 600,
   "src/components/clinical-rules/ClinicalRuleEditor.tsx": 646,
   "src/components/forms/PediatricPreopSections.tsx": 316,

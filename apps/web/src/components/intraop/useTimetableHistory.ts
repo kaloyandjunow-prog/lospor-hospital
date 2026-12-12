@@ -1,6 +1,7 @@
 "use client"
 
-import { useRef, useState, type RefObject } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
+import { INTRAOP_REMOTE_LOG_EVENT } from "@/lib/chart-live-pull"
 
 export function useTimetableHistory<T>(dataRef: RefObject<T>, rawOnChangeRef: RefObject<(data: T) => void>) {
   const pastRef = useRef<T[]>([])
@@ -14,6 +15,13 @@ export function useTimetableHistory<T>(dataRef: RefObject<T>, rawOnChangeRef: Re
     sync(true)
     rawOnChangeRef.current(next)
   })
+  // These steps are pictures of the whole chart: after a colleague's entries came in (10.15.0), going back to
+  // one would take their entries out again. Only steps from then on can be undone.
+  useEffect(() => {
+    const forget = () => { pastRef.current = []; futureRef.current = []; setDepth(current => ({ ...current, past: 0, future: 0 })) }
+    window.addEventListener(INTRAOP_REMOTE_LOG_EVENT, forget)
+    return () => window.removeEventListener(INTRAOP_REMOTE_LOG_EVENT, forget)
+  }, [])
   const undoRef = useRef(() => {
     const previous = pastRef.current.pop()
     if (previous) { futureRef.current.push(dataRef.current); rawOnChangeRef.current(previous) }

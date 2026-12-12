@@ -408,6 +408,9 @@
     "resetPasswordDesc": "Enter a new password for your LOSPOR account.",
     "resetPassword": "Reset password",
     "passwordResetComplete": "Password changed. You can now sign in.",
+    "passwordResetCompletePin": "Password and PIN saved. Sign in with your password once on each tablet; after that your PIN works there.",
+    "resetPinLabel": "PIN for hospital tablets ({n} digits, optional)",
+    "resetPinHint": "Used to sign in quickly on this hospital's registered tablets. Leave it empty to set it later in Settings.",
     "passwordChangedSignInAgain": "Your password was changed and all sessions were signed out. Sign in with the new password.",
     "passwordResetLinkInvalid": "This password-reset link is missing, invalid, or expired.",
     "backToSignIn": "Back to sign in",
@@ -863,7 +866,7 @@
       "privacy": "Privacy & Data"
     },
     "theme": "Theme",
-    "smartFunctionsDesc": "Account-wide SPS and section-layout settings",
+    "smartFunctionsDesc": "Account-wide SPS settings",
     "profileAccountDesc": "Profile, institution and account identity",
     "clinicalDefaultsDesc": "Account-wide defaults used when a new intraoperative case opens",
     "language": "Language",
@@ -2821,5 +2824,45 @@
     "wardPreview": "The ward orders will say:",
     "intakeUnknownLine": "Last intake unknown",
     "notFastedAtStart": "not yet fasted at the start of surgery"
+  },
+  "caseActivity": {
+    "inCaseNow": "In the case now",
+    "you": "you",
+    "parts": {
+      "preop": "Preop",
+      "intraop": "Intraop",
+      "postop": "Postop"
+    },
+    "preop": {
+      "patient": "Patient",
+      "ai": "AI assistance",
+      "case": "Case",
+      "history": "History",
+      "meds": "Medications",
+      "anamnesis": "Anamnesis",
+      "exam": "Vitals",
+      "airway": "Airway",
+      "labs": "Labs",
+      "risk": "Risk",
+      "planned": "Planned anaesthesia",
+      "premedication": "Premedication",
+      "fasting": "Nil by mouth",
+      "wardOrders": "Ward orders",
+      "medInstructions": "Medication instructions"
+    },
+    "postop": {
+      "vitals": "Vitals",
+      "score": "Recovery score",
+      "pain": "Pain & PONV",
+      "discharge": "Discharge"
+    },
+    "intraop": {
+      "vitals": "Vitals",
+      "drugs": "Drugs",
+      "infusions": "Infusions",
+      "fluids": "Fluids",
+      "agents": "Inhalational",
+      "events": "Events"
+    }
   }
 }

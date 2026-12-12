@@ -153,6 +153,25 @@ test.describe("a preoperative assessment carried between the two apps", () => {
     }
   })
 
+  // The phone once lost the first words typed while a reopened case was still loading; the web must not either.
+  test("what is typed on the web the moment a case opens is kept", async ({ browser }) => {
+    const web = await contextFor(browser, "member-a")
+    const { id } = await (await web.request.post("/api/cases", { headers: JSON_HEADERS, data: { preop: PREOP } })).json() as { id: string }
+    try {
+      const page = await web.newPage()
+      await page.addInitScript(() => window.localStorage.setItem("tourCompleted", "1"))
+      await page.goto(`/cases/new?continue=${id}`, { waitUntil: "commit" })
+      const notes = page.locator('textarea[name="teamNotes"]')
+      await notes.click({ timeout: 60_000 })
+      await notes.pressSequentially("Consented on the ward", { delay: 25 })
+      await notes.blur()
+      await expect.poll(async () => (await serverPreop(web, id)).teamNotes, { timeout: 20_000 }).toBe("Consented on the ward")
+    } finally {
+      await web.request.delete(`/api/cases/${id}`, { headers: JSON_HEADERS }).catch(() => {})
+      await web.close()
+    }
+  })
+
   test("what the phone records reaches the web app", async ({ browser }) => {
     const web = await contextFor(browser, "member-a")
     const { id } = await (await web.request.post("/api/cases", {

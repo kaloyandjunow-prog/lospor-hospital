@@ -6,6 +6,7 @@ import { autosaveManager, onEventRefused } from "@/lib/autosave-manager"
 import { randomId } from "@/lib/random-id"
 import { applyIntraopEventOps, type IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import { withArrestEndRespace } from "@lospor/core/intraop-suggestions"
+import { useLiveEventLogPull } from "./useLiveEventLogPull"
 
 const EVENT_SAVE_RETRY_DELAYS_MS = [250, 750, 1_500] as const
 
@@ -44,6 +45,8 @@ export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: 
   const [refusals, setRefusals] = useState<string[]>([])
   const dismissRefusal = useCallback(() => setRefusals(queue => queue.slice(1)), [])
   useEffect(() => { logRef.current = eventLog }, [eventLog])
+  // With editing cues on, a colleague's entries come in while the chart is open (10.15.0).
+  useLiveEventLogPull(caseIdRef, logRef, setEventLog)
 
   // A refused entry is said so and taken off the chart; an edit or removal the
   // server refused is undone by reading the saved log back (9.12.1).

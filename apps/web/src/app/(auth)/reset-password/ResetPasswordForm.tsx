@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
+import { quickLoginPinProblem, quickLoginPinProblemText, type QuickLoginPinLength, type QuickLoginPinProblem } from "@lospor/core/quick-login"
 import { toast } from "sonner"
 import { AuthFrame } from "@/components/auth/AuthFrame"
 import { Button } from "@/components/ui/button"
@@ -30,6 +31,22 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
   const [confirmPassword, setConfirmPassword] = useState("")
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+  const locale = useLocale()
+  const language = locale === "bg" ? "bg" : "en"
+  // Quick login on the hospital's registered tablets: the page offers a PIN only where the hospital switched it on.
+  const [pinLength, setPinLength] = useState<QuickLoginPinLength | null>(null)
+  const [pin, setPin] = useState("")
+  const [pinSaved, setPinSaved] = useState(false)
+  useEffect(() => {
+    let live = true
+    fetch("/api/auth/quick-login", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(res => (res.ok ? res.json() : null))
+      .then((view: { enabled?: boolean; pinLength?: number } | null) => {
+        if (live && view?.enabled && (view.pinLength === 4 || view.pinLength === 6)) setPinLength(view.pinLength)
+      })
+      .catch(() => {})
+    return () => { live = false }
+  }, [])
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -41,6 +58,13 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
       toast.error(t("auth.passwordsNoMatch"))
       return
     }
+    if (pinLength && pin) {
+      const problem = quickLoginPinProblem(pin, pinLength)
+      if (problem) {
+        toast.error(quickLoginPinProblemText(problem, pinLength, language))
+        return
+      }
+    }
     setLoading(true)
     try {
       const res = await fetch("/api/auth/password-reset/confirm", {
@@ -50,13 +74,19 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
           Accept: "application/json",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ token, password, ...(pinLength && pin ? { pin } : {}) }),
       })
       const body: unknown = await res.json().catch(() => ({}))
       if (!res.ok) {
+        const code = (body as { code?: string }).code
+        if (pinLength && (code === "LENGTH" || code === "DIGITS" || code === "SAME_DIGIT" || code === "SEQUENCE")) {
+          toast.error(quickLoginPinProblemText(code as QuickLoginPinProblem, pinLength, language))
+          return
+        }
         toast.error(t(passwordResetErrorKey(res.status, body)))
         return
       }
+      setPinSaved((body as { pinSaved?: boolean }).pinSaved === true)
       setDone(true)
     } catch {
       toast.error(t("auth.passwordResetUnavailable"))
@@ -72,7 +102,7 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
           <CardTitle>{t("auth.resetPasswordTitle")}</CardTitle>
           <CardDescription>
             {done
-              ? t("auth.passwordResetComplete")
+              ? t(pinSaved ? "auth.passwordResetCompletePin" : "auth.passwordResetComplete")
               : token
                 ? t("auth.resetPasswordDesc")
                 : t("auth.passwordResetLinkInvalid")}
@@ -97,6 +127,22 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
                 <Label htmlFor="reset-confirm-password">{t("auth.confirmPassword")}</Label>
                 <Input id="reset-confirm-password" type="password" autoComplete="new-password" required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} />
               </div>
+              {pinLength ? (
+                <div className="space-y-1">
+                  <Label htmlFor="reset-pin">{t("auth.resetPinLabel", { n: pinLength })}</Label>
+                  <Input
+                    id="reset-pin"
+                    data-testid="reset-pin"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={pinLength}
+                    value={pin}
+                    onChange={event => setPin(event.target.value.replace(/\D/g, ""))}
+                  />
+                  <p className="text-xs text-slate-500">{t("auth.resetPinHint")}</p>
+                </div>
+              ) : null}
               <Button type="submit" className="w-full" disabled={loading || !token}>
                 {loading ? t("common.saving") : t("auth.resetPassword")}
               </Button>
