@@ -1498,6 +1498,7 @@ export function createStatusApp({
   app.get("/status/control/indicators", context => controlGet(context, "indicators"))
   // 10.15.0: quick login on registered tablets, and who is editing what.
   app.get("/status/control/quick-login", context => controlGet(context, "quick-login"))
+  app.get("/status/control/quick-login/tablets", context => controlGet(context, "quick-login/tablets"))
   app.get("/status/control/editing-cues", context => controlGet(context, "editing-cues"))
   app.get("/status/control/intraop", context => controlGet(context, "intraop"))
   // The Unusual readings tab of the SPS page: not a page of its own in any menu.
@@ -2134,7 +2135,7 @@ export function createStatusApp({
     (locale, pairing) => pairing
       ? localize(locale, `Tablet "${pairing.name}": type this code on the tablet within 30 minutes. It is shown only now: ${pairing.pairingCode.slice(0, 4)}-${pairing.pairingCode.slice(4)}`, `Таблет „${pairing.name}“: въведете този код на таблета до 30 минути. Показва се само сега: ${pairing.pairingCode.slice(0, 4)}-${pairing.pairingCode.slice(4)}`)
       : localize(locale, "The tablet change was saved and audited.", "Промяната на таблета е запазена и записана в одитния журнал."),
-    "quick-login",
+    "quick-login/tablets",
   ))
   app.post("/status/control/editing-cues", context => sensitiveControlAction(
     context,

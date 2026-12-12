@@ -42,7 +42,7 @@ import { renderPreopDocuments } from "./preop-documents-ui.js"
 import { preopTabFor, renderPostopFormEditor, renderPreopOrderListsEditor, renderPreopSectionsEditor, renderPreopTabs } from "./preop-sections-ui.js"
 import { DRUG_COLORS_STYLE, renderDrugColorsPage, type DrugColorsQuery } from "./drug-colors-ui.js"
 import { renderOperatingTheatresPage, THEATRES_STYLE } from "./operating-theatres-ui.js"
-import { renderEditingCuesPage, renderQuickLoginPage } from "./quick-login-ui.js"
+import { quickLoginTabFor, renderEditingCuesPage, renderQuickLoginPage } from "./quick-login-ui.js"
 import { INDICATORS_STYLE, renderIndicatorsPage } from "./indicators-ui.js"
 import { INTRAOP_STYLE, renderIntraopPage } from "./intraop-ui.js"
 import { READINGS_STYLE, renderReadingsPage } from "./readings-ui.js"
@@ -1545,7 +1545,7 @@ export function renderControlPlane(
   const postopPage = renderPostopFormEditor(preopSections, locale)
   const drugColorsPage = renderDrugColorsPage(view?.drugColors, locale, drugColorsQuery)
   const theatresPage = renderOperatingTheatresPage(view?.operatingTheatres, locale)
-  const quickLoginPage = renderQuickLoginPage(view?.quickLogin, locale)
+  const quickLoginPage = renderQuickLoginPage(view?.quickLogin, locale, quickLoginTabFor(section))
   const editingCuesPage = renderEditingCuesPage(view?.caseActivity, locale)
   const indicatorsPage = renderIndicatorsPage(view?.indicators, locale)
   // Three tabs on one page: the switches, the Unusual readings and the acceptance trend. None is a menu entry of its own.
@@ -2050,7 +2050,7 @@ export function renderControlPlane(
   ]
   const sections = isLegacy() ? legacySections : skinSections
   // A preop tab (preop/questions, ...) is shown on the preop page.
-  const baseSection = section?.startsWith("preop/") ? "preop" : section?.startsWith("intraop/") ? "intraop" : section
+  const baseSection = section?.startsWith("preop/") ? "preop" : section?.startsWith("intraop/") ? "intraop" : section?.startsWith("quick-login/") ? "quick-login" : section
   const requested = isLegacy() ? LEGACY_CONTROL_SECTION[baseSection ?? ""] ?? baseSection : baseSection
   const active = sections.find(entry => entry.slug === requested) ?? sections[0]
   // The modern skins already render the active group's pages in their own

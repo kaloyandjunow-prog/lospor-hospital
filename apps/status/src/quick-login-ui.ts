@@ -18,6 +18,23 @@ export const EDITING_CUES_PATH = "/status/control/editing-cues"
 const TABLET_ACTION = "/status/control/quick-login/tablets"
 const ANCHOR = "quick-login"
 
+/** Quick login has two pages (10.15.0): the policy, and the registered tablets with their one-time codes. */
+export const QUICK_LOGIN_TABS = ["settings", "tablets"] as const
+export type QuickLoginTab = typeof QUICK_LOGIN_TABS[number]
+
+export function quickLoginTabFor(section: string | undefined): QuickLoginTab {
+  return section === "quick-login/tablets" ? "tablets" : "settings"
+}
+
+export function renderQuickLoginTabs(active: QuickLoginTab, locale: StatusLocale): string {
+  const labels: Record<QuickLoginTab, string> = {
+    settings: localize(locale, "Settings", "Настройки"),
+    tablets: localize(locale, "Tablets", "Таблети"),
+  }
+  return `<nav class="statusnav subnav quick-login-tabs" aria-label="${localize(locale, "Quick login", "Бърз вход")}">${QUICK_LOGIN_TABS.map(tab =>
+    `<a href="${QUICK_LOGIN_PATH}${tab === "settings" ? "" : "/tablets"}"${tab === active ? ' aria-current="page"' : ""}>${labels[tab]}</a>`).join("")}</nav>`
+}
+
 const text = (body: Record<string, unknown>, name: string, max: number): string => {
   const value = body[name]
   if (typeof value !== "string" || value.trim() === "" || value.length > max) throw new ControlPlaneClientError("INVALID_CONTROL_REQUEST")
@@ -71,12 +88,12 @@ const when = (iso: string | null, locale: StatusLocale) =>
   iso ? new Date(iso).toLocaleString(locale === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short" }) : "–"
 
 /** Hospital control · Quick login. */
-export function renderQuickLoginPage(view: QuickLoginView | null | undefined, locale: StatusLocale): string {
+export function renderQuickLoginPage(view: QuickLoginView | null | undefined, locale: StatusLocale, tab: QuickLoginTab = "settings"): string {
   const intro = `<p>${localize(locale,
     "Lets people on a registered tablet sign in with their name and a short PIN instead of typing their password. Off by default. Administrators never get a PIN. A person's name appears on a tablet only after they have signed in there with their password, and a password change or reset removes their PIN. Register each tablet below: it shows a one-time code that is typed on the tablet once.",
     "Позволява на хората на регистриран таблет да влизат с име и кратък ПИН вместо с парола. Изключено по подразбиране. Администраторите нямат ПИН. Името на човек се показва на таблета само след като е влязъл на него с парола, а смяна или възстановяване на паролата премахва ПИН. Регистрирайте всеки таблет по-долу: показва се еднократен код, който се въвежда на таблета веднъж.")}</p>`
   if (!view) {
-    return `<div class="component" id="${ANCHOR}">${intro}<div class="empty">${localize(locale, "This API does not offer quick login yet.", "Не е налично в тази версия.")}</div></div>`
+    return `${renderQuickLoginTabs(tab, locale)}<div class="component" id="${ANCHOR}">${intro}<div class="empty">${localize(locale, "This API does not offer quick login yet.", "Не е налично в тази версия.")}</div></div>`
   }
   const { policy, limits } = view
   const number = (name: string, label: string, value: number, range: { min: number; max: number }) =>
@@ -115,7 +132,13 @@ export function renderQuickLoginPage(view: QuickLoginView | null | undefined, lo
     + `<button type="submit">${localize(locale, "Register and show the code", "Регистриране и показване на кода")}</button></form>`
     + `<p class="component-detail">${localize(locale, "The code is shown once, here, and works for 30 minutes. On the tablet: sign-in screen, then the tablet's setup, then type the code.", "Кодът се показва веднъж, тук, и важи 30 минути. На таблета: входният екран, настройка на таблета, въвеждане на кода.")}</p>`
 
-  return `<div class="component" id="${ANCHOR}">${intro}${form}</div><div class="component"><h3>${localize(locale, "Registered tablets", "Регистрирани таблети")}</h3>${list}${add}</div>`
+  const forgotten = `<div class="component"><h3>${localize(locale, "A person is locked out or has forgotten their password", "Човек е заключен или е забравил паролата си")}</h3><p class="component-detail">${localize(locale,
+    "Too many wrong PINs lock the PIN until the person signs in with their password. If they have forgotten the password, give them a new one: in Accounts, issue a recovery link. Setting the new password removes the old PIN and its lock, and they choose a new PIN in Settings.",
+    "Твърде много грешни ПИН заключват ПИН до влизане с паролата. Ако човекът е забравил паролата си, дайте му нова: в Профили издайте връзка за възстановяване. Новата парола премахва стария ПИН и заключването му, а човекът избира нов ПИН в Настройки.")}</p><p><a href="/status/accounts">${localize(locale, "Open Accounts", "Към Профили")}</a></p></div>`
+  if (tab === "tablets") {
+    return `${renderQuickLoginTabs(tab, locale)}<div class="component" id="${ANCHOR}"><h3>${localize(locale, "Registered tablets", "Регистрирани таблети")}</h3>${list}${add}</div>`
+  }
+  return `${renderQuickLoginTabs(tab, locale)}<div class="component" id="${ANCHOR}">${intro}${form}</div>${forgotten}`
 }
 
 /** Hospital control · Who is editing what. */

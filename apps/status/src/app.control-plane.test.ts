@@ -802,6 +802,41 @@ describe("Status Hospital control plane", () => {
       expect(await page.text()).not.toContain("K7MQ")
     })
 
+    it("has a Settings page and a Tablets page, each reached from the other, and a save of a tablet comes back to Tablets", async () => {
+      const { app, auth, controlPlane } = setup()
+      vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, quickLogin: QUICK_LOGIN })
+      vi.spyOn(controlPlane, "changeQuickLoginTablet").mockResolvedValue({ pairingCode: "K7MQ3XPA", pairingExpiresAt: "2026-09-03T08:00:00.000Z", name: "Theatre 3" })
+      const cookie = await passwordCookie(app, auth)
+      const settings = await (await app.request("/status/control/quick-login", { headers: { cookie } })).text()
+      expect(settings).toContain('data-testid="quick-login-policy"')
+      expect(settings).not.toContain('data-testid="quick-login-tablets"')
+      expect(settings).toContain('href="/status/control/quick-login/tablets"')
+      const tablets = await (await app.request("/status/control/quick-login/tablets", { headers: { cookie } })).text()
+      expect(tablets).toContain('data-testid="quick-login-tablets"')
+      expect(tablets).toContain('data-testid="quick-login-add"')
+      expect(tablets).not.toContain('data-testid="quick-login-policy"')
+      expect(tablets).toContain('href="/status/control/quick-login"')
+      const answer = await (await post(app, cookie, "/status/control/quick-login/tablets", { action: "add", name: "Theatre 3" })).text()
+      expect(answer).toContain('data-testid="quick-login-add"') // the page it was made on, with the one-time code in its notice
+      expect(answer).toContain("K7MQ-3XPA")
+    })
+
+    it("tells the administrator how a locked-out person who forgot their password gets back in", async () => {
+      const { app, auth, controlPlane } = setup()
+      vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, quickLogin: QUICK_LOGIN })
+      const cookie = await passwordCookie(app, auth)
+      const settings = await (await app.request("/status/control/quick-login", { headers: { cookie } })).text()
+      expect(settings).toContain("връзка за възстановяване")
+      expect(settings).toContain('href="/status/accounts"')
+    })
+
+    it("lists the editing cues with colleagues' cases under Working together, and quick login under Accounts", () => {
+      const ids = (group: string) => NAV_GROUPS.find(entry => entry.id === group)?.items.map(item => item.id)
+      expect(ids("together")).toEqual(["editing-cues", "case-access"])
+      expect(ids("people")).toEqual(["accounts", "quick-login", "history"])
+      expect(NAV_GROUPS.find(entry => entry.id === "people")?.items.find(item => item.id === "quick-login")?.also).toEqual(["/status/control/quick-login/tablets"])
+    })
+
     it("removes a tablet through its own form", async () => {
       const { app, auth, controlPlane } = setup()
       vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, quickLogin: QUICK_LOGIN })
@@ -2242,7 +2277,7 @@ describe("the Legacy skin keeps up with the modern ones", () => {
     const missing = modern.filter(path => !html.includes(`href="${path}"`))
     // Pages that are tabs of another page (the preop tabs) are reached through that page's own tabs.
     // The SPS page's Unusual readings tab is the same: its link is on the SPS page, checked below.
-    const tabs = ["/status/control/preop/sections", "/status/control/preop/orders", "/status/control/preop/documents", "/status/control/intraop/readings", "/status/control/intraop/acceptance", "/status/control/intraop/cards"]
+    const tabs = ["/status/control/quick-login/tablets", "/status/control/preop/sections", "/status/control/preop/orders", "/status/control/preop/documents", "/status/control/intraop/readings", "/status/control/intraop/acceptance", "/status/control/intraop/cards"]
     // Codes, patient identification and Central are sections of Legacy's Hospital system and Research pages (checked above).
     const folded = ["/status/control/codes", "/status/control/identity", "/status/control/central"]
     expect(missing.filter(path => !tabs.includes(path) && !folded.includes(path))).toEqual([])
@@ -2429,6 +2464,7 @@ describe("the 1.11.0 pages in every skin", () => {
     "/status/control/hospital": ['action="/status/control/hospital-name"', 'data-testid="hospital-logo-control"'],
     "/status/control/case-access": ['action="/status/control/case-visibility"'],
     "/status/control/quick-login": ['data-testid="quick-login-policy"'],
+    "/status/control/quick-login/tablets": ['data-testid="quick-login-add"'],
     "/status/control/editing-cues": ['data-testid="editing-cues-policy"'],
     "/status/control/preop/questions": ["data-preop-order-row", 'action="/status/control/preop-profile'],
     "/status/control/preop": ['href="/status/control/preop/questions"'],

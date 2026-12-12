@@ -2,13 +2,13 @@
 
 ## [1.22.0] - 2026-12-12
 
-Core, API, Web and PWA 10.15.0 (were 10.14.0); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **Two migrations**, which only add tables and
+Core, Web and PWA 10.15.0 and API 10.15.1 (were 10.14.0); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **Two migrations**, which only add tables and
 a column (`20261213120000_quick_login`, `20261214120000_case_activity`); the update screen asks for the verified backup first, as for every release.
 Both new features are **off until you switch them on in Status**, so nothing changes on a ward after the update.
 
 ### Added
 
-- **Quick login on registered tablets** (Status → Accounts → Quick login). A person signs in on a tablet with their name and a short PIN instead of
+- **Quick login on registered tablets** (Status → Accounts → Quick login, with a Settings page and a Tablets page). A person signs in on a tablet with their name and a short PIN instead of
   typing the password.
   - **Registering a tablet.** Add the tablet in Status; it shows an 8-character one-time code, valid 30 minutes and shown once. Typed on the tablet,
     it makes that tablet trusted. A tablet can be renamed, given a new code or removed, and removing it signs out everyone on it at once.
@@ -19,8 +19,10 @@ Both new features are **off until you switch them on in Status**, so nothing cha
   - **Limits you set:** wrong PINs in a row before the password is asked (default 5), how often the full password is asked again (default 30 days),
     how long a tablet lists a name, and signing out an unused tablet after 15, 30 or 60 minutes. **Changing the PIN length removes everyone's PIN**; each
     person chooses a new one in Settings after their next password sign-in.
+  - **A locked or forgotten PIN.** Wrong PINs lock the PIN until the person signs in with their password. If they have forgotten the password, issue a
+    recovery link in Accounts: setting the new password removes the old PIN and its lock, and they choose a new PIN in Settings.
   - Switching it off signs out everyone who signed in with a PIN. Every step is in the change history.
-- **Who is editing what** (Status → Accounts). The case page shows who else is in the case and in which section, glows what a colleague just entered
+- **Who is editing what** (Status → Working together, a new group beside Colleagues' cases). The case page shows who else is in the case and in which section, glows what a colleague just entered
   or changed, and the open chart and the preop and postop forms take in a colleague's change without a reload. Nothing is overwritten while you type.
   It shows names, never patient details.
 - **Case layouts** moved to Settings, under Appearance.
