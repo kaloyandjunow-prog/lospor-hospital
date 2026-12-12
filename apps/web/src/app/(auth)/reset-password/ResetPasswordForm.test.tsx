@@ -24,8 +24,11 @@ describe("the password link from the Status QR code", () => {
       expect(screen.getByText("auth.pwSpecial").className).toContain("text-green-600")
       fireEvent.change(screen.getByLabelText("auth.confirmPassword"), { target: { value: "Abcdefgh1234!x" } })
       fireEvent.click(screen.getByRole("button", { name: "auth.resetPassword" }))
-      await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-      expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ token: "qr-secret", password: "Abcdefgh1234!x" })
+      // The form also asks whether quick login is on (10.15.0); the reset is the call that carries a body.
+      const reset = () => (fetchMock.mock.calls as unknown as Array<[string, RequestInit | undefined]>).find(([, init]) => init?.body)
+      await waitFor(() => expect(reset()).toBeTruthy())
+      const sent = reset()
+      expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ token: "qr-secret", password: "Abcdefgh1234!x" })
     } finally {
       vi.unstubAllGlobals()
       window.history.replaceState(null, "", "/")
