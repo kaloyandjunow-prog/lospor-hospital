@@ -830,11 +830,12 @@ describe("Status Hospital control plane", () => {
       expect(settings).toContain('href="/status/accounts"')
     })
 
-    it("lists the editing cues with colleagues' cases under Working together, and quick login under Accounts", () => {
+    it("lists quick login, the editing cues and colleagues' cases under System communication", () => {
       const ids = (group: string) => NAV_GROUPS.find(entry => entry.id === group)?.items.map(item => item.id)
-      expect(ids("together")).toEqual(["editing-cues", "case-access"])
-      expect(ids("people")).toEqual(["accounts", "quick-login", "history"])
-      expect(NAV_GROUPS.find(entry => entry.id === "people")?.items.find(item => item.id === "quick-login")?.also).toEqual(["/status/control/quick-login/tablets"])
+      expect(ids("connections")).toEqual(["hospital", "codes", "terminology", "ai", "quick-login", "editing-cues", "case-access"])
+      expect(ids("together")).toBeUndefined()
+      expect(ids("people")).toEqual(["accounts", "history"])
+      expect(NAV_GROUPS.find(entry => entry.id === "connections")?.items.find(item => item.id === "quick-login")?.also).toEqual(["/status/control/quick-login/tablets"])
     })
 
     it("removes a tablet through its own form", async () => {

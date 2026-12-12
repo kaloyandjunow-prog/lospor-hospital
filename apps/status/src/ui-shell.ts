@@ -100,18 +100,16 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     { id: "codes", path: "/status/control/codes", en: "Codes", bg: "Кодове от БИС", descEn: "How the hospital's lab, drug and vital-sign codes become LOSPOR's.", descBg: "Съпоставяне на кодовете от БИС за изследвания, лекарства и жизнени показатели с тези в LOSPOR.", audiences: PASSWORD },
     { id: "terminology", path: "/status/terminology", en: "Terminology package", bg: "Номенклатури", descEn: "The approved terminology package in use, and the one kept for going back.", descBg: "Действащият пакет с номенклатури и предишният, запазен за връщане.", audiences: BOTH },
     { id: "ai", path: "/status/control/ai", en: "AI assistance", bg: "Помощ от ИИ", descEn: "Mistral (EU) for lab and monitor scans and adult advice.", descBg: "Mistral (ЕС): разчитане на изследвания и монитор, съвети при възрастни.", audiences: PASSWORD },
+    { id: "quick-login", path: "/status/control/quick-login", also: ["/status/control/quick-login/tablets"], en: "Quick login", bg: "Бърз вход", descEn: "Name and PIN sign-in on registered tablets, and the tablets themselves.", descBg: "Вход с име и ПИН на регистрирани таблети, и самите таблети.", audiences: PASSWORD },
+    { id: "editing-cues", path: "/status/control/editing-cues", en: "Who is editing what", bg: "Кой какво редактира", descEn: "Whether colleagues see who has a case open and what was just changed.", descBg: "Дали колегите виждат кой е отворил случая и какво току-що е променено.", audiences: PASSWORD },
+    { id: "case-access", path: "/status/control/case-access", en: "Colleagues' cases", bg: "Достъп до случаите на колеги", descEn: "Whether clinicians can read the cases their colleagues recorded.", descBg: "Дали лекарите могат да четат случаите, записани от колегите им.", audiences: PASSWORD },
   ] },
   { id: "studies", en: "Research", bg: "Изследвания", items: [
     { id: "research", path: "/status/control/research", en: "Research access", bg: "Достъп за изследвания", descEn: "Research grants and the exact OMOP exports approved.", descBg: "Разрешения за изследвания и одобрените OMOP набори.", audiences: PASSWORD },
     { id: "central", path: "/status/control/central", en: "LOSPOR Central", bg: "LOSPOR Central", descEn: "Sends finished, de-identified cases to LOSPOR Central. Push only.", descBg: "Изпращане на приключените обезличени (анонимизирани) случаи към LOSPOR Central. Връзката е само изходяща.", audiences: PASSWORD },
   ] },
-  { id: "together", en: "Working together", bg: "Съвместна работа", items: [
-    { id: "editing-cues", path: "/status/control/editing-cues", en: "Who is editing what", bg: "Кой какво редактира", descEn: "Whether colleagues see who has a case open and what was just changed.", descBg: "Дали колегите виждат кой е отворил случая и какво току-що е променено.", audiences: PASSWORD },
-    { id: "case-access", path: "/status/control/case-access", en: "Colleagues' cases", bg: "Достъп до случаите на колеги", descEn: "Whether clinicians can read the cases their colleagues recorded.", descBg: "Дали лекарите могат да четат случаите, записани от колегите им.", audiences: PASSWORD },
-  ] },
   { id: "people", en: "Accounts", bg: "Акаунти", items: [
     { id: "accounts", path: "/status/accounts", en: "Accounts", bg: "Профили", descEn: "Everyone who signs in to LOSPOR, and the Status administrators.", descBg: "Всички, които влизат в LOSPOR, и администраторите на Status.", audiences: PASSWORD },
-    { id: "quick-login", path: "/status/control/quick-login", also: ["/status/control/quick-login/tablets"], en: "Quick login", bg: "Бърз вход", descEn: "Name and PIN sign-in on registered tablets, and the tablets themselves.", descBg: "Вход с име и ПИН на регистрирани таблети, и самите таблети.", audiences: PASSWORD },
     { id: "history", path: "/status/control/history", en: "Change history", bg: "История на промените", descEn: "Who changed which setting or account, and when.", descBg: "Кой коя настройка или кой профил е променил, и кога.", audiences: PASSWORD },
   ] },
   { id: "care", en: "Maintenance", bg: "Поддръжка", items: [
