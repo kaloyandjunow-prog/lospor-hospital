@@ -1,5 +1,19 @@
 # Changelog - LOSPOR Hospital
 
+## [1.22.2] - 2026-12-13
+
+PWA 10.15.3 (was 10.15.2); Core 10.15.0, API and Web 10.15.2 and Browser 0.11.4 stay. Exchange contract 2.9.4, unchanged. **No migration.**
+
+### Fixed
+
+- **PWA: the opening animation no longer plays again after signing in.** Signing in rebuilt the app for a moment, and a kiosk
+  browser read that as the app shutting down. The animation now plays once when the app or its link is opened, and again after
+  signing out, over the sign-in screen.
+
+### Upstream
+
+Vendored from PWA 10.15.3; the PWA's root layout was merged by hand (the appliance's own draft-owner change).
+
 ## [1.22.1] - 2026-12-13
 
 API, Web and PWA 10.15.2 (were 10.15.1 and 10.15.0); Core 10.15.0 and Browser 0.11.4 stay. Exchange contract 2.9.4, unchanged. **No migration.**
