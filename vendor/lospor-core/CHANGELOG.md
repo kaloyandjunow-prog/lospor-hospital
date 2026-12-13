@@ -1,5 +1,24 @@
 # Changelog - LOSPOR Core
 
+## [10.15.0] - 2026-12-12
+
+Released with API 10.15.0, Web 10.15.0 and PWA 10.15.0.
+
+### Added
+
+- **Quick login on registered tablets** (`@lospor/core/quick-login`): the policy and its defaults (4- or 6-digit PIN, five wrong
+  tries, the full password every 30 days, names of the last 14 days, idle sign-out), the PIN rules (digits only, not one
+  digit repeated, not a straight run), the one-time pairing code, the tablet view and the refusal texts in Bulgarian.
+  Administrators never use it.
+- **Editing cues** (`@lospor/core/case-activity`): who is where in a case, who entered and changed what, the glow time and the
+  colours people get, as one set of rules for the web and the tablet. Nothing is shown unless the hospital switches it on.
+- **Sync:** `hasUnsavedChanges` on the autosave manager and `differingFieldKeys` (with `undefinedClears`) tell an open form
+  whether anything typed there is still unsaved, and which fields a colleague changed or emptied.
+
+### Changed
+
+- Server messages gain the Bulgarian for the quick-login answers and for "Invalid PIN".
+
 ## [10.14.0] - 2026-12-11
 
 Released with API 10.14.0, Web 10.14.0 and PWA 10.14.0.

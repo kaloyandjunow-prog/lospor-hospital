@@ -54,6 +54,30 @@ export function diffChangedFields(
   return changed ? changes : null
 }
 
+const isEmpty = (value: unknown) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)
+
+/**
+ * Keys of `next` that hold something other than `prev` (a form against what the server last confirmed, or a
+ * colleague's saved copy against the open form). Unlike the diff that is sent, empty and missing are the same
+ * here ("" in a box the server never had, [] for a list it holds as null): a form that only differs that way has
+ * nothing of the clinician's waiting to be saved.
+ *
+ * A key that is `undefined` in `next` is skipped (the diff that is sent skips it too), unless `undefinedClears`:
+ * then it counts as the other person having emptied a field that `prev` still holds.
+ */
+export function differingFieldKeys(
+  prev: Record<string, unknown> | undefined,
+  next: Record<string, unknown>,
+  options: { undefinedClears?: boolean } = {},
+): string[] {
+  if (!prev) return Object.keys(next).filter(key => !isEmpty(next[key]))
+  return Object.keys(next).filter(key => {
+    if (isEmpty(next[key]) && isEmpty(prev[key])) return false
+    if (next[key] === undefined) return !!options.undefinedClears
+    return serialized(next[key]) !== serialized(prev[key])
+  })
+}
+
 /**
  * In-memory snapshot store for "last payload the server confirmed", keyed by
  * caseId+section. Feed `confirm` after a successful save; `diff` before the
@@ -72,6 +96,10 @@ export function createSectionSnapshotStore() {
       const prev = snapshots.get(keyOf(caseId, section))
       if (!prev) return payload
       return diffChangedFields(prev, payload)
+    },
+    /** Keys of `payload` not yet confirmed by the server, empty and missing counted as the same. */
+    unsaved(caseId: string, section: string, payload: Record<string, unknown>): string[] {
+      return differingFieldKeys(snapshots.get(keyOf(caseId, section)), payload)
     },
     /** Record the payload the server just confirmed. */
     confirm(caseId: string, section: string, payload: Record<string, unknown>): void {

@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CASE_PRESENCE_HEARTBEAT_MS } from "@lospor/core/case-presence"
 import { useCasePresence } from "./useCasePresence"
+import { STORE_GRACE_MS } from "@/lib/case-activity-store"
 
 const answer = { people: [{ name: "Мария", you: true }, { name: "Иван", you: false }], screens: 2 }
 
@@ -25,6 +26,7 @@ describe("who has the case open", () => {
     expect(fetchMock.mock.calls.filter(call => (call[1] as RequestInit).method === "POST")).toHaveLength(2)
 
     unmount()
+    await act(async () => { await vi.advanceTimersByTimeAsync(STORE_GRACE_MS) })
     expect(fetchMock.mock.calls.at(-1)![1]).toMatchObject({ method: "DELETE" })
   })
 

@@ -459,6 +459,25 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
                       <UiScaleSetting value={uiScale} onChange={changeUiScale} />
                     </SettingRow>
 
+                    {/* How the case screens are laid out, with the rest of how LOSPOR looks (were under Smart functions). */}
+                    <SettingRow label={t("settings.caseLayout")} description={t("settings.caseLayoutDesc")}>
+                      <PillGroup value={caseLayout.sidebar ? "sidebar" : "none"} onChange={v => setCaseLayout({ sidebar: v === "sidebar" })}
+                        options={[
+                          { value: "sidebar", label: t("settings.layoutSidebar"), icon: <PanelRight className="h-3 w-3" /> },
+                          { value: "none",    label: t("settings.layoutNoSidebar"), icon: <Rows3 className="h-3 w-3" /> },
+                        ]} />
+                    </SettingRow>
+
+                    {(["preop", "intraop", "postop"] as const).map(screen => (
+                      <SettingRow key={screen} label={t(`settings.screenLayout.${screen}`)} description={caseLayout.sidebar ? t("settings.layoutOverridden") : undefined}>
+                        <PillGroup disabled={caseLayout.sidebar} value={caseLayout[screen]} onChange={v => setCaseLayout({ [screen]: v as ScreenLayout })}
+                          options={[
+                            { value: "tabs",   label: t("settings.layoutSectioned"), icon: <LayoutList className="h-3 w-3" /> },
+                            { value: "scroll", label: t("settings.layoutScrollable"), icon: <Rows3 className="h-3 w-3" /> },
+                          ]} />
+                      </SettingRow>
+                    ))}
+
                     <BulgarianNamesSettings />
                   </>
                 )}
@@ -544,26 +563,6 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
                     <EventsScreenSetting />
                     <FluidScreenSetting />
                     <EventLogScreenSetting />
-
-                    {/* Account-wide case layout choices belong with the section
-                        layouts and SPS controls rather than general appearance. */}
-                    <SettingRow label={t("settings.caseLayout")} description={t("settings.caseLayoutDesc")}>
-                      <PillGroup value={caseLayout.sidebar ? "sidebar" : "none"} onChange={v => setCaseLayout({ sidebar: v === "sidebar" })}
-                        options={[
-                          { value: "sidebar", label: t("settings.layoutSidebar"), icon: <PanelRight className="h-3 w-3" /> },
-                          { value: "none",    label: t("settings.layoutNoSidebar"), icon: <Rows3 className="h-3 w-3" /> },
-                        ]} />
-                    </SettingRow>
-
-                    {(["preop", "intraop", "postop"] as const).map(screen => (
-                      <SettingRow key={screen} label={t(`settings.screenLayout.${screen}`)} description={caseLayout.sidebar ? t("settings.layoutOverridden") : undefined}>
-                        <PillGroup disabled={caseLayout.sidebar} value={caseLayout[screen]} onChange={v => setCaseLayout({ [screen]: v as ScreenLayout })}
-                          options={[
-                            { value: "tabs",   label: t("settings.layoutSectioned"), icon: <LayoutList className="h-3 w-3" /> },
-                            { value: "scroll", label: t("settings.layoutScrollable"), icon: <Rows3 className="h-3 w-3" /> },
-                          ]} />
-                      </SettingRow>
-                    ))}
 
                     <VitalEpisodeSetting />
                     <AutomationGroupsSetting />

@@ -449,6 +449,8 @@ export type UserWhereInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideListRelationFilter
   passwordResetTokens?: Prisma.PasswordResetTokenListRelationFilter
   authSessions?: Prisma.AuthSessionListRelationFilter
+  quickLoginPin?: Prisma.XOR<Prisma.QuickLoginPinNullableScalarRelationFilter, Prisma.QuickLoginPinWhereInput> | null
+  quickLoginTablets?: Prisma.QuickLoginTabletUserListRelationFilter
   mfaLoginChallenges?: Prisma.MfaLoginChallengeListRelationFilter
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeListRelationFilter
   legalAcceptances?: Prisma.LegalAcceptanceListRelationFilter
@@ -534,6 +536,8 @@ export type UserOrderByWithRelationInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideOrderByRelationAggregateInput
   passwordResetTokens?: Prisma.PasswordResetTokenOrderByRelationAggregateInput
   authSessions?: Prisma.AuthSessionOrderByRelationAggregateInput
+  quickLoginPin?: Prisma.QuickLoginPinOrderByWithRelationInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserOrderByRelationAggregateInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeOrderByRelationAggregateInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeOrderByRelationAggregateInput
   legalAcceptances?: Prisma.LegalAcceptanceOrderByRelationAggregateInput
@@ -622,6 +626,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideListRelationFilter
   passwordResetTokens?: Prisma.PasswordResetTokenListRelationFilter
   authSessions?: Prisma.AuthSessionListRelationFilter
+  quickLoginPin?: Prisma.XOR<Prisma.QuickLoginPinNullableScalarRelationFilter, Prisma.QuickLoginPinWhereInput> | null
+  quickLoginTablets?: Prisma.QuickLoginTabletUserListRelationFilter
   mfaLoginChallenges?: Prisma.MfaLoginChallengeListRelationFilter
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeListRelationFilter
   legalAcceptances?: Prisma.LegalAcceptanceListRelationFilter
@@ -780,6 +786,8 @@ export type UserCreateInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -864,6 +872,8 @@ export type UserUncheckedCreateInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -948,6 +958,8 @@ export type UserUpdateInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -1032,6 +1044,8 @@ export type UserUncheckedUpdateInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -1358,6 +1372,34 @@ export type UserUpdateOneRequiredWithoutAuthSessionsNestedInput = {
   upsert?: Prisma.UserUpsertWithoutAuthSessionsInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAuthSessionsInput, Prisma.UserUpdateWithoutAuthSessionsInput>, Prisma.UserUncheckedUpdateWithoutAuthSessionsInput>
+}
+
+export type UserCreateNestedOneWithoutQuickLoginTabletsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuickLoginTabletsInput, Prisma.UserUncheckedCreateWithoutQuickLoginTabletsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuickLoginTabletsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutQuickLoginTabletsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuickLoginTabletsInput, Prisma.UserUncheckedCreateWithoutQuickLoginTabletsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuickLoginTabletsInput
+  upsert?: Prisma.UserUpsertWithoutQuickLoginTabletsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutQuickLoginTabletsInput, Prisma.UserUpdateWithoutQuickLoginTabletsInput>, Prisma.UserUncheckedUpdateWithoutQuickLoginTabletsInput>
+}
+
+export type UserCreateNestedOneWithoutQuickLoginPinInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuickLoginPinInput, Prisma.UserUncheckedCreateWithoutQuickLoginPinInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuickLoginPinInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutQuickLoginPinNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuickLoginPinInput, Prisma.UserUncheckedCreateWithoutQuickLoginPinInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuickLoginPinInput
+  upsert?: Prisma.UserUpsertWithoutQuickLoginPinInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutQuickLoginPinInput, Prisma.UserUpdateWithoutQuickLoginPinInput>, Prisma.UserUncheckedUpdateWithoutQuickLoginPinInput>
 }
 
 export type UserCreateNestedOneWithoutMfaLoginChallengesInput = {
@@ -2186,6 +2228,8 @@ export type UserCreateWithoutEmailVerificationTokensInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -2269,6 +2313,8 @@ export type UserUncheckedCreateWithoutEmailVerificationTokensInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -2368,6 +2414,8 @@ export type UserUpdateWithoutEmailVerificationTokensInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -2451,6 +2499,8 @@ export type UserUncheckedUpdateWithoutEmailVerificationTokensInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -2534,6 +2584,8 @@ export type UserCreateWithoutPasswordResetTokensInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutHodApproverInput
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -2617,6 +2669,8 @@ export type UserUncheckedCreateWithoutPasswordResetTokensInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutHodApproverInput
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -2716,6 +2770,8 @@ export type UserUpdateWithoutPasswordResetTokensInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutHodApproverNestedInput
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -2799,6 +2855,8 @@ export type UserUncheckedUpdateWithoutPasswordResetTokensInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutHodApproverNestedInput
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -2882,6 +2940,8 @@ export type UserCreateWithoutAuthSessionsInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutHodApproverInput
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -2965,6 +3025,8 @@ export type UserUncheckedCreateWithoutAuthSessionsInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutHodApproverInput
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -3064,6 +3126,8 @@ export type UserUpdateWithoutAuthSessionsInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutHodApproverNestedInput
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -3147,6 +3211,720 @@ export type UserUncheckedUpdateWithoutAuthSessionsInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutHodApproverNestedInput
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
+  mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
+  mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
+  legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
+  clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedUpdateManyWithoutChangedByNestedInput
+  ehrTransportCredentialsChanged?: Prisma.HospitalEhrTransportPolicyUncheckedUpdateManyWithoutCredentialChangedByNestedInput
+  ehrTransportPoliciesChanged?: Prisma.HospitalEhrTransportPolicyUncheckedUpdateManyWithoutTransportChangedByNestedInput
+  ehrLabCodesMapped?: Prisma.HospitalEhrLabCodeMapUncheckedUpdateManyWithoutMappedByNestedInput
+  ehrMedicationCodesMapped?: Prisma.HospitalEhrMedicationCodeMapUncheckedUpdateManyWithoutMappedByNestedInput
+  ehrVitalCodesMapped?: Prisma.HospitalEhrVitalCodeMapUncheckedUpdateManyWithoutMappedByNestedInput
+  externalAiCredentialsChanged?: Prisma.HospitalExternalAiPolicyUncheckedUpdateManyWithoutCredentialChangedByNestedInput
+  externalAiPoliciesChanged?: Prisma.HospitalExternalAiPolicyUncheckedUpdateManyWithoutPolicyChangedByNestedInput
+  hospitalAccountTokens?: Prisma.HospitalAccountAccessTokenUncheckedUpdateManyWithoutUserNestedInput
+  hospitalTransportConfigurations?: Prisma.HospitalInstallationUncheckedUpdateManyWithoutTransportConfiguredByNestedInput
+  hospitalUsernameReservations?: Prisma.HospitalUsernameReservationUncheckedUpdateManyWithoutUserNestedInput
+  operatedHospitalInstallation?: Prisma.HospitalInstallationUncheckedUpdateOneWithoutApplianceOperatorNestedInput
+  caseVisibilityPoliciesChanged?: Prisma.HospitalCaseVisibilityPolicyUncheckedUpdateManyWithoutChangedByNestedInput
+  patientIdentifierPoliciesChanged?: Prisma.HospitalPatientIdentifierPolicyUncheckedUpdateManyWithoutChangedByNestedInput
+  researchOmopApprovalsIssued?: Prisma.ResearchOmopApprovalUncheckedUpdateManyWithoutApprovedByNestedInput
+  researchOmopApprovalsRequested?: Prisma.ResearchOmopApprovalUncheckedUpdateManyWithoutRequesterNestedInput
+}
+
+export type UserCreateWithoutQuickLoginTabletsInput = {
+  id?: string
+  email?: string | null
+  username?: string | null
+  usernameCanonical?: string | null
+  name: string
+  firstName?: string
+  lastName?: string
+  title?: string
+  passwordHash: string
+  role?: $Enums.UserRole
+  accountKind?: $Enums.AccountKind
+  activatedAt?: Date | string | null
+  emailVerifiedAt?: Date | string | null
+  acceptedTermsAt?: Date | string | null
+  acceptedPrivacyAt?: Date | string | null
+  termsVersion?: string | null
+  preferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  preferencesRevision?: number
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  mfaTotpSecretCiphertext?: string | null
+  mfaEnabledAt?: Date | string | null
+  mfaLastTotpStep?: number | null
+  suspendedAt?: Date | string | null
+  recoveryRequiredAt?: Date | string | null
+  deletedAt?: Date | string | null
+  anonymizedAt?: Date | string | null
+  createdAt?: Date | string
+  approvedAt?: Date | string | null
+  institution?: Prisma.InstitutionCreateNestedOneWithoutUsersInput
+  cases?: Prisma.CaseCreateNestedManyWithoutUserInput
+  nurseAssignments?: Prisma.CaseNurseCreateNestedManyWithoutUserInput
+  nurseAssignmentsMade?: Prisma.CaseNurseCreateNestedManyWithoutAssignedByInput
+  caseStaffEntries?: Prisma.CaseStaffLogCreateNestedManyWithoutUserInput
+  caseStaffEntriesMade?: Prisma.CaseStaffLogCreateNestedManyWithoutByInput
+  casePresence?: Prisma.CasePresenceCreateNestedManyWithoutUserInput
+  theatreShifts?: Prisma.TheatreNurseShiftCreateNestedManyWithoutUserInput
+  theatreShiftsAssigned?: Prisma.TheatreNurseShiftCreateNestedManyWithoutAssignedByInput
+  casesCreated?: Prisma.CaseCreateNestedManyWithoutCreatedByInput
+  roleRequests?: Prisma.RoleRequestCreateNestedManyWithoutUserInput
+  institutionChangeRequests?: Prisma.InstitutionChangeRequestCreateNestedManyWithoutUserInput
+  transfersSent?: Prisma.CaseTransferCreateNestedManyWithoutFromUserInput
+  transfersReceived?: Prisma.CaseTransferCreateNestedManyWithoutToUserInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenCreateNestedManyWithoutUserInput
+  researchCohorts?: Prisma.ResearchCohortCreateNestedManyWithoutOwnerInput
+  researchExports?: Prisma.ResearchExportCreateNestedManyWithoutOwnerInput
+  researchAccessGrants?: Prisma.ResearchAccessGrantCreateNestedManyWithoutUserInput
+  researchGrantsIssued?: Prisma.ResearchAccessGrantCreateNestedManyWithoutGrantedByInput
+  researchSelfAuthorizations?: Prisma.ResearchSelfAuthorizationCreateNestedManyWithoutUserInput
+  clinicalRuleReviews?: Prisma.ClinicalRuleReviewCreateNestedManyWithoutReviewerInput
+  clinicalPresetsCreated?: Prisma.ClinicalPresetCreateNestedManyWithoutCreatedByInput
+  clinicalPresetsPublished?: Prisma.ClinicalPresetCreateNestedManyWithoutPublishedByInput
+  clinicalPublicationsConfirmed?: Prisma.ClinicalRulesetPublicationEvidenceCreateNestedManyWithoutConfirmedByInput
+  clinicalPresetsOwned?: Prisma.ClinicalPresetCreateNestedManyWithoutOwnerUserInput
+  clinicalPresetSelections?: Prisma.UserClinicalPresetSelectionCreateNestedManyWithoutUserInput
+  platformPresetSelections?: Prisma.PlatformClinicalPresetSelectionCreateNestedManyWithoutSelectedByInput
+  institutionPresetSelections?: Prisma.InstitutionClinicalPresetSelectionCreateNestedManyWithoutSelectedByInput
+  clinicalOverridesToReview?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutDesignatedReviewerInput
+  clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutHodApproverInput
+  clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
+  passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
+  mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
+  legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
+  clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyCreateNestedManyWithoutChangedByInput
+  ehrTransportCredentialsChanged?: Prisma.HospitalEhrTransportPolicyCreateNestedManyWithoutCredentialChangedByInput
+  ehrTransportPoliciesChanged?: Prisma.HospitalEhrTransportPolicyCreateNestedManyWithoutTransportChangedByInput
+  ehrLabCodesMapped?: Prisma.HospitalEhrLabCodeMapCreateNestedManyWithoutMappedByInput
+  ehrMedicationCodesMapped?: Prisma.HospitalEhrMedicationCodeMapCreateNestedManyWithoutMappedByInput
+  ehrVitalCodesMapped?: Prisma.HospitalEhrVitalCodeMapCreateNestedManyWithoutMappedByInput
+  externalAiCredentialsChanged?: Prisma.HospitalExternalAiPolicyCreateNestedManyWithoutCredentialChangedByInput
+  externalAiPoliciesChanged?: Prisma.HospitalExternalAiPolicyCreateNestedManyWithoutPolicyChangedByInput
+  hospitalAccountTokens?: Prisma.HospitalAccountAccessTokenCreateNestedManyWithoutUserInput
+  hospitalTransportConfigurations?: Prisma.HospitalInstallationCreateNestedManyWithoutTransportConfiguredByInput
+  hospitalUsernameReservations?: Prisma.HospitalUsernameReservationCreateNestedManyWithoutUserInput
+  operatedHospitalInstallation?: Prisma.HospitalInstallationCreateNestedOneWithoutApplianceOperatorInput
+  caseVisibilityPoliciesChanged?: Prisma.HospitalCaseVisibilityPolicyCreateNestedManyWithoutChangedByInput
+  patientIdentifierPoliciesChanged?: Prisma.HospitalPatientIdentifierPolicyCreateNestedManyWithoutChangedByInput
+  researchOmopApprovalsIssued?: Prisma.ResearchOmopApprovalCreateNestedManyWithoutApprovedByInput
+  researchOmopApprovalsRequested?: Prisma.ResearchOmopApprovalCreateNestedManyWithoutRequesterInput
+}
+
+export type UserUncheckedCreateWithoutQuickLoginTabletsInput = {
+  id?: string
+  email?: string | null
+  username?: string | null
+  usernameCanonical?: string | null
+  name: string
+  firstName?: string
+  lastName?: string
+  title?: string
+  passwordHash: string
+  role?: $Enums.UserRole
+  accountKind?: $Enums.AccountKind
+  institutionId?: string | null
+  activatedAt?: Date | string | null
+  emailVerifiedAt?: Date | string | null
+  acceptedTermsAt?: Date | string | null
+  acceptedPrivacyAt?: Date | string | null
+  termsVersion?: string | null
+  preferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  preferencesRevision?: number
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  mfaTotpSecretCiphertext?: string | null
+  mfaEnabledAt?: Date | string | null
+  mfaLastTotpStep?: number | null
+  suspendedAt?: Date | string | null
+  recoveryRequiredAt?: Date | string | null
+  deletedAt?: Date | string | null
+  anonymizedAt?: Date | string | null
+  createdAt?: Date | string
+  approvedAt?: Date | string | null
+  cases?: Prisma.CaseUncheckedCreateNestedManyWithoutUserInput
+  nurseAssignments?: Prisma.CaseNurseUncheckedCreateNestedManyWithoutUserInput
+  nurseAssignmentsMade?: Prisma.CaseNurseUncheckedCreateNestedManyWithoutAssignedByInput
+  caseStaffEntries?: Prisma.CaseStaffLogUncheckedCreateNestedManyWithoutUserInput
+  caseStaffEntriesMade?: Prisma.CaseStaffLogUncheckedCreateNestedManyWithoutByInput
+  casePresence?: Prisma.CasePresenceUncheckedCreateNestedManyWithoutUserInput
+  theatreShifts?: Prisma.TheatreNurseShiftUncheckedCreateNestedManyWithoutUserInput
+  theatreShiftsAssigned?: Prisma.TheatreNurseShiftUncheckedCreateNestedManyWithoutAssignedByInput
+  casesCreated?: Prisma.CaseUncheckedCreateNestedManyWithoutCreatedByInput
+  roleRequests?: Prisma.RoleRequestUncheckedCreateNestedManyWithoutUserInput
+  institutionChangeRequests?: Prisma.InstitutionChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  transfersSent?: Prisma.CaseTransferUncheckedCreateNestedManyWithoutFromUserInput
+  transfersReceived?: Prisma.CaseTransferUncheckedCreateNestedManyWithoutToUserInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenUncheckedCreateNestedManyWithoutUserInput
+  researchCohorts?: Prisma.ResearchCohortUncheckedCreateNestedManyWithoutOwnerInput
+  researchExports?: Prisma.ResearchExportUncheckedCreateNestedManyWithoutOwnerInput
+  researchAccessGrants?: Prisma.ResearchAccessGrantUncheckedCreateNestedManyWithoutUserInput
+  researchGrantsIssued?: Prisma.ResearchAccessGrantUncheckedCreateNestedManyWithoutGrantedByInput
+  researchSelfAuthorizations?: Prisma.ResearchSelfAuthorizationUncheckedCreateNestedManyWithoutUserInput
+  clinicalRuleReviews?: Prisma.ClinicalRuleReviewUncheckedCreateNestedManyWithoutReviewerInput
+  clinicalPresetsCreated?: Prisma.ClinicalPresetUncheckedCreateNestedManyWithoutCreatedByInput
+  clinicalPresetsPublished?: Prisma.ClinicalPresetUncheckedCreateNestedManyWithoutPublishedByInput
+  clinicalPublicationsConfirmed?: Prisma.ClinicalRulesetPublicationEvidenceUncheckedCreateNestedManyWithoutConfirmedByInput
+  clinicalPresetsOwned?: Prisma.ClinicalPresetUncheckedCreateNestedManyWithoutOwnerUserInput
+  clinicalPresetSelections?: Prisma.UserClinicalPresetSelectionUncheckedCreateNestedManyWithoutUserInput
+  platformPresetSelections?: Prisma.PlatformClinicalPresetSelectionUncheckedCreateNestedManyWithoutSelectedByInput
+  institutionPresetSelections?: Prisma.InstitutionClinicalPresetSelectionUncheckedCreateNestedManyWithoutSelectedByInput
+  clinicalOverridesToReview?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutDesignatedReviewerInput
+  clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutHodApproverInput
+  clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
+  passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
+  mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
+  legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
+  clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedCreateNestedManyWithoutChangedByInput
+  ehrTransportCredentialsChanged?: Prisma.HospitalEhrTransportPolicyUncheckedCreateNestedManyWithoutCredentialChangedByInput
+  ehrTransportPoliciesChanged?: Prisma.HospitalEhrTransportPolicyUncheckedCreateNestedManyWithoutTransportChangedByInput
+  ehrLabCodesMapped?: Prisma.HospitalEhrLabCodeMapUncheckedCreateNestedManyWithoutMappedByInput
+  ehrMedicationCodesMapped?: Prisma.HospitalEhrMedicationCodeMapUncheckedCreateNestedManyWithoutMappedByInput
+  ehrVitalCodesMapped?: Prisma.HospitalEhrVitalCodeMapUncheckedCreateNestedManyWithoutMappedByInput
+  externalAiCredentialsChanged?: Prisma.HospitalExternalAiPolicyUncheckedCreateNestedManyWithoutCredentialChangedByInput
+  externalAiPoliciesChanged?: Prisma.HospitalExternalAiPolicyUncheckedCreateNestedManyWithoutPolicyChangedByInput
+  hospitalAccountTokens?: Prisma.HospitalAccountAccessTokenUncheckedCreateNestedManyWithoutUserInput
+  hospitalTransportConfigurations?: Prisma.HospitalInstallationUncheckedCreateNestedManyWithoutTransportConfiguredByInput
+  hospitalUsernameReservations?: Prisma.HospitalUsernameReservationUncheckedCreateNestedManyWithoutUserInput
+  operatedHospitalInstallation?: Prisma.HospitalInstallationUncheckedCreateNestedOneWithoutApplianceOperatorInput
+  caseVisibilityPoliciesChanged?: Prisma.HospitalCaseVisibilityPolicyUncheckedCreateNestedManyWithoutChangedByInput
+  patientIdentifierPoliciesChanged?: Prisma.HospitalPatientIdentifierPolicyUncheckedCreateNestedManyWithoutChangedByInput
+  researchOmopApprovalsIssued?: Prisma.ResearchOmopApprovalUncheckedCreateNestedManyWithoutApprovedByInput
+  researchOmopApprovalsRequested?: Prisma.ResearchOmopApprovalUncheckedCreateNestedManyWithoutRequesterInput
+}
+
+export type UserCreateOrConnectWithoutQuickLoginTabletsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuickLoginTabletsInput, Prisma.UserUncheckedCreateWithoutQuickLoginTabletsInput>
+}
+
+export type UserUpsertWithoutQuickLoginTabletsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutQuickLoginTabletsInput, Prisma.UserUncheckedUpdateWithoutQuickLoginTabletsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuickLoginTabletsInput, Prisma.UserUncheckedCreateWithoutQuickLoginTabletsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutQuickLoginTabletsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutQuickLoginTabletsInput, Prisma.UserUncheckedUpdateWithoutQuickLoginTabletsInput>
+}
+
+export type UserUpdateWithoutQuickLoginTabletsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  usernameCanonical?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  accountKind?: Prisma.EnumAccountKindFieldUpdateOperationsInput | $Enums.AccountKind
+  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  acceptedTermsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  acceptedPrivacyAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  preferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  preferencesRevision?: Prisma.IntFieldUpdateOperationsInput | number
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaTotpSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaLastTotpStep?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  recoveryRequiredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  anonymizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  institution?: Prisma.InstitutionUpdateOneWithoutUsersNestedInput
+  cases?: Prisma.CaseUpdateManyWithoutUserNestedInput
+  nurseAssignments?: Prisma.CaseNurseUpdateManyWithoutUserNestedInput
+  nurseAssignmentsMade?: Prisma.CaseNurseUpdateManyWithoutAssignedByNestedInput
+  caseStaffEntries?: Prisma.CaseStaffLogUpdateManyWithoutUserNestedInput
+  caseStaffEntriesMade?: Prisma.CaseStaffLogUpdateManyWithoutByNestedInput
+  casePresence?: Prisma.CasePresenceUpdateManyWithoutUserNestedInput
+  theatreShifts?: Prisma.TheatreNurseShiftUpdateManyWithoutUserNestedInput
+  theatreShiftsAssigned?: Prisma.TheatreNurseShiftUpdateManyWithoutAssignedByNestedInput
+  casesCreated?: Prisma.CaseUpdateManyWithoutCreatedByNestedInput
+  roleRequests?: Prisma.RoleRequestUpdateManyWithoutUserNestedInput
+  institutionChangeRequests?: Prisma.InstitutionChangeRequestUpdateManyWithoutUserNestedInput
+  transfersSent?: Prisma.CaseTransferUpdateManyWithoutFromUserNestedInput
+  transfersReceived?: Prisma.CaseTransferUpdateManyWithoutToUserNestedInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenUpdateManyWithoutUserNestedInput
+  researchCohorts?: Prisma.ResearchCohortUpdateManyWithoutOwnerNestedInput
+  researchExports?: Prisma.ResearchExportUpdateManyWithoutOwnerNestedInput
+  researchAccessGrants?: Prisma.ResearchAccessGrantUpdateManyWithoutUserNestedInput
+  researchGrantsIssued?: Prisma.ResearchAccessGrantUpdateManyWithoutGrantedByNestedInput
+  researchSelfAuthorizations?: Prisma.ResearchSelfAuthorizationUpdateManyWithoutUserNestedInput
+  clinicalRuleReviews?: Prisma.ClinicalRuleReviewUpdateManyWithoutReviewerNestedInput
+  clinicalPresetsCreated?: Prisma.ClinicalPresetUpdateManyWithoutCreatedByNestedInput
+  clinicalPresetsPublished?: Prisma.ClinicalPresetUpdateManyWithoutPublishedByNestedInput
+  clinicalPublicationsConfirmed?: Prisma.ClinicalRulesetPublicationEvidenceUpdateManyWithoutConfirmedByNestedInput
+  clinicalPresetsOwned?: Prisma.ClinicalPresetUpdateManyWithoutOwnerUserNestedInput
+  clinicalPresetSelections?: Prisma.UserClinicalPresetSelectionUpdateManyWithoutUserNestedInput
+  platformPresetSelections?: Prisma.PlatformClinicalPresetSelectionUpdateManyWithoutSelectedByNestedInput
+  institutionPresetSelections?: Prisma.InstitutionClinicalPresetSelectionUpdateManyWithoutSelectedByNestedInput
+  clinicalOverridesToReview?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutDesignatedReviewerNestedInput
+  clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutHodApproverNestedInput
+  clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
+  passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
+  mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
+  legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
+  clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUpdateManyWithoutChangedByNestedInput
+  ehrTransportCredentialsChanged?: Prisma.HospitalEhrTransportPolicyUpdateManyWithoutCredentialChangedByNestedInput
+  ehrTransportPoliciesChanged?: Prisma.HospitalEhrTransportPolicyUpdateManyWithoutTransportChangedByNestedInput
+  ehrLabCodesMapped?: Prisma.HospitalEhrLabCodeMapUpdateManyWithoutMappedByNestedInput
+  ehrMedicationCodesMapped?: Prisma.HospitalEhrMedicationCodeMapUpdateManyWithoutMappedByNestedInput
+  ehrVitalCodesMapped?: Prisma.HospitalEhrVitalCodeMapUpdateManyWithoutMappedByNestedInput
+  externalAiCredentialsChanged?: Prisma.HospitalExternalAiPolicyUpdateManyWithoutCredentialChangedByNestedInput
+  externalAiPoliciesChanged?: Prisma.HospitalExternalAiPolicyUpdateManyWithoutPolicyChangedByNestedInput
+  hospitalAccountTokens?: Prisma.HospitalAccountAccessTokenUpdateManyWithoutUserNestedInput
+  hospitalTransportConfigurations?: Prisma.HospitalInstallationUpdateManyWithoutTransportConfiguredByNestedInput
+  hospitalUsernameReservations?: Prisma.HospitalUsernameReservationUpdateManyWithoutUserNestedInput
+  operatedHospitalInstallation?: Prisma.HospitalInstallationUpdateOneWithoutApplianceOperatorNestedInput
+  caseVisibilityPoliciesChanged?: Prisma.HospitalCaseVisibilityPolicyUpdateManyWithoutChangedByNestedInput
+  patientIdentifierPoliciesChanged?: Prisma.HospitalPatientIdentifierPolicyUpdateManyWithoutChangedByNestedInput
+  researchOmopApprovalsIssued?: Prisma.ResearchOmopApprovalUpdateManyWithoutApprovedByNestedInput
+  researchOmopApprovalsRequested?: Prisma.ResearchOmopApprovalUpdateManyWithoutRequesterNestedInput
+}
+
+export type UserUncheckedUpdateWithoutQuickLoginTabletsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  usernameCanonical?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  accountKind?: Prisma.EnumAccountKindFieldUpdateOperationsInput | $Enums.AccountKind
+  institutionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  acceptedTermsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  acceptedPrivacyAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  preferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  preferencesRevision?: Prisma.IntFieldUpdateOperationsInput | number
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaTotpSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaLastTotpStep?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  recoveryRequiredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  anonymizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cases?: Prisma.CaseUncheckedUpdateManyWithoutUserNestedInput
+  nurseAssignments?: Prisma.CaseNurseUncheckedUpdateManyWithoutUserNestedInput
+  nurseAssignmentsMade?: Prisma.CaseNurseUncheckedUpdateManyWithoutAssignedByNestedInput
+  caseStaffEntries?: Prisma.CaseStaffLogUncheckedUpdateManyWithoutUserNestedInput
+  caseStaffEntriesMade?: Prisma.CaseStaffLogUncheckedUpdateManyWithoutByNestedInput
+  casePresence?: Prisma.CasePresenceUncheckedUpdateManyWithoutUserNestedInput
+  theatreShifts?: Prisma.TheatreNurseShiftUncheckedUpdateManyWithoutUserNestedInput
+  theatreShiftsAssigned?: Prisma.TheatreNurseShiftUncheckedUpdateManyWithoutAssignedByNestedInput
+  casesCreated?: Prisma.CaseUncheckedUpdateManyWithoutCreatedByNestedInput
+  roleRequests?: Prisma.RoleRequestUncheckedUpdateManyWithoutUserNestedInput
+  institutionChangeRequests?: Prisma.InstitutionChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  transfersSent?: Prisma.CaseTransferUncheckedUpdateManyWithoutFromUserNestedInput
+  transfersReceived?: Prisma.CaseTransferUncheckedUpdateManyWithoutToUserNestedInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenUncheckedUpdateManyWithoutUserNestedInput
+  researchCohorts?: Prisma.ResearchCohortUncheckedUpdateManyWithoutOwnerNestedInput
+  researchExports?: Prisma.ResearchExportUncheckedUpdateManyWithoutOwnerNestedInput
+  researchAccessGrants?: Prisma.ResearchAccessGrantUncheckedUpdateManyWithoutUserNestedInput
+  researchGrantsIssued?: Prisma.ResearchAccessGrantUncheckedUpdateManyWithoutGrantedByNestedInput
+  researchSelfAuthorizations?: Prisma.ResearchSelfAuthorizationUncheckedUpdateManyWithoutUserNestedInput
+  clinicalRuleReviews?: Prisma.ClinicalRuleReviewUncheckedUpdateManyWithoutReviewerNestedInput
+  clinicalPresetsCreated?: Prisma.ClinicalPresetUncheckedUpdateManyWithoutCreatedByNestedInput
+  clinicalPresetsPublished?: Prisma.ClinicalPresetUncheckedUpdateManyWithoutPublishedByNestedInput
+  clinicalPublicationsConfirmed?: Prisma.ClinicalRulesetPublicationEvidenceUncheckedUpdateManyWithoutConfirmedByNestedInput
+  clinicalPresetsOwned?: Prisma.ClinicalPresetUncheckedUpdateManyWithoutOwnerUserNestedInput
+  clinicalPresetSelections?: Prisma.UserClinicalPresetSelectionUncheckedUpdateManyWithoutUserNestedInput
+  platformPresetSelections?: Prisma.PlatformClinicalPresetSelectionUncheckedUpdateManyWithoutSelectedByNestedInput
+  institutionPresetSelections?: Prisma.InstitutionClinicalPresetSelectionUncheckedUpdateManyWithoutSelectedByNestedInput
+  clinicalOverridesToReview?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutDesignatedReviewerNestedInput
+  clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutHodApproverNestedInput
+  clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
+  passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
+  mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
+  legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
+  clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedUpdateManyWithoutChangedByNestedInput
+  ehrTransportCredentialsChanged?: Prisma.HospitalEhrTransportPolicyUncheckedUpdateManyWithoutCredentialChangedByNestedInput
+  ehrTransportPoliciesChanged?: Prisma.HospitalEhrTransportPolicyUncheckedUpdateManyWithoutTransportChangedByNestedInput
+  ehrLabCodesMapped?: Prisma.HospitalEhrLabCodeMapUncheckedUpdateManyWithoutMappedByNestedInput
+  ehrMedicationCodesMapped?: Prisma.HospitalEhrMedicationCodeMapUncheckedUpdateManyWithoutMappedByNestedInput
+  ehrVitalCodesMapped?: Prisma.HospitalEhrVitalCodeMapUncheckedUpdateManyWithoutMappedByNestedInput
+  externalAiCredentialsChanged?: Prisma.HospitalExternalAiPolicyUncheckedUpdateManyWithoutCredentialChangedByNestedInput
+  externalAiPoliciesChanged?: Prisma.HospitalExternalAiPolicyUncheckedUpdateManyWithoutPolicyChangedByNestedInput
+  hospitalAccountTokens?: Prisma.HospitalAccountAccessTokenUncheckedUpdateManyWithoutUserNestedInput
+  hospitalTransportConfigurations?: Prisma.HospitalInstallationUncheckedUpdateManyWithoutTransportConfiguredByNestedInput
+  hospitalUsernameReservations?: Prisma.HospitalUsernameReservationUncheckedUpdateManyWithoutUserNestedInput
+  operatedHospitalInstallation?: Prisma.HospitalInstallationUncheckedUpdateOneWithoutApplianceOperatorNestedInput
+  caseVisibilityPoliciesChanged?: Prisma.HospitalCaseVisibilityPolicyUncheckedUpdateManyWithoutChangedByNestedInput
+  patientIdentifierPoliciesChanged?: Prisma.HospitalPatientIdentifierPolicyUncheckedUpdateManyWithoutChangedByNestedInput
+  researchOmopApprovalsIssued?: Prisma.ResearchOmopApprovalUncheckedUpdateManyWithoutApprovedByNestedInput
+  researchOmopApprovalsRequested?: Prisma.ResearchOmopApprovalUncheckedUpdateManyWithoutRequesterNestedInput
+}
+
+export type UserCreateWithoutQuickLoginPinInput = {
+  id?: string
+  email?: string | null
+  username?: string | null
+  usernameCanonical?: string | null
+  name: string
+  firstName?: string
+  lastName?: string
+  title?: string
+  passwordHash: string
+  role?: $Enums.UserRole
+  accountKind?: $Enums.AccountKind
+  activatedAt?: Date | string | null
+  emailVerifiedAt?: Date | string | null
+  acceptedTermsAt?: Date | string | null
+  acceptedPrivacyAt?: Date | string | null
+  termsVersion?: string | null
+  preferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  preferencesRevision?: number
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  mfaTotpSecretCiphertext?: string | null
+  mfaEnabledAt?: Date | string | null
+  mfaLastTotpStep?: number | null
+  suspendedAt?: Date | string | null
+  recoveryRequiredAt?: Date | string | null
+  deletedAt?: Date | string | null
+  anonymizedAt?: Date | string | null
+  createdAt?: Date | string
+  approvedAt?: Date | string | null
+  institution?: Prisma.InstitutionCreateNestedOneWithoutUsersInput
+  cases?: Prisma.CaseCreateNestedManyWithoutUserInput
+  nurseAssignments?: Prisma.CaseNurseCreateNestedManyWithoutUserInput
+  nurseAssignmentsMade?: Prisma.CaseNurseCreateNestedManyWithoutAssignedByInput
+  caseStaffEntries?: Prisma.CaseStaffLogCreateNestedManyWithoutUserInput
+  caseStaffEntriesMade?: Prisma.CaseStaffLogCreateNestedManyWithoutByInput
+  casePresence?: Prisma.CasePresenceCreateNestedManyWithoutUserInput
+  theatreShifts?: Prisma.TheatreNurseShiftCreateNestedManyWithoutUserInput
+  theatreShiftsAssigned?: Prisma.TheatreNurseShiftCreateNestedManyWithoutAssignedByInput
+  casesCreated?: Prisma.CaseCreateNestedManyWithoutCreatedByInput
+  roleRequests?: Prisma.RoleRequestCreateNestedManyWithoutUserInput
+  institutionChangeRequests?: Prisma.InstitutionChangeRequestCreateNestedManyWithoutUserInput
+  transfersSent?: Prisma.CaseTransferCreateNestedManyWithoutFromUserInput
+  transfersReceived?: Prisma.CaseTransferCreateNestedManyWithoutToUserInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenCreateNestedManyWithoutUserInput
+  researchCohorts?: Prisma.ResearchCohortCreateNestedManyWithoutOwnerInput
+  researchExports?: Prisma.ResearchExportCreateNestedManyWithoutOwnerInput
+  researchAccessGrants?: Prisma.ResearchAccessGrantCreateNestedManyWithoutUserInput
+  researchGrantsIssued?: Prisma.ResearchAccessGrantCreateNestedManyWithoutGrantedByInput
+  researchSelfAuthorizations?: Prisma.ResearchSelfAuthorizationCreateNestedManyWithoutUserInput
+  clinicalRuleReviews?: Prisma.ClinicalRuleReviewCreateNestedManyWithoutReviewerInput
+  clinicalPresetsCreated?: Prisma.ClinicalPresetCreateNestedManyWithoutCreatedByInput
+  clinicalPresetsPublished?: Prisma.ClinicalPresetCreateNestedManyWithoutPublishedByInput
+  clinicalPublicationsConfirmed?: Prisma.ClinicalRulesetPublicationEvidenceCreateNestedManyWithoutConfirmedByInput
+  clinicalPresetsOwned?: Prisma.ClinicalPresetCreateNestedManyWithoutOwnerUserInput
+  clinicalPresetSelections?: Prisma.UserClinicalPresetSelectionCreateNestedManyWithoutUserInput
+  platformPresetSelections?: Prisma.PlatformClinicalPresetSelectionCreateNestedManyWithoutSelectedByInput
+  institutionPresetSelections?: Prisma.InstitutionClinicalPresetSelectionCreateNestedManyWithoutSelectedByInput
+  clinicalOverridesToReview?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutDesignatedReviewerInput
+  clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutHodApproverInput
+  clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
+  passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
+  mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
+  mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
+  legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
+  clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyCreateNestedManyWithoutChangedByInput
+  ehrTransportCredentialsChanged?: Prisma.HospitalEhrTransportPolicyCreateNestedManyWithoutCredentialChangedByInput
+  ehrTransportPoliciesChanged?: Prisma.HospitalEhrTransportPolicyCreateNestedManyWithoutTransportChangedByInput
+  ehrLabCodesMapped?: Prisma.HospitalEhrLabCodeMapCreateNestedManyWithoutMappedByInput
+  ehrMedicationCodesMapped?: Prisma.HospitalEhrMedicationCodeMapCreateNestedManyWithoutMappedByInput
+  ehrVitalCodesMapped?: Prisma.HospitalEhrVitalCodeMapCreateNestedManyWithoutMappedByInput
+  externalAiCredentialsChanged?: Prisma.HospitalExternalAiPolicyCreateNestedManyWithoutCredentialChangedByInput
+  externalAiPoliciesChanged?: Prisma.HospitalExternalAiPolicyCreateNestedManyWithoutPolicyChangedByInput
+  hospitalAccountTokens?: Prisma.HospitalAccountAccessTokenCreateNestedManyWithoutUserInput
+  hospitalTransportConfigurations?: Prisma.HospitalInstallationCreateNestedManyWithoutTransportConfiguredByInput
+  hospitalUsernameReservations?: Prisma.HospitalUsernameReservationCreateNestedManyWithoutUserInput
+  operatedHospitalInstallation?: Prisma.HospitalInstallationCreateNestedOneWithoutApplianceOperatorInput
+  caseVisibilityPoliciesChanged?: Prisma.HospitalCaseVisibilityPolicyCreateNestedManyWithoutChangedByInput
+  patientIdentifierPoliciesChanged?: Prisma.HospitalPatientIdentifierPolicyCreateNestedManyWithoutChangedByInput
+  researchOmopApprovalsIssued?: Prisma.ResearchOmopApprovalCreateNestedManyWithoutApprovedByInput
+  researchOmopApprovalsRequested?: Prisma.ResearchOmopApprovalCreateNestedManyWithoutRequesterInput
+}
+
+export type UserUncheckedCreateWithoutQuickLoginPinInput = {
+  id?: string
+  email?: string | null
+  username?: string | null
+  usernameCanonical?: string | null
+  name: string
+  firstName?: string
+  lastName?: string
+  title?: string
+  passwordHash: string
+  role?: $Enums.UserRole
+  accountKind?: $Enums.AccountKind
+  institutionId?: string | null
+  activatedAt?: Date | string | null
+  emailVerifiedAt?: Date | string | null
+  acceptedTermsAt?: Date | string | null
+  acceptedPrivacyAt?: Date | string | null
+  termsVersion?: string | null
+  preferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  preferencesRevision?: number
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  mfaTotpSecretCiphertext?: string | null
+  mfaEnabledAt?: Date | string | null
+  mfaLastTotpStep?: number | null
+  suspendedAt?: Date | string | null
+  recoveryRequiredAt?: Date | string | null
+  deletedAt?: Date | string | null
+  anonymizedAt?: Date | string | null
+  createdAt?: Date | string
+  approvedAt?: Date | string | null
+  cases?: Prisma.CaseUncheckedCreateNestedManyWithoutUserInput
+  nurseAssignments?: Prisma.CaseNurseUncheckedCreateNestedManyWithoutUserInput
+  nurseAssignmentsMade?: Prisma.CaseNurseUncheckedCreateNestedManyWithoutAssignedByInput
+  caseStaffEntries?: Prisma.CaseStaffLogUncheckedCreateNestedManyWithoutUserInput
+  caseStaffEntriesMade?: Prisma.CaseStaffLogUncheckedCreateNestedManyWithoutByInput
+  casePresence?: Prisma.CasePresenceUncheckedCreateNestedManyWithoutUserInput
+  theatreShifts?: Prisma.TheatreNurseShiftUncheckedCreateNestedManyWithoutUserInput
+  theatreShiftsAssigned?: Prisma.TheatreNurseShiftUncheckedCreateNestedManyWithoutAssignedByInput
+  casesCreated?: Prisma.CaseUncheckedCreateNestedManyWithoutCreatedByInput
+  roleRequests?: Prisma.RoleRequestUncheckedCreateNestedManyWithoutUserInput
+  institutionChangeRequests?: Prisma.InstitutionChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  transfersSent?: Prisma.CaseTransferUncheckedCreateNestedManyWithoutFromUserInput
+  transfersReceived?: Prisma.CaseTransferUncheckedCreateNestedManyWithoutToUserInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenUncheckedCreateNestedManyWithoutUserInput
+  researchCohorts?: Prisma.ResearchCohortUncheckedCreateNestedManyWithoutOwnerInput
+  researchExports?: Prisma.ResearchExportUncheckedCreateNestedManyWithoutOwnerInput
+  researchAccessGrants?: Prisma.ResearchAccessGrantUncheckedCreateNestedManyWithoutUserInput
+  researchGrantsIssued?: Prisma.ResearchAccessGrantUncheckedCreateNestedManyWithoutGrantedByInput
+  researchSelfAuthorizations?: Prisma.ResearchSelfAuthorizationUncheckedCreateNestedManyWithoutUserInput
+  clinicalRuleReviews?: Prisma.ClinicalRuleReviewUncheckedCreateNestedManyWithoutReviewerInput
+  clinicalPresetsCreated?: Prisma.ClinicalPresetUncheckedCreateNestedManyWithoutCreatedByInput
+  clinicalPresetsPublished?: Prisma.ClinicalPresetUncheckedCreateNestedManyWithoutPublishedByInput
+  clinicalPublicationsConfirmed?: Prisma.ClinicalRulesetPublicationEvidenceUncheckedCreateNestedManyWithoutConfirmedByInput
+  clinicalPresetsOwned?: Prisma.ClinicalPresetUncheckedCreateNestedManyWithoutOwnerUserInput
+  clinicalPresetSelections?: Prisma.UserClinicalPresetSelectionUncheckedCreateNestedManyWithoutUserInput
+  platformPresetSelections?: Prisma.PlatformClinicalPresetSelectionUncheckedCreateNestedManyWithoutSelectedByInput
+  institutionPresetSelections?: Prisma.InstitutionClinicalPresetSelectionUncheckedCreateNestedManyWithoutSelectedByInput
+  clinicalOverridesToReview?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutDesignatedReviewerInput
+  clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutHodApproverInput
+  clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
+  passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
+  mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
+  mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
+  legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
+  clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedCreateNestedManyWithoutChangedByInput
+  ehrTransportCredentialsChanged?: Prisma.HospitalEhrTransportPolicyUncheckedCreateNestedManyWithoutCredentialChangedByInput
+  ehrTransportPoliciesChanged?: Prisma.HospitalEhrTransportPolicyUncheckedCreateNestedManyWithoutTransportChangedByInput
+  ehrLabCodesMapped?: Prisma.HospitalEhrLabCodeMapUncheckedCreateNestedManyWithoutMappedByInput
+  ehrMedicationCodesMapped?: Prisma.HospitalEhrMedicationCodeMapUncheckedCreateNestedManyWithoutMappedByInput
+  ehrVitalCodesMapped?: Prisma.HospitalEhrVitalCodeMapUncheckedCreateNestedManyWithoutMappedByInput
+  externalAiCredentialsChanged?: Prisma.HospitalExternalAiPolicyUncheckedCreateNestedManyWithoutCredentialChangedByInput
+  externalAiPoliciesChanged?: Prisma.HospitalExternalAiPolicyUncheckedCreateNestedManyWithoutPolicyChangedByInput
+  hospitalAccountTokens?: Prisma.HospitalAccountAccessTokenUncheckedCreateNestedManyWithoutUserInput
+  hospitalTransportConfigurations?: Prisma.HospitalInstallationUncheckedCreateNestedManyWithoutTransportConfiguredByInput
+  hospitalUsernameReservations?: Prisma.HospitalUsernameReservationUncheckedCreateNestedManyWithoutUserInput
+  operatedHospitalInstallation?: Prisma.HospitalInstallationUncheckedCreateNestedOneWithoutApplianceOperatorInput
+  caseVisibilityPoliciesChanged?: Prisma.HospitalCaseVisibilityPolicyUncheckedCreateNestedManyWithoutChangedByInput
+  patientIdentifierPoliciesChanged?: Prisma.HospitalPatientIdentifierPolicyUncheckedCreateNestedManyWithoutChangedByInput
+  researchOmopApprovalsIssued?: Prisma.ResearchOmopApprovalUncheckedCreateNestedManyWithoutApprovedByInput
+  researchOmopApprovalsRequested?: Prisma.ResearchOmopApprovalUncheckedCreateNestedManyWithoutRequesterInput
+}
+
+export type UserCreateOrConnectWithoutQuickLoginPinInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuickLoginPinInput, Prisma.UserUncheckedCreateWithoutQuickLoginPinInput>
+}
+
+export type UserUpsertWithoutQuickLoginPinInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutQuickLoginPinInput, Prisma.UserUncheckedUpdateWithoutQuickLoginPinInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuickLoginPinInput, Prisma.UserUncheckedCreateWithoutQuickLoginPinInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutQuickLoginPinInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutQuickLoginPinInput, Prisma.UserUncheckedUpdateWithoutQuickLoginPinInput>
+}
+
+export type UserUpdateWithoutQuickLoginPinInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  usernameCanonical?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  accountKind?: Prisma.EnumAccountKindFieldUpdateOperationsInput | $Enums.AccountKind
+  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  acceptedTermsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  acceptedPrivacyAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  preferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  preferencesRevision?: Prisma.IntFieldUpdateOperationsInput | number
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaTotpSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaLastTotpStep?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  recoveryRequiredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  anonymizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  institution?: Prisma.InstitutionUpdateOneWithoutUsersNestedInput
+  cases?: Prisma.CaseUpdateManyWithoutUserNestedInput
+  nurseAssignments?: Prisma.CaseNurseUpdateManyWithoutUserNestedInput
+  nurseAssignmentsMade?: Prisma.CaseNurseUpdateManyWithoutAssignedByNestedInput
+  caseStaffEntries?: Prisma.CaseStaffLogUpdateManyWithoutUserNestedInput
+  caseStaffEntriesMade?: Prisma.CaseStaffLogUpdateManyWithoutByNestedInput
+  casePresence?: Prisma.CasePresenceUpdateManyWithoutUserNestedInput
+  theatreShifts?: Prisma.TheatreNurseShiftUpdateManyWithoutUserNestedInput
+  theatreShiftsAssigned?: Prisma.TheatreNurseShiftUpdateManyWithoutAssignedByNestedInput
+  casesCreated?: Prisma.CaseUpdateManyWithoutCreatedByNestedInput
+  roleRequests?: Prisma.RoleRequestUpdateManyWithoutUserNestedInput
+  institutionChangeRequests?: Prisma.InstitutionChangeRequestUpdateManyWithoutUserNestedInput
+  transfersSent?: Prisma.CaseTransferUpdateManyWithoutFromUserNestedInput
+  transfersReceived?: Prisma.CaseTransferUpdateManyWithoutToUserNestedInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenUpdateManyWithoutUserNestedInput
+  researchCohorts?: Prisma.ResearchCohortUpdateManyWithoutOwnerNestedInput
+  researchExports?: Prisma.ResearchExportUpdateManyWithoutOwnerNestedInput
+  researchAccessGrants?: Prisma.ResearchAccessGrantUpdateManyWithoutUserNestedInput
+  researchGrantsIssued?: Prisma.ResearchAccessGrantUpdateManyWithoutGrantedByNestedInput
+  researchSelfAuthorizations?: Prisma.ResearchSelfAuthorizationUpdateManyWithoutUserNestedInput
+  clinicalRuleReviews?: Prisma.ClinicalRuleReviewUpdateManyWithoutReviewerNestedInput
+  clinicalPresetsCreated?: Prisma.ClinicalPresetUpdateManyWithoutCreatedByNestedInput
+  clinicalPresetsPublished?: Prisma.ClinicalPresetUpdateManyWithoutPublishedByNestedInput
+  clinicalPublicationsConfirmed?: Prisma.ClinicalRulesetPublicationEvidenceUpdateManyWithoutConfirmedByNestedInput
+  clinicalPresetsOwned?: Prisma.ClinicalPresetUpdateManyWithoutOwnerUserNestedInput
+  clinicalPresetSelections?: Prisma.UserClinicalPresetSelectionUpdateManyWithoutUserNestedInput
+  platformPresetSelections?: Prisma.PlatformClinicalPresetSelectionUpdateManyWithoutSelectedByNestedInput
+  institutionPresetSelections?: Prisma.InstitutionClinicalPresetSelectionUpdateManyWithoutSelectedByNestedInput
+  clinicalOverridesToReview?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutDesignatedReviewerNestedInput
+  clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutHodApproverNestedInput
+  clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
+  passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
+  mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
+  mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
+  legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
+  clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUpdateManyWithoutChangedByNestedInput
+  ehrTransportCredentialsChanged?: Prisma.HospitalEhrTransportPolicyUpdateManyWithoutCredentialChangedByNestedInput
+  ehrTransportPoliciesChanged?: Prisma.HospitalEhrTransportPolicyUpdateManyWithoutTransportChangedByNestedInput
+  ehrLabCodesMapped?: Prisma.HospitalEhrLabCodeMapUpdateManyWithoutMappedByNestedInput
+  ehrMedicationCodesMapped?: Prisma.HospitalEhrMedicationCodeMapUpdateManyWithoutMappedByNestedInput
+  ehrVitalCodesMapped?: Prisma.HospitalEhrVitalCodeMapUpdateManyWithoutMappedByNestedInput
+  externalAiCredentialsChanged?: Prisma.HospitalExternalAiPolicyUpdateManyWithoutCredentialChangedByNestedInput
+  externalAiPoliciesChanged?: Prisma.HospitalExternalAiPolicyUpdateManyWithoutPolicyChangedByNestedInput
+  hospitalAccountTokens?: Prisma.HospitalAccountAccessTokenUpdateManyWithoutUserNestedInput
+  hospitalTransportConfigurations?: Prisma.HospitalInstallationUpdateManyWithoutTransportConfiguredByNestedInput
+  hospitalUsernameReservations?: Prisma.HospitalUsernameReservationUpdateManyWithoutUserNestedInput
+  operatedHospitalInstallation?: Prisma.HospitalInstallationUpdateOneWithoutApplianceOperatorNestedInput
+  caseVisibilityPoliciesChanged?: Prisma.HospitalCaseVisibilityPolicyUpdateManyWithoutChangedByNestedInput
+  patientIdentifierPoliciesChanged?: Prisma.HospitalPatientIdentifierPolicyUpdateManyWithoutChangedByNestedInput
+  researchOmopApprovalsIssued?: Prisma.ResearchOmopApprovalUpdateManyWithoutApprovedByNestedInput
+  researchOmopApprovalsRequested?: Prisma.ResearchOmopApprovalUpdateManyWithoutRequesterNestedInput
+}
+
+export type UserUncheckedUpdateWithoutQuickLoginPinInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  usernameCanonical?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  accountKind?: Prisma.EnumAccountKindFieldUpdateOperationsInput | $Enums.AccountKind
+  institutionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  acceptedTermsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  acceptedPrivacyAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  preferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  preferencesRevision?: Prisma.IntFieldUpdateOperationsInput | number
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaTotpSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaLastTotpStep?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  recoveryRequiredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  anonymizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cases?: Prisma.CaseUncheckedUpdateManyWithoutUserNestedInput
+  nurseAssignments?: Prisma.CaseNurseUncheckedUpdateManyWithoutUserNestedInput
+  nurseAssignmentsMade?: Prisma.CaseNurseUncheckedUpdateManyWithoutAssignedByNestedInput
+  caseStaffEntries?: Prisma.CaseStaffLogUncheckedUpdateManyWithoutUserNestedInput
+  caseStaffEntriesMade?: Prisma.CaseStaffLogUncheckedUpdateManyWithoutByNestedInput
+  casePresence?: Prisma.CasePresenceUncheckedUpdateManyWithoutUserNestedInput
+  theatreShifts?: Prisma.TheatreNurseShiftUncheckedUpdateManyWithoutUserNestedInput
+  theatreShiftsAssigned?: Prisma.TheatreNurseShiftUncheckedUpdateManyWithoutAssignedByNestedInput
+  casesCreated?: Prisma.CaseUncheckedUpdateManyWithoutCreatedByNestedInput
+  roleRequests?: Prisma.RoleRequestUncheckedUpdateManyWithoutUserNestedInput
+  institutionChangeRequests?: Prisma.InstitutionChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  transfersSent?: Prisma.CaseTransferUncheckedUpdateManyWithoutFromUserNestedInput
+  transfersReceived?: Prisma.CaseTransferUncheckedUpdateManyWithoutToUserNestedInput
+  emailVerificationTokens?: Prisma.EmailVerificationTokenUncheckedUpdateManyWithoutUserNestedInput
+  researchCohorts?: Prisma.ResearchCohortUncheckedUpdateManyWithoutOwnerNestedInput
+  researchExports?: Prisma.ResearchExportUncheckedUpdateManyWithoutOwnerNestedInput
+  researchAccessGrants?: Prisma.ResearchAccessGrantUncheckedUpdateManyWithoutUserNestedInput
+  researchGrantsIssued?: Prisma.ResearchAccessGrantUncheckedUpdateManyWithoutGrantedByNestedInput
+  researchSelfAuthorizations?: Prisma.ResearchSelfAuthorizationUncheckedUpdateManyWithoutUserNestedInput
+  clinicalRuleReviews?: Prisma.ClinicalRuleReviewUncheckedUpdateManyWithoutReviewerNestedInput
+  clinicalPresetsCreated?: Prisma.ClinicalPresetUncheckedUpdateManyWithoutCreatedByNestedInput
+  clinicalPresetsPublished?: Prisma.ClinicalPresetUncheckedUpdateManyWithoutPublishedByNestedInput
+  clinicalPublicationsConfirmed?: Prisma.ClinicalRulesetPublicationEvidenceUncheckedUpdateManyWithoutConfirmedByNestedInput
+  clinicalPresetsOwned?: Prisma.ClinicalPresetUncheckedUpdateManyWithoutOwnerUserNestedInput
+  clinicalPresetSelections?: Prisma.UserClinicalPresetSelectionUncheckedUpdateManyWithoutUserNestedInput
+  platformPresetSelections?: Prisma.PlatformClinicalPresetSelectionUncheckedUpdateManyWithoutSelectedByNestedInput
+  institutionPresetSelections?: Prisma.InstitutionClinicalPresetSelectionUncheckedUpdateManyWithoutSelectedByNestedInput
+  clinicalOverridesToReview?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutDesignatedReviewerNestedInput
+  clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutHodApproverNestedInput
+  clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
+  passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -3231,6 +4009,8 @@ export type UserCreateWithoutMfaLoginChallengesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyCreateNestedManyWithoutChangedByInput
@@ -3314,6 +4094,8 @@ export type UserUncheckedCreateWithoutMfaLoginChallengesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedCreateNestedManyWithoutChangedByInput
@@ -3413,6 +4195,8 @@ export type UserUpdateWithoutMfaLoginChallengesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUpdateManyWithoutChangedByNestedInput
@@ -3496,6 +4280,8 @@ export type UserUncheckedUpdateWithoutMfaLoginChallengesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedUpdateManyWithoutChangedByNestedInput
@@ -3579,6 +4365,8 @@ export type UserCreateWithoutMfaRecoveryCodesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyCreateNestedManyWithoutChangedByInput
@@ -3662,6 +4450,8 @@ export type UserUncheckedCreateWithoutMfaRecoveryCodesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedCreateNestedManyWithoutChangedByInput
@@ -3761,6 +4551,8 @@ export type UserUpdateWithoutMfaRecoveryCodesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUpdateManyWithoutChangedByNestedInput
@@ -3844,6 +4636,8 @@ export type UserUncheckedUpdateWithoutMfaRecoveryCodesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedUpdateManyWithoutChangedByNestedInput
@@ -3927,6 +4721,8 @@ export type UserCreateWithoutLegalAcceptancesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyCreateNestedManyWithoutChangedByInput
@@ -4010,6 +4806,8 @@ export type UserUncheckedCreateWithoutLegalAcceptancesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedCreateNestedManyWithoutChangedByInput
@@ -4109,6 +4907,8 @@ export type UserUpdateWithoutLegalAcceptancesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUpdateManyWithoutChangedByNestedInput
@@ -4192,6 +4992,8 @@ export type UserUncheckedUpdateWithoutLegalAcceptancesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   clinicalGuidancePoliciesChanged?: Prisma.ClinicalGuidancePolicyUncheckedUpdateManyWithoutChangedByNestedInput
@@ -4274,6 +5076,8 @@ export type UserCreateWithoutInstitutionInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -4357,6 +5161,8 @@ export type UserUncheckedCreateWithoutInstitutionInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -4502,6 +5308,8 @@ export type UserCreateWithoutCasesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -4585,6 +5393,8 @@ export type UserUncheckedCreateWithoutCasesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -4673,6 +5483,8 @@ export type UserCreateWithoutCasesCreatedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -4756,6 +5568,8 @@ export type UserUncheckedCreateWithoutCasesCreatedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -4855,6 +5669,8 @@ export type UserUpdateWithoutCasesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -4938,6 +5754,8 @@ export type UserUncheckedUpdateWithoutCasesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -5032,6 +5850,8 @@ export type UserUpdateWithoutCasesCreatedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -5115,6 +5935,8 @@ export type UserUncheckedUpdateWithoutCasesCreatedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -5198,6 +6020,8 @@ export type UserCreateWithoutCaseStaffEntriesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -5281,6 +6105,8 @@ export type UserUncheckedCreateWithoutCaseStaffEntriesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -5369,6 +6195,8 @@ export type UserCreateWithoutCaseStaffEntriesMadeInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -5452,6 +6280,8 @@ export type UserUncheckedCreateWithoutCaseStaffEntriesMadeInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -5551,6 +6381,8 @@ export type UserUpdateWithoutCaseStaffEntriesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -5634,6 +6466,8 @@ export type UserUncheckedUpdateWithoutCaseStaffEntriesInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -5728,6 +6562,8 @@ export type UserUpdateWithoutCaseStaffEntriesMadeInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -5811,6 +6647,8 @@ export type UserUncheckedUpdateWithoutCaseStaffEntriesMadeInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -5894,6 +6732,8 @@ export type UserCreateWithoutNurseAssignmentsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -5977,6 +6817,8 @@ export type UserUncheckedCreateWithoutNurseAssignmentsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -6065,6 +6907,8 @@ export type UserCreateWithoutNurseAssignmentsMadeInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -6148,6 +6992,8 @@ export type UserUncheckedCreateWithoutNurseAssignmentsMadeInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -6247,6 +7093,8 @@ export type UserUpdateWithoutNurseAssignmentsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -6330,6 +7178,8 @@ export type UserUncheckedUpdateWithoutNurseAssignmentsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -6424,6 +7274,8 @@ export type UserUpdateWithoutNurseAssignmentsMadeInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -6507,6 +7359,8 @@ export type UserUncheckedUpdateWithoutNurseAssignmentsMadeInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -6590,6 +7444,8 @@ export type UserCreateWithoutCasePresenceInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -6673,6 +7529,8 @@ export type UserUncheckedCreateWithoutCasePresenceInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -6772,6 +7630,8 @@ export type UserUpdateWithoutCasePresenceInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -6855,6 +7715,8 @@ export type UserUncheckedUpdateWithoutCasePresenceInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -6938,6 +7800,8 @@ export type UserCreateWithoutTheatreShiftsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -7021,6 +7885,8 @@ export type UserUncheckedCreateWithoutTheatreShiftsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -7109,6 +7975,8 @@ export type UserCreateWithoutTheatreShiftsAssignedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -7192,6 +8060,8 @@ export type UserUncheckedCreateWithoutTheatreShiftsAssignedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -7291,6 +8161,8 @@ export type UserUpdateWithoutTheatreShiftsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -7374,6 +8246,8 @@ export type UserUncheckedUpdateWithoutTheatreShiftsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -7468,6 +8342,8 @@ export type UserUpdateWithoutTheatreShiftsAssignedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -7551,6 +8427,8 @@ export type UserUncheckedUpdateWithoutTheatreShiftsAssignedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -7634,6 +8512,8 @@ export type UserCreateWithoutTransfersSentInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -7717,6 +8597,8 @@ export type UserUncheckedCreateWithoutTransfersSentInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -7805,6 +8687,8 @@ export type UserCreateWithoutTransfersReceivedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -7888,6 +8772,8 @@ export type UserUncheckedCreateWithoutTransfersReceivedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -7987,6 +8873,8 @@ export type UserUpdateWithoutTransfersSentInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -8070,6 +8958,8 @@ export type UserUncheckedUpdateWithoutTransfersSentInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -8164,6 +9054,8 @@ export type UserUpdateWithoutTransfersReceivedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -8247,6 +9139,8 @@ export type UserUncheckedUpdateWithoutTransfersReceivedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -8330,6 +9224,8 @@ export type UserCreateWithoutRoleRequestsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -8413,6 +9309,8 @@ export type UserUncheckedCreateWithoutRoleRequestsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -8512,6 +9410,8 @@ export type UserUpdateWithoutRoleRequestsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -8595,6 +9495,8 @@ export type UserUncheckedUpdateWithoutRoleRequestsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -8678,6 +9580,8 @@ export type UserCreateWithoutInstitutionChangeRequestsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -8761,6 +9665,8 @@ export type UserUncheckedCreateWithoutInstitutionChangeRequestsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -8860,6 +9766,8 @@ export type UserUpdateWithoutInstitutionChangeRequestsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -8943,6 +9851,8 @@ export type UserUncheckedUpdateWithoutInstitutionChangeRequestsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -9026,6 +9936,8 @@ export type UserCreateWithoutClinicalRuleReviewsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -9109,6 +10021,8 @@ export type UserUncheckedCreateWithoutClinicalRuleReviewsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -9208,6 +10122,8 @@ export type UserUpdateWithoutClinicalRuleReviewsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -9291,6 +10207,8 @@ export type UserUncheckedUpdateWithoutClinicalRuleReviewsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -9374,6 +10292,8 @@ export type UserCreateWithoutClinicalPresetsOwnedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -9457,6 +10377,8 @@ export type UserUncheckedCreateWithoutClinicalPresetsOwnedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -9545,6 +10467,8 @@ export type UserCreateWithoutClinicalPresetsCreatedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -9628,6 +10552,8 @@ export type UserUncheckedCreateWithoutClinicalPresetsCreatedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -9716,6 +10642,8 @@ export type UserCreateWithoutClinicalPresetsPublishedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -9799,6 +10727,8 @@ export type UserUncheckedCreateWithoutClinicalPresetsPublishedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -9898,6 +10828,8 @@ export type UserUpdateWithoutClinicalPresetsOwnedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -9981,6 +10913,8 @@ export type UserUncheckedUpdateWithoutClinicalPresetsOwnedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -10075,6 +11009,8 @@ export type UserUpdateWithoutClinicalPresetsCreatedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -10158,6 +11094,8 @@ export type UserUncheckedUpdateWithoutClinicalPresetsCreatedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -10252,6 +11190,8 @@ export type UserUpdateWithoutClinicalPresetsPublishedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -10335,6 +11275,8 @@ export type UserUncheckedUpdateWithoutClinicalPresetsPublishedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -10418,6 +11360,8 @@ export type UserCreateWithoutClinicalPublicationsConfirmedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -10501,6 +11445,8 @@ export type UserUncheckedCreateWithoutClinicalPublicationsConfirmedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -10600,6 +11546,8 @@ export type UserUpdateWithoutClinicalPublicationsConfirmedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -10683,6 +11631,8 @@ export type UserUncheckedUpdateWithoutClinicalPublicationsConfirmedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -10766,6 +11716,8 @@ export type UserCreateWithoutPlatformPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -10849,6 +11801,8 @@ export type UserUncheckedCreateWithoutPlatformPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -10948,6 +11902,8 @@ export type UserUpdateWithoutPlatformPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -11031,6 +11987,8 @@ export type UserUncheckedUpdateWithoutPlatformPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -11114,6 +12072,8 @@ export type UserCreateWithoutInstitutionPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -11197,6 +12157,8 @@ export type UserUncheckedCreateWithoutInstitutionPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -11296,6 +12258,8 @@ export type UserUpdateWithoutInstitutionPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -11379,6 +12343,8 @@ export type UserUncheckedUpdateWithoutInstitutionPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -11462,6 +12428,8 @@ export type UserCreateWithoutClinicalPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -11545,6 +12513,8 @@ export type UserUncheckedCreateWithoutClinicalPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -11644,6 +12614,8 @@ export type UserUpdateWithoutClinicalPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -11727,6 +12699,8 @@ export type UserUncheckedUpdateWithoutClinicalPresetSelectionsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -11810,6 +12784,8 @@ export type UserCreateWithoutClinicalOverridesProposedInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutHodApproverInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -11893,6 +12869,8 @@ export type UserUncheckedCreateWithoutClinicalOverridesProposedInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutHodApproverInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -11981,6 +12959,8 @@ export type UserCreateWithoutClinicalOverridesToReviewInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -12064,6 +13044,8 @@ export type UserUncheckedCreateWithoutClinicalOverridesToReviewInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -12152,6 +13134,8 @@ export type UserCreateWithoutClinicalOverridesApprovedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -12235,6 +13219,8 @@ export type UserUncheckedCreateWithoutClinicalOverridesApprovedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -12334,6 +13320,8 @@ export type UserUpdateWithoutClinicalOverridesProposedInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutHodApproverNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -12417,6 +13405,8 @@ export type UserUncheckedUpdateWithoutClinicalOverridesProposedInput = {
   clinicalOverridesApproved?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutHodApproverNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -12511,6 +13501,8 @@ export type UserUpdateWithoutClinicalOverridesToReviewInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -12594,6 +13586,8 @@ export type UserUncheckedUpdateWithoutClinicalOverridesToReviewInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -12688,6 +13682,8 @@ export type UserUpdateWithoutClinicalOverridesApprovedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -12771,6 +13767,8 @@ export type UserUncheckedUpdateWithoutClinicalOverridesApprovedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -12854,6 +13852,8 @@ export type UserCreateWithoutResearchAccessGrantsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -12937,6 +13937,8 @@ export type UserUncheckedCreateWithoutResearchAccessGrantsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -13025,6 +14027,8 @@ export type UserCreateWithoutResearchGrantsIssuedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -13108,6 +14112,8 @@ export type UserUncheckedCreateWithoutResearchGrantsIssuedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -13207,6 +14213,8 @@ export type UserUpdateWithoutResearchAccessGrantsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -13290,6 +14298,8 @@ export type UserUncheckedUpdateWithoutResearchAccessGrantsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -13384,6 +14394,8 @@ export type UserUpdateWithoutResearchGrantsIssuedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -13467,6 +14479,8 @@ export type UserUncheckedUpdateWithoutResearchGrantsIssuedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -13550,6 +14564,8 @@ export type UserCreateWithoutResearchSelfAuthorizationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -13633,6 +14649,8 @@ export type UserUncheckedCreateWithoutResearchSelfAuthorizationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -13732,6 +14750,8 @@ export type UserUpdateWithoutResearchSelfAuthorizationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -13815,6 +14835,8 @@ export type UserUncheckedUpdateWithoutResearchSelfAuthorizationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -13898,6 +14920,8 @@ export type UserCreateWithoutResearchCohortsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -13981,6 +15005,8 @@ export type UserUncheckedCreateWithoutResearchCohortsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -14080,6 +15106,8 @@ export type UserUpdateWithoutResearchCohortsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -14163,6 +15191,8 @@ export type UserUncheckedUpdateWithoutResearchCohortsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -14246,6 +15276,8 @@ export type UserCreateWithoutResearchExportsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -14329,6 +15361,8 @@ export type UserUncheckedCreateWithoutResearchExportsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -14428,6 +15462,8 @@ export type UserUpdateWithoutResearchExportsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -14511,6 +15547,8 @@ export type UserUncheckedUpdateWithoutResearchExportsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -14595,6 +15633,8 @@ export type UserCreateWithoutHospitalUsernameReservationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -14678,6 +15718,8 @@ export type UserUncheckedCreateWithoutHospitalUsernameReservationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -14777,6 +15819,8 @@ export type UserUpdateWithoutHospitalUsernameReservationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -14860,6 +15904,8 @@ export type UserUncheckedUpdateWithoutHospitalUsernameReservationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -14943,6 +15989,8 @@ export type UserCreateWithoutHospitalAccountTokensInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -15026,6 +16074,8 @@ export type UserUncheckedCreateWithoutHospitalAccountTokensInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -15125,6 +16175,8 @@ export type UserUpdateWithoutHospitalAccountTokensInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -15208,6 +16260,8 @@ export type UserUncheckedUpdateWithoutHospitalAccountTokensInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -15291,6 +16345,8 @@ export type UserCreateWithoutHospitalTransportConfigurationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -15374,6 +16430,8 @@ export type UserUncheckedCreateWithoutHospitalTransportConfigurationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -15462,6 +16520,8 @@ export type UserCreateWithoutOperatedHospitalInstallationInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -15545,6 +16605,8 @@ export type UserUncheckedCreateWithoutOperatedHospitalInstallationInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -15644,6 +16706,8 @@ export type UserUpdateWithoutHospitalTransportConfigurationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -15727,6 +16791,8 @@ export type UserUncheckedUpdateWithoutHospitalTransportConfigurationsInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -15821,6 +16887,8 @@ export type UserUpdateWithoutOperatedHospitalInstallationInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -15904,6 +16972,8 @@ export type UserUncheckedUpdateWithoutOperatedHospitalInstallationInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -15987,6 +17057,8 @@ export type UserCreateWithoutClinicalGuidancePoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -16070,6 +17142,8 @@ export type UserUncheckedCreateWithoutClinicalGuidancePoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -16169,6 +17243,8 @@ export type UserUpdateWithoutClinicalGuidancePoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -16252,6 +17328,8 @@ export type UserUncheckedUpdateWithoutClinicalGuidancePoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -16335,6 +17413,8 @@ export type UserCreateWithoutCaseVisibilityPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -16418,6 +17498,8 @@ export type UserUncheckedCreateWithoutCaseVisibilityPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -16517,6 +17599,8 @@ export type UserUpdateWithoutCaseVisibilityPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -16600,6 +17684,8 @@ export type UserUncheckedUpdateWithoutCaseVisibilityPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -16683,6 +17769,8 @@ export type UserCreateWithoutExternalAiCredentialsChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -16766,6 +17854,8 @@ export type UserUncheckedCreateWithoutExternalAiCredentialsChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -16854,6 +17944,8 @@ export type UserCreateWithoutExternalAiPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -16937,6 +18029,8 @@ export type UserUncheckedCreateWithoutExternalAiPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -17036,6 +18130,8 @@ export type UserUpdateWithoutExternalAiCredentialsChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -17119,6 +18215,8 @@ export type UserUncheckedUpdateWithoutExternalAiCredentialsChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -17213,6 +18311,8 @@ export type UserUpdateWithoutExternalAiPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -17296,6 +18396,8 @@ export type UserUncheckedUpdateWithoutExternalAiPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -17379,6 +18481,8 @@ export type UserCreateWithoutPatientIdentifierPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -17462,6 +18566,8 @@ export type UserUncheckedCreateWithoutPatientIdentifierPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -17561,6 +18667,8 @@ export type UserUpdateWithoutPatientIdentifierPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -17644,6 +18752,8 @@ export type UserUncheckedUpdateWithoutPatientIdentifierPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -17727,6 +18837,8 @@ export type UserCreateWithoutEhrTransportCredentialsChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -17810,6 +18922,8 @@ export type UserUncheckedCreateWithoutEhrTransportCredentialsChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -17898,6 +19012,8 @@ export type UserCreateWithoutEhrTransportPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -17981,6 +19097,8 @@ export type UserUncheckedCreateWithoutEhrTransportPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -18080,6 +19198,8 @@ export type UserUpdateWithoutEhrTransportCredentialsChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -18163,6 +19283,8 @@ export type UserUncheckedUpdateWithoutEhrTransportCredentialsChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -18257,6 +19379,8 @@ export type UserUpdateWithoutEhrTransportPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -18340,6 +19464,8 @@ export type UserUncheckedUpdateWithoutEhrTransportPoliciesChangedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -18423,6 +19549,8 @@ export type UserCreateWithoutEhrLabCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -18506,6 +19634,8 @@ export type UserUncheckedCreateWithoutEhrLabCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -18605,6 +19735,8 @@ export type UserUpdateWithoutEhrLabCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -18688,6 +19820,8 @@ export type UserUncheckedUpdateWithoutEhrLabCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -18771,6 +19905,8 @@ export type UserCreateWithoutEhrVitalCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -18854,6 +19990,8 @@ export type UserUncheckedCreateWithoutEhrVitalCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -18953,6 +20091,8 @@ export type UserUpdateWithoutEhrVitalCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -19036,6 +20176,8 @@ export type UserUncheckedUpdateWithoutEhrVitalCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -19119,6 +20261,8 @@ export type UserCreateWithoutResearchOmopApprovalsRequestedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -19202,6 +20346,8 @@ export type UserUncheckedCreateWithoutResearchOmopApprovalsRequestedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -19290,6 +20436,8 @@ export type UserCreateWithoutResearchOmopApprovalsIssuedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -19373,6 +20521,8 @@ export type UserUncheckedCreateWithoutResearchOmopApprovalsIssuedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -19472,6 +20622,8 @@ export type UserUpdateWithoutResearchOmopApprovalsRequestedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -19555,6 +20707,8 @@ export type UserUncheckedUpdateWithoutResearchOmopApprovalsRequestedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -19649,6 +20803,8 @@ export type UserUpdateWithoutResearchOmopApprovalsIssuedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -19732,6 +20888,8 @@ export type UserUncheckedUpdateWithoutResearchOmopApprovalsIssuedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -19815,6 +20973,8 @@ export type UserCreateWithoutEhrMedicationCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceCreateNestedManyWithoutUserInput
@@ -19898,6 +21058,8 @@ export type UserUncheckedCreateWithoutEhrMedicationCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedCreateNestedManyWithoutProposedByInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedCreateNestedOneWithoutUserInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedCreateNestedManyWithoutUserInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedCreateNestedManyWithoutUserInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedCreateNestedManyWithoutUserInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedCreateNestedManyWithoutUserInput
@@ -19997,6 +21159,8 @@ export type UserUpdateWithoutEhrMedicationCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -20080,6 +21244,8 @@ export type UserUncheckedUpdateWithoutEhrMedicationCodesMappedInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -20194,6 +21360,8 @@ export type UserUpdateWithoutInstitutionInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUpdateManyWithoutUserNestedInput
@@ -20277,6 +21445,8 @@ export type UserUncheckedUpdateWithoutInstitutionInput = {
   clinicalOverridesProposed?: Prisma.InstitutionClinicalRuleOverrideUncheckedUpdateManyWithoutProposedByNestedInput
   passwordResetTokens?: Prisma.PasswordResetTokenUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quickLoginPin?: Prisma.QuickLoginPinUncheckedUpdateOneWithoutUserNestedInput
+  quickLoginTablets?: Prisma.QuickLoginTabletUserUncheckedUpdateManyWithoutUserNestedInput
   mfaLoginChallenges?: Prisma.MfaLoginChallengeUncheckedUpdateManyWithoutUserNestedInput
   mfaRecoveryCodes?: Prisma.MfaRecoveryCodeUncheckedUpdateManyWithoutUserNestedInput
   legalAcceptances?: Prisma.LegalAcceptanceUncheckedUpdateManyWithoutUserNestedInput
@@ -20368,6 +21538,7 @@ export type UserCountOutputType = {
   clinicalOverridesProposed: number
   passwordResetTokens: number
   authSessions: number
+  quickLoginTablets: number
   mfaLoginChallenges: number
   mfaRecoveryCodes: number
   legalAcceptances: number
@@ -20421,6 +21592,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   clinicalOverridesProposed?: boolean | UserCountOutputTypeCountClinicalOverridesProposedArgs
   passwordResetTokens?: boolean | UserCountOutputTypeCountPasswordResetTokensArgs
   authSessions?: boolean | UserCountOutputTypeCountAuthSessionsArgs
+  quickLoginTablets?: boolean | UserCountOutputTypeCountQuickLoginTabletsArgs
   mfaLoginChallenges?: boolean | UserCountOutputTypeCountMfaLoginChallengesArgs
   mfaRecoveryCodes?: boolean | UserCountOutputTypeCountMfaRecoveryCodesArgs
   legalAcceptances?: boolean | UserCountOutputTypeCountLegalAcceptancesArgs
@@ -20678,6 +21850,13 @@ export type UserCountOutputTypeCountAuthSessionsArgs<ExtArgs extends runtime.Typ
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountQuickLoginTabletsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuickLoginTabletUserWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountMfaLoginChallengesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.MfaLoginChallengeWhereInput
 }
@@ -20866,6 +22045,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   clinicalOverridesProposed?: boolean | Prisma.User$clinicalOverridesProposedArgs<ExtArgs>
   passwordResetTokens?: boolean | Prisma.User$passwordResetTokensArgs<ExtArgs>
   authSessions?: boolean | Prisma.User$authSessionsArgs<ExtArgs>
+  quickLoginPin?: boolean | Prisma.User$quickLoginPinArgs<ExtArgs>
+  quickLoginTablets?: boolean | Prisma.User$quickLoginTabletsArgs<ExtArgs>
   mfaLoginChallenges?: boolean | Prisma.User$mfaLoginChallengesArgs<ExtArgs>
   mfaRecoveryCodes?: boolean | Prisma.User$mfaRecoveryCodesArgs<ExtArgs>
   legalAcceptances?: boolean | Prisma.User$legalAcceptancesArgs<ExtArgs>
@@ -21024,6 +22205,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   clinicalOverridesProposed?: boolean | Prisma.User$clinicalOverridesProposedArgs<ExtArgs>
   passwordResetTokens?: boolean | Prisma.User$passwordResetTokensArgs<ExtArgs>
   authSessions?: boolean | Prisma.User$authSessionsArgs<ExtArgs>
+  quickLoginPin?: boolean | Prisma.User$quickLoginPinArgs<ExtArgs>
+  quickLoginTablets?: boolean | Prisma.User$quickLoginTabletsArgs<ExtArgs>
   mfaLoginChallenges?: boolean | Prisma.User$mfaLoginChallengesArgs<ExtArgs>
   mfaRecoveryCodes?: boolean | Prisma.User$mfaRecoveryCodesArgs<ExtArgs>
   legalAcceptances?: boolean | Prisma.User$legalAcceptancesArgs<ExtArgs>
@@ -21088,6 +22271,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     clinicalOverridesProposed: Prisma.$InstitutionClinicalRuleOverridePayload<ExtArgs>[]
     passwordResetTokens: Prisma.$PasswordResetTokenPayload<ExtArgs>[]
     authSessions: Prisma.$AuthSessionPayload<ExtArgs>[]
+    quickLoginPin: Prisma.$QuickLoginPinPayload<ExtArgs> | null
+    quickLoginTablets: Prisma.$QuickLoginTabletUserPayload<ExtArgs>[]
     mfaLoginChallenges: Prisma.$MfaLoginChallengePayload<ExtArgs>[]
     mfaRecoveryCodes: Prisma.$MfaRecoveryCodePayload<ExtArgs>[]
     legalAcceptances: Prisma.$LegalAcceptancePayload<ExtArgs>[]
@@ -21609,6 +22794,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   clinicalOverridesProposed<T extends Prisma.User$clinicalOverridesProposedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$clinicalOverridesProposedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InstitutionClinicalRuleOverridePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   passwordResetTokens<T extends Prisma.User$passwordResetTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$passwordResetTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   authSessions<T extends Prisma.User$authSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$authSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuthSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  quickLoginPin<T extends Prisma.User$quickLoginPinArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$quickLoginPinArgs<ExtArgs>>): Prisma.Prisma__QuickLoginPinClient<runtime.Types.Result.GetResult<Prisma.$QuickLoginPinPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  quickLoginTablets<T extends Prisma.User$quickLoginTabletsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$quickLoginTabletsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuickLoginTabletUserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   mfaLoginChallenges<T extends Prisma.User$mfaLoginChallengesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$mfaLoginChallengesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MfaLoginChallengePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   mfaRecoveryCodes<T extends Prisma.User$mfaRecoveryCodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$mfaRecoveryCodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MfaRecoveryCodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   legalAcceptances<T extends Prisma.User$legalAcceptancesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$legalAcceptancesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LegalAcceptancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -22872,6 +24059,49 @@ export type User$authSessionsArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.AuthSessionScalarFieldEnum | Prisma.AuthSessionScalarFieldEnum[]
+}
+
+/**
+ * User.quickLoginPin
+ */
+export type User$quickLoginPinArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the QuickLoginPin
+   */
+  select?: Prisma.QuickLoginPinSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the QuickLoginPin
+   */
+  omit?: Prisma.QuickLoginPinOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.QuickLoginPinInclude<ExtArgs> | null
+  where?: Prisma.QuickLoginPinWhereInput
+}
+
+/**
+ * User.quickLoginTablets
+ */
+export type User$quickLoginTabletsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the QuickLoginTabletUser
+   */
+  select?: Prisma.QuickLoginTabletUserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the QuickLoginTabletUser
+   */
+  omit?: Prisma.QuickLoginTabletUserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.QuickLoginTabletUserInclude<ExtArgs> | null
+  where?: Prisma.QuickLoginTabletUserWhereInput
+  orderBy?: Prisma.QuickLoginTabletUserOrderByWithRelationInput | Prisma.QuickLoginTabletUserOrderByWithRelationInput[]
+  cursor?: Prisma.QuickLoginTabletUserWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.QuickLoginTabletUserScalarFieldEnum | Prisma.QuickLoginTabletUserScalarFieldEnum[]
 }
 
 /**

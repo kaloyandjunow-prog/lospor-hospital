@@ -1,5 +1,25 @@
 # Changelog - LOSPOR Web App
 
+## [10.15.0] - 2026-12-12
+
+Released with Core 10.15.0, API 10.15.0 and PWA 10.15.0.
+
+### Added
+
+- **Editing cues** (only where the hospital switches them on): the case page shows who else is in the case and in which
+  section, glows what a colleague just entered or changed, and the open chart and the preop and postop forms take in a
+  colleague's change without a reload. Nothing is overwritten while you type, press or have a popup open; a field a
+  colleague cleared is cleared for you too.
+- **A PIN on the set-password page** where the hospital uses quick login on its tablets.
+
+### Changed
+
+- The editing cues ask for changes by revision, so a colleague's late-visible change is not missed, and show people on the
+  infusion, fluid and agent lanes of the chart.
+- **Case layouts** moved to Settings, under Appearance.
+- A hidden tab, a minimised window or a sleeping computer leaves the case at once and comes back when shown.
+- A saved case opens straight into loading, with no empty form first.
+
 ## [10.14.0] - 2026-12-11
 
 Released with Core 10.14.0, API 10.14.0 and PWA 10.14.0.

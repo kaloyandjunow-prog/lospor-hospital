@@ -77,7 +77,11 @@ async function log(page: Page, id: string) {
 
 /** The lanes, cropped from the time header down, at twice the pixels. */
 async function lanes(page: Page, name: string) {
-  const top = (await page.getByText("Time", { exact: true }).first().boundingBox())!
+  const header = page.getByText("Time", { exact: true }).first()
+  // The page may open with the chart below the fold: the crop is of the viewport, so bring the header to its middle first.
+  await header.evaluate(el => el.scrollIntoView({ block: "center" }))
+  await page.waitForTimeout(200)
+  const top = (await header.boundingBox())!
   await page.screenshot({ path: path.join(SHOTS, `${name}.png`), clip: { x: 0, y: top.y - 8, width: 1600, height: 400 } })
 }
 

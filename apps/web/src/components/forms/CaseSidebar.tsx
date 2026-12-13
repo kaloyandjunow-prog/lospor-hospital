@@ -144,6 +144,8 @@ export function CaseSidebar({ stages, sections, anchorPrefix, patient, broselow,
                 <li key={section.id}>
                   <button
                     type="button"
+                    data-activity-anchor={`${anchorPrefix}${section.id}`}
+                    data-activity-inline=""
                     onClick={() => jumpTo(section.id)}
                     aria-current={active === section.id ? "true" : undefined}
                     className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${

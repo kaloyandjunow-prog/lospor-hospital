@@ -40,6 +40,9 @@ import { drugColorsView, setDrugColor } from "@/lib/drug-colors"
 import { changeOperatingTheatres, operatingTheatresAdminView } from "@/lib/operating-theatres"
 import { saveIntraopAutomation, readIntraopAutomation } from "@/lib/intraop-automation"
 import { intraopAutomationControlView } from "./intraop-automation-control"
+import { caseActivityControlView, quickLoginControlView } from "./quick-login-control"
+import { writeCaseActivityPolicy } from "@/lib/case-activity"
+import { addQuickLoginTablet, removeQuickLoginTablet, renameQuickLoginTablet, renewQuickLoginTabletCode, writeQuickLoginPolicy } from "@/lib/quick-login"
 import { readIndicatorConfig, saveIndicatorConfig } from "@/lib/indicators"
 import { DEFAULT_INDICATOR_CONFIG } from "@lospor/core/indicators"
 import * as preopOrders from "@lospor/core/preop-orders"
@@ -744,6 +747,49 @@ export async function setHospitalIntraopAutomation(input: unknown) {
     await logAuditInTransaction(tx, actor.id, "INTRAOP_AUTOMATION_UPDATE", "local", intraopAutomationAuditDetail(saved))
     return saved
   }, serializableTransaction)
+}
+
+/** What Status sends for the editing-cues switch (10.15.0). */
+export const caseActivityUpdateSchema = z.object({ enabled: z.boolean(), reason: z.string().trim().min(10).max(1000) }).strict()
+
+export async function setHospitalCaseActivity(input: unknown) {
+  const { enabled } = caseActivityUpdateSchema.parse(input)
+  const actor = await operatorActor()
+  return writeCaseActivityPolicy({ enabled }, actor.id)
+}
+
+/** The quick-login policy: Core parses and clamps it, so a value out of range is the default, never an error. */
+export const quickLoginPolicyUpdateSchema = z.object({ reason: z.string().trim().min(10).max(1000) }).passthrough()
+
+export async function setHospitalQuickLoginPolicy(input: unknown) {
+  const { reason, ...policy } = quickLoginPolicyUpdateSchema.parse(input)
+  void reason
+  const actor = await operatorActor()
+  return writeQuickLoginPolicy(policy, actor.id)
+}
+
+/** A tablet is added, given a new code, renamed or removed (10.15.0). Add and renew answer with the one-time code. */
+export const quickLoginTabletSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("add"), name: z.string().trim().min(1).max(60) }).strict(),
+  z.object({ action: z.literal("renew"), id: z.string().trim().min(1).max(64) }).strict(),
+  z.object({ action: z.literal("rename"), id: z.string().trim().min(1).max(64), name: z.string().trim().min(1).max(60) }).strict(),
+  z.object({ action: z.literal("remove"), id: z.string().trim().min(1).max(64) }).strict(),
+])
+
+export async function changeHospitalQuickLoginTablet(input: unknown) {
+  const change = quickLoginTabletSchema.parse(input)
+  const actor = await operatorActor()
+  try {
+    switch (change.action) {
+      case "add": return await addQuickLoginTablet(change.name, actor.id)
+      case "renew": return await renewQuickLoginTabletCode(change.id, actor.id)
+      case "rename": await renameQuickLoginTablet(change.id, change.name, actor.id); return null
+      case "remove": await removeQuickLoginTablet(change.id, actor.id); return null
+    }
+  } catch (error) {
+    if (error instanceof Error && (error as { code?: string }).code === "P2025") throw new HospitalControlPlaneError("QUICK_LOGIN_TABLET_NOT_FOUND")
+    throw error
+  }
 }
 
 export function hospitalNameAuditDetail(previous: string, next: string, reasonRecorded: boolean) {
@@ -1891,6 +1937,9 @@ export async function hospitalControlPlaneView() {
   const indicators = await indicatorsControlView().catch(() => null)
   // The intraoperative suggestion switches (10.2.0), read apart as well: an older database still shows every other control.
   const intraopAutomation = await intraopAutomationControlView(prisma).catch(() => null)
+  // The editing cues and quick login (10.15.0), read apart for the same reason.
+  const caseActivity = await caseActivityControlView().catch(() => null)
+  const quickLogin = await quickLoginControlView().catch(() => null)
   // How the folder exchange is doing, for a site that uses it (1.5.0). Read
   // from the folders; a failure to read them is not a reason to hide the rest.
   // Loaded only here: the inbox reader brings the clinical vocabularies with it,
@@ -1931,6 +1980,8 @@ export async function hospitalControlPlaneView() {
     operatingTheatres,
     indicators,
     intraopAutomation,
+    caseActivity,
+    quickLogin,
   }
 }
 

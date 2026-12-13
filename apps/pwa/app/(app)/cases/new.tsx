@@ -26,12 +26,7 @@ import { autosaveDelayMs, isDiscreteTapChange } from "@/lib/preop-autosave-caden
 import { coldsFieldLabels, PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { patientReferenceFromResponse, type PatientReference } from "@/lib/patient-reference"
-import { EgnAgeNote } from "@/components/EgnAgeNote"
-import { PatientIdentityField } from "@/components/PatientIdentityField"
-import { EhrImportOffer } from "@/components/EhrImportOffer"
-import { recordEhrDecisions } from "@/lib/ehr-import"
-import { ehrFieldLabel } from "@/lib/ehr-field-labels"
-import { applyClinicalModeSwitch, applyEhrImportToForm, modeSwitchWouldDiscard, toggleClinicalMode } from "@/lib/clinical-mode-switch"
+import { HospitalPatientIdentity } from "@/components/HospitalPatientIdentity"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
 import { startIntraop } from "@/lib/start-intraop"
 import { usePreopDocumentSettings } from "@/lib/preop-documents"
@@ -43,6 +38,9 @@ const USE_NATIVE_DRIVER = Platform.OS !== "web"
 import { notify } from "@/lib/notify"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
 import { PreopSectionCard as SectionCard } from "@/components/preop/PreopSectionCard"
+import { PreopCaseNotices, usePreopActivityCues } from "@/lib/use-preop-activity-cues"
+import { useFlushOnLeave } from "@/lib/use-flush-on-leave"
+import { CaseActivityScope } from "@/lib/case-activity-context"
 import { PreopMedicationInstructionsSection, PreopWardOrdersSection } from "@/components/preop/PreopOrdersSections"
 import { PreopPremedicationOrderSection } from "@/components/preop/PreopPremedicationOrder"
 import { isPreopSectionOn } from "@lospor/core/preop-orders"
@@ -242,11 +240,6 @@ export default function NewCaseScreen() {
   const pediatricMode = clinicalMode === "PEDIATRIC"
 
   const rcriInputs = useWatch({ control, name: ["rcriIschemicHeart", "rcriCHF", "rcriCVD", "rcriInsulinDM", "rcriCreatinine"] })
-  // The record number as typed, for the import lookup. Watched rather than
-  // read from getValues so the offer appears as soon as it is entered.
-  const patientNumberWatch = useWatch({ control, name: "patientNumber" })
-  const patientNationalIdWatch = useWatch({ control, name: "patientNationalId" })
-  const patientNationalIdTypeWatch = useWatch({ control, name: "patientNationalIdType" })
   const stopbangInputs = useWatch({ control, name: ["stopbangSnoring", "stopbangTired", "stopbangObserved", "stopbangBP", "stopbangNeck"] })
   // Not yet known (10.0.0): sets the procedure search aside.
   const procedureUndetermined = useWatch({ control, name: "procedureUndetermined" })
@@ -317,20 +310,7 @@ export default function NewCaseScreen() {
 
   }) }, [goNextSection, goPrevSection, preopLayout, screenWidth])
 
-  useEffect(() => {
-    return () => {
-      if (scrollRailTimer.current) clearTimeout(scrollRailTimer.current)
-      if (autosaveDraftRef.current) {
-        // A pending debounced autosave was about to fire — flush it instead
-        // of just cancelling, or edits made in the last 2s before navigating
-        // away are silently lost (never sent to the server, never written
-        // to the local draft fallback either, since that only happens
-        // inside the timer body).
-        clearTimeout(autosaveDraftRef.current)
-        flushAutosaveRef.current()
-      }
-    }
-  }, [])
+  useFlushOnLeave(scrollRailTimer, autosaveDraftRef, flushAutosaveRef)
 
   // Helper: build the canonical preop payload from current form values
   // buildPreopPayload is imported from @/lib/preop-payload (shared with the offline flusher)
@@ -411,6 +391,10 @@ export default function NewCaseScreen() {
     return ok
   }, [draftOwner, tc])
 
+  // Locked until loaded; the section the others see; a colleague's saved change comes into the form (10.15.0).
+  const { formLocked, loadFailed, retry, reloadKey, onCaseLoaded, onCaseLoadFailed } = usePreopActivityCues({ caseId: continueId ?? caseId, loadedCase: continueId ?? null, section: preopMode === "overview" ? null : activeSection, form: { getValues, setValue: setValue as never } })
+  const loadHooks = useRef({ onCaseLoaded, onCaseLoadFailed })
+  loadHooks.current = { onCaseLoaded, onCaseLoadFailed }
   // Load existing case when ?continue=<id> is in the URL
   useEffect(() => {
     if (!continueId) return
@@ -435,6 +419,7 @@ export default function NewCaseScreen() {
         )
         reset(loadedValues)
         caseLoadedRef.current = true
+        loadHooks.current.onCaseLoaded(continueId)
         setPersistedPediatricRecord(
           (caseData.clinicalMode ?? loadedValues.clinicalMode) === "PEDIATRIC",
         )
@@ -458,8 +443,9 @@ export default function NewCaseScreen() {
           return
         }
         notify(tc("errorLabel"), tc("caseLoadFailed"))
+        loadHooks.current.onCaseLoadFailed(continueId)
       })
-  }, [blockedMessage, clearLocalDraft, continueId, reset, router, tc])
+  }, [blockedMessage, clearLocalDraft, continueId, reloadKey, reset, router, tc])
 
   // Restore local draft silently when opened from the dashboard via ?localId=
   useEffect(() => {
@@ -775,20 +761,6 @@ export default function NewCaseScreen() {
     }
   }
 
-  // ИЗ № unless the site permits ЕГН and the clinician says so.
-  // The ЕГН finds the patient across admissions; without one, the record number.
-  // An ЛНЧ is not looked up in the hospital system: it has no ЕГН for it to match.
-  const identifierType: "IZ" | "EGN" = patientNationalIdTypeWatch !== "LNCH" && patientNationalIdWatch?.trim() ? "EGN" : "IZ"
-
-  // Accepting is what brings the case into being: the imported values are
-  // usually what make it saveable. ensureCaseForAi does that and returns the
-  // id. A failure loses the decision record, not the values.
-  const recordAcceptedBeforeCase = async (importId: string, appliedKeys: string[]) => {
-    const id = await ensureCaseForAi()
-    if (!id) return
-    await recordEhrDecisions(id, importId, appliedKeys, [])
-  }
-
   const ensureCaseForAi = () => ensureSavedCaseForAi({
     caseIdRef, autosaveInFlightRef, createCase: () => tryCreateServerCase(getValues()),
   })
@@ -877,11 +849,9 @@ export default function NewCaseScreen() {
   }
 
   async function onSubmit(data: FormData) {
+    if (formLocked) return // a reopened case not loaded (or unreadable) is a blank form: never send it
     submittingRef.current = true
-    if (autosaveDraftRef.current) {
-      clearTimeout(autosaveDraftRef.current)
-      autosaveDraftRef.current = null
-    }
+    if (autosaveDraftRef.current) { clearTimeout(autosaveDraftRef.current); autosaveDraftRef.current = null }
     setSaving(true)
     try {
       await autosaveInFlightRef.current
@@ -975,10 +945,10 @@ export default function NewCaseScreen() {
   const blockedErrorFor = (field: string) => blockedField === field ? blockedFieldMessage : undefined
 
   return (
-    <>
+    <CaseActivityScope caseId={continueId ?? caseId} part="preop">
       <Stack.Screen options={{ headerShown: false }} />
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        {preopMode === "overview" ? <PreopOverview tc={tc} shade={shade} items={computeSectionItems()} finalizedAt={preopFinalizedAt} caseStatus={preopCaseStatus} continueId={continueId ?? undefined} saving={saving} onJump={jumpTo} onContinue={handleSubmit(onSubmit, onInvalid)} /> : <View style={{ flex: 1 }} {...(preopLayout === "sections" ? sectionSwipeResponder.panHandlers : {})}>
+        {preopMode === "overview" ? <PreopOverview tc={tc} shade={shade} items={computeSectionItems()} finalizedAt={preopFinalizedAt} caseStatus={preopCaseStatus} continueId={continueId ?? undefined} saving={saving || formLocked} onJump={jumpTo} onContinue={handleSubmit(onSubmit, onInvalid)} /> : <View style={{ flex: 1 }} {...(preopLayout === "sections" ? sectionSwipeResponder.panHandlers : {})}>
         <PreopSectionRail labels={SECTION_LABELS} activeSection={activeSection} sectionRailRef={sectionRailRef} headerAnim={headerAnim} primaryHeaderHeight={primaryHeaderHeight} insetTop={insets.top} headerHidden={appHeaderHidden} title={tc("preopTitle")} homeLabel={t("dashboard")} onHome={() => router.replace("/(app)")} onJump={jumpTo} onPillLayout={(section, event) => { pillLayouts.current[section] = { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width } }} />
 
         <Animated.ScrollView
@@ -993,7 +963,8 @@ export default function NewCaseScreen() {
           scrollEventThrottle={16}
           {...(preopLayout === "sections" ? sectionPan.panHandlers : {})}
         >
-          <Animated.View style={preopLayout === "sections" ? { opacity: sectionFade, transform: [{ translateX: slideAnim }, { scale: gestureScale }] } : undefined}>
+          <Animated.View pointerEvents={formLocked ? "none" : "auto"} testID={formLocked ? "preop-form-loading" : undefined} style={preopLayout === "sections" ? { opacity: sectionFade, transform: [{ translateX: slideAnim }, { scale: gestureScale }] } : undefined}>
+          <PreopCaseNotices caseId={continueId ?? caseId} locked={formLocked} loadingLabel={tc("loadingCase")} failed={loadFailed} failedLabel={tc("caseLoadFailed")} retryLabel={tc("retryLabel")} onRetry={retry} />
           <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
             {draftState !== "idle" && (
               <Text style={{ color: draftState === "blocked" ? colors.danger : draftState === "queued" ? colors.warning : colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "right", marginBottom: saveError ? 2 : 4 }}>
@@ -1005,57 +976,19 @@ export default function NewCaseScreen() {
                 {saveError}
               </Text>
             )}
-            <SectionCard title={tc("sectionPatient")} onLayout={(y) => { sectionY.current.patient = y }} visible={showSection("patient")}>
-              <PatientIdentityField
-                caseId={caseId}
-                egnPermitted={ehrImportCapability.egnPermitted}
-                control={control}
+            <SectionCard title={tc("sectionPatient")} activitySection="patient" onLayout={(y) => { sectionY.current.patient = y }} visible={showSection("patient")}>
+              <HospitalPatientIdentity
+                control={control} getValues={getValues} setValue={setValue} caseId={caseId} language={language}
                 error={localizedPreopValidationMessage(errors.patientNumber?.message, tc)}
-                language={language}
-                reference={patientReference}
-                onReferenceChange={setPatientReference}
+                reference={patientReference} onReferenceChange={setPatientReference}
                 onNumberDone={() => {
                   if (caseIdRef.current || !getValues("patientNumber")?.trim()) return
                   numberDoneRef.current = true
                   if (autosaveDraftRef.current) { clearTimeout(autosaveDraftRef.current); autosaveDraftRef.current = null }
                   flushAutosaveRef.current()
                 }}
-                allowCorrection
-                onNationalIdAdded={(digits, kind) => {
-                  // Held in the form, never saved: what the server accepted is what age and sex may be read from.
-                  setValue("patientNationalId", digits)
-                  setValue("patientNationalIdType", kind)
-                }}
-              />
-              {ehrImportCapability.egnPermitted ? (
-                <EgnAgeNote
-                  control={control}
-                  setValue={setValue}
-                  language={language}
-                  onSwitchMode={pediatricModeCapability.enabled ? next => applyClinicalModeSwitch(next,
-                    { ageYears: getValues("ageYears"), ageValue: getValues("ageValue"), ageUnit: getValues("ageUnit") }, setValue as never) : undefined}
-                  modeSwitchWouldDiscard={() => modeSwitchWouldDiscard(field => getValues(field as never))}
-                />
-              ) : null}
-              {/* Directly under the number, because that is what it answers.
-                  The offer only exists once the case has an id and this
-                  deployment says it has a hospital system to ask. */}
-              <EhrImportOffer
-                caseId={caseId}
-                onAcceptedBeforeCase={recordAcceptedBeforeCase}
-                onRequestModeChange={pediatricModeCapability.enabled
-                  ? () => toggleClinicalMode(pediatricMode, getValues, setValue as never) : undefined}
-                identifierType={identifierType}
-                identifier={((patientNationalIdTypeWatch !== "LNCH" ? patientNationalIdWatch?.trim() : null) || patientNumberWatch) ?? null}
-                available={ehrImportCapability.enabled}
-                transport={ehrImportCapability.transport}
-                folderRequests={ehrImportCapability.folderRequests}
-                language={language}
-                current={getValues() as unknown as Record<string, unknown>}
-                currentClinicalMode={pediatricMode ? "PEDIATRIC" : "ADULT"}
-                labelFor={field => ehrFieldLabel(field, language)}
-                modeChangeAvailable={pediatricModeCapability.enabled}
-                onApply={(patch, modeChange) => applyEhrImportToForm(patch, modeChange, getValues as never, setValue as never)}
+                ehrImport={ehrImportCapability} pediatricModeCapability={pediatricModeCapability} pediatricMode={pediatricMode}
+                ensureCase={() => ensureCaseForAi()}
               />
               <PediatricModeAgeFields
                 control={control}
@@ -1107,7 +1040,7 @@ export default function NewCaseScreen() {
             <PreopAiSection control={control} visible={showSection("ai")} onLayout={(y) => { sectionY.current.ai = y }} pediatric={pediatricMode} clinicalAi={clinicalAi}
               advisor={{ analysing: aiLoading, text: aiText, error: aiError, onRun: runAdvisor }} tc={tc} />
 
-            <SectionCard title={tc("sectionCaseDetails")} onLayout={(y) => { sectionY.current.case = y }} visible={showSection("case")}>
+            <SectionCard title={tc("sectionCaseDetails")} activitySection="case" onLayout={(y) => { sectionY.current.case = y }} visible={showSection("case")}>
               <Controller control={control} name="diagnoses" render={({ field }) => (
                 <SearchTagInput kind="icd10" label={tc("diagnosisLabel")} value={(field.value ?? []).map(diagnosisToTag)} onChange={(items) => field.onChange(typedTagsWithoutCode(items, (item) => ({ ...(item.vocabularyVersion ? { vocabularyVersion: item.vocabularyVersion } : {}), code: item.code, sub: item.code, label: item.label, system: item.system ?? "ICD-10", labelEn: item.labelEn, labelBg: item.labelBg })))} freeTextRow={preopProfile.sectionConfig.diagnosesFreeText ? diagnosisFreeTextRow(tc) : undefined} endpoint="/api/search/icd10" placeholder={tc("diagnosisPlaceholder")} onFocus={() => scrollToSection("case", 60)} required error={localizedPreopValidationMessage(errors.diagnoses?.message, tc) ?? blockedErrorFor("diagnoses")} />
               )} />
@@ -1136,7 +1069,7 @@ export default function NewCaseScreen() {
               {questionList("case_details")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionHistory")} onLayout={(y) => { sectionY.current.history = y }} visible={showSection("history")}>
+            <SectionCard title={tc("sectionHistory")} activitySection="history" onLayout={(y) => { sectionY.current.history = y }} visible={showSection("history")}>
               <Controller control={control} name="comorbidities" render={({ field }) => (
                 <>
                   <SearchTagInput kind="icd10" label={tc("activeComorbidities")} value={(field.value ?? []).map(diagnosisToTag)} onChange={(items) => field.onChange(typedTagsWithoutCode(items, (item) => ({ ...(item.vocabularyVersion ? { vocabularyVersion: item.vocabularyVersion } : {}), code: item.code, sub: item.code, label: item.label, system: item.system ?? "ICD-10", labelEn: item.labelEn, labelBg: item.labelBg })))} freeTextRow={preopProfile.sectionConfig.diagnosesFreeText ? diagnosisFreeTextRow(tc) : undefined} endpoint="/api/search/icd10" placeholder={tc("searchComorbidities")} onFocus={() => scrollToSection("history", 80)} error={blockedErrorFor("comorbidities")} />
@@ -1149,19 +1082,19 @@ export default function NewCaseScreen() {
               {questionList("medical_history")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionMeds")} onLayout={(y) => { sectionY.current.meds = y }} visible={showSection("meds")}>
+            <SectionCard title={tc("sectionMeds")} activitySection="meds" onLayout={(y) => { sectionY.current.meds = y }} visible={showSection("meds")}>
               <Controller control={control} name="currentMedications" render={({ field }) => (
                 <SearchTagInput kind="medication" label={tc("medicationSearch")} value={(field.value ?? []).map((item) => ({ code: item.atcCode ?? item.inn ?? item.label, label: item.label, inn: item.inn, atcCode: item.atcCode }))} onChange={(items) => field.onChange(items.map((item) => ({ label: item.label, inn: item.inn, atcCode: item.atcCode })))} endpoint="/api/search/drugs" placeholder={tc("searchMedications")} onFocus={() => scrollToSection("meds", 60)} error={blockedErrorFor("currentMedications")} freeTextRow={preopProfile.sectionConfig.medicationsFreeText ? medicationFreeTextRow(tc) : undefined} />
               )} />
               {questionList("current_medications")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionAnamnesis")} onLayout={(y) => { sectionY.current.anamnesis = y }} visible={showSection("anamnesis")}>
+            <SectionCard title={tc("sectionAnamnesis")} activitySection="anamnesis" onLayout={(y) => { sectionY.current.anamnesis = y }} visible={showSection("anamnesis")}>
               <PreopAnamnesisFields control={control} setValue={setValue} tc={tc} allergies={allergies} familyAnesthesiaProblems={familyAnesthesiaProblems} pediatricMode={pediatricMode} rcriSuggested={rcriSuggested} stopBangBPSuggested={stopBangBPSuggested} RCRI_HINT={RCRI_HINT} sex={sex} smoking={smoking} bmi={bmi} ageYears={ageYears} blockedErrorFor={blockedErrorFor} scrollToSection={scrollToSection} shownField={preopProfile.shownField} mhQuestions={questionList("anamnesis", { only: PREOP_MH_SUSCEPTIBILITY_GROUP })} />
               {questionList("anamnesis", { except: PREOP_MH_SUSCEPTIBILITY_GROUP })}
             </SectionCard>
 
-            <SectionCard title={tc("sectionExam")} onLayout={(y) => { sectionY.current.exam = y }} visible={showSection("exam")}>
+            <SectionCard title={tc("sectionExam")} activitySection="exam" onLayout={(y) => { sectionY.current.exam = y }} visible={showSection("exam")}>
               <PediatricVitalReferenceNote control={control} language={language} />
               {/* Stacked below 360 px, as in postop: the labels and units were cut. */}
               <View style={{ flexDirection: screenWidth < 360 ? "column" : "row", gap: 10 }}>
@@ -1208,7 +1141,7 @@ export default function NewCaseScreen() {
               {questionList("physical_exam")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionAirway")} onLayout={(y) => { sectionY.current.airway = y }} visible={showSection("airway")}>
+            <SectionCard title={tc("sectionAirway")} activitySection="airway" onLayout={(y) => { sectionY.current.airway = y }} visible={showSection("airway")}>
               <Controller control={control} name="airwayUnobtainable" render={({ field }) => <ClinicalSwitchRow label={field.value ? tc("airwayUnableToObtain") : tc("unableToObtain")} value={!!field.value} onValueChange={field.onChange} activeColor={colors.warning} />} />
               {!airwayUnobtainable ? (
                 <>
@@ -1249,6 +1182,7 @@ export default function NewCaseScreen() {
               subtitle={tc(clinicalAi.labImageExtraction.enabled
                 ? "labsPrivacyNote"
                 : capabilityMessageKey(clinicalAi.labImageExtraction.reason))}
+              activitySection="labs"
               onLayout={(y) => { sectionY.current.labs = y }}
               visible={showSection("labs")}
             >
@@ -1263,7 +1197,7 @@ export default function NewCaseScreen() {
               {questionList("labs")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionRisk")} onLayout={(y) => { sectionY.current.risk = y }} visible={showSection("risk")}>
+            <SectionCard title={tc("sectionRisk")} activitySection="risk" onLayout={(y) => { sectionY.current.risk = y }} visible={showSection("risk")}>
               <Field label={tc("asaPhysicalStatus")} required error={localizedPreopValidationMessage(errors.asaScore?.message, tc)}>
                 <Controller control={control} name="asaScore" render={({ field }) => (
                   <AsaPicker
@@ -1286,33 +1220,33 @@ export default function NewCaseScreen() {
             </SectionCard>
 
             {/* After the assessment, the plan and what is ordered (10.0.0). */}
-            <SectionCard title={tc("plannedAnaesthesia")} onLayout={(y) => { sectionY.current.planned = y }} visible={showSection("planned")}>
+            <SectionCard title={tc("plannedAnaesthesia")} activitySection="planned" onLayout={(y) => { sectionY.current.planned = y }} visible={showSection("planned")}>
               <Controller control={control} name="plannedAnaesthesia" render={({ field }) => <PlannedAnaesthesiaSection bare value={field.value} onChange={field.onChange} language={language} tc={tc} />} />
             </SectionCard>
 
-            <SectionCard title={tc("sectionPremedication")} onLayout={(y) => { sectionY.current.premedication = y }} visible={showSection("premedication")}>
+            <SectionCard title={tc("sectionPremedication")} activitySection="premedication" onLayout={(y) => { sectionY.current.premedication = y }} visible={showSection("premedication")}>
               <Controller control={control} name="preopPremedicationOrders" render={({ field }) => (
                 <PreopPremedicationOrderSection value={field.value ?? {}} onChange={field.onChange} patient={_allFormValues as Record<string, unknown>} language={language} tc={tc} />
               )} />
             </SectionCard>
 
-            <SectionCard title={tc("sectionFasting")} onLayout={(y) => { sectionY.current.fasting = y }} visible={showSection("fasting")}>
+            <SectionCard title={tc("sectionFasting")} activitySection="fasting" onLayout={(y) => { sectionY.current.fasting = y }} visible={showSection("fasting")}>
               <NilByMouthSection control={control} setValue={setValue} language={language} population={pediatricMode ? "PEDIATRIC" : "ADULT"} hospitalHours={sectionConfig.fastingMinimumHours} />
             </SectionCard>
 
-            <SectionCard title={tc("sectionWardOrders")} onLayout={(y) => { sectionY.current.wardOrders = y }} visible={showSection("wardOrders")}>
+            <SectionCard title={tc("sectionWardOrders")} activitySection="wardOrders" onLayout={(y) => { sectionY.current.wardOrders = y }} visible={showSection("wardOrders")}>
               <Controller control={control} name="preopWardOrders" render={({ field }) => (
                 <PreopWardOrdersSection config={sectionConfig} value={field.value ?? []} onChange={field.onChange} language={language} tc={tc} />
               )} />
             </SectionCard>
 
-            <SectionCard title={tc("sectionMedInstructions")} onLayout={(y) => { sectionY.current.medInstructions = y }} visible={showSection("medInstructions")}>
+            <SectionCard title={tc("sectionMedInstructions")} activitySection="medInstructions" onLayout={(y) => { sectionY.current.medInstructions = y }} visible={showSection("medInstructions")}>
               <Controller control={control} name="preopMedicationInstructions" render={({ field }) => (
                 <PreopMedicationInstructionsSection config={sectionConfig} value={field.value ?? []} onChange={field.onChange} medications={currentMedications ?? []} language={language} tc={tc} />
               )} />
             </SectionCard>
 
-            <PrimaryButton label={tc("continueIntraop")} onPress={handleSubmit(onSubmit, onInvalid)} loading={saving} />
+            <PrimaryButton label={tc("continueIntraop")} onPress={handleSubmit(onSubmit, onInvalid)} loading={saving} disabled={formLocked} />
           </View>
           </Animated.View>
         </Animated.ScrollView>
@@ -1362,6 +1296,6 @@ export default function NewCaseScreen() {
           </TouchableOpacity>
         </View>}
       </KeyboardAvoidingView>
-    </>
+    </CaseActivityScope>
   )
 }

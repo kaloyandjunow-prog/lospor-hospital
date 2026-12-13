@@ -98,7 +98,7 @@ export default function NewCasePage() {
   const blockedMessage = useCallback((issue: BlockedSaveIssue) => blockedSaveMessage(issue, t), [t])
 
   const { rejections, noteRejections } = useRejectedFields()
-  const [loading, setLoading]         = useState(false)
+  const [loading, setLoading]         = useState(() => !!searchParams.get("continue")) // a saved case: no empty form first
   const [caseCode, setCaseCode]       = useState<string | null>(null)
   const [preopHasInput, setPreopHasInput] = useState(false)
   const [preopNeedsReview, setPreopNeedsReview] = useState(false)
@@ -637,7 +637,7 @@ export default function NewCasePage() {
       <RefusalDialog message={refusal} title={t("intraop.timelineRules.refusedTitle")} okLabel={t("common.close")} onClose={dismissRefusal} />
       <FinalizeUndoBanner undoSecsLeft={undoSecsLeft} undoExpired={undoExpired} finalizedCaseId={finalizedCaseId} onUndo={handleUndo} />
 
-      <CaseBanners isWatching={isWatching} holderName={holderName} onTakeover={takeover} caseId={caseId} presence={step < 3} />
+      <CaseBanners isWatching={isWatching} holderName={holderName} onTakeover={takeover} caseId={caseId} presence={step < 3} step={step} />
       <>
       <CaseEditorHeader
         caseId={caseId}
@@ -734,7 +734,7 @@ export default function NewCasePage() {
           />
         )}
         {!loading && step === 2 && (
-          <PostopForm focus={searchParams.get("focus")}
+          <PostopForm focus={searchParams.get("focus")} caseId={caseId}
             rejectedFields={rejections.postop}
             defaultValues={postopData ?? undefined}
             clinicalMode={preopData?.clinicalMode ?? "ADULT"}

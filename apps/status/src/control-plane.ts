@@ -360,6 +360,26 @@ export type StatusSuccessionRow = {
   minCases: number
 }
 
+/** The editing cues switch (10.15.0). */
+export type CaseActivityView = { enabled: boolean }
+
+/** Quick login (10.15.0): the policy in force, the limits Core allows and the registered tablets. */
+export type QuickLoginView = {
+  policy: { enabled: boolean; pinLength: number; maxAttempts: number; passwordEveryDays: number; recentDays: number; idleLogoutMinutes: number | null }
+  limits: { maxAttempts: { min: number; max: number }; passwordEveryDays: { min: number; max: number }; recentDays: { min: number; max: number } }
+  pinLengths: number[]
+  idleMinutes: number[]
+  tablets: { id: string; name: string; state: "PAIRED" | "WAITING" | "CODE_EXPIRED"; pairedAt: string | null; pairingExpiresAt: string | null; lastUsedAt: string | null; people: number }[]
+}
+export type QuickLoginPolicyUpdate = QuickLoginView["policy"] & { reason: string }
+export type QuickLoginTabletChange =
+  | { action: "add"; name: string }
+  | { action: "renew"; id: string }
+  | { action: "rename"; id: string; name: string }
+  | { action: "remove"; id: string }
+/** The one-time code a new or renewed tablet is shown, once. */
+export type QuickLoginPairing = { pairingCode: string; pairingExpiresAt: string; name: string }
+
 export type IntraopAutomationUpdate = IntraopAutomationConfigView & { reason: string }
 
 /**
@@ -760,6 +780,10 @@ export type ControlPlaneView = {
   indicators?: IndicatorsView | null
   /** The SPS settings (10.2.0); absent from an older API, null when unreadable. */
   intraopAutomation?: IntraopAutomationView | null
+  /** The editing cues (10.15.0); absent from an older API, null when unreadable. */
+  caseActivity?: CaseActivityView | null
+  /** Quick login (10.15.0); absent from an older API, null when unreadable. */
+  quickLogin?: QuickLoginView | null
 }
 
 export const EHR_FOLDER_REJECT_REASONS = [
@@ -1014,6 +1038,12 @@ export interface ControlPlanePort {
   updateIndicators(input: IndicatorsUpdate): Promise<void>
   /** The SPS switches, vitals limits and stocked dantrolene vials (10.2.0). */
   updateIntraopAutomation(input: IntraopAutomationUpdate): Promise<void>
+  /** Switch the editing cues on or off (10.15.0). */
+  setCaseActivity(input: { enabled: boolean; reason: string }): Promise<void>
+  /** The quick-login policy (10.15.0). */
+  setQuickLoginPolicy(input: QuickLoginPolicyUpdate): Promise<void>
+  /** A tablet is added, renamed, given a new code or removed; add and renew answer with the one-time code (10.15.0). */
+  changeQuickLoginTablet(input: QuickLoginTabletChange): Promise<QuickLoginPairing | null>
   /** The readings, limits and their history behind the Unusual readings page (10.2.0); null from an API that lacks it. */
   intraopReadings(): Promise<IntraopReadingsView | null>
   /** How each SPS line was received, month by month; read only when that tab is open (10.3.0). */
@@ -1195,6 +1225,25 @@ export function preopDocumentsShape(value: unknown): value is PreopDocumentsView
 const HEX_COLOR = /^#[0-9a-f]{6}$/
 
 /** Exported for the API's contract test: the view it sends must pass this. */
+export function caseActivityShape(value: unknown): value is CaseActivityView {
+  return isRecord(value) && typeof value.enabled === "boolean"
+}
+
+export function quickLoginShape(value: unknown): value is QuickLoginView {
+  if (!isRecord(value) || !isRecord(value.policy) || !isRecord(value.limits) || !Array.isArray(value.tablets)) return false
+  const range = (item: unknown) => isRecord(item) && typeof item.min === "number" && typeof item.max === "number"
+  const policy = value.policy
+  return typeof policy.enabled === "boolean" && typeof policy.pinLength === "number" && typeof policy.maxAttempts === "number"
+    && typeof policy.passwordEveryDays === "number" && typeof policy.recentDays === "number"
+    && (policy.idleLogoutMinutes === null || typeof policy.idleLogoutMinutes === "number")
+    && range(value.limits.maxAttempts) && range(value.limits.passwordEveryDays) && range(value.limits.recentDays)
+    && Array.isArray(value.pinLengths) && value.pinLengths.every(item => typeof item === "number")
+    && Array.isArray(value.idleMinutes) && value.idleMinutes.every(item => typeof item === "number")
+    && value.tablets.every(tablet => isRecord(tablet) && typeof tablet.id === "string" && typeof tablet.name === "string"
+      && (tablet.state === "PAIRED" || tablet.state === "WAITING" || tablet.state === "CODE_EXPIRED")
+      && typeof tablet.people === "number" && nullableIso(tablet.pairedAt) && nullableIso(tablet.pairingExpiresAt) && nullableIso(tablet.lastUsedAt))
+}
+
 export function intraopAutomationShape(value: unknown): value is IntraopAutomationView {
   const named = (entry: unknown) => isRecord(entry) && text(entry.key, 32) && text(entry.labelEn, 200) && text(entry.labelBg, 200)
   const numbers = (entry: unknown, maximum: number) => Array.isArray(entry) && entry.length <= maximum
@@ -1568,6 +1617,8 @@ function parseView(value: unknown): ControlPlaneView | null {
     operatingTheatres: operatingTheatresShape(value.operatingTheatres) ? value.operatingTheatres : null,
     indicators: indicatorsShape(value.indicators) ? value.indicators : null,
     intraopAutomation: intraopAutomationShape(value.intraopAutomation) ? value.intraopAutomation : null,
+    caseActivity: caseActivityShape(value.caseActivity) ? value.caseActivity : null,
+    quickLogin: quickLoginShape(value.quickLogin) ? value.quickLogin : null,
     preoperative: isRecord(value.preoperative) ? value.preoperative as ControlPlaneView["preoperative"] : {
       scope: "APPLIANCE_WIDE",
       catalogVersion: "1.4.8",
@@ -1954,6 +2005,19 @@ export class ControlPlaneClient implements ControlPlanePort {
   }
   updateIntraopAutomation(input: IntraopAutomationUpdate): Promise<void> {
     return this.mutate("/intraop-automation", input)
+  }
+  setCaseActivity(input: { enabled: boolean; reason: string }): Promise<void> {
+    return this.mutate("/case-activity", input)
+  }
+  setQuickLoginPolicy(input: QuickLoginPolicyUpdate): Promise<void> {
+    return this.mutate("/quick-login", input)
+  }
+  async changeQuickLoginTablet(input: QuickLoginTabletChange): Promise<QuickLoginPairing | null> {
+    const answer = await this.request("/quick-login-tablets", { method: "POST", body: JSON.stringify(input) })
+    if (input.action !== "add" && input.action !== "renew") return null
+    if (!isRecord(answer) || typeof answer.pairingCode !== "string" || !/^[A-Z0-9]{8}$/.test(answer.pairingCode)
+      || typeof answer.pairingExpiresAt !== "string" || typeof answer.name !== "string") throw new ControlPlaneClientError("CONTROL_INVALID_RESPONSE")
+    return { pairingCode: answer.pairingCode, pairingExpiresAt: answer.pairingExpiresAt, name: answer.name }
   }
   async cardPreview(query: { complication: string; patient: string }): Promise<CardPreviewView | null> {
     const params = new URLSearchParams({ patient: query.patient })

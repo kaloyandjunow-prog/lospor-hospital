@@ -337,6 +337,7 @@ export function TimetableMenuHost({ children, log, applyOps, gridStartMs, starte
           anchor={open.target.rect}
           title={open.target.title}
           subtitle={open.kind === "point" ? timeOf(open.event.ts) : undefined}
+          authorsOf={open.kind === "point" ? { entryId: open.event.id, locale, timeZone } : undefined}
           actions={open.actions}
           labels={copy.labels}
           onClose={() => setOpen(null)}

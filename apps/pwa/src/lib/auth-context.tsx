@@ -4,12 +4,14 @@ import {
   clearToken,
   getAuthenticatedIdentity,
   getToken,
+  finishPendingSignOut,
   login as apiLogin,
   completeAdministratorMfa as apiCompleteAdministratorMfa,
   logout as apiLogout,
   onAuthExpired,
   type AuthenticatedIdentity,
 } from "./api"
+import { quickLoginRequest } from "./quick-login"
 import type {
   AdministratorMfaChallenge,
   AdministratorMfaCompletion,
@@ -35,6 +37,8 @@ type AuthContextValue = {
     code: string,
   ) => Promise<AdministratorMfaCompletion>
   finishAdministratorMfaLogin: (completion: AdministratorMfaCompletion) => Promise<void>
+  /** Name + PIN on a registered tablet (2026-12-11). Throws QuickLoginError. */
+  quickLogin: (userId: string, pin: string) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -62,14 +66,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .then(({ clearMobileClinicalPreferences }) => clearMobileClinicalPreferences())
         .catch(() => {})
     })
-    getToken().then(async token => {
+    // A sign-out that never reached the server (an idle tablet that was offline) is finished first, or the still
+    // valid cookie would sign the previous person straight back in.
+    void finishPendingSignOut().then(async finished => {
+      const token = await getToken()
       // getAuthenticatedIdentity() does a real server round-trip for a web
       // session (its only source of identity -- the HttpOnly cookie can't be
       // decoded client-side) and fails closed to null on both a rejected
       // session and a network error, so there is nothing further to fall
       // back to here for web. For native it reads the locally stored,
       // unexpired token with no network round-trip at all.
-      const identity = await getAuthenticatedIdentity().catch(() => null)
+      const identity = !finished ? null : await getAuthenticatedIdentity().catch(() => null)
       if (!identity) {
         // Expiry is not explicit sign-out: remove only the session and
         // per-account preferences. Drafts and queued clinical writes may be
@@ -115,6 +122,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  async function quickLogin(userId: string, pin: string) {
+    try {
+      await quickLoginRequest(userId, pin)
+      // The same as a password sign-in: the identity is read from the session the server just opened.
+      const identity = await getAuthenticatedIdentity()
+      if (!identity) throw new Error("Could not establish the signed-in account")
+      setIdentity(identity)
+      setState("authenticated")
+    } catch (error) {
+      await clearToken().catch(() => {})
+      setIdentity(null)
+      setState("unauthenticated")
+      throw error
+    }
+  }
+
   async function completeAdministratorMfa(
     challenge: AdministratorMfaChallenge,
     code: string,
@@ -153,6 +176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       completeAdministratorMfa,
       finishAdministratorMfaLogin,
+      quickLogin,
       logout,
     }}>
       {children}

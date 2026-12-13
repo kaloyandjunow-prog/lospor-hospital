@@ -9,6 +9,7 @@ import { canonicalizeUsername } from "@/lib/username-identity"
 import { canHaveHeadOfDepartment } from "@/lib/institutions"
 import { notePasswordChanged } from "@/lib/password-epoch"
 import { logAuditInTransaction } from "@/lib/audit"
+import { dropQuickLoginPinOnPasswordChange } from "@/lib/quick-login"
 import { HOSPITAL_STATUS_OPERATOR_AUDIT_ID } from "@/lib/hospital/audit-principals"
 import {
   claimHospitalUsername,
@@ -389,7 +390,7 @@ async function issueHospitalAccountToken(
         : "HOSPITAL_ACCOUNT_RECOVERY_ISSUED",
       user.id,
       {
-        // The URL, token, and token hash are intentionally absent.
+        // Nothing that could open the link is written here.
         expiresAt: expiry.toISOString(),
         priorLinksInvalidated: invalidated.count,
       },
@@ -517,6 +518,9 @@ export async function consumeHospitalAccountToken(
         ...(record.purpose === "ACTIVATION" ? { activatedAt: now } : {}),
       },
     })
+    // A person whose quick-login PIN is locked because the password was forgotten gets a new password here: the PIN
+    // and its lock go with the old password, and they choose a new PIN in Settings (10.15.0).
+    await dropQuickLoginPinOnPasswordChange(tx, record.userId)
     await tx.hospitalAccountAccessToken.updateMany({
       where: {
         userId: record.userId,
