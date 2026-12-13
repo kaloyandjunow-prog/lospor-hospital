@@ -25,9 +25,11 @@ interface Props {
   showSlider?: boolean
   /** Let a domain validator display out-of-range manual input instead of silently clamping it. */
   clampManualInput?: boolean
+  /** The field's name for a screen reader, when no visible label names it. */
+  ariaLabel?: string
 }
 
-export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, unit, placeholder = "—", showSlider = false, clampManualInput = true }: Props) {
+export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, unit, placeholder = "—", showSlider = false, clampManualInput = true, ariaLabel }: Props) {
   const valueRef    = useRef(value)
   const onChangeRef = useRef(onChange)
   useEffect(() => { valueRef.current = value }, [value])
@@ -73,6 +75,7 @@ export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, uni
         <div className="flex items-center gap-1 flex-1">
           <input
             type="number"
+            aria-label={ariaLabel}
             value={value ?? ""}
             onChange={handleInput}
             onFocus={e => e.target.select()}

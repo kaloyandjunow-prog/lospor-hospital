@@ -738,6 +738,7 @@
     "instantTransfer": "Незабавно прехвърляне към {name}",
     "sendRequestNote": "Ще изпратите заявка до {name}",
     "assignNow": "Назначи",
+    "assignToMe": "Назначи на мен",
     "sendRequestBtn": "Изпрати заявка",
     "pendingHandovers": "Чакащи предавания на случаи",
     "from": "от",

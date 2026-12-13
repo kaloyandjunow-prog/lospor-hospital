@@ -738,6 +738,7 @@
     "instantTransfer": "Instantly transfer to {name}",
     "sendRequestNote": "Will send a request to {name}",
     "assignNow": "Assign now",
+    "assignToMe": "Assign to me",
     "sendRequestBtn": "Send request",
     "pendingHandovers": "Pending case handovers",
     "from": "from",

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { render } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { NextIntlClientProvider } from "next-intl"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import enMessages from "../../messages/en.json"
 import { HandoverButton, handoverMenuPosition } from "./HandoverButton"
 
@@ -22,6 +22,39 @@ describe("handing a case over", () => {
   it("is not offered where the server would refuse it: a finished case or a cancelled procedure (10.0.0)", () => {
     expect(renderButton("COMPLETE").container.textContent).toBe("")
     expect(renderButton("CANCELLED").container.textContent).toBe("")
+  })
+})
+
+describe("taking a case over (10.15.2)", () => {
+  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+  const open = (sessionRole: string, caseOwnerId = "owner-1") => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => new Response(JSON.stringify(init?.method === "POST" ? { instant: true } : []), { status: 200 }))
+    vi.stubGlobal("fetch", fetchMock)
+    const onTransferred = vi.fn()
+    const view = render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <HandoverButton caseId="case-1" caseOwnerId={caseOwnerId} sessionUserId="me" sessionRole={sessionRole} caseStatus="IN_PROGRESS" onTransferred={onTransferred} />
+      </NextIntlClientProvider>,
+    )
+    fireEvent.click(view.container.querySelector("button")!)
+    return { fetchMock, onTransferred }
+  }
+
+  it.each(["HEAD_OF_DEPT", "ADMIN"])("is one press for %s", async role => {
+    const { fetchMock, onTransferred } = open(role)
+    fireEvent.click(await screen.findByText("Assign to me"))
+    await waitFor(() => expect(onTransferred).toHaveBeenCalled())
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST")!
+    expect(post[0]).toBe("/api/cases/case-1/transfer")
+    expect(JSON.parse(String(post[1]!.body))).toEqual({ toUserId: "me" })
+  })
+
+  it("is not offered to other doctors, nor on one's own case", () => {
+    open("MEMBER")
+    expect(screen.queryByText("Assign to me")).toBeNull()
+    cleanup()
+    open("HEAD_OF_DEPT", "me")
+    expect(screen.queryByText("Assign to me")).toBeNull()
   })
 })
 

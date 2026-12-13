@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { currentFluidRate } from "@/lib/fluid-entry-ui"
 import { portalHost } from "@/lib/portal-host"
 import { useIntraopUiCopy } from "./ui-copy"
+import { NumberStepper } from "@/components/NumberStepper"
 import type { TimetableFluid } from "@/types/timetable"
 
 export type FluidStopState = { id: string; volInput: string; rect: DOMRect; fullBag: boolean | null; /** The menu's stop, which writes the stop at the cell's time with the volume. */ finish?: (extra?: Record<string, unknown>) => void }
@@ -41,19 +42,9 @@ export function FluidStopDialog({ fluid, name, state, onChange, onCancel, onConf
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {uiCopy.endCase.calculatedVolume}
               </p>
-              <div className="flex items-center gap-1.5">
-                <input
-                  autoFocus
-                  type="number"
-                  min={0}
-                  step={1}
-                  aria-label={uiCopy.timetable.actualFluidVolumeAria}
-                  value={state.volInput}
-                  onChange={event => onChange({ volInput: event.target.value })}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-center text-xs outline-none focus:border-cyan-400 dark:border-[#3a3a3a] dark:bg-[#2a2a2a]"
-                />
-                <span className="text-xs font-semibold text-slate-400">mL</span>
-              </div>
+              {/* 10.13.2: +/- in 10 mL, as every other amount; it was a bare typed box. */}
+              <NumberStepper ariaLabel={uiCopy.timetable.actualFluidVolumeAria} value={state.volInput === "" ? null : Number(state.volInput)}
+                onChange={next => onChange({ volInput: next == null ? "" : String(next) })} min={0} max={5000} stepFn={() => 10} unit="mL" />
             </div>
           ) : (
             <>
@@ -74,26 +65,10 @@ export function FluidStopDialog({ fluid, name, state, onChange, onCancel, onConf
           )}
           {!isRate && state.fullBag === false && (
             <div className="space-y-1.5 mb-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500 dark:text-slate-400">{t("amountLabel")}</span>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    min={0}
-                    max={bagVol}
-                    step={1}
-                    aria-label={uiCopy.timetable.partialBagVolumeAria}
-                    value={state.volInput}
-                    onChange={event => onChange({ volInput: event.target.value })}
-                    className="w-16 rounded border border-slate-200 bg-white px-1 py-0.5 text-right text-xs font-semibold outline-none focus:border-cyan-400 dark:border-[#3a3a3a] dark:bg-[#2a2a2a]"
-                  />
-                  <span className="text-xs text-slate-400">mL</span>
-                </div>
-              </div>
-              <input type="range" min={0} max={bagVol} step={50}
-                value={curAmt}
-                onChange={e => onChange({ volInput: e.target.value })}
-                className="w-full accent-teal-500 cursor-pointer" />
+              <span className="text-xs text-slate-500 dark:text-slate-400">{t("amountLabel")}</span>
+              {/* 10.13.2: +/- in 10 mL and the slider, as every other amount; it was a bare typed box. */}
+              <NumberStepper ariaLabel={uiCopy.timetable.partialBagVolumeAria} value={curAmt}
+                onChange={next => onChange({ volInput: next == null ? "" : String(next) })} min={0} max={bagVol} stepFn={() => 10} unit="mL" showSlider />
             </div>
           )}
           <div className="flex gap-1.5 justify-end pt-1">

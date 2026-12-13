@@ -52,7 +52,7 @@ test("same-hospital cases are readable but remain read-only and audited", async 
       const detailResponse = await memberA2.get(`/api/cases/${colleagueCase.id}`)
       expect(detailResponse.status(), await detailResponse.text()).toBe(200)
       const detail = await detailResponse.json() as {
-        capabilities: { canRead: boolean; canWrite: boolean; isCreator: boolean; isAssignee: boolean; isNurse: boolean; isSeniorNurse: boolean; canAssignNurses: boolean }
+        capabilities: { canRead: boolean; canWrite: boolean; isCreator: boolean; isAssignee: boolean; isNurse: boolean; isSeniorNurse: boolean; canAssignNurses: boolean; canTakeOver: boolean }
       }
       expect(detail.capabilities).toEqual({
         canRead: true,
@@ -63,6 +63,8 @@ test("same-hospital cases are readable but remain read-only and audited", async 
         isNurse: false,
         isSeniorNurse: false,
         canAssignNurses: false,
+        // 1.22.1: a member cannot take a colleague's case over (only the head and the administrator).
+        canTakeOver: false,
       })
 
       const writeAttempt = await memberA2.post(`/api/cases/${colleagueCase.id}/submit-for-review`, {
