@@ -1,5 +1,34 @@
 # Changelog - LOSPOR Hospital
 
+## [1.22.1] - 2026-12-13
+
+API, Web and PWA 10.15.2 (were 10.15.1 and 10.15.0); Core 10.15.0 and Browser 0.11.4 stay. Exchange contract 2.9.4, unchanged. **No migration.**
+
+### Added
+
+- **A head of department or an administrator can assign a case to themselves**: "Assign to me" in the case menu, on the dashboard and the
+  preop summary, in the web app and the PWA. The case moves at once and is in the change history and the handover history. Only open cases of
+  the hospital; not while a handover is waiting to be accepted.
+
+### Fixed
+
+- **Case times follow the hospital's time zone, not the device's.** A tablet or computer left on another time zone showed, and in intraop saved,
+  wrong times. Times now follow the case's zone, then the hospital's, then the device's.
+- PWA, new intraop layout: a finger on the running chips scrolls only the chips, and a short table no longer shakes while scrolling.
+- PWA installed full screen: the page draws under the camera strip instead of leaving it black.
+
+### Changed
+
+- **PWA: the preop, postop and case sidebar layouts are under Appearance**, beside the intraop layout. 1.22.0 said so but carried it for the
+  web app only.
+- PWA: turning the phone sideways opens the lane view; turning it back upright closes it.
+- The amount of a stopped fluid is set with the +/- stepper.
+- PWA, Position tab: larger tiles that fill the width.
+
+### Upstream
+
+Vendored from 10.15.2. The API's access-control test was merged by hand (the appliance's own form of the capabilities check).
+
 ## [1.22.0] - 2026-12-12
 
 Core, Web and PWA 10.15.0 and API 10.15.1 (were 10.14.0); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **Two migrations**, which only add tables and
