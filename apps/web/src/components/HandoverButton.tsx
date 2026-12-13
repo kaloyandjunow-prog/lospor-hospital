@@ -102,13 +102,15 @@ export function HandoverButton({
     }
   }
 
-  async function submit() {
-    if (!selected) return
+  // The head of department and the administrator may take a colleague's case over themselves (10.15.2).
+  const canTakeOver = assignsInstantly && caseOwnerId !== sessionUserId
+
+  async function submit(toUserId: string) {
     setSubmitting(true)
     const res = await fetch(`/api/cases/${caseId}/transfer`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ toUserId: selected.id }),
+      body: JSON.stringify({ toUserId }),
     })
     setSubmitting(false)
     // A refusal has to be shown. The server has several — the case is already
@@ -197,6 +199,16 @@ export function HandoverButton({
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
               {t("transfer.selectColleague")}
             </p>
+            {canTakeOver && (
+              <button
+                onClick={() => { void submit(sessionUserId) }}
+                disabled={submitting}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors disabled:opacity-50"
+              >
+                <UserCheck className="h-4 w-4" /> {t("transfer.assignToMe")}
+              </button>
+            )}
+            {error && !selected && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
             <input
               autoFocus
               value={search}
@@ -253,7 +265,7 @@ export function HandoverButton({
                     : t("transfer.sendRequestNote", { name: selected.name })}
                 </p>
                 <button
-                  onClick={submit}
+                  onClick={() => { void submit(selected.id) }}
                   disabled={submitting}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50"
                 >

@@ -13,6 +13,7 @@ import type { IntraopAttentionAction } from "@lospor/core/intraop-attention"
 import type { IntraopAttentionEntry } from "@/lib/use-intraop-attention"
 import { IntraopAttentionPanel } from "./IntraopAttentionPanel"
 import { useTciPatient } from "./tci-patient-context"
+import { NumberStepper } from "@/components/NumberStepper"
 
 type EndCaseDecision = "discontinue" | "continue" | null
 
@@ -243,17 +244,12 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
                       {copy.endCase.calculatedVolume}
                     </p>
                     <div className="flex items-center gap-2">
-                      <input
-                        autoFocus
-                        type="number"
-                        min={0}
-                        step={1}
-                        aria-label={copy.endCase.actualVolumeAria(f.name)}
-                        value={displayedAmount}
-                        onChange={event => setFluidAmounts(previous => ({ ...previous, [f.id]: event.target.value }))}
-                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-xs outline-none focus:border-cyan-400 dark:border-[#3a3a3a] dark:bg-[#2a2a2a]"
-                      />
-                      <span className="text-xs font-semibold text-slate-400">mL</span>
+                      {/* 10.13.2: +/- in 10 mL, as every other amount; it was a bare typed box. */}
+                      <div className="min-w-0 flex-1">
+                        <NumberStepper ariaLabel={copy.endCase.actualVolumeAria(f.name)} value={displayedAmount === "" ? null : Number(displayedAmount)}
+                          onChange={next => setFluidAmounts(previous => ({ ...previous, [f.id]: next == null ? "" : String(next) }))}
+                          min={0} max={5000} stepFn={() => 10} unit="mL" />
+                      </div>
                     </div>
                   </div>
                 )
@@ -274,26 +270,11 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
                     </div>
                     {fb === false && (
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs text-slate-500 dark:text-slate-400">{copy.endCase.amount}</span>
-                          <div className="flex items-center gap-1">
-                            <input
-                              type="number"
-                              min={0}
-                              max={bagVol}
-                              step={1}
-                              aria-label={copy.endCase.partialVolumeAria(f.name)}
-                              value={displayedAmount}
-                              onChange={event => setFluidAmounts(previous => ({ ...previous, [f.id]: event.target.value }))}
-                              className="w-20 rounded border border-slate-200 bg-white px-1 py-0.5 text-right text-xs font-semibold outline-none focus:border-cyan-400 dark:border-[#3a3a3a] dark:bg-[#2a2a2a]"
-                            />
-                            <span className="text-xs text-slate-400">mL</span>
-                          </div>
-                        </div>
-                        <input type="range" min={0} max={bagVol} step={50}
-                          value={curAmt}
-                          onChange={e => setFluidAmounts(prev => ({ ...prev, [f.id]: e.target.value }))}
-                          className="w-full accent-teal-500 cursor-pointer" />
+                        <span className="text-xs text-slate-500 dark:text-slate-400">{copy.endCase.amount}</span>
+                        {/* 10.13.2: +/- in 10 mL and the slider, as every other amount; it was a bare typed box. */}
+                        <NumberStepper ariaLabel={copy.endCase.partialVolumeAria(f.name)} value={curAmt}
+                          onChange={next => setFluidAmounts(previous => ({ ...previous, [f.id]: next == null ? "" : String(next) }))}
+                          min={0} max={bagVol} stepFn={() => 10} unit="mL" showSlider />
                       </div>
                     )}
                   </div>

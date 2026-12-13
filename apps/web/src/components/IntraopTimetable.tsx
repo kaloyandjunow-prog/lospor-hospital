@@ -63,7 +63,6 @@ import { addMinutes, floorTo5, timeToMins, toHHMM, calcDuration } from "@/lib/ti
 import { FLUID_CAT_COLOR, computeFluidRows, fluidCategory, fluidColor } from "@/lib/timetable-fluid-rows"
 import { groupLabsByDraw, type LabResult } from "@lospor/core/labs"
 import { gridOriginMs, serverNow } from "@/lib/intraop-clock"
-import { localTimeOf } from "@lospor/core/intraop-time"
 import { SuggestionHost, type SuggestionSheets } from "@/components/intraop/SuggestionHost"
 import { useDeathPrompt } from "@/lib/use-death-prompt"
 import { TimetableJetLane } from "@/components/intraop/TimetableJetLane"
@@ -1321,7 +1320,7 @@ export function IntraopTimetable({
   const sheetCol = nowCol ?? Math.max(0, colCount - 1)
   const suggestionSheets: SuggestionSheets = {
     nowIso: () => serverNow().toISOString(),
-    timeOf: iso => (attention?.timeZone ? localTimeOf(new Date(iso), attention.timeZone) : null) ?? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    timeOf: iso => caseClockOf(iso, attention?.timeZone),
     instantOf: hhmm => {
       const clock = clockTimeFromHhmm(hhmm)
       // The case's zone, or the hospital's (or this device's) for an older case that has none (10.9.0).

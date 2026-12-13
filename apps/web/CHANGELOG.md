@@ -1,5 +1,23 @@
 # Changelog - LOSPOR Web App
 
+## [10.15.2] - 2026-12-13
+
+Released with Mobile 10.15.2 and API 10.15.2; Core stays at 10.15.0.
+
+### Added
+
+- **A head of department or an administrator can assign a case to themselves**: "Assign to me" at the top of the Assign menu, on the
+  dashboard and the preop summary. The case moves at once.
+
+### Fixed
+
+- **Case times in the hospital's time zone.** A case without a time zone of its own was shown on the browser's clock. It now
+  follows the zone the hospital declares, then the browser. The suggestion sheets and the labs dialog follow the same clock.
+
+### Changed
+
+- The amount of a stopped fluid, in End case and on the chart, is set with the +/- stepper instead of a bare number box.
+
 ## [10.15.0] - 2026-12-12
 
 Released with Core 10.15.0, API 10.15.0 and PWA 10.15.0.
