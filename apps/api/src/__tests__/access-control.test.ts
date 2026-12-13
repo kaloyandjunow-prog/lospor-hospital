@@ -115,6 +115,7 @@ describe("access control helpers", () => {
       isNurse: false,
       isSeniorNurse: false,
       canAssignNurses: false,
+      canTakeOver: false,
     })
     await expect(caseReadWhereForUser(creator)).resolves.toEqual({
       OR: [
@@ -152,6 +153,15 @@ describe("anaesthesia nurses and the senior nurse (2026-11-23)", () => {
   })
   it("reads the hospital's cases and the ones she is on from a nurse's query", async () => {
     expect(await caseReadWhereForUser(nurse, undefined, true)).toEqual({ OR: [{ institutionId: "inst-1" }, { id: { in: [] } }] })
+  })
+  it("lets the head and the administrator of the hospital take over a colleague's case, and nobody else (10.15.2)", async () => {
+    const may = async (user: Parameters<typeof caseCapabilitiesForUser>[0], of = record) => (await caseCapabilitiesForUser(user, of, true)).canTakeOver
+    expect(await may({ id: "head", role: "HEAD_OF_DEPT", institutionId: "inst-1" })).toBe(true)
+    expect(await may({ id: "admin", role: "ADMIN", institutionId: "inst-1" })).toBe(true)
+    expect(await may({ id: "admin", role: "ADMIN", institutionId: "inst-2" })).toBe(false)
+    expect(await may({ id: "head", role: "HEAD_OF_DEPT", institutionId: "inst-1" }, { ...record, userId: "head" })).toBe(false)
+    expect(await may({ id: "other", role: "MEMBER", institutionId: "inst-1" })).toBe(false)
+    expect(await may(senior)).toBe(false)
   })
   it("says who may put nurses on a case", async () => {
     expect((await caseCapabilitiesForUser(senior, record, true)).canAssignNurses).toBe(true)
