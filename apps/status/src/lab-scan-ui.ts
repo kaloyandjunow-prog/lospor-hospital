@@ -100,7 +100,7 @@ export function renderLabScanPanel(view: LabScanSettingsView | undefined, locale
       draft.problems.map(problem => `<li>${localize(locale, "Line", "Ред")} ${problem.line}: <code>${escapeHtml(problem.text)}</code> — ${problemText(problem.kind, locale)}</li>`).join("")}</ul></div>`
     : ""
   return `<div class="component" data-testid="lab-scan-settings">
-    <h3>${localize(locale, "Reading lab reports: this hospital's names and notes", "Разчитане на лабораторни резултати: имена и указания на болницата")}</h3>
+    <h3 id="ai-lab-scan">${localize(locale, "Reading lab reports: this hospital's names and notes", "Разчитане на лабораторни резултати: имена и указания на болницата")}</h3>
     <p class="component-detail">${localize(locale,
       "The scan's own instructions are part of each release and tested with it; they cannot be changed here. What can be added: the names your laboratory prints, each tied to a test of the lab library, and a short note about your reports. A printed name in the table always goes to its test, whatever the model reads. Try the settings on a photo before saving them.",
       "Основните инструкции за разчитане са част от всяко издание и се тестват с него; тук не могат да се променят. Може да се добавят: имената, които вашата лаборатория печата, всяко свързано с изследване от каталога, и кратки указания за вашите листове. Отпечатано име от таблицата винаги отива към своето изследване, каквото и да разчете моделът. Пробвайте настройките на снимка, преди да ги запазите.")}</p>

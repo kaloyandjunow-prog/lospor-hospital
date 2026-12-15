@@ -436,7 +436,7 @@ describe("the overview's to-do list", () => {
     const body = await (await app.request("/status/", { headers: headers({ cookie: `${cookie}; lospor_status_skin=legacy` }) })).text()
     expect(body).toContain("Needs attention today")
     expect(body).toContain("Ubuntu needs a server restart to finish installing updates.")
-    expect(body).toContain('href="/status/maintenance#maintenance-host-os"')
+    expect(body).toContain('href="/status/maintenance/host-os"')
     expect(body).toContain("No restore drill has been run from Status yet.")
     expect(body).toContain("1 advanced setting(s) differ from the defaults on this appliance.")
 

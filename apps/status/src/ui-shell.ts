@@ -50,11 +50,39 @@ export function parseTheme(value: unknown): StatusTheme | null {
 
 // ── navigation ───────────────────────────────────────────────────────────────
 
+/**
+ * A part of a page that a link can open directly: `id` is the anchor on the
+ * page. Search finds it by its names and `kw`, the words people use for it.
+ */
+export type NavSection = {
+  id: string
+  en: string
+  bg: string
+  kw?: string
+  /** Shown only in some states (a credential to remove, an import to resume), so a page may lack it. */
+  sometimes?: true
+}
+
+/** A sub-page shown as a tab of its page, with sections of its own. */
+export type NavTab = { id: string; path: string; en: string; bg: string; kw?: string; sections?: readonly NavSection[] }
+
+/**
+ * One page of Status. This list is the site's map: the menus, search and the
+ * release check (site-map.test.ts) all read it, so a page, tab or section that
+ * is not here fails the check instead of quietly going missing from them.
+ */
 export type NavItem = {
   id: string
   path: string
-  /** Further paths on which this item is the current page. */
+  /**
+   * Older addresses that show this same page. A form may still answer on one
+   * of them; nothing new should link to them.
+   */
   also?: readonly string[]
+  /** Words people search with that are not in the names (both languages). */
+  kw?: string
+  sections?: readonly NavSection[]
+  tabs?: readonly NavTab[]
   en: string
   bg: string
   /** Shown in lists of pages (index, Configure), not under the page's own heading. */
@@ -77,60 +105,61 @@ const PASSWORD: readonly StatusAudience[] = ["password"]
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   { id: "overview", en: "Dashboard", bg: "Табло за управление", items: [
-    { id: "overview", path: "/status/", en: "Dashboard", bg: "Табло за управление", descEn: "Is LOSPOR working, and is there anything you must do?", descBg: "Работи ли LOSPOR и има ли нещо, което трябва да направите?", audiences: BOTH },
+    { id: "overview", path: "/status/", en: "Dashboard", bg: "Табло за управление", descEn: "Is LOSPOR working, and is there anything you must do?", descBg: "Работи ли LOSPOR и има ли нещо, което трябва да направите?", kw: "home start map tasks начало карта задачи", sections: [{ id: "dash-todo", en: "To do", bg: "Задачи" }, { id: "dash-usage", en: "Using it now", bg: "Използват го сега" }, { id: "dash-golive", en: "Going live", bg: "Пускане в работа" }], audiences: BOTH },
   ] },
   { id: "services", en: "Status", bg: "Състояние", items: [
-    { id: "services", path: "/status/services", en: "Status", bg: "Състояние", descEn: "How each part has worked, and what happened.", descBg: "Как е работила всяка част и какво се е случило.", audiences: BOTH },
+    { id: "services", path: "/status/services", en: "Status", bg: "Състояние", descEn: "How each part has worked, and what happened.", descBg: "Как е работила всяка част и какво се е случило.", kw: "uptime incidents events checks health достъпност инциденти събития проверки услуги", sections: [{ id: "svc-availability", en: "Availability", bg: "Достъпност" }, { id: "svc-checks", en: "Checks", bg: "Проверки", kw: "certificate disk сертификат диск" }, { id: "svc-incidents", en: "Incident history", bg: "Инциденти" }, { id: "svc-events", en: "Recent operational events", bg: "Последни събития" }, { id: "svc-details", en: "Appliance details", bg: "Данни за системата", kw: "version версия" }], audiences: BOTH },
   ] },
   { id: "clinical", en: "Clinical work", bg: "Клинична работа", items: [
-    { id: "preop", path: "/status/control/preop", also: ["/status/control/preop/sections", "/status/control/preop/questions", "/status/control/preop/orders", "/status/control/preop/documents"], en: "Preoperative form", bg: "Предоперативна форма", descEn: "Its sections, the questions asked, ward orders and medication instructions, the summary page and the written consent.", descBg: "Разделите, задаваните въпроси, назначенията и указанията за медикаментите, страницата с обобщение и писменото съгласие.", audiences: PASSWORD },
-    { id: "intraop", path: "/status/control/intraop", also: ["/status/control/intraop/readings", "/status/control/intraop/acceptance", "/status/control/intraop/cards"], en: "SPS — Smart Prediction System", bg: "SPS — Система за интелигентно прогнозиране", descEn: "The questions, suggestions and reminders on the intraoperative record, and the dantrolene vials in stock.", descBg: "Въпросите, предложенията и напомнянията в интраоперативния запис и наличните флакони дантролен.", audiences: PASSWORD },
-    { id: "guidance", path: "/status/control/clinical", en: "Calculated guidance", bg: "Изчислени насоки", descEn: "Dose guidance for adults and children, and the rule baselines it uses.", descBg: "Насоки за дозиране при възрастни и деца и базовите правила, на които се основават.", audiences: PASSWORD },
-    { id: "drug-colors", path: "/status/control/drug-colors", en: "Drug colours", bg: "Цветове на лекарствата", descEn: "The colour of each drug group, and of any drug, on the chart and in its menus.", descBg: "Цветът на всяка група лекарства и на всяко лекарство в картата и менютата ѝ.", audiences: PASSWORD },
-    { id: "postop", path: "/status/control/postop", en: "Postoperative form", bg: "Следоперативна форма", descEn: "Its sections, the pain scales by age, and what a case needs to be finalised.", descBg: "Разделите, скалите за болка според възрастта и какво е нужно за приключване на случай.", audiences: PASSWORD },
+    { id: "preop", path: "/status/control/preop", also: ["/status/control", "/status/control/preop/sections"], en: "Preoperative form", bg: "Предоперативна форма", descEn: "Its sections, the questions asked, ward orders and medication instructions, the summary page and the written consent.", descBg: "Разделите, задаваните въпроси, назначенията и указанията за медикаментите, страницата с обобщение и писменото съгласие.", kw: "preop preoperative предоперативна", tabs: [{ id: "sections", path: "/status/control/preop", en: "Sections", bg: "Раздели", kw: "vital signs required жизнени показатели задължителни medications медикаменти laboratory изследвания nil by mouth гладуване premedication премедикация", sections: [{ id: "preop-sections", en: "Sections of the preoperative form", bg: "Раздели на предоперативната форма" }] }, { id: "questions", path: "/status/control/preop/questions", en: "Questions", bg: "Въпроси", kw: "anamnesis анамнеза allergy алергия", sections: [{ id: "preop-questions", en: "Preoperative questions", bg: "Предоперативни въпроси" }] }, { id: "orders", path: "/status/control/preop/orders", en: "Orders and instructions", bg: "Назначения и указания", kw: "ward orders назначения medication instructions указания consultation консултация", sections: [{ id: "preop-orders", en: "Ward orders and medication instructions", bg: "Назначения и указания за медикаментите" }, { id: "preop-specialties", en: "Consultation specialties", bg: "Специалности за консултация" }] }, { id: "documents", path: "/status/control/preop/documents", en: "Summary and consent", bg: "Обобщение и съгласие", kw: "consent съгласие print печат layout оформление", sections: [{ id: "preop-documents", en: "Preop summary and written consent", bg: "Предоперативно обобщение и писмено съгласие" }] }], audiences: PASSWORD },
+    { id: "intraop", path: "/status/control/intraop", en: "SPS — Smart Prediction System", bg: "SPS — Система за интелигентно прогнозиране", descEn: "The questions, suggestions and reminders on the intraoperative record, and the dantrolene vials in stock.", descBg: "Въпросите, предложенията и напомнянията в интраоперативния запис и наличните флакони дантролен.", kw: "sps smart prediction intraoperative интраоперативен предложения напомняния suggestions reminders", tabs: [{ id: "settings", path: "/status/control/intraop", en: "Settings", bg: "Настройки", sections: [{ id: "sps-master", en: "Master switch", bg: "SPS" }, { id: "sps-groups", en: "Groups", bg: "Групи" }, { id: "sps-likely", en: "What Likely now has learned", bg: "Какво са научили напомнянията „Вероятно сега“", kw: "likely now вероятно сега" }, { id: "sps-vitals", en: "Questions from the vital signs", bg: "Въпроси от жизнените показатели", kw: "hypertension хипертензия" }, { id: "sps-monitor", en: "Monitor readings due", bg: "Напомняне за ново отчитане от монитора", kw: "BIS TOF CVP EtCO2 temperature температура" }, { id: "sps-dantrolene", en: "Dantrolene vials in stock", bg: "Флакони дантролен в наличност", kw: "malignant hyperthermia малигнена хипертермия MH" }] }, { id: "readings", path: "/status/control/intraop/readings", en: "Unusual readings", bg: "Необичайни показания", kw: "tails age bands граници възрастови групи" }, { id: "acceptance", path: "/status/control/intraop/acceptance", en: "Statistics", bg: "Статистика", kw: "acceptance trend приемане" }, { id: "cards", path: "/status/control/intraop/cards", en: "Smart cards", bg: "Смарт карти", kw: "preview преглед карти" }], audiences: PASSWORD },
+    { id: "guidance", path: "/status/control/clinical", en: "Calculated guidance", bg: "Изчислени насоки", descEn: "Dose guidance for adults and children, and the rule baselines it uses.", descBg: "Насоки за дозиране при възрастни и деца и базовите правила, на които се основават.", kw: "dose dosing доза дозиране infusion инфузия fluids течности baseline", sections: [{ id: "guidance", en: "Prospective calculation guidance", bg: "Изчислени насоки" }, { id: "guidance-adult", en: "Adult calculation guidance", bg: "Изчислени насоки — възрастни" }, { id: "guidance-pediatric", en: "Pediatric calculation guidance", bg: "Изчислени насоки — деца" }], audiences: PASSWORD },
+    { id: "drug-colors", path: "/status/control/drug-colors", en: "Drug colours", bg: "Цветове на лекарствата", descEn: "The colour of each drug group, and of any drug, on the chart and in its menus.", descBg: "Цветът на всяка група лекарства и на всяко лекарство в картата и менютата ѝ.", kw: "colour color цвят палитра", audiences: PASSWORD },
+    { id: "postop", path: "/status/control/postop", en: "Postoperative form", bg: "Следоперативна форма", descEn: "Its sections, the pain scales by age, and what a case needs to be finalised.", descBg: "Разделите, скалите за болка според възрастта и какво е нужно за приключване на случай.", kw: "postoperative pain болка PONV ПОГП PAED delirium делир Aldrete Steward recovery възстановяване handover", sections: [{ id: "postop-sections", en: "Sections of the postoperative form", bg: "Раздели на следоперативната форма" }], audiences: PASSWORD },
   ] },
   { id: "facility", en: "Hospital", bg: "Болница", items: [
-    { id: "hospital-details", path: "/status/control/hospital", en: "Hospital details", bg: "Данни за болницата", descEn: "The hospital's name and the logo printed on its documents.", descBg: "Името на болницата и логото, отпечатвано на документите.", audiences: PASSWORD },
-    { id: "theatres", path: "/status/control/theatres", en: "Operating theatres", bg: "Операционни зали", descEn: "Whether cases are given a theatre, and the theatres' names.", descBg: "Дали на случаите се задава зала, и имената на залите.", audiences: PASSWORD },
-    { id: "identity", path: "/status/control/identity", en: "Patient identification", bg: "Идентификация на пациента", descEn: "Which number identifies a patient on screens and printouts.", descBg: "Кой номер идентифицира пациента на екрана и в разпечатките.", audiences: PASSWORD },
-    { id: "indicators", path: "/status/control/indicators", en: "Unit indicators", bg: "Индикатори на отделението", descEn: "Hypotension thresholds by age, the other thresholds, and whether colleagues are named.", descBg: "Прагове за хипотенсия според възрастта, другите прагове и дали колегите се показват по име.", audiences: PASSWORD },
+    { id: "hospital-details", path: "/status/control/hospital", en: "Hospital details", bg: "Данни за болницата", descEn: "The hospital's name and the logo printed on its documents.", descBg: "Името на болницата и логото, отпечатвано на документите.", kw: "name име logo лого", sections: [{ id: "hospital-name", en: "Hospital name on the record", bg: "Име на болницата" }, { id: "hospital-logo", en: "Hospital logo on the paper documents", bg: "Лого за печат" }], audiences: PASSWORD },
+    { id: "theatres", path: "/status/control/theatres", en: "Operating theatres", bg: "Операционни зали", descEn: "Whether cases are given a theatre, and the theatres' names.", descBg: "Дали на случаите се задава зала, и имената на залите.", kw: "theatre OR зала операционна", sections: [{ id: "theatres-list", en: "The theatres", bg: "Зали" }], audiences: PASSWORD },
+    { id: "identity", path: "/status/control/identity", en: "Patient identification", bg: "Идентификация на пациента", descEn: "Which number identifies a patient on screens and printouts.", descBg: "Кой номер идентифицира пациента на екрана и в разпечатките.", kw: "ЕГН EGN ИЗ history number номер ЛНЧ", sections: [{ id: "patient-identifier", en: "National identifier (ЕГН) policy", bg: "ЕГН и номер на ИЗ" }], audiences: PASSWORD },
+    { id: "indicators", path: "/status/control/indicators", en: "Unit indicators", bg: "Индикатори на отделението", descEn: "Hypotension thresholds by age, the other thresholds, and whether colleagues are named.", descBg: "Прагове за хипотенсия според възрастта, другите прагове и дали колегите се показват по име.", kw: "thresholds прагове", sections: [{ id: "ind-hypotension", en: "Hypotension, by age", bg: "Хипотенсия според възрастта", kw: "MAP" }, { id: "ind-thresholds", en: "Other thresholds", bg: "Други прагове", kw: "SpO2 temperature температура pain болка PAED" }, { id: "ind-opioids", en: "Opioid use per anaesthesiologist", bg: "Употреба на опиоиди по анестезиолог", kw: "names имена" }], audiences: PASSWORD },
   ] },
   { id: "connections", en: "System communication", bg: "Системна комуникация", items: [
-    { id: "hospital", path: "/status/control/ehr", en: "Hospital system", bg: "Болнична информационна система (БИС)", descEn: "The link that brings patient data from the hospital system.", descBg: "Връзката, по която пристигат данните на пациента от БИС.", audiences: PASSWORD },
-    { id: "codes", path: "/status/control/codes", en: "Codes", bg: "Кодове от БИС", descEn: "How the hospital's lab, drug and vital-sign codes become LOSPOR's.", descBg: "Съпоставяне на кодовете от БИС за изследвания, лекарства и жизнени показатели с тези в LOSPOR.", audiences: PASSWORD },
-    { id: "terminology", path: "/status/terminology", en: "Terminology package", bg: "Номенклатури", descEn: "The approved terminology package in use, and the one kept for going back.", descBg: "Действащият пакет с номенклатури и предишният, запазен за връщане.", audiences: BOTH },
-    { id: "ai", path: "/status/control/ai", en: "AI assistance", bg: "Помощ от ИИ", descEn: "Mistral (EU) for lab and monitor scans and adult advice.", descBg: "Mistral (ЕС): разчитане на изследвания и монитор, съвети при възрастни.", audiences: PASSWORD },
-    { id: "quick-login", path: "/status/control/quick-login", also: ["/status/control/quick-login/tablets"], en: "Quick login", bg: "Бърз вход", descEn: "Name and PIN sign-in on registered tablets, and the tablets themselves.", descBg: "Вход с име и ПИН на регистрирани таблети, и самите таблети.", audiences: PASSWORD },
-    { id: "editing-cues", path: "/status/control/editing-cues", en: "Simultaneous entry", bg: "Симултанно попълване", descEn: "Whether colleagues see who has a case open and what was just changed.", descBg: "Дали колегите виждат кой е отворил случая и какво току-що е променено.", audiences: PASSWORD },
-    { id: "case-access", path: "/status/control/case-access", en: "Colleagues' cases", bg: "Достъп до случаите на колеги", descEn: "Whether clinicians can read the cases their colleagues recorded.", descBg: "Дали лекарите могат да четат случаите, записани от колегите им.", audiences: PASSWORD },
+    { id: "hospital", path: "/status/control/ehr", en: "Hospital system", bg: "Болнична информационна система (БИС)", descEn: "The link that brings patient data from the hospital system.", descBg: "Връзката, по която пристигат данните на пациента от БИС.", kw: "HIS EHR FHIR БИС folder папка", sections: [{ id: "ehr-transport", en: "EHR import transport", bg: "Връзка с БИС" }, { id: "ehr-endpoint", en: "Where this appliance sends", bg: "Адрес на БИС (FHIR)", sometimes: true }, { id: "ehr-identifiers", en: "Which numbering a patient number belongs to", bg: "Номерация на пациента", sometimes: true }, { id: "ehr-folder", en: "The watched folder", bg: "Папка на сървъра" }, { id: "ehr-key", en: "Replace the EHR transport credential", bg: "Нови данни за достъп до БИС", sometimes: true }, { id: "ehr-key-remove", en: "Remove the EHR transport credential", bg: "Премахване на данните за достъп до БИС", sometimes: true }], audiences: PASSWORD },
+    { id: "codes", path: "/status/control/codes", en: "Codes", bg: "Кодове от БИС", descEn: "How the hospital's lab, drug and vital-sign codes become LOSPOR's.", descBg: "Съпоставяне на кодовете от БИС за изследвания, лекарства и жизнени показатели с тези в LOSPOR.", kw: "mapping съпоставяне", sections: [{ id: "codes-labs", en: "Laboratory code map", bg: "Кодове на изследванията", kw: "lab" }, { id: "codes-medications", en: "Medication code map", bg: "Кодове на лекарствата", kw: "drugs" }, { id: "codes-vitals", en: "PREOP vital-code map", bg: "Кодове на жизнените показатели", kw: "vitals" }, { id: "codes-lists", en: "Code-list addresses", bg: "Адреси на номенклатурите", kw: "NHIS НЗИС" }], audiences: PASSWORD },
+    { id: "terminology", path: "/status/terminology", en: "Terminology package", bg: "Номенклатури", descEn: "The approved terminology package in use, and the one kept for going back.", descBg: "Действащият пакет с номенклатури и предишният, запазен за връщане.", kw: "package пакет nomenclature", sections: [{ id: "term-active", en: "Active approved generation", bg: "Действаща версия" }, { id: "term-actions", en: "Actions", bg: "Действия" }, { id: "term-import", en: "Import an approved package", bg: "Импорт на одобрен пакет", sometimes: true }, { id: "term-resume", en: "Resume an unfinished import", bg: "Възобновяване на незавършен импорт", sometimes: true }, { id: "term-restore", en: "Restore the retained generation", bg: "Възстановяване на запазената версия", sometimes: true }, { id: "term-remove", en: "Permanently remove the rollback generation", bg: "Окончателно изтриване на версията за връщане", sometimes: true }], audiences: BOTH },
+    { id: "ai", path: "/status/control/ai", en: "AI assistance", bg: "Помощ от ИИ", descEn: "Mistral (EU) for lab and monitor scans and adult advice.", descBg: "Mistral (ЕС): разчитане на изследвания и монитор, съвети при възрастни.", kw: "Mistral AI ИИ", sections: [{ id: "ai-policy", en: "External AI (Mistral)", bg: "Помощ от ИИ (Mistral, ЕС)" }, { id: "ai-models", en: "AI models", bg: "Модели" }, { id: "ai-lab-scan", en: "Reading lab reports: this hospital's names and notes", bg: "Разчитане на лабораторни резултати: имена и указания на болницата", kw: "scan сканиране" }, { id: "ai-key", en: "Replace the Mistral credential", bg: "Нов API ключ за Mistral", kw: "key ключ" }, { id: "ai-key-remove", en: "Remove the Mistral credential", bg: "Премахване на API ключа за Mistral" }], audiences: PASSWORD },
+    { id: "quick-login", path: "/status/control/quick-login", en: "Quick login", bg: "Бърз вход", descEn: "Name and PIN sign-in on registered tablets, and the tablets themselves.", descBg: "Вход с име и ПИН на регистрирани таблети, и самите таблети.", kw: "PIN ПИН tablet таблет", tabs: [{ id: "settings", path: "/status/control/quick-login", en: "Settings", bg: "Настройки", sections: [{ id: "quick-login-forgotten", en: "Locked PIN or forgotten password", bg: "Заключен ПИН или забравена парола" }] }, { id: "tablets", path: "/status/control/quick-login/tablets", en: "Tablets", bg: "Таблети", sections: [{ id: "quick-login-tablets", en: "Registered tablets", bg: "Регистрирани таблети" }] }], audiences: PASSWORD },
+    { id: "editing-cues", path: "/status/control/editing-cues", en: "Simultaneous entry", bg: "Симултанно попълване", descEn: "Whether colleagues see who has a case open and what was just changed.", descBg: "Дали колегите виждат кой е отворил случая и какво току-що е променено.", kw: "who is editing кой редактира", audiences: PASSWORD },
+    { id: "case-access", path: "/status/control/case-access", en: "Colleagues' cases", bg: "Достъп до случаите на колеги", descEn: "Whether clinicians can read the cases their colleagues recorded.", descBg: "Дали лекарите могат да четат случаите, записани от колегите им.", kw: "colleagues колеги read четене", audiences: PASSWORD },
   ] },
   { id: "studies", en: "Research", bg: "Изследвания", items: [
-    { id: "research", path: "/status/control/research", en: "Research access", bg: "Достъп за изследвания", descEn: "Research grants and the exact OMOP exports approved.", descBg: "Разрешения за изследвания и одобрените OMOP набори.", audiences: PASSWORD },
-    { id: "central", path: "/status/control/central", en: "LOSPOR Central", bg: "LOSPOR Central", descEn: "Sends finished, de-identified cases to LOSPOR Central. Push only.", descBg: "Изпращане на приключените обезличени (анонимизирани) случаи към LOSPOR Central. Връзката е само изходяща.", audiences: PASSWORD },
+    { id: "research", path: "/status/control/research", en: "Research access", bg: "Достъп за изследвания", descEn: "Research grants and the exact OMOP exports approved.", descBg: "Разрешения за изследвания и одобрените OMOP набори.", kw: "grants разрешения OMOP export износ", sections: [{ id: "research-grants", en: "Research grants", bg: "Разрешения за изследвания" }, { id: "research-omop", en: "Exact OMOP approvals", bg: "Одобряване на набори от данни (OMOP)" }], audiences: PASSWORD },
+    { id: "central", path: "/status/control/central", en: "LOSPOR Central", bg: "LOSPOR Central", descEn: "Sends finished, de-identified cases to LOSPOR Central. Push only.", descBg: "Изпращане на приключените обезличени (анонимизирани) случаи към LOSPOR Central. Връзката е само изходяща.", kw: "push изпращане batches пакети", sections: [{ id: "central-transport", en: "Central transport (push-only)", bg: "Връзка с Central" }, { id: "central-policy", en: "Central automatic clinical delivery", bg: "Автоматично изпращане на клинични данни към Central" }, { id: "central-batches", en: "Central queues, batches and signed receipts", bg: "Изпратени пакети" }], audiences: PASSWORD },
   ] },
   { id: "people", en: "Accounts", bg: "Акаунти", items: [
-    { id: "accounts", path: "/status/accounts", en: "Accounts", bg: "Профили", descEn: "Everyone who signs in to LOSPOR, and the Status administrators.", descBg: "Всички, които влизат в LOSPOR, и администраторите на Status.", audiences: PASSWORD },
-    { id: "history", path: "/status/control/history", en: "Change history", bg: "История на промените", descEn: "Who changed which setting or account, and when.", descBg: "Кой коя настройка или кой профил е променил, и кога.", audiences: PASSWORD },
+    { id: "accounts", path: "/status/accounts", en: "Accounts", bg: "Профили", descEn: "Everyone who signs in to LOSPOR, and the Status administrators.", descBg: "Всички, които влизат в LOSPOR, и администраторите на Status.", kw: "users потребители doctors лекари administrator администратор password парола MFA", sections: [{ id: "status-admin-create-title", en: "Status administrators", bg: "Администратори на Status" }, { id: "create-account-title", en: "Create a clinical or research account", bg: "Нов профил" }, { id: "accounts-title", en: "Existing clinical and research accounts", bg: "Всички профили" }], audiences: PASSWORD },
+    { id: "history", path: "/status/control/history", en: "Change history", bg: "История на промените", descEn: "Who changed which setting or account, and when.", descBg: "Кой коя настройка или кой профил е променил, и кога.", kw: "audit одит changes промени log", sections: [{ id: "history", en: "Change history", bg: "История на промените" }], audiences: PASSWORD },
   ] },
   { id: "care", en: "Maintenance", bg: "Поддръжка", items: [
-    { id: "updates", path: "/status/release", en: "Updates", bg: "Обновявания", descEn: "New LOSPOR releases, checked against the signature before anything is installed.", descBg: "Нови версии на LOSPOR, проверени спрямо подписа преди инсталиране.", audiences: BOTH },
-    { id: "backups", path: "/status/maintenance/backups", also: ["/status/maintenance", "/status/maintenance/offhost"], en: "Backups", bg: "Резервни копия", descEn: "Nightly copies, copies kept elsewhere, and restore drills.", descBg: "Нощни копия, копия извън сървъра и пробно възстановяване.", audiences: BOTH },
-    { id: "server", path: "/status/maintenance/host-os", en: "Server", bg: "Сървър", descEn: "The Ubuntu server and the host agent that carries out maintenance.", descBg: "Сървърът с Ubuntu и услугата за поддръжка.", audiences: BOTH },
-    { id: "security", path: "/status/maintenance/escrow", also: ["/status/maintenance/rotation"], en: "Security", bg: "Сигурност", descEn: "Installation secrets escrow and credential rotation.", descBg: "Копие на ключовете и паролите и смяна на данните за достъп.", audiences: BOTH },
-    { id: "support", path: "/status/maintenance/support", also: ["/status/maintenance/settings", "/status/maintenance/advanced"], en: "Installation settings", bg: "Настройки на инсталацията", descEn: "Support bundle, site settings and advanced settings.", descBg: "Пакет за поддръжка, настройки на инсталацията и разширени настройки.", audiences: BOTH },
-    { id: "clock", path: "/status/maintenance/clock", en: "Clock", bg: "Часовник", descEn: "The hospital's time zone, and how the server keeps its time.", descBg: "Часовата зона на болницата и как сървърът взема часа.", audiences: BOTH },
-    { id: "golive", path: "/status/go-live", en: "Going live", bg: "Пускане в работа", descEn: "Everything to check and sign before clinical use.", descBg: "Всичко, което трябва да се провери и подпише преди клинична употреба.", audiences: BOTH },
+    { id: "updates", path: "/status/release", en: "Updates", bg: "Обновявания", descEn: "New LOSPOR releases, checked against the signature before anything is installed.", descBg: "Нови версии на LOSPOR, проверени спрямо подписа преди инсталиране.", kw: "update upgrade release version версия обновяване", sections: [{ id: "server-step", en: "Step 1. The server", bg: "Стъпка 1. Сървърът", kw: "ubuntu docker os upgrade операционна система" }, { id: "release-title", en: "This appliance", bg: "Тази инсталация" }, { id: "action-title", en: "Updating", bg: "Обновяване" }], audiences: BOTH },
+    { id: "backups", path: "/status/maintenance/backups", also: ["/status/maintenance", "/status/maintenance/offhost"], en: "Backups", bg: "Резервни копия", descEn: "Nightly copies, copies kept elsewhere, and restore drills.", descBg: "Нощни копия, копия извън сървъра и пробно възстановяване.", kw: "backup restore възстановяване drill SFTP", sections: [{ id: "maintenance-backups", en: "Backups", bg: "Резервни копия" }, { id: "maintenance-offhost", en: "Copies kept elsewhere", bg: "Копия извън сървъра" }], audiences: BOTH },
+    { id: "server", path: "/status/maintenance/host-os", en: "Server", bg: "Сървър", descEn: "The Ubuntu server and the host agent that carries out maintenance.", descBg: "Сървърът с Ubuntu и услугата за поддръжка.", kw: "Ubuntu reboot restart рестартиране security updates Docker disk диск", sections: [{ id: "maintenance-host-os", en: "Server operating system (Ubuntu)", bg: "Операционна система на сървъра (Ubuntu)" }, { id: "maintenance-now", en: "Host maintenance agent", bg: "Услуга за поддръжка на сървъра" }], audiences: BOTH },
+    { id: "security", path: "/status/maintenance/escrow", also: ["/status/maintenance/rotation"], en: "Security", bg: "Сигурност", descEn: "Installation secrets escrow and credential rotation.", descBg: "Копие на ключовете и паролите и смяна на данните за достъп.", kw: "escrow ключове пароли rotation смяна", sections: [{ id: "maintenance-escrow", en: "Secrets escrow", bg: "Копие на ключовете и паролите" }, { id: "maintenance-rotation", en: "Credential rotation", bg: "Смяна на вътрешните пароли" }], audiences: BOTH },
+    { id: "support", path: "/status/maintenance/support", also: ["/status/maintenance/settings", "/status/maintenance/advanced"], en: "Installation settings", bg: "Настройки на инсталацията", descEn: "Support bundle, site settings and advanced settings.", descBg: "Пакет за поддръжка, настройки на инсталацията и разширени настройки.", kw: "networks мрежи CIDR email имейл language език update window прозорец restart рестартиране", sections: [{ id: "maintenance-support", en: "Support bundle", bg: "Пакет за поддръжка" }, { id: "maintenance-settings", en: "Site settings", bg: "Настройки на инсталацията" }, { id: "maintenance-advanced", en: "Advanced settings", bg: "Разширени настройки" }], audiences: BOTH },
+    { id: "clock", path: "/status/maintenance/clock", en: "Clock", bg: "Часовник", descEn: "The hospital's time zone, and how the server keeps its time.", descBg: "Часовата зона на болницата и как сървърът взема часа.", kw: "time zone часова зона NTP time час", sections: [{ id: "maintenance-clock", en: "Clock", bg: "Часовник" }], audiences: BOTH },
+    { id: "golive", path: "/status/go-live", en: "Going live", bg: "Пускане в работа", descEn: "Everything to check and sign before clinical use.", descBg: "Всичко, което трябва да се провери и подпише преди клинична употреба.", kw: "checklist go-live", sections: [{ id: "golive-next", en: "Next step", bg: "Следваща стъпка" }, { id: "golive-stage-reach", en: "Reach the appliance safely", bg: "Сигурен достъп до системата" }, { id: "golive-stage-protect", en: "Protect the data", bg: "Защита на данните" }, { id: "golive-stage-maintain", en: "Keep it maintained", bg: "Редовна поддръжка" }, { id: "golive-stage-content", en: "Clinical content", bg: "Клинично съдържание" }, { id: "golive-stage-people", en: "Accepted by people", bg: "Приемане от потребителите" }], audiences: BOTH },
   ] },
 ]
 
-const EXTRA_PAGES: readonly NavItem[] = [
-  { id: "preferences", path: "/status/preferences", en: "Display settings", bg: "Настройки на изгледа", descEn: "Skin, light or dark, and language. Kept in this browser.", descBg: "Облик, светъл или тъмен режим и език. Пазят се в този браузър.", noteEn: "Kept in this browser only.", noteBg: "Пазят се само в този браузър.", audiences: BOTH },
+export const EXTRA_PAGES: readonly NavItem[] = [
+  { id: "preferences", path: "/status/preferences", en: "Display settings", bg: "Настройки на изгледа", descEn: "Skin, light or dark, and language. Kept in this browser.", descBg: "Облик, светъл или тъмен режим и език. Пазят се в този браузър.", noteEn: "Kept in this browser only.", noteBg: "Пазят се само в този браузър.", kw: "theme тема dark тъмен light светъл skin облик", sections: [{ id: "pref-skin", en: "Skin", bg: "Вид на менюто" }, { id: "pref-legacy", en: "Legacy skin", bg: "Класически вид" }, { id: "pref-theme", en: "Light or dark", bg: "Тема" }, { id: "pref-language", en: "Language", bg: "Език" }, { id: "about-title", en: "About", bg: "За системата" }], audiences: BOTH },
+  { id: "search", path: "/status/search", en: "Search", bg: "Търсене", descEn: "Pages, sections and settings, by name.", descBg: "Страници, раздели и настройки по име.", audiences: BOTH },
   { id: "configure", path: "/status/configure", en: "Configure", bg: "Настройки", descEn: "Every setting, grouped by what it is for.", descBg: "Всички настройки, групирани по предназначение.", audiences: BOTH },
 ]
 
 /** Every path the navigation can lead to, for the language switch's return address. */
 export const NAV_PATHS: readonly string[] = [
-  ...NAV_GROUPS.flatMap(group => group.items.flatMap(item => [item.path, ...(item.also ?? [])])),
+  ...NAV_GROUPS.flatMap(group => group.items.flatMap(item => [item.path, ...(item.tabs ?? []).map(tab => tab.path), ...(item.also ?? [])])),
   ...EXTRA_PAGES.map(item => item.path),
 ]
 
@@ -144,15 +173,33 @@ function normalizePath(path: string): string {
   return path.length > 8 && path.endsWith("/") ? path.slice(0, -1) : path
 }
 
+/**
+ * The registered page or tab an internal link opens, and the sections it has,
+ * or null for an address the list does not know. `section` is the anchor's
+ * section when the link names one this page really has.
+ */
+export function registeredTarget(href: string): { path: string; item: NavItem; tab: NavTab | null; sections: readonly NavSection[]; section: NavSection | null; anchor: string | null } | null {
+  const [rawPath = "", anchor = null] = href.split("#") as [string, string?]
+  const path = normalizePath(rawPath.split("?")[0]!)
+  const items = [...NAV_GROUPS.flatMap(group => group.items), ...EXTRA_PAGES]
+  for (const item of items) {
+    const tab = item.tabs?.find(entry => entry.path === path) ?? null
+    if (!tab && item.path !== path && !item.also?.includes(path)) continue
+    const own = tab ?? (item.tabs?.length && (item.path === path || item.also?.includes(path)) ? item.tabs[0]! : null)
+    const sections = own ? own.sections ?? [] : item.sections ?? []
+    return { path, item, tab: own, sections, section: anchor ? sections.find(entry => entry.id === anchor) ?? null : null, anchor }
+  }
+  return null
+}
+
 /** The navigation item for a path, or null. */
 export function currentItem(path = ui().path): { group: NavGroup | null; item: NavItem } | null {
   const current = normalizePath(path)
   for (const group of NAV_GROUPS) {
     for (const item of group.items) {
-      if (item.path === current || item.also?.includes(current)) return { group, item }
+      if (item.path === current || item.also?.includes(current) || item.tabs?.some(tab => tab.path === current)) return { group, item }
     }
   }
-  if (current === "/status/control") return { group: NAV_GROUPS[2]!, item: NAV_GROUPS[2]!.items[0]! }
   const extra = EXTRA_PAGES.find(item => item.path === current)
   if (extra) return { group: null, item: extra }
   // A form's own address (/status/accounts/<id>/role, /status/terminology/actions)
@@ -194,7 +241,9 @@ export function skinHeader(locale: StatusLocale, audience: StatusAudience, langu
   const activeGroup = found?.group?.id ?? null
   const activeItem = found?.item.id ?? null
   const brand = `<a class="brand" href="/status/">${losporSymbol()}<span>LOSPOR Status</span></a>`
-  const head = (nav = "") => `<header class="skin-head">${brand}${nav}${profileMenu(locale, audience, languageForm)}</header>`
+  // The index skin searches its own list of pages; every other skin has one box for the whole site.
+  const search = skin === "index" ? "" : `<form class="site-search" role="search" method="get" action="/status/search"><label class="sr-only" for="site-search">${localize(locale, "Search Status", "Търсене в Status")}</label><input type="search" id="site-search" name="q" placeholder="${localize(locale, "Search (Ctrl+K)", "Търсене (Ctrl+K)")}" maxlength="100" autocomplete="off"></form><script src="/status/ui.js" defer></script>`
+  const head = (nav = "") => `<header class="skin-head">${brand}${nav}${search}${profileMenu(locale, audience, languageForm)}</header>`
   const chips = (group: NavGroup | undefined) => group && group.items.length > 1
     ? `<nav class="chips" aria-label="${escapeHtml(label(locale, group))}">${group.items.map(item => `<a href="${item.path}"${current(item.id === activeItem)}>${escapeHtml(label(locale, item))}</a>`).join("")}</nav>`
     : ""
@@ -247,7 +296,20 @@ export function htmlAttributes(): string {
 
 /** The search box of the settings-index skin. Served as a file: Status allows no inline script. */
 export const STATUS_UI_SCRIPT = `(() => {
+  // A search result opens the page at one box: unfold anything it is folded in.
+  const found = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (found) {
+    for (let fold = found.closest("details:not([open])"); fold; fold = fold.parentElement && fold.parentElement.closest("details:not([open])")) fold.open = true;
+    if (/^(INPUT|SELECT|TEXTAREA|LABEL)$/.test(found.tagName)) found.scrollIntoView({ block: "center" });
+  }
+  const site = document.getElementById("site-search");
   const input = document.getElementById("status-index-search");
+  const box = input instanceof HTMLInputElement ? input : site instanceof HTMLInputElement ? site : null;
+  if (box) document.addEventListener("keydown", event => {
+    const target = event.target;
+    const typing = target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(target.tagName);
+    if ((event.key === "/" && !typing) || (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey))) { event.preventDefault(); box.focus(); box.select(); }
+  });
   if (!(input instanceof HTMLInputElement)) return;
   const items = [...document.querySelectorAll(".index-item")];
   const groups = [...document.querySelectorAll(".skin-nav.index .nav-group")];
@@ -263,11 +325,6 @@ export const STATUS_UI_SCRIPT = `(() => {
   input.addEventListener("keydown", event => {
     if (event.key === "Enter") { const first = items.find(item => !item.hidden); if (first) first.click(); }
     if (event.key === "Escape") { input.value = ""; input.dispatchEvent(new Event("input")); }
-  });
-  document.addEventListener("keydown", event => {
-    const target = event.target;
-    const typing = target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(target.tagName);
-    if ((event.key === "/" && !typing) || (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey))) { event.preventDefault(); input.focus(); input.select(); }
   });
 })();`
 
@@ -298,10 +355,10 @@ export function preferencesBody(locale: StatusLocale, saved: boolean): string {
   const skinOption = (id: StatusSkin) => `<label class="choice${id === skin ? " on" : ""}"><input type="radio" name="skin" value="${id}"${id === skin ? " checked" : ""}><span class="thumb thumb-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${escapeHtml(label(locale, SKIN_TEXT[id]))}</b><small>${escapeHtml(locale === "bg" ? SKIN_TEXT[id].descBg : SKIN_TEXT[id].descEn)}</small></span></label>`
   const themeText: Record<StatusTheme, [string, string]> = { system: ["Like this computer", "Като компютъра"], light: ["Light", "Светъл"], dark: ["Dark", "Тъмен"] }
   return `${saved ? `<div class="notice" role="status">${localize(locale, "Saved. These settings apply in this browser.", "Запазено. Настройките важат за този браузър.")}</div>` : ""}<form class="prefs" method="post" action="/status/preferences">
-    <section class="section"><h2>${localize(locale, "Skin", "Вид на менюто")}</h2><div class="choices">${(["maphub", "sidebar", "inbox", "index", "console"] as const).map(skinOption).join("")}</div>
-      <h3 class="legacy-h">${localize(locale, "Legacy skin", "Класически вид")}</h3><div class="choices">${skinOption("legacy")}</div></section>
-    <section class="section"><h2>${localize(locale, "Light or dark", "Тема")}</h2><div class="choices compact">${STATUS_THEMES.map(id => `<label class="choice${id === theme ? " on" : ""}"><input type="radio" name="theme" value="${id}"${id === theme ? " checked" : ""}><span><b>${escapeHtml(localize(locale, themeText[id][0], themeText[id][1]))}</b></span></label>`).join("")}</div></section>
-    <section class="section"><h2>${localize(locale, "Language", "Език")}</h2><div class="choices compact">${([["bg", "Български"], ["en", "English"]] as const).map(([id, name]) => `<label class="choice${id === locale ? " on" : ""}"><input type="radio" name="locale" value="${id}"${id === locale ? " checked" : ""}><span><b lang="${id}">${name}</b></span></label>`).join("")}</div></section>
+    <section class="section"><h2 id="pref-skin">${localize(locale, "Skin", "Вид на менюто")}</h2><div class="choices">${(["maphub", "sidebar", "inbox", "index", "console"] as const).map(skinOption).join("")}</div>
+      <h3 class="legacy-h" id="pref-legacy">${localize(locale, "Legacy skin", "Класически вид")}</h3><div class="choices">${skinOption("legacy")}</div></section>
+    <section class="section"><h2 id="pref-theme">${localize(locale, "Light or dark", "Тема")}</h2><div class="choices compact">${STATUS_THEMES.map(id => `<label class="choice${id === theme ? " on" : ""}"><input type="radio" name="theme" value="${id}"${id === theme ? " checked" : ""}><span><b>${escapeHtml(localize(locale, themeText[id][0], themeText[id][1]))}</b></span></label>`).join("")}</div></section>
+    <section class="section"><h2 id="pref-language">${localize(locale, "Language", "Език")}</h2><div class="choices compact">${([["bg", "Български"], ["en", "English"]] as const).map(([id, name]) => `<label class="choice${id === locale ? " on" : ""}"><input type="radio" name="locale" value="${id}"${id === locale ? " checked" : ""}><span><b lang="${id}">${name}</b></span></label>`).join("")}</div></section>
     <button type="submit">${localize(locale, "Save", "Запазване")}</button></form>
     <section class="section about" aria-labelledby="about-title"><h2 id="about-title">${localize(locale, "About", "За системата")}</h2><div class="about-card">${losporLogo("LOSPOR — Large Open Source Perioperative Register")}<p>${localize(locale, "LOSPOR Hospital, the on-site appliance of the Large Open Source Perioperative Register. Open source under the AGPL-3.0 licence.", "LOSPOR Hospital — болничната система на Large Open Source Perioperative Register. Отворен код под лиценз AGPL-3.0.")}</p><div class="about-maker"><span>${localize(locale, "Made by", "Разработено от")}</span><a class="maker-badge" href="https://lospor.org" rel="noreferrer"><img src="/status/brand/periop-laboratories.png" alt="PeriOp Laboratories" width="96" height="32"></a></div></div></section>`
 }
@@ -506,13 +563,13 @@ export function overviewMap(data: DashboardData, attention: readonly AttentionIt
 
 export function usageCard(data: DashboardData, locale: StatusLocale): string {
   const activity = data.snapshot?.activity
-  if (!activity) return `<section class="card pad"><h2>${localize(locale, "Using it now", "Използват го сега")}</h2><p class="empty">${localize(locale, "Not reported by this API yet.", "Още не се отчита от API.")}</p></section>`
+  if (!activity) return `<section class="card pad"><h2 id="dash-usage">${localize(locale, "Using it now", "Използват го сега")}</h2><p class="empty">${localize(locale, "Not reported by this API yet.", "Още не се отчита от API.")}</p></section>`
   const days = activity.days
   const max = Math.max(4, ...days.map(day => Math.max(day.started, day.finalized)))
   const width = 300, height = 96, base = 84, step = width / Math.max(1, days.length)
   const y = (value: number) => base - value / max * (base - 6)
   const bars = days.map((day, index) => `<rect class="bar started" x="${(index * step + .5).toFixed(1)}" width="${(step / 2 - .6).toFixed(1)}" y="${y(day.started).toFixed(1)}" height="${(base - y(day.started)).toFixed(1)}" style="animation-delay:${index * 18}ms"><title>${escapeHtml(day.day)}: ${day.started}</title></rect><rect class="bar finalized" x="${(index * step + step / 2).toFixed(1)}" width="${(step / 2 - .6).toFixed(1)}" y="${y(day.finalized).toFixed(1)}" height="${(base - y(day.finalized)).toFixed(1)}" style="animation-delay:${index * 18 + 40}ms"><title>${escapeHtml(day.day)}: ${day.finalized}</title></rect>`).join("")
-  return `<section class="card pad"><div class="sec-head"><h2>${localize(locale, "Using it now", "Използват го сега")}</h2><span class="hint">${localize(locale, "active in the last 10 minutes", "активни през последните 10 минути")}</span></div>
+  return `<section class="card pad"><div class="sec-head"><h2 id="dash-usage">${localize(locale, "Using it now", "Използват го сега")}</h2><span class="hint">${localize(locale, "active in the last 10 minutes", "активни през последните 10 минути")}</span></div>
     <div class="usage"><b class="big">${activity.activeUsers}</b><span>${localize(locale, `${activity.activeClinical} clinical · ${activity.activeResearch} research`, `${activity.activeClinical} клинични · ${activity.activeResearch} за изследвания`)}</span></div>
     <h3 class="minor">${localize(locale, "Cases per day, last 30 days", "Случаи на ден, последните 30 дни")}</h3>
     <svg class="cases" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${localize(locale, "Cases started and finalized per day", "Започнати и финализирани случаи на ден")}"><line x1="0" x2="${width}" y1="${base}" y2="${base}" class="axis-line"/>${bars}</svg>
@@ -523,7 +580,7 @@ export function goLiveCard(view: GoLiveView, locale: StatusLocale): string {
   const { done, total } = view.progress
   if (total > 0 && done >= total) return ""
   const next = view.nextStep
-  return `<section class="card pad"><div class="sec-head"><h2>${localize(locale, "Going live", "Пускане в работа")}</h2><a href="/status/go-live">${localize(locale, "Open", "Отваряне")}</a></div><div class="progress" role="img" aria-label="${done} / ${total}"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div><p class="hint">${localize(locale, `${done} of ${total} steps done.`, `${done} от ${total} стъпки са готови.`)}${next ? ` ${localize(locale, "Next:", "Следва:")} ${escapeHtml(localize(locale, next.en, next.bg))}` : ""}</p></section>`
+  return `<section class="card pad"><div class="sec-head"><h2 id="dash-golive">${localize(locale, "Going live", "Пускане в работа")}</h2><a href="/status/go-live">${localize(locale, "Open", "Отваряне")}</a></div><div class="progress" role="img" aria-label="${done} / ${total}"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div><p class="hint">${localize(locale, `${done} of ${total} steps done.`, `${done} от ${total} стъпки са готови.`)}${next ? ` ${localize(locale, "Next:", "Следва:")} ${escapeHtml(localize(locale, next.en, next.bg))}` : ""}</p></section>`
 }
 
 export function verdictCard(className: string, text: string, todayCount: number, checked: string, locale: StatusLocale): string {
@@ -535,7 +592,7 @@ export function verdictCard(className: string, text: string, todayCount: number,
 }
 
 export function configureBody(audience: StatusAudience, locale: StatusLocale): string {
-  return visibleGroups(audience).filter(group => !["overview", "services"].includes(group.id)).map(group => `<section class="section"><h2>${escapeHtml(label(locale, group))}</h2><div class="tiles">${group.items.map(item => `<a class="tile" href="${item.path}"><b>${escapeHtml(label(locale, item))}</b><small>${escapeHtml(locale === "bg" ? item.descBg : item.descEn)}</small></a>`).join("")}</div></section>`).join("")
+  return visibleGroups(audience).filter(group => !["overview", "services"].includes(group.id)).map(group => `<section class="section"><h2 class="sub">${escapeHtml(label(locale, group))}</h2><div class="tiles">${group.items.map(item => `<a class="tile" href="${item.path}"><b>${escapeHtml(label(locale, item))}</b><small>${escapeHtml(locale === "bg" ? item.descBg : item.descEn)}</small></a>`).join("")}</div></section>`).join("")
 }
 
 // ── colour and layout ────────────────────────────────────────────────────────

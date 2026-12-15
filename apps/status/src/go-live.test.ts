@@ -1,3 +1,4 @@
+import { registeredTarget } from "./ui-shell.js"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
@@ -160,7 +161,7 @@ describe("the go-live journey", () => {
   it("names the first step not done as the next one, and counts progress", () => {
     const view = blocked()
     expect(view.nextStep?.id).toBe("key-escrow")
-    expect(view.nextStep?.guide.action).toMatchObject({ kind: "link", href: "/status/maintenance#maintenance-escrow" })
+    expect(view.nextStep?.guide.action).toMatchObject({ kind: "link", href: "/status/maintenance/escrow" })
     expect(view.progress).toEqual({ done: 11, total: 13 })
     const ready = evaluateGoLive({ components: healthy(), terminology, networkLists: set, signoffs: allSigned(), now: NOW })
     expect(ready.nextStep).toBeNull()
@@ -189,7 +190,6 @@ describe("the go-live journey", () => {
     // The English usage text: every command it offers, one family per line.
     const usageStart = losporctl.indexOf("\nusage() {")
     const usage = losporctl.slice(usageStart, losporctl.indexOf("\nEOF", usageStart))
-    const ui = readFileSync(join(import.meta.dirname, "ui.ts"), "utf8")
     for (const entry of GO_LIVE_GUIDE) {
       const action = entry.action
       if (!action) continue
@@ -202,9 +202,13 @@ describe("the go-live journey", () => {
           expect(line, `${entry.id}: losporctl ${family} ${subcommand}`).toBeTruthy()
         }
       } else {
-        const [path, anchor] = action.href.split("#")
-        expect(ui, entry.id).toContain(`path: "${path}"`)
-        if (anchor) expect(ui, entry.id).toMatch(new RegExp(`id="${anchor}"`))
+        // The page must be one the site's list knows by this address (not an
+        // older alias that shows another page), and a named section must be
+        // one that page has (1.23.0: five buttons used to open Backups).
+        const target = registeredTarget(action.href)
+        expect(target, entry.id).not.toBeNull()
+        expect(target!.item.path === target!.path || target!.tab?.path === target!.path, `${entry.id}: ${action.href} is an alias`).toBe(true)
+        if (target!.anchor) expect(target!.section, `${entry.id}: ${action.href}`).not.toBeNull()
       }
     }
   })

@@ -29,6 +29,10 @@ import {
   renderServices,
   renderConfigure,
   renderPreferences,
+  renderSearch,
+  maintenanceSectionOf,
+  MAINTENANCE_SECTIONS,
+  MAINTENANCE_ACTION_SECTION,
   renderLogin,
   renderMfaLogin,
   renderMfaRecoveryCodes,
@@ -45,6 +49,7 @@ import {
   renderRelease,
   renderTerminology,
 } from "./ui.js"
+import { collectFields, normalizeSearch, searchPages, searchSite, type SearchField } from "./site-search.js"
 import { evaluateGoLive, isGoLiveSignoffItem } from "./go-live.js"
 import { attentionItems } from "./attention.js"
 import { readHostOsSignal } from "./host-os.js"
@@ -405,6 +410,20 @@ function eventProducer(authorization: string | undefined, tokens: ReadonlyMap<st
   return match
 }
 
+/**
+ * The page a request belongs to. A maintenance form posts to its own address
+ * and names the page its button is on (?from=clock), so a refusal or a notice
+ * is shown there and the menu marks that page (1.23.0).
+ */
+function pagePath(url: URL): string {
+  // Status administrators are managed on the accounts page.
+  if (url.pathname.startsWith("/status/status-admins")) return "/status/accounts"
+  const from = url.searchParams.get("from") ?? ""
+  if (!url.pathname.startsWith("/status/maintenance/")) return url.pathname
+  if (from === "release") return "/status/release"
+  return (MAINTENANCE_SECTIONS as readonly string[]).includes(from) ? `/status/maintenance/${from}` : url.pathname
+}
+
 export function createStatusApp({
   db,
   auth,
@@ -468,7 +487,7 @@ export function createStatusApp({
   app.use("/status/*", (context, next) => withUi({
     skin: parseSkin(getCookie(context, SKIN_COOKIE_NAME)) ?? DEFAULT_SKIN,
     theme: parseTheme(getCookie(context, THEME_COOKIE_NAME)) ?? "system",
-    path: new URL(context.req.url).pathname,
+    path: pagePath(new URL(context.req.url)),
   }, next))
 
   app.get("/internal/health/live", context => {
@@ -687,6 +706,39 @@ export function createStatusApp({
     if (!kind) return context.html(renderLogin(null, Boolean(db.getAuth()), locale))
     if (isLegacy()) return context.redirect("/status/control", 303)
     return context.html(renderConfigure(locale, kind))
+  })
+
+  // Search reads the pages as the signed-in operator sees them, so its fields
+  // are this hospital's own labels. The pages are read again at most once a
+  // minute per kind of session and language, and after any change is saved.
+  const searchFields = new Map<string, { at: number; fields: Promise<SearchField[]> }>()
+  app.use("/status/*", async (context, next) => {
+    if (context.req.method !== "GET" && context.req.method !== "HEAD") searchFields.clear()
+    await next()
+  })
+  app.get("/status/search", async context => {
+    const locale = currentLocale(context)
+    const kind = auth.validateSessionKind(getCookie(context, COOKIE_NAME))
+    if (!kind) return context.html(renderLogin(null, Boolean(db.getAuth()), locale))
+    const query = (context.req.query("q") ?? "").slice(0, 100)
+    const pages = searchPages(kind)
+    if (!normalizeSearch(query)) return context.html(renderSearch(locale, kind, query, []))
+    const key = `${kind}:${locale}`
+    const cached = searchFields.get(key)
+    let fields = cached && now() - cached.at < 60_000 ? cached.fields : undefined
+    if (!fields) {
+      const headers = new Headers()
+      for (const name of ["cookie", "host", "x-forwarded-for", "x-forwarded-proto"]) {
+        const value = context.req.header(name)
+        if (value) headers.set(name, value)
+      }
+      fields = collectFields(pages, async path => {
+        const response = await app.request(path, { headers })
+        return response.status === 200 && (response.headers.get("content-type") ?? "").includes("text/html") ? await response.text() : null
+      })
+      searchFields.set(key, { at: now(), fields })
+    }
+    return context.html(renderSearch(locale, kind, query, searchSite(query, pages, await fields, locale)))
   })
 
   app.get("/status/preferences", context => {
@@ -2492,12 +2544,21 @@ export function createStatusApp({
       ...extra,
     }
   }
+  // A form answers on its own address (/status/maintenance/escrow,
+  // /status/maintenance/settings/preview, ...). The page it answers with is the
+  // one the form is on, so the operator stays where they were (1.23.0).
   const maintenancePage = async (
     locale: StatusLocale,
     kind: "password" | "recovery",
     extra: { notice?: string; error?: string; sessionToken?: string } = {},
     section?: string,
-  ) => renderMaintenance(await maintenanceView(kind, extra), locale, kind, section)
+  ) => {
+    // A server update refused on the Updates page is answered there.
+    if (!section && ui().path === "/status/release") return renderRelease(await releaseView(locale, { error: extra.error }), locale, kind)
+    const slug = section ?? maintenanceSectionOf(ui().path)
+    const view = await maintenanceView(kind, extra)
+    return withUi({ ...ui(), path: slug ? `/status/maintenance/${slug}` : ui().path }, () => renderMaintenance(view, locale, kind, slug))
+  }
 
   const maintenanceGet = async (context: Context, section?: string) => {
     const locale = currentLocale(context)
@@ -2630,12 +2691,13 @@ export function createStatusApp({
         error: localize(locale, "The maintenance request is invalid. Nothing was requested.", "Заявката за поддръжка е невалидна. Не е подадена заявка."),
       }), 400)
     }
+    const section: string = MAINTENANCE_ACTION_SECTION[action]
     // Rotation signs everyone out of the clinical apps, so it needs the literal
     // confirmation as well as the password.
     if (action === "rotate-credentials" && parsed.body.confirmation !== "ROTATE-CREDENTIALS") {
       return context.html(await maintenancePage(locale, kind, {
         error: localize(locale, "Confirm that everyone signs in again before rotating the credentials. Nothing was requested.", "Потвърдете, че всички ще влязат отново, преди да смените данните за достъп. Не е подадена заявка."),
-      }), 400)
+      }, section), 400)
     }
     const offered = await maintenanceView(kind)
     // A restart is offered only when Ubuntu asks for one; at any other time it
@@ -2655,7 +2717,7 @@ export function createStatusApp({
         error: outcome === "already-pending"
           ? localize(locale, "A maintenance request is already waiting on the host. Nothing replaced it.", "На сървъра вече чака заявка за поддръжка. Тя не е заменена.")
           : localize(locale, "The maintenance request could not be recorded. Nothing was changed.", "Заявката за поддръжка не можа да бъде записана. Нищо не е променено."),
-      }), outcome === "already-pending" ? 409 : 500)
+      }, section), outcome === "already-pending" ? 409 : 500)
     }
     db.insertEvent({
       id: requestId,
@@ -2688,8 +2750,9 @@ export function createStatusApp({
       } as const)[action],
       facts: { operatorRef: confirmed.operatorRef },
     })
-    // The server update is step 1 on the Updates page, which follows it.
-    return context.redirect(action === "os-upgrade" ? "/status/release" : "/status/maintenance", 303)
+    // The server update is step 1 on the Updates page, which follows it. Every
+    // other request returns to the page its button is on.
+    return context.redirect(action === "os-upgrade" ? "/status/release" : `/status/maintenance/${section}`, 303)
   })
 
   // The newest support bundle, as a download. losporctl reduced it to
@@ -2871,7 +2934,7 @@ export function createStatusApp({
       message: "An off-host backup destination was requested from Status",
       facts: { operatorRef: confirmed.operatorRef, type: destination.type },
     })
-    return context.redirect("/status/maintenance", 303)
+    return context.redirect("/status/maintenance/offhost", 303)
   })
 
   // Changes nothing. A POST so the preview cannot be prefetched or linked to.
@@ -2943,7 +3006,7 @@ export function createStatusApp({
       message: "A site settings change was requested from Status",
       facts: { operatorRef: confirmed.operatorRef, settings: proposal.changes.map(change => change.key).join(" ") },
     })
-    return context.redirect("/status/maintenance", 303)
+    return context.redirect(`/status/maintenance/${maintenanceSectionOf(ui().path) ?? "settings"}`, 303)
   })
 
   // Advanced settings follow the site-settings shape exactly: preview, then a
@@ -3049,7 +3112,7 @@ export function createStatusApp({
       message: "An advanced settings change was requested from Status",
       facts: { operatorRef: confirmed.operatorRef, settings: proposal.changes.map(change => change.key).join(" ") },
     })
-    return context.redirect("/status/maintenance", 303)
+    return context.redirect(`/status/maintenance/${maintenanceSectionOf(ui().path) ?? "advanced"}`, 303)
   })
 
   // ── clinical go-live readiness ─────────────────────────────────────────────

@@ -135,7 +135,7 @@ export const GO_LIVE_OWNERS: Record<GoLiveOwner, { en: string; bg: string }> = {
 }
 
 const STATUS_COMMAND = { kind: "command", command: "sudo losporctl status", en: "Shows in plain words what is wrong", bg: "Показва с обикновени думи какво не е наред" } as const
-const SITE_SETTINGS = "/status/maintenance#maintenance-settings"
+const SITE_SETTINGS = "/status/maintenance/support#maintenance-settings"
 
 /** The journey's order: each stage in turn, and within it the order listed. */
 export const GO_LIVE_GUIDE: readonly ({ id: string } & GoLiveGuide)[] = [
@@ -173,25 +173,25 @@ export const GO_LIVE_GUIDE: readonly ({ id: string } & GoLiveGuide)[] = [
     id: "backup", stage: "protect", owner: "appliance",
     whyEn: "Without a current, verified backup a failed disk loses every case.",
     whyBg: "Без актуално проверено резервно копие повреда на диска унищожава всички случаи.",
-    action: { kind: "link", href: "/status/maintenance#maintenance-backups", en: "Back up now", bg: "Резервно копие сега" },
+    action: { kind: "link", href: "/status/maintenance/backups", en: "Back up now", bg: "Резервно копие сега" },
   },
   {
     id: "offhost-backup", stage: "protect", owner: "hospital-it",
     whyEn: "Optional. A backup kept only on this server is lost together with it, so it must leave the server one way or another: here, or by the hospital backing up the whole VM (for example Hyper-V or Veeam backup), which carries LOSPOR's verified backups with it.",
     whyBg: "По избор. Копие само на този сървър се губи заедно с него. Изнесете го оттук или с резервно копие на цялата виртуална машина (например Hyper-V или Veeam).",
-    action: { kind: "link", href: "/status/maintenance#maintenance-offhost", en: "Set up copies kept elsewhere", bg: "Настройте копиране извън сървъра" },
+    action: { kind: "link", href: "/status/maintenance/backups#maintenance-offhost", en: "Set up copies kept elsewhere", bg: "Настройте копиране извън сървъра" },
   },
   {
     id: "key-escrow", stage: "protect", owner: "hospital-it",
     whyEn: "Backups hold only fingerprints of the secrets. If the server is lost and its secrets exist nowhere else, every stored patient identity is unreadable for good, even from a good backup. Status writes them into one locked file you download to a USB stick on your own computer; at the console instead: sudo losporctl secrets escrow /media/usb.",
     whyBg: "Резервните копия не съдържат ключовете и паролите на инсталацията. Ако сървърът бъде загубен и те не са запазени другаде, данните за самоличност на пациентите стават нечетими завинаги, дори от изправно резервно копие. Status ги записва в един заключен файл за USB памет; или от конзолата: sudo losporctl secrets escrow /media/usb.",
-    action: { kind: "link", href: "/status/maintenance#maintenance-escrow", en: "Create the escrow copy", bg: "Създаване на копие" },
+    action: { kind: "link", href: "/status/maintenance/escrow", en: "Create the escrow copy", bg: "Създаване на копие" },
   },
   {
     id: "restore-drill", stage: "protect", owner: "hospital-it",
     whyEn: "Only a restore that was actually tried proves the copies can be used. Run a restore drill in Status, a drill from the off-host copy, or restore the VM backup onto a spare VM. It is due again every 92 days.",
     whyBg: "Само изпробвано възстановяване доказва, че копията работят. Пуснете пробно възстановяване в Status или възстановете копието на виртуалната машина на резервна машина. Повтаря се на всеки 92 дни.",
-    action: { kind: "link", href: "/status/maintenance#maintenance-backups", en: "Run a restore drill", bg: "Пуснете пробно възстановяване" },
+    action: { kind: "link", href: "/status/maintenance/backups", en: "Run a restore drill", bg: "Пуснете пробно възстановяване" },
   },
   {
     id: "update-route", stage: "maintain", owner: "appliance",
@@ -203,13 +203,13 @@ export const GO_LIVE_GUIDE: readonly ({ id: string } & GoLiveGuide)[] = [
     id: "host-os", stage: "maintain", owner: "appliance",
     whyEn: "Ubuntu's own security updates protect everything that runs on it.",
     whyBg: "Обновяванията за сигурност на Ubuntu пазят всичко, което работи на сървъра.",
-    action: { kind: "link", href: "/status/maintenance#maintenance-host-os", en: "See Ubuntu maintenance", bg: "Вижте поддръжката на Ubuntu" },
+    action: { kind: "link", href: "/status/maintenance/host-os", en: "See Ubuntu maintenance", bg: "Вижте поддръжката на Ubuntu" },
   },
   {
     id: "host-patch-policy", stage: "maintain", owner: "hospital-it",
     whyEn: "Someone has to own the server: its maintenance window, its monitoring and who is called.",
     whyBg: "Някой трябва да отговаря за сървъра: прозореца за поддръжка, наблюдението и кого да търсят при проблем.",
-    action: { kind: "link", href: "/status/maintenance#maintenance-host-os", en: "See Server", bg: "Вижте „Сървър“" },
+    action: { kind: "link", href: "/status/maintenance/host-os", en: "See Server", bg: "Вижте „Сървър“" },
   },
   {
     id: "terminology", stage: "content", owner: "hospital-it",

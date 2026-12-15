@@ -69,19 +69,19 @@ export function renderIndicatorsPage(view: IndicatorsView | null | undefined, lo
     `<label>${localize(locale, en, bg)}<span class="ind-inline"><input class="ind-number" name="${name}" inputmode="decimal" required value="${current}"> ${unit}</span><span class="component-detail">${localize(locale, "bundled", "по подразбиране")}: ${bundled} ${unit}</span></label>`
 
   return `<div class="component" id="${ANCHOR}">${title}${intro}<form method="post" action="${INDICATORS_PATH}#${ANCHOR}" data-testid="indicators-form">
-<h4>${localize(locale, "Hypotension, by age", "Хипотенсия според възрастта")}</h4>
+<h4 id="ind-hypotension">${localize(locale, "Hypotension, by age", "Хипотенсия според възрастта")}</h4>
 <p class="component-detail">${localize(locale,
     "A blood pressure reading is hypotensive below either value set for the patient's age; leave a value empty to not use it. Time in hypotension is counted from the chart's readings, each standing for its 5 minutes and up to 15 until the next. Bundled: children by Pediatric Advanced Life Support (AHA 2020), adults MAP below 65 mmHg.",
     "Хипотенсия е измерване под някоя от стойностите за възрастта; празно поле не се използва. Времето в хипотенсия се брои по измерванията (всяко важи 5 минути, до 15 до следващото). По подразбиране: при деца по PALS (AHA 2020), при възрастни САН под 65 mmHg.")}</p>
 <table class="ind-bands"><thead><tr><th>${localize(locale, "Age band", "Възрастова група")}</th><th>${localize(locale, "MAP below (mmHg)", "САН под (mmHg)")}</th><th>${localize(locale, "Systolic below (mmHg)", "Систолно АН под (mmHg)")}</th></tr></thead><tbody>${bands}</tbody></table>
-<h4>${localize(locale, "Other thresholds", "Други прагове")}</h4>
+<h4 id="ind-thresholds">${localize(locale, "Other thresholds", "Други прагове")}</h4>
 <div class="form-grid">
 ${single("spo2Below", config.spo2Below, defaults.spo2Below, "Desaturation: SpO₂ below", "Десатурация: SpO₂ под", "%")}
 ${single("tempBelow", config.tempBelow, defaults.tempBelow, "Hypothermia: temperature below", "Хипотермия: температура под", "°C")}
 ${single("painAbove", config.painAbove, defaults.painAbove, "Recovery pain: score above (NRS, FLACC, FPS-R, NIPS)", "Болка при възстановяване: скор над (NRS, FLACC, FPS-R, NIPS)", "")}
 ${single("paedAtLeast", config.paedAtLeast, defaults.paedAtLeast, "Emergence delirium: PAED at least", "Делир при събуждане: PAED поне", "")}
 </div>
-<h4>${localize(locale, "Opioid use per anaesthesiologist", "Употреба на опиоиди по анестезиолог")}</h4>
+<h4 id="ind-opioids">${localize(locale, "Opioid use per anaesthesiologist", "Употреба на опиоиди по анестезиолог")}</h4>
 <label class="check"><input type="checkbox" name="namedClinicians" value="true"${config.namedClinicians ? " checked" : ""} data-testid="indicators-named"> ${localize(locale, "Show colleagues by name to the whole department", "Колегите се виждат по име")}</label>
 <p class="component-detail">${localize(locale,
     "Off (bundled): each user sees their own row named and colleagues as letters, and can filter by themself only. On: every user sees every colleague's figures by name, and can filter by any of them. This is monitoring of staff; switch it on only with the department's agreement.",

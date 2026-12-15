@@ -25,8 +25,15 @@ export type AttentionItem = {
 const DAY_MS = 24 * 60 * 60_000
 const LEVEL_ORDER: Record<AttentionLevel, number> = { now: 0, today: 1, soon: 2, note: 3 }
 
-const OVERVIEW = "/status/"
-const MAINTENANCE = "/status/maintenance"
+// Every button opens the page where the problem is shown or fixed, never the
+// dashboard it is already on (1.23.0). site-map.test.ts checks each address.
+const CHECKS = "/status/services#svc-checks"
+const SERVER = "/status/maintenance/host-os"
+const BACKUPS = "/status/maintenance/backups"
+const OFFHOST = "/status/maintenance/backups#maintenance-offhost"
+const ESCROW = "/status/maintenance/escrow"
+const SITE_SETTINGS = "/status/maintenance/support#maintenance-settings"
+const ADVANCED = "/status/maintenance/support#maintenance-advanced"
 
 export function attentionItems(input: {
   components: readonly ComponentView[]
@@ -48,57 +55,57 @@ export function attentionItems(input: {
   const add = (item: AttentionItem) => { if (!items.some(existing => existing.id === item.id)) items.push(item) }
 
   if (status("host-activation-lock") === "outage" || code("host-restore-lock") === "HOST_RESTORE_LOCK_INVALID") {
-    add({ id: "recovery", level: "now", en: "An update or restore stopped part way. Nothing else should be changed until Hospital IT has looked.", bg: "Обновяване или възстановяване спря по средата. Не променяйте нищо друго, докато ИТ отделът не провери.", href: OVERVIEW, actionEn: "Hospital IT: sudo losporctl status", actionBg: "ИТ отдел: sudo losporctl status" })
+    add({ id: "recovery", level: "now", en: "An update or restore stopped part way. Nothing else should be changed until Hospital IT has looked.", bg: "Обновяване или възстановяване спря по средата. Не променяйте нищо друго, докато ИТ отделът не провери.", href: "/status/services", actionEn: "Hospital IT: sudo losporctl status", actionBg: "ИТ отдел: sudo losporctl status" })
   }
   if (input.maintenance?.phase === "needs-operator") {
-    add({ id: "maintenance-stopped", level: "now", en: "A maintenance operation stopped and needs Hospital IT at the console.", bg: "Операция по поддръжка спря и ИТ отделът трябва да провери конзолата.", href: MAINTENANCE, actionEn: "See Maintenance", actionBg: "Вижте „Поддръжка“" })
+    add({ id: "maintenance-stopped", level: "now", en: "A maintenance operation stopped and needs Hospital IT at the console.", bg: "Операция по поддръжка спря и ИТ отделът трябва да провери конзолата.", href: SERVER, actionEn: "See Maintenance", actionBg: "Вижте „Поддръжка“" })
   }
   if (input.components.some(component => component.group === "clinical" && component.status === "outage")
     || status("host-services") === "outage") {
-    add({ id: "services-down", level: "now", en: "Some appliance services are not running.", bg: "Някои услуги на системата не работят.", href: OVERVIEW, actionEn: "Hospital IT: sudo losporctl status", actionBg: "ИТ отдел: sudo losporctl status" })
+    add({ id: "services-down", level: "now", en: "Some appliance services are not running.", bg: "Някои услуги на системата не работят.", href: CHECKS, actionEn: "Hospital IT: sudo losporctl status", actionBg: "ИТ отдел: sudo losporctl status" })
   }
   if (code("host-storage") === "HOST_STORAGE_CRITICAL") {
-    add({ id: "disk", level: "now", en: "The server is almost out of disk space. Backups and updates will stop.", bg: "На сървъра почти няма свободно място. Резервните копия и обновяванията ще спрат.", href: OVERVIEW, actionEn: "Hospital IT: free space or add disk", actionBg: "ИТ отдел: освободете място или добавете диск" })
+    add({ id: "disk", level: "now", en: "The server is almost out of disk space. Backups and updates will stop.", bg: "На сървъра почти няма свободно място. Резервните копия и обновяванията ще спрат.", href: CHECKS, actionEn: "Hospital IT: free space or add disk", actionBg: "ИТ отдел: освободете място или добавете диск" })
   } else if (code("host-storage") === "HOST_STORAGE_LOW") {
-    add({ id: "disk", level: "soon", en: "Disk space on the server is getting low.", bg: "Свободното място на сървъра намалява.", href: OVERVIEW, actionEn: "Hospital IT: plan more disk", actionBg: "ИТ отдел: предвидете още дисково пространство" })
+    add({ id: "disk", level: "soon", en: "Disk space on the server is getting low.", bg: "Свободното място на сървъра намалява.", href: CHECKS, actionEn: "Hospital IT: plan more disk", actionBg: "ИТ отдел: предвидете още дисково пространство" })
   }
   const certificate = code("host-certificate")
   if (certificate === "HOST_CERTIFICATE_EXPIRED" || certificate === "HOST_CERTIFICATE_MISSING") {
-    add({ id: "certificate", level: "now", en: "The HTTPS certificate has expired or is missing. Browsers and phones will refuse the site.", bg: "HTTPS сертификатът е изтекъл или липсва. Браузърите и телефоните няма да отварят сайта.", href: OVERVIEW, actionEn: "Hospital IT: sudo losporctl config certificate", actionBg: "ИТ отдел: sudo losporctl config certificate" })
+    add({ id: "certificate", level: "now", en: "The HTTPS certificate has expired or is missing. Browsers and phones will refuse the site.", bg: "HTTPS сертификатът е изтекъл или липсва. Браузърите и телефоните няма да отварят сайта.", href: CHECKS, actionEn: "Hospital IT: sudo losporctl config certificate", actionBg: "ИТ отдел: sudo losporctl config certificate" })
   } else if (certificate === "HOST_CERTIFICATE_TEMPORARY") {
-    add({ id: "certificate", level: "today", en: "The HTTPS certificate is the temporary one: every device warns and phones cannot install the app.", bg: "HTTPS сертификатът е временният: всяко устройство предупреждава и телефоните не могат да инсталират приложението.", href: OVERVIEW, actionEn: "Hospital IT: sudo losporctl config certificate operator FULLCHAIN KEY CA", actionBg: "ИТ отдел: sudo losporctl config certificate operator FULLCHAIN KEY CA" })
+    add({ id: "certificate", level: "today", en: "The HTTPS certificate is the temporary one: every device warns and phones cannot install the app.", bg: "HTTPS сертификатът е временният: всяко устройство предупреждава и телефоните не могат да инсталират приложението.", href: CHECKS, actionEn: "Hospital IT: sudo losporctl config certificate operator FULLCHAIN KEY CA", actionBg: "ИТ отдел: sudo losporctl config certificate operator FULLCHAIN KEY CA" })
   } else if (certificate === "HOST_CERTIFICATE_EXPIRING") {
-    add({ id: "certificate", level: "soon", en: "The HTTPS certificate expires within 30 days.", bg: "HTTPS сертификатът изтича до 30 дни.", href: OVERVIEW, actionEn: "Hospital IT: renew it", actionBg: "ИТ отдел: подновете го" })
+    add({ id: "certificate", level: "soon", en: "The HTTPS certificate expires within 30 days.", bg: "HTTPS сертификатът изтича до 30 дни.", href: CHECKS, actionEn: "Hospital IT: renew it", actionBg: "ИТ отдел: подновете го" })
   }
   if (status("host-backup") === "outage" || status("backup") === "outage") {
-    add({ id: "backup", level: "today", en: "Backups have stopped or cannot be verified.", bg: "Резервните копия са спрели или не могат да бъдат проверени.", href: `${MAINTENANCE}#maintenance-backups`, actionEn: "Back up now", actionBg: "Резервно копие сега" })
+    add({ id: "backup", level: "today", en: "Backups have stopped or cannot be verified.", bg: "Резервните копия са спрели или не могат да бъдат проверени.", href: BACKUPS, actionEn: "Back up now", actionBg: "Резервно копие сега" })
   }
   if (code("host-clock") === "HOST_CLOCK_UNSYNCHRONIZED") {
-    add({ id: "clock", level: "today", en: "The server clock is not synchronized. Record times and certificates depend on it.", bg: "Часовникът на сървъра не е сверен. От него зависят часовете в записите и сертификатите.", href: OVERVIEW, actionEn: "Hospital IT: check time synchronization", actionBg: "ИТ отдел: проверете откъде сървърът взема часа" })
+    add({ id: "clock", level: "today", en: "The server clock is not synchronized. Record times and certificates depend on it.", bg: "Часовникът на сървъра не е сверен. От него зависят часовете в записите и сертификатите.", href: "/status/maintenance/clock", actionEn: "Hospital IT: check time synchronization", actionBg: "ИТ отдел: проверете откъде сървърът взема часа" })
   }
   const offhost = code("offhost-backup")
   if (offhost === "OFFHOST_BACKUP_NOT_CONFIGURED") {
-    add({ id: "offhost", level: "note", en: "LOSPOR does not copy backups off this server. That is fine if the hospital backs up the whole VM; otherwise set up copies kept elsewhere.", bg: "LOSPOR не копира резервните копия извън този сървър. Това е наред, ако болницата прави резервно копие на цялата виртуална машина; иначе настройте копиране извън сървъра.", href: `${MAINTENANCE}#maintenance-offhost`, actionEn: "Set up copies", actionBg: "Настройване на копиране" })
+    add({ id: "offhost", level: "note", en: "LOSPOR does not copy backups off this server. That is fine if the hospital backs up the whole VM; otherwise set up copies kept elsewhere.", bg: "LOSPOR не копира резервните копия извън този сървър. Това е наред, ако болницата прави резервно копие на цялата виртуална машина; иначе настройте копиране извън сървъра.", href: OFFHOST, actionEn: "Set up copies", actionBg: "Настройване на копиране" })
   } else if (offhost && !["OFFHOST_BACKUP_ACKNOWLEDGED", "OFFHOST_BACKUP_PENDING"].includes(offhost)) {
-    add({ id: "offhost", level: "today", en: "Copies kept elsewhere are late or failing.", bg: "Копирането извън сървъра закъснява или не успява.", href: `${MAINTENANCE}#maintenance-offhost`, actionEn: "Test the connection", actionBg: "Проверка на връзката" })
+    add({ id: "offhost", level: "today", en: "Copies kept elsewhere are late or failing.", bg: "Копирането извън сървъра закъснява или не успява.", href: OFFHOST, actionEn: "Test the connection", actionBg: "Проверка на връзката" })
   }
   const escrow = code("key-escrow")
   if (escrow === "KEY_ESCROW_STALE" || escrow === "KEY_ESCROW_EVIDENCE_INVALID") {
-    add({ id: "escrow", level: "today", en: "The escrowed installation secrets no longer match the keys in use. Escrow them again.", bg: "Съхраненото копие на ключовете и паролите вече не съответства на използваните ключове. Направете ново копие.", href: `${MAINTENANCE}#maintenance-escrow`, actionEn: "Create a new escrow copy", actionBg: "Създаване на ново копие на ключовете и паролите" })
+    add({ id: "escrow", level: "today", en: "The escrowed installation secrets no longer match the keys in use. Escrow them again.", bg: "Съхраненото копие на ключовете и паролите вече не съответства на използваните ключове. Направете ново копие.", href: ESCROW, actionEn: "Create a new escrow copy", actionBg: "Създаване на ново копие на ключовете и паролите" })
   } else if (escrow === "KEY_ESCROW_MISSING") {
-    add({ id: "escrow", level: "soon", en: "The installation secrets have not been escrowed off the server.", bg: "Ключовете и паролите на инсталацията не са копирани извън сървъра.", href: `${MAINTENANCE}#maintenance-escrow`, actionEn: "Create the escrow copy", actionBg: "Създаване на копие" })
+    add({ id: "escrow", level: "soon", en: "The installation secrets have not been escrowed off the server.", bg: "Ключовете и паролите на инсталацията не са копирани извън сървъра.", href: ESCROW, actionEn: "Create the escrow copy", actionBg: "Създаване на копие" })
   }
   // Every secret left the appliance in that file. Shown for a week, so a copy
   // nobody expected is noticed by whoever opens Status next.
   if (input.escrowDownloadedAt != null && input.now - input.escrowDownloadedAt <= 7 * DAY_MS) {
-    add({ id: "escrow-downloaded", level: "note", en: `A secrets escrow copy was downloaded from Status on ${new Date(input.escrowDownloadedAt).toISOString().slice(0, 16).replace("T", " ")} UTC. If nobody at the hospital expected it, treat it as a security incident.`, bg: `Копие на ключовете и паролите е изтеглено от Status на ${new Date(input.escrowDownloadedAt).toISOString().slice(0, 16).replace("T", " ")} UTC. Ако никой в болницата не го е очаквал, третирайте го като инцидент със сигурността.`, href: `${MAINTENANCE}#maintenance-escrow`, actionEn: "See Secrets escrow", actionBg: "Вижте „Копие на ключовете и паролите“" })
+    add({ id: "escrow-downloaded", level: "note", en: `A secrets escrow copy was downloaded from Status on ${new Date(input.escrowDownloadedAt).toISOString().slice(0, 16).replace("T", " ")} UTC. If nobody at the hospital expected it, treat it as a security incident.`, bg: `Копие на ключовете и паролите е изтеглено от Status на ${new Date(input.escrowDownloadedAt).toISOString().slice(0, 16).replace("T", " ")} UTC. Ако никой в болницата не го е очаквал, третирайте го като инцидент със сигурността.`, href: ESCROW, actionEn: "See Secrets escrow", actionBg: "Вижте „Копие на ключовете и паролите“" })
   }
   if (status("host-update-agent") === "degraded" || status("update-agent") === "outage" || status("update-agent") === "degraded") {
-    add({ id: "agent", level: "today", en: "The host maintenance agent is not working, so updates and Maintenance requests will not run.", bg: "Услугата за поддръжка на сървъра не работи, затова обновяванията и заявките от „Поддръжка“ няма да се изпълняват.", href: "/status/release", actionEn: "See Updates", actionBg: "Вижте „Обновявания“" })
+    add({ id: "agent", level: "today", en: "The host maintenance agent is not working, so updates and Maintenance requests will not run.", bg: "Услугата за поддръжка на сървъра не работи, затова обновяванията и заявките от „Поддръжка“ няма да се изпълняват.", href: SERVER, actionEn: "See Server", actionBg: "Вижте „Сървър“" })
   }
   for (const component of ["retention", "case-close"] as const) {
     if (status(component) === "outage") {
-      add({ id: component, level: "today", en: component === "retention" ? "The daily data-retention purge is failing or overdue." : "Cases are not being closed automatically.", bg: component === "retention" ? "Ежедневното изтриване на данни с изтекъл срок за съхранение не успява или закъснява." : "Случаите не се приключват автоматично.", href: OVERVIEW, actionEn: "Hospital IT: sudo losporctl status", actionBg: "ИТ отдел: sudo losporctl status" })
+      add({ id: component, level: "today", en: component === "retention" ? "The daily data-retention purge is failing or overdue." : "Cases are not being closed automatically.", bg: component === "retention" ? "Ежедневното изтриване на данни с изтекъл срок за съхранение не успява или закъснява." : "Случаите не се приключват автоматично.", href: CHECKS, actionEn: "Hospital IT: sudo losporctl status", actionBg: "ИТ отдел: sudo losporctl status" })
     }
   }
   const update = code("appliance-update")
@@ -108,7 +115,7 @@ export function attentionItems(input: {
 
   const hostOs = input.hostOs
   const os = code("host-os")
-  const osHref = `${MAINTENANCE}#maintenance-host-os`
+  const osHref = SERVER
   if (os === "HOST_OS_UNSUPPORTED") {
     add({ id: "os-support", level: "today", en: "This Ubuntu release no longer receives security fixes. Plan a move to a supported release.", bg: "Тази версия на Ubuntu вече не получава поправки за сигурност. Планирайте преминаване към поддържана версия.", href: osHref, actionEn: "See Ubuntu", actionBg: "Вижте Ubuntu" })
   } else if (os === "HOST_OS_SUPPORT_ENDING") {
@@ -134,9 +141,9 @@ export function attentionItems(input: {
     .sort((left, right) => Date.parse(left.completedAt) - Date.parse(right.completedAt))
   const latest = drills.at(-1)
   if (latest?.result === "failed") {
-    add({ id: "drill", level: "today", en: "The last restore drill failed: that backup could not be restored.", bg: "Последното пробно възстановяване не успя: резервното копие не можа да бъде възстановено.", href: `${MAINTENANCE}#maintenance-backups`, actionEn: "Take a backup and drill again", actionBg: "Направете резервно копие и опитайте отново" })
+    add({ id: "drill", level: "today", en: "The last restore drill failed: that backup could not be restored.", bg: "Последното пробно възстановяване не успя: резервното копие не можа да бъде възстановено.", href: BACKUPS, actionEn: "Take a backup and drill again", actionBg: "Направете резервно копие и опитайте отново" })
   } else if (!latest || input.now - Date.parse(latest.completedAt) > 92 * DAY_MS) {
-    add({ id: "drill", level: "soon", en: latest ? "No restore drill in the last three months." : "No restore drill has been run from Status yet.", bg: latest ? "Няма пробно възстановяване през последните три месеца." : "Още няма пробно възстановяване, пуснато от Status.", href: `${MAINTENANCE}#maintenance-backups`, actionEn: "Run a restore drill", actionBg: "Пробно възстановяване" })
+    add({ id: "drill", level: "soon", en: latest ? "No restore drill in the last three months." : "No restore drill has been run from Status yet.", bg: latest ? "Няма пробно възстановяване през последните три месеца." : "Още няма пробно възстановяване, пуснато от Status.", href: BACKUPS, actionEn: "Run a restore drill", actionBg: "Пробно възстановяване" })
   }
 
   if (input.goLive?.state === "GO_LIVE_BLOCKED") {
@@ -146,14 +153,14 @@ export function attentionItems(input: {
   }
   const networks = networkListsState(input.siteConfig)
   if (networks?.statusOpenToAllPrivate) {
-    add({ id: "status-networks", level: "today", en: "Status can be opened from every internal hospital network. Limit it to the IT management networks.", bg: "Status може да се отвори от всяка вътрешна мрежа на болницата. Ограничете го до мрежите за ИТ управление.", href: `${MAINTENANCE}#maintenance-settings`, actionEn: "Set the Status networks", actionBg: "Задайте мрежите за Status" })
+    add({ id: "status-networks", level: "today", en: "Status can be opened from every internal hospital network. Limit it to the IT management networks.", bg: "Status може да се отвори от всяка вътрешна мрежа на болницата. Ограничете го до мрежите за ИТ управление.", href: SITE_SETTINGS, actionEn: "Set the Status networks", actionBg: "Задайте мрежите за Status" })
   }
   if (networks?.researchClosed) {
-    add({ id: "research-networks", level: "soon", en: "The Research website is closed to every network until its networks are set.", bg: "Сайтът за изследвания е затворен за всички мрежи, докато не се зададат мрежите му.", href: `${MAINTENANCE}#maintenance-settings`, actionEn: "Set the Research networks", actionBg: "Задайте мрежите за изследвания" })
+    add({ id: "research-networks", level: "soon", en: "The Research website is closed to every network until its networks are set.", bg: "Сайтът за изследвания е затворен за всички мрежи, докато не се зададат мрежите му.", href: SITE_SETTINGS, actionEn: "Set the Research networks", actionBg: "Задайте мрежите за изследвания" })
   }
   const overridden = Object.values(input.siteConfig?.advanced ?? {}).filter(setting => setting.overridden).length
   if (overridden > 0) {
-    add({ id: "advanced", level: "note", en: `${overridden} advanced setting(s) differ from the defaults on this appliance.`, bg: `Разширени настройки, различни от стойностите по подразбиране: ${overridden}.`, href: `${MAINTENANCE}#maintenance-advanced`, actionEn: "See Advanced settings", actionBg: "Вижте „Разширени настройки“" })
+    add({ id: "advanced", level: "note", en: `${overridden} advanced setting(s) differ from the defaults on this appliance.`, bg: `Разширени настройки, различни от стойностите по подразбиране: ${overridden}.`, href: ADVANCED, actionEn: "See Advanced settings", actionBg: "Вижте „Разширени настройки“" })
   }
 
   connectionItems(input.snapshot ?? null, byComponent, input.now).forEach(add)
@@ -205,7 +212,7 @@ function connectionItems(
     items.push({ id: "update-check", level: "soon", en: "The appliance cannot check for new releases, so it would not know about a security fix.", bg: "Системата не може да провери за нови версии и не би разбрала за поправка на сигурността.", href: "/status/release", actionEn: "See Updates", actionBg: "Вижте „Обновявания“" })
   }
   if (byComponent.get("browser")?.status === "outage") {
-    items.push({ id: "research-down", level: "today", en: "The Research website is not answering.", bg: "Сайтът за изследвания не отговаря.", href: OVERVIEW, actionEn: "Hospital IT: sudo losporctl status", actionBg: "ИТ отдел: sudo losporctl status" })
+    items.push({ id: "research-down", level: "today", en: "The Research website is not answering.", bg: "Сайтът за изследвания не отговаря.", href: CHECKS, actionEn: "Hospital IT: sudo losporctl status", actionBg: "ИТ отдел: sudo losporctl status" })
   }
   const failed = failedResearchExports(snapshot)
   if (failed) {
