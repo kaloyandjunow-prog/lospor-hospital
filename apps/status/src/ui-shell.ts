@@ -19,7 +19,7 @@ import { CENTRAL_WAIT_WARN_MS, EHR_QUIET_BAD_MS, EHR_QUIET_WARN_MS } from "./thr
 
 export const STATUS_SKINS = ["maphub", "sidebar", "inbox", "index", "console", "legacy"] as const
 export type StatusSkin = typeof STATUS_SKINS[number]
-export const DEFAULT_SKIN: StatusSkin = "maphub"
+export const DEFAULT_SKIN: StatusSkin = "sidebar"
 export const STATUS_THEMES = ["system", "light", "dark"] as const
 export type StatusTheme = typeof STATUS_THEMES[number]
 export type StatusAudience = "password" | "recovery"
@@ -213,6 +213,43 @@ export function currentItem(path = ui().path): { group: NavGroup | null; item: N
 const label = (locale: StatusLocale, entry: { en: string; bg: string }) => locale === "bg" ? entry.bg : entry.en
 const current = (on: boolean) => on ? ' aria-current="page"' : ""
 
+/** Line icons for the side menu, one per page (24×24, drawn with the text colour). */
+const NAV_ICONS: Record<string, string> = {
+  overview: "M3 11l9-8 9 8M5 10v10h14V10",
+  services: "M3 12h4l3-8 4 16 3-8h4",
+  preop: "M9 3h6v3H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5",
+  intraop: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6",
+  guidance: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01",
+  "drug-colors": "M12 3a9 9 0 100 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5S13.3 15 14.5 15H17a4 4 0 004-4c0-4.4-4-8-9-8zM7.5 11h.01M10 7h.01M14.5 7h.01",
+  postop: "M3 18V8M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5M7 12h.01",
+  "hospital-details": "M4 21V5l8-3 8 3v16M4 21h16M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4",
+  theatres: "M5 21V4h10l4 2v15M5 21h14M12 12h.01",
+  identity: "M3 6h18v12H3zM7 10h4M7 14h6M15 10h3v4h-3z",
+  indicators: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  hospital: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1",
+  codes: "M8 7l-5 5 5 5M16 7l5 5-5 5",
+  terminology: "M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-6a1 1 0 00-1 1M20 4v14h-6",
+  ai: "M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1z",
+  "quick-login": "M14 10a4 4 0 10-3.5 4L8 16.5V19h2.5v-2h2v-2l1.2-1.2A4 4 0 0014 10zM15 8h.01",
+  "editing-cues": "M4 4l7 17 2-7 7-2z",
+  "case-access": "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
+  research: "M9 3h6M10 3v6l-5 10h14L14 9V3M7 15h10",
+  central: "M22 2L11 13M22 2l-7 20-4-9-9-4z",
+  accounts: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 010 6M18 15c2 .5 3 2.5 3 5",
+  history: "M3 12a9 9 0 103-6.7M3 4v5h5M12 7v5l3 2",
+  updates: "M12 3v12M7 10l5 5 5-5M4 21h16",
+  backups: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+  server: "M3 4h18v7H3zM3 13h18v7H3zM7 7.5h.01M7 16.5h.01",
+  security: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  support: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4",
+  clock: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
+  golive: "M5 21V4M5 4h11l-2 4 2 4H5",
+}
+
+const navIcon = (id: string) => NAV_ICONS[id]
+  ? `<svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICONS[id]}"/></svg>`
+  : ""
+
 // ── headers ───────────────────────────────────────────────────────────────────
 
 function profileMenu(locale: StatusLocale, audience: StatusAudience, languageForm: string): string {
@@ -255,10 +292,24 @@ export function skinHeader(locale: StatusLocale, audience: StatusAudience, langu
     return `${head(tabs)}${chips(groupOf(activeGroup))}${pageTitle(locale, fallbackTitle)}`
   }
   if (skin === "sidebar") {
-    const nav = `<nav class="skin-nav" aria-label="${navLabel}">${groups.map(group => group.items.length === 1
-      ? `<a class="nav-item" href="${group.items[0]!.path}"${current(group.items[0]!.id === activeItem)}>${escapeHtml(label(locale, group.items[0]!))}</a>`
-      : `<div class="nav-group">${escapeHtml(label(locale, group))}</div>${group.items.map(item => `<a class="nav-item" href="${item.path}"${current(item.id === activeItem)}>${escapeHtml(label(locale, item))}</a>`).join("")}`).join("")}</nav>`
-    return `${head()}${nav}${pageTitle(locale, fallbackTitle)}`
+    // One menu down the left side, like a cloud console: every page under its
+    // group, and the open page's tabs beneath it. On a narrow screen the list
+    // folds behind a Menu button (a checkbox, as Status runs no inline script).
+    const here = registeredTarget(ui().path)
+    const link = (item: NavItem) => {
+      const on = item.id === activeItem
+      const tabs = on && item.tabs && item.tabs.length > 1 ? item.tabs : null
+      const sub = tabs
+        ? `<div class="side-sub">${tabs.map(tab => `<a href="${tab.path}"${current(here?.tab?.id === tab.id)}>${escapeHtml(label(locale, tab))}</a>`).join("")}</div>`
+        : ""
+      return `<a class="side-item${on ? " on" : ""}" href="${item.path}"${current(on && !tabs)}>${navIcon(item.id)}<span>${escapeHtml(label(locale, item))}</span></a>${sub}`
+    }
+    const list = groups.map(group => group.items.length === 1
+      ? link(group.items[0]!)
+      : `<div class="side-group">${escapeHtml(label(locale, group))}</div>${group.items.map(link).join("")}`).join("")
+    const menu = localize(locale, "Menu", "Меню")
+    const nav = `<nav class="side-nav" aria-label="${navLabel}">${brand}<input type="checkbox" id="side-toggle" class="side-toggle"><label class="side-toggle-label" for="side-toggle">${menu}</label><div class="side-list">${search}${list}</div></nav>`
+    return `${nav}<header class="skin-head side-head">${profileMenu(locale, audience, languageForm)}</header>${pageTitle(locale, fallbackTitle)}`
   }
   if (skin === "inbox") {
     const intent = activeGroup === "overview" ? "inbox" : activeGroup === "services" ? "watch" : activeGroup === "people" ? "people" : "configure"
@@ -812,6 +863,40 @@ export const SKIN_STYLE = `
 .index .search input{margin:0 0 .3rem;font-size:.94rem;padding:.5rem .7rem}
 @media(max-width:860px){:root[data-skin="sidebar"] .shell:has(> .skin-nav),:root[data-skin="inbox"] .shell:has(> .skin-nav),:root[data-skin="index"] .shell:has(> .skin-nav){grid-template-columns:1fr;grid-template-areas:"head" "nav" "chips" "title" "main" "foot"}.skin-nav{position:static;max-height:none}}
 
+/* sidebar: one menu down the left side */
+:root[data-skin="sidebar"] .shell{width:auto;max-width:1240px;margin:0 0 0 268px;padding:0 2rem}
+.side-nav{position:fixed;inset:0 auto 0 0;width:268px;overflow:auto;z-index:15;background:var(--card);border-right:1px solid var(--line);padding:.9rem .75rem 1.5rem;display:flex;flex-direction:column;gap:.5rem}
+.side-nav .brand{padding:0 .4rem}
+.side-nav .site-search{flex:none;max-width:none;margin:.2rem 0 .4rem}
+.side-list{display:flex;flex-direction:column;gap:1px}
+.side-group{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:.95rem .6rem .3rem}
+.side-item{display:flex;align-items:center;gap:.6rem;padding:.42rem .6rem;border-radius:8px;text-decoration:none;color:var(--ink)!important;font-size:.93rem;line-height:1.3}
+.side-item:hover{background:var(--sunk)}
+.side-item.on{background:var(--glow);color:var(--accent)!important;font-weight:650}
+.nav-ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.side-sub{display:grid;margin:.15rem 0 .35rem 1.55rem;border-left:1px solid var(--line)}
+.side-sub a{padding:.3rem .75rem;margin-left:-1px;border-left:2px solid transparent;font-size:.88rem;color:var(--muted)!important;text-decoration:none}
+.side-sub a:hover{color:var(--ink)!important}
+.side-sub a[aria-current=page]{border-left-color:var(--accent);color:var(--accent)!important;font-weight:650}
+.side-nav .brand{display:inline-flex;align-items:center;gap:.5rem;font-weight:780;font-size:1.05rem;color:var(--ink);text-decoration:none;white-space:nowrap}
+/* The open page's tabs are in the menu, so the page does not repeat them (a narrow screen keeps them: its menu is folded). */
+@media(min-width:861px){:root[data-skin="sidebar"] :is(.subnav.preop-tabs,.subnav.quick-login-tabs){display:none}}
+/* Beside a menu the dashboard is narrower: a to-do's button goes under its text. */
+:root[data-skin="sidebar"] .todo li{grid-template-columns:4.2rem minmax(0,1fr)}
+:root[data-skin="sidebar"] .todo li .btn{grid-column:2;justify-self:start}
+.side-toggle{position:absolute;opacity:0;pointer-events:none}
+.side-toggle-label{display:none}
+.side-head{justify-content:flex-end;min-height:3.2rem;border-bottom:1px solid var(--line)}
+@media(max-width:860px){
+:root[data-skin="sidebar"] .shell{margin:0 auto;padding:0 1rem}
+.side-nav{position:sticky;top:0;width:auto;max-height:100vh;margin:0 -1rem;border-right:0;border-bottom:1px solid var(--line);flex-direction:row;flex-wrap:wrap;align-items:center;padding:.6rem 1rem}
+.side-toggle-label{display:inline-block;margin:0 0 0 auto;padding:.4rem .9rem;border:1px solid var(--line);border-radius:9px;font-weight:650;cursor:pointer}
+.side-toggle:focus-visible + .side-toggle-label{outline:2px solid var(--accent)}
+.side-list{display:none;flex-basis:100%;max-height:75vh;overflow:auto}
+.side-toggle:checked ~ .side-list{display:flex}
+.side-head{position:absolute;top:.55rem;right:7rem;border:0;min-height:0;padding:0;z-index:16}
+}
+
 /* console */
 :root[data-skin="console"] .shell{width:min(1400px,calc(100% - 2rem))}
 :root[data-skin="console"] .skin-head{border-bottom:1px solid var(--line)}
@@ -826,5 +911,5 @@ export const SKIN_STYLE = `
 .menu-list a:hover{background:var(--sunk)}.menu-list a[aria-current=page]{color:var(--accent);font-weight:650}
 :root[data-skin="console"] .component{padding:.55rem .8rem}
 :root[data-skin="console"] .section{margin:.8rem 0}
-@media print{.skin-head,.skin-nav,.chips,.profile{display:none!important}}
+@media print{.skin-head,.skin-nav,.side-nav,.chips,.profile{display:none!important}:root[data-skin="sidebar"] .shell{margin:0;padding:0}}
 `

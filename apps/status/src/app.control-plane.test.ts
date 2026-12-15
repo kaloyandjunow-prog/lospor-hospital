@@ -1957,8 +1957,8 @@ describe("the operating theatres (10.0.0)", () => {
     vi.spyOn(controlPlane, "get").mockResolvedValue(withTheatres())
     const cookie = await passwordCookie(app, auth)
     const saved = await (await post(app, cookie, "/status/control/operating-theatres", { action: "add", name: "Зала 2" })).text()
-    expect(saved).toMatch(/<nav class="chips"[^>]*>.*<a href="\/status\/control\/theatres" aria-current="page">/)
-    expect(saved).toMatch(/<a href="\/status\/control\/preop"[^>]*>/)
+    expect(saved).toMatch(/<a class="side-item on" href="\/status\/control\/theatres" aria-current="page">/)
+    expect(saved).toMatch(/<a class="side-item" href="\/status\/control\/preop">/)
   })
 })
 
@@ -1972,7 +1972,7 @@ describe("the preoperative form's menus after a save (1.11.0)", () => {
       body: new URLSearchParams({ part: "sections", population: "ADULT", reason: "Ward agreed the change", password: "Initial password phrase1!" }).toString(),
     })).text()
     expect(controlPlane).toBeDefined()
-    expect(saved).toMatch(/<nav class="chips"[^>]*>.*<a href="\/status\/control\/preop" aria-current="page">/)
+    expect(saved).toMatch(/<a class="side-item on" href="\/status\/control\/preop"><svg[^]*?<\/a><div class="side-sub"><a href="\/status\/control\/preop" aria-current="page">/)
   })
 })
 

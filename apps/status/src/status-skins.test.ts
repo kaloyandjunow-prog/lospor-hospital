@@ -182,7 +182,7 @@ describe("Display settings", () => {
     const english = await (await app.request("/status/preferences", { headers: headers({ cookie }) })).text()
     for (const skin of STATUS_SKINS) expect(english).toContain(`value="${skin}"`)
     expect(english).toContain("Legacy skin")
-    expect(english).toMatch(/value="maphub" checked/)
+    expect(english).toMatch(/value="sidebar" checked/)
     const bulgarian = await (await app.request("/status/preferences", { headers: headers({ cookie: `${cookie}; lospor_status_locale=bg; lospor_status_skin=legacy` }) })).text()
     expect(bulgarian).toContain("Класически вид")
     expect(bulgarian).toMatch(/value="legacy" checked/)
