@@ -54,7 +54,7 @@ import type { AcceptanceTrendView, AuditHistoryView, CardPreviewView, IntraopRea
 import { STATUS_SECURITY_EVENT_CODES } from "./auth.js"
 import type { StatusAdminLinkPurpose, StatusAdminSummary } from "./db.js"
 import { SEARCH_STYLE, searchBody, withFieldAddresses, type SearchHit } from "./site-search.js"
-import { PREFS_STYLE, SKIN_STYLE, THEME_STYLE, htmlAttributes, isLegacy, legacyProfileLink, NAV_PATHS, skinHeader, ui, availabilityStrips, configureBody, goLiveCard, overviewMap, preferencesBody, rangeSwitch, todoList, usageCard, verdictCard, type AvailabilityRange } from "./ui-shell.js"
+import { pruneSectionLinks, PREFS_STYLE, SKIN_STYLE, THEME_STYLE, htmlAttributes, isLegacy, legacyProfileLink, NAV_PATHS, skinHeader, ui, availabilityStrips, configureBody, goLiveCard, overviewMap, preferencesBody, rangeSwitch, todoList, usageCard, verdictCard, type AvailabilityRange } from "./ui-shell.js"
 
 const STATUS_LABEL_EN: Record<ComponentStatus, string> = {
   operational: "Operational",
@@ -617,7 +617,7 @@ function statusHeader(
 }
 
 export function page(title: string, body: string, locale: StatusLocale, refresh = false): string {
-  return `<!doctype html><html lang="${locale}"${htmlAttributes()}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh ? '<meta http-equiv="refresh" content="15">' : ""}<title>${escapeHtml(title)}</title><style>${PAGE_STYLE}${THEME_STYLE}${PREFS_STYLE}${isLegacy() ? "" : `${SKIN_STYLE}${SEARCH_STYLE}`}</style></head><body>${withFieldAddresses(body)}<div class="maker"><span>${localize(locale, "Made by", "Разработено от")}</span><a class="maker-badge" href="https://lospor.org" rel="noreferrer"><img src="/status/brand/periop-laboratories.png" alt="PeriOp Laboratories" width="96" height="32"></a></div></body></html>`
+  return `<!doctype html><html lang="${locale}"${htmlAttributes()}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh ? '<meta http-equiv="refresh" content="15">' : ""}<title>${escapeHtml(title)}</title><style>${PAGE_STYLE}${THEME_STYLE}${PREFS_STYLE}${isLegacy() ? "" : `${SKIN_STYLE}${SEARCH_STYLE}`}</style></head><body>${withFieldAddresses(pruneSectionLinks(body))}<div class="maker"><span>${localize(locale, "Made by", "Разработено от")}</span><a class="maker-badge" href="https://lospor.org" rel="noreferrer"><img src="/status/brand/periop-laboratories.png" alt="PeriOp Laboratories" width="96" height="32"></a></div></body></html>`
 }
 
 export function renderLogin(error: string | null, initialized: boolean, locale: StatusLocale = "bg"): string {
@@ -878,7 +878,7 @@ export function renderAccounts(
   const statusAdminCreation = `<form method="post" action="/status/status-admins"><div class="form-grid"><div><label for="status-admin-name">${localize(locale, "Administrator display name", "Име на администратора")}</label><input id="status-admin-name" name="displayName" maxlength="160" autocomplete="off" required></div><div><label for="status-admin-email">${localize(locale, "Status login email", "Имейл за вход в Status")}</label><input id="status-admin-email" name="email" type="email" maxlength="254" autocomplete="off" required></div><div class="wide"><label for="status-admin-reason">${localize(locale, "Reason (10–1000 characters)", "Причина за промяната")}</label><input id="status-admin-reason" name="reason" minlength="10" maxlength="1000" required></div><div class="wide"><label for="status-admin-password">${localize(locale, "Your current Status password", "Администраторска парола")}</label><input id="status-admin-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required></div><div class="wide"><button type="submit">${localize(locale, "Create Status administrator and activation link", "Създаване и връзка за активиране")}</button></div></div></form>`
   return page(
     localize(locale, "Hospital accounts and access", "Профили"),
-    `<div class="shell">${statusHeader("/status/accounts", locale, audience, localize(locale, "Accounts and access", "Профили"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}<section class="section" aria-labelledby="status-admin-create-title"><h2 id="status-admin-create-title">${localize(locale, "Status administrators", "Администратори на Status")}</h2><div class="card"><div class="component"><p><strong>${localize(locale, "Every Status administrator has the same rights: the appliance and the accounts.", "Всички администратори на Status имат еднакви права: сървърът и профилите.")}</strong></p><p class="component-detail">${localize(locale, "A Status identity does not sign in to the clinical application and grants no access to clinical records by itself. Creating an administrator requires your current password after MFA and a recorded reason.", "Профилът в Status не дава вход в клиничното приложение и достъп до медицински записи. За нов администратор въведете паролата си и причина.")}</p>${statusAdminCreation}</div>${statusAdminRows}</div></section><section class="section" aria-labelledby="create-account-title"><h2 id="create-account-title">${localize(locale, "Create a clinical or research account", "Нов профил")}</h2><div class="card"><div class="component"><p>${localize(locale, "Self-registration stays disabled. Create the profile here, then give the one-time activation link directly to the clinician, head of department, administrator, or researcher. No email service is required.", "Профилите се създават само тук. Дайте връзката за активиране лично на човека. Не е нужна електронна поща.")}</p><p class="component-detail">${localize(locale, "Status uses only the private lifecycle control and never receives a clinical or research session.", "Status управлява само създаването и състоянието на профилите и никога не влиза в клиничното или изследователското приложение.")}</p>${creation}</div></div></section><section class="section" aria-labelledby="accounts-title"><h2 id="accounts-title">${localize(locale, "Existing clinical and research accounts", "Всички профили")}</h2><div class="card">${rows}</div></section></main><footer class="foot">${localize(locale, "Activation links expire after 72 hours. Recovery links expire after 8 hours. Issuing a replacement immediately invalidates every previous unused link of the same kind.", "Връзката за активиране важи 72 часа, а за възстановяване 8 часа. Нова връзка обезсилва предишната.")}</footer></div>`,
+    `<div class="shell">${statusHeader("/status/accounts", locale, audience, localize(locale, "Accounts and access", "Профили"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}<section class="section" aria-labelledby="accounts-title"><h2 id="accounts-title">${localize(locale, "Existing clinical and research accounts", "Всички профили")}</h2><div class="card">${rows}</div></section><section class="section" aria-labelledby="create-account-title"><h2 id="create-account-title">${localize(locale, "Create a clinical or research account", "Нов профил")}</h2><div class="card"><div class="component"><p>${localize(locale, "Self-registration stays disabled. Create the profile here, then give the one-time activation link directly to the clinician, head of department, administrator, or researcher. No email service is required.", "Профилите се създават само тук. Дайте връзката за активиране лично на човека. Не е нужна електронна поща.")}</p><p class="component-detail">${localize(locale, "Status uses only the private lifecycle control and never receives a clinical or research session.", "Status управлява само създаването и състоянието на профилите и никога не влиза в клиничното или изследователското приложение.")}</p>${creation}</div></div></section><section class="section" aria-labelledby="status-admin-create-title"><h2 id="status-admin-create-title">${localize(locale, "Status administrators", "Администратори на Status")}</h2><div class="card"><div class="component"><p><strong>${localize(locale, "Every Status administrator has the same rights: the appliance and the accounts.", "Всички администратори на Status имат еднакви права: сървърът и профилите.")}</strong></p><p class="component-detail">${localize(locale, "A Status identity does not sign in to the clinical application and grants no access to clinical records by itself. Creating an administrator requires your current password after MFA and a recorded reason.", "Профилът в Status не дава вход в клиничното приложение и достъп до медицински записи. За нов администратор въведете паролата си и причина.")}</p>${statusAdminCreation}</div>${statusAdminRows}</div></section></main><footer class="foot">${localize(locale, "Activation links expire after 72 hours. Recovery links expire after 8 hours. Issuing a replacement immediately invalidates every previous unused link of the same kind.", "Връзката за активиране важи 72 часа, а за възстановяване 8 часа. Нова връзка обезсилва предишната.")}</footer></div>`,
     locale,
   )
 }
@@ -2068,7 +2068,7 @@ export function renderControlPlane(
 
   return page(
     localize(locale, "Hospital controls", "Управление на болничната система"),
-    `<div class="shell">${statusHeader("/status/control", locale, audience, localize(locale, "EHR integration, research, Central and external AI", "БИС, изследвания, Central и външен ИИ"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}${notice ? `<div class="notice" role="status">${escapeHtml(notice)}</div>` : ""}<div class="banner warn" role="status"><span class="dot" aria-hidden="true">!</span><strong>${localize(locale, "This Status login grants no clinical or research data access. It only performs the explicit control shown in each form.", "Status не дава достъп до клинични и изследователски данни.")}</strong></div>${subnav}${active.html}
+    `<div class="shell">${statusHeader("/status/control", locale, audience, localize(locale, "EHR integration, research, Central and external AI", "БИС, изследвания, Central и външен ИИ"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}${notice ? `<div class="notice" role="status">${escapeHtml(notice)}</div>` : ""}${isLegacy() ? `<div class="banner warn" role="status"><span class="dot" aria-hidden="true">!</span><strong>${localize(locale, "This Status login grants no clinical or research data access. It only performs the explicit control shown in each form.", "Status не дава достъп до клинични и изследователски данни.")}</strong></div>` : ""}${subnav}${active.html}
     </main><footer class="foot">${localize(locale, "No enrollment token, password, AI credential, sealed credential value, certificate contents or clinical record is stored or displayed by this page.", "Тази страница не показва пароли, ключове, сертификати и клинични данни.")}</footer></div>`,
     locale,
   )
@@ -2661,14 +2661,18 @@ type ActionFacts = {
 function actionFacts(facts: ActionFacts, locale: StatusLocale): string {
   const row = (en: string, bg: string, value: [string, string]) =>
     `<div class="fact"><b>${localize(locale, en, bg)}</b>${escapeHtml(localize(locale, value[0], value[1]))}</div>`
-  return `<div class="facts">${[
+  const rows = [
     row("Needs", "Нужно е", facts.prerequisites),
     row("Service interruption", "Прекъсване на работата", facts.outage),
     row("Backup first", "Резервно копие преди това", facts.backup),
     row("Maintenance lock", "Заключване за поддръжка", ["Shared with backups, updates and terminology: one operation at a time.", "Общо за резервните копия, обновяванията и терминологията: само по една операция наведнъж."]),
     row("Cannot be undone", "Не може да се отмени", facts.boundary),
     row("Checked afterwards", "Проверява се след това", facts.verification),
-  ].join("")}</div>`
+  ].join("")
+  // The skins fold these facts away: they matter once, before the first use.
+  return isLegacy()
+    ? `<div class="facts">${rows}</div>`
+    : `<details class="action-facts"><summary>${localize(locale, "What happens", "Какво се случва")}</summary><div class="facts">${rows}</div></details>`
 }
 
 function passwordConfirm(id: string, locale: StatusLocale): string {
@@ -2711,7 +2715,7 @@ export const TIME_ZONES: readonly string[] = Object.freeze(
 const SKIN_MAINTENANCE_PAGES: Record<string, readonly string[]> = {
   backups: ["backups", "offhost"], offhost: ["backups", "offhost"],
   escrow: ["escrow", "rotation"], rotation: ["escrow", "rotation"],
-  support: ["support", "settings", "advanced"], settings: ["support", "settings", "advanced"], advanced: ["support", "settings", "advanced"],
+  support: ["settings", "advanced", "support"], settings: ["settings", "advanced", "support"], advanced: ["settings", "advanced", "support"],
   clock: ["clock"],
 }
 
@@ -2843,7 +2847,7 @@ export function renderMaintenance(view: MaintenanceView, locale: StatusLocale = 
 
   return page(
     localize(locale, "Appliance maintenance", "Поддръжка на системата"),
-    `<div class="shell">${statusHeader("/status/maintenance", locale, audience, localize(locale, "Backups, drills and site settings", "Резервни копия, проверки и настройки"))}<main>${notice}${error}${subnav}${showAgent ? agent : ""}${skinPage.map(entry => entry.html).join("")}</main><footer class="foot">${localize(locale, "Status only leaves a request. The host agent checks every request again and does the work; in-place restore and recovery stay at the console.", "Status само подава заявката; услугата за поддръжка я проверява и изпълнява. Възстановяване върху работещата база се прави само от конзолата.")}</footer></div>`,
+    `<div class="shell">${statusHeader("/status/maintenance", locale, audience, localize(locale, "Backups, drills and site settings", "Резервни копия, проверки и настройки"))}<main>${notice}${error}${subnav}${showAgent && (isLegacy() || active.slug !== "host-os") ? agent : ""}${skinPage.map(entry => entry.html).join("")}${!isLegacy() && active.slug === "host-os" ? agent : ""}</main><footer class="foot">${localize(locale, "Status only leaves a request. The host agent checks every request again and does the work; in-place restore and recovery stay at the console.", "Status само подава заявката; услугата за поддръжка я проверява и изпълнява. Възстановяване върху работещата база се прави само от конзолата.")}</footer></div>`,
     locale,
   )
 }

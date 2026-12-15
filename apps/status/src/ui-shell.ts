@@ -124,7 +124,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     { id: "indicators", path: "/status/control/indicators", en: "Unit indicators", bg: "Индикатори на отделението", descEn: "Hypotension thresholds by age, the other thresholds, and whether colleagues are named.", descBg: "Прагове за хипотенсия според възрастта, другите прагове и дали колегите се показват по име.", kw: "thresholds прагове", sections: [{ id: "ind-hypotension", en: "Hypotension, by age", bg: "Хипотенсия според възрастта", kw: "MAP" }, { id: "ind-thresholds", en: "Other thresholds", bg: "Други прагове", kw: "SpO2 temperature температура pain болка PAED" }, { id: "ind-opioids", en: "Opioid use per anaesthesiologist", bg: "Употреба на опиоиди по анестезиолог", kw: "names имена" }], audiences: PASSWORD },
   ] },
   { id: "people", en: "Login options", bg: "Настройки за достъп", items: [
-    { id: "accounts", path: "/status/accounts", en: "Accounts", bg: "Профили", descEn: "Everyone who signs in to LOSPOR, and the Status administrators.", descBg: "Всички, които влизат в LOSPOR, и администраторите на Status.", kw: "users потребители doctors лекари administrator администратор password парола MFA", sections: [{ id: "status-admin-create-title", en: "Status administrators", bg: "Администратори на Status" }, { id: "create-account-title", en: "Create a clinical or research account", bg: "Нов профил" }, { id: "accounts-title", en: "Existing clinical and research accounts", bg: "Всички профили" }], audiences: PASSWORD },
+    { id: "accounts", path: "/status/accounts", en: "Accounts", bg: "Профили", descEn: "Everyone who signs in to LOSPOR, and the Status administrators.", descBg: "Всички, които влизат в LOSPOR, и администраторите на Status.", kw: "users потребители doctors лекари administrator администратор password парола MFA", sections: [{ id: "accounts-title", en: "Existing clinical and research accounts", bg: "Всички профили" }, { id: "create-account-title", en: "Create a clinical or research account", bg: "Нов профил" }, { id: "status-admin-create-title", en: "Status administrators", bg: "Администратори на Status" }], audiences: PASSWORD },
     { id: "quick-login", path: "/status/control/quick-login", en: "Quick login", bg: "Бърз вход", descEn: "Name and PIN sign-in on registered tablets, and the tablets themselves.", descBg: "Вход с име и ПИН на регистрирани таблети, и самите таблети.", kw: "PIN ПИН tablet таблет", tabs: [{ id: "settings", path: "/status/control/quick-login", en: "Settings", bg: "Настройки", sections: [{ id: "quick-login-forgotten", en: "Locked PIN or forgotten password", bg: "Заключен ПИН или забравена парола" }] }, { id: "tablets", path: "/status/control/quick-login/tablets", en: "Tablets", bg: "Таблети", sections: [{ id: "quick-login-tablets", en: "Registered tablets", bg: "Регистрирани таблети" }] }], audiences: PASSWORD },
     { id: "case-access", path: "/status/control/case-access", en: "Colleagues' cases", bg: "Достъп до случаите на колеги", descEn: "Whether clinicians can read the cases their colleagues recorded.", descBg: "Дали лекарите могат да четат случаите, записани от колегите им.", kw: "colleagues колеги read четене", audiences: PASSWORD },
     { id: "editing-cues", path: "/status/control/editing-cues", en: "Simultaneous entry", bg: "Симултанно попълване", descEn: "Whether colleagues see who has a case open and what was just changed.", descBg: "Дали колегите виждат кой е отворил случая и какво току-що е променено.", kw: "who is editing кой редактира", audiences: PASSWORD },
@@ -145,7 +145,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     { id: "backups", path: "/status/maintenance/backups", also: ["/status/maintenance", "/status/maintenance/offhost"], en: "Backups", bg: "Резервни копия", descEn: "Nightly copies, copies kept elsewhere, and restore drills.", descBg: "Нощни копия, копия извън сървъра и пробно възстановяване.", kw: "backup restore възстановяване drill SFTP", sections: [{ id: "maintenance-backups", en: "Backups", bg: "Резервни копия" }, { id: "maintenance-offhost", en: "Copies kept elsewhere", bg: "Копия извън сървъра" }], audiences: BOTH },
     { id: "server", path: "/status/maintenance/host-os", en: "Server", bg: "Сървър", descEn: "The Ubuntu server and the host agent that carries out maintenance.", descBg: "Сървърът с Ubuntu и услугата за поддръжка.", kw: "Ubuntu reboot restart рестартиране security updates Docker disk диск", sections: [{ id: "maintenance-host-os", en: "Server operating system (Ubuntu)", bg: "Операционна система на сървъра (Ubuntu)" }, { id: "maintenance-now", en: "Host maintenance agent", bg: "Услуга за поддръжка на сървъра" }], audiences: BOTH },
     { id: "security", path: "/status/maintenance/escrow", also: ["/status/maintenance/rotation"], en: "Security", bg: "Сигурност", descEn: "Installation secrets escrow and credential rotation.", descBg: "Копие на ключовете и паролите и смяна на данните за достъп.", kw: "escrow ключове пароли rotation смяна", sections: [{ id: "maintenance-escrow", en: "Secrets escrow", bg: "Копие на ключовете и паролите" }, { id: "maintenance-rotation", en: "Credential rotation", bg: "Смяна на вътрешните пароли" }], audiences: BOTH },
-    { id: "support", path: "/status/maintenance/support", also: ["/status/maintenance/settings", "/status/maintenance/advanced"], en: "Installation settings", bg: "Настройки на инсталацията", descEn: "Support bundle, site settings and advanced settings.", descBg: "Пакет за поддръжка, настройки на инсталацията и разширени настройки.", kw: "networks мрежи CIDR email имейл language език update window прозорец restart рестартиране", sections: [{ id: "maintenance-support", en: "Support bundle", bg: "Пакет за поддръжка" }, { id: "maintenance-settings", en: "Site settings", bg: "Настройки на инсталацията" }, { id: "maintenance-advanced", en: "Advanced settings", bg: "Разширени настройки" }], audiences: BOTH },
+    { id: "support", path: "/status/maintenance/support", also: ["/status/maintenance/settings", "/status/maintenance/advanced"], en: "Installation settings", bg: "Настройки на инсталацията", descEn: "Support bundle, site settings and advanced settings.", descBg: "Пакет за поддръжка, настройки на инсталацията и разширени настройки.", kw: "networks мрежи CIDR email имейл language език update window прозорец restart рестартиране", sections: [{ id: "maintenance-settings", en: "Site settings", bg: "Настройки на инсталацията" }, { id: "maintenance-advanced", en: "Advanced settings", bg: "Разширени настройки" }, { id: "maintenance-support", en: "Support bundle", bg: "Пакет за поддръжка" }], audiences: BOTH },
     { id: "clock", path: "/status/maintenance/clock", en: "Clock", bg: "Часовник", descEn: "The hospital's time zone, and how the server keeps its time.", descBg: "Часовата зона на болницата и как сървърът взема часа.", kw: "time zone часова зона NTP time час", sections: [{ id: "maintenance-clock", en: "Clock", bg: "Часовник" }], audiences: BOTH },
     { id: "golive", path: "/status/go-live", en: "Going live", bg: "Пускане в работа", descEn: "Everything to check and sign before clinical use.", descBg: "Всичко, което трябва да се провери и подпише преди клинична употреба.", kw: "checklist go-live", sections: [{ id: "golive-next", en: "Next step", bg: "Следваща стъпка" }, { id: "golive-stage-reach", en: "Reach the appliance safely", bg: "Сигурен достъп до системата" }, { id: "golive-stage-protect", en: "Protect the data", bg: "Защита на данните" }, { id: "golive-stage-maintain", en: "Keep it maintained", bg: "Редовна поддръжка" }, { id: "golive-stage-content", en: "Clinical content", bg: "Клинично съдържание" }, { id: "golive-stage-people", en: "Accepted by people", bg: "Приемане от потребителите" }], audiences: BOTH },
   ] },
@@ -296,12 +296,21 @@ export function skinHeader(locale: StatusLocale, audience: StatusAudience, langu
     // group, and the open page's tabs beneath it. On a narrow screen the list
     // folds behind a Menu button (a checkbox, as Status runs no inline script).
     const here = registeredTarget(ui().path)
+    // The open page's sections, one level further in: links that scroll the
+    // page. Sections a page does not show right now are taken out once the
+    // page is drawn (pruneSectionLinks).
+    const sectionLinks = (path: string, sections: readonly NavSection[] | undefined) => sections && sections.length > 1
+      ? `<div class="side-secs">${sections.map(section => `<a class="side-sec" href="${path}#${section.id}">${escapeHtml(label(locale, section))}</a>`).join("")}</div>`
+      : ""
     const link = (item: NavItem) => {
       const on = item.id === activeItem
       const tabs = on && item.tabs && item.tabs.length > 1 ? item.tabs : null
       const sub = tabs
-        ? `<div class="side-sub">${tabs.map(tab => `<a href="${tab.path}"${current(here?.tab?.id === tab.id)}>${escapeHtml(label(locale, tab))}</a>`).join("")}</div>`
-        : ""
+        ? `<div class="side-sub">${tabs.map(tab => {
+          const open = here?.tab?.id === tab.id
+          return `<a href="${tab.path}"${current(open)}>${escapeHtml(label(locale, tab))}</a>${open ? sectionLinks(tab.path, tab.sections) : ""}`
+        }).join("")}</div>`
+        : on ? sectionLinks(item.path, item.sections) : ""
       return `<a class="side-item${on ? " on" : ""}" href="${item.path}"${current(on && !tabs)}>${navIcon(item.id)}<span>${escapeHtml(label(locale, item))}</span></a>${sub}`
     }
     const list = groups.map(group => group.items.length === 1
@@ -334,6 +343,20 @@ export function skinHeader(locale: StatusLocale, audience: StatusAudience, langu
   return `${head(menus)}${pageTitle(locale, fallbackTitle)}`
 }
 
+/**
+ * Takes out of the side menu the section links whose section the page does
+ * not show (an import to resume, a key to remove), and a list left with fewer
+ * than two.
+ */
+export function pruneSectionLinks(html: string): string {
+  return html.replace(/<div class="side-secs">([\s\S]*?)<\/div>/g, (_list, links: string) => {
+    const kept = [...links.matchAll(/<a class="side-sec" href="[^"#]*#([^"]+)">[\s\S]*?<\/a>/g)]
+      .filter(match => html.includes(`id="${match[1]}"`))
+      .map(match => match[0])
+    return kept.length > 1 ? `<div class="side-secs">${kept.join("")}</div>` : ""
+  })
+}
+
 /** The legacy header's way into Display settings, so legacy is never a dead end. */
 export function legacyProfileLink(locale: StatusLocale): string {
   return `<a class="legacy-prefs" href="/status/preferences">${localize(locale, "Display settings", "Настройки на изгледа")}</a>`
@@ -352,6 +375,30 @@ export const STATUS_UI_SCRIPT = `(() => {
   if (found) {
     for (let fold = found.closest("details:not([open])"); fold; fold = fold.parentElement && fold.parentElement.closest("details:not([open])")) fold.open = true;
     if (/^(INPUT|SELECT|TEXTAREA|LABEL)$/.test(found.tagName)) found.scrollIntoView({ block: "center" });
+  }
+  // The side menu opens scrolled to the page being shown.
+  const menu = document.querySelector(".side-nav");
+  const open = document.querySelector(".side-item.on");
+  if (menu && open && getComputedStyle(menu).position === "fixed") {
+    const top = open.getBoundingClientRect().top - menu.getBoundingClientRect().top;
+    if (top > menu.clientHeight * 0.6) menu.scrollTop = top - menu.clientHeight * 0.25;
+  }
+  // The side menu marks the section being read.
+  const sectionLinks = [...document.querySelectorAll(".side-sec")];
+  if (sectionLinks.length) {
+    const targets = sectionLinks.map(link => [link, document.getElementById(link.getAttribute("href").split("#")[1])]).filter(pair => pair[1]);
+    let queued = false;
+    const mark = () => {
+      queued = false;
+      // The section whose heading was passed last, a third of the way down the screen.
+      const line = innerHeight / 3;
+      let current = targets[0];
+      for (const pair of targets) if (pair[1].getBoundingClientRect().top <= line) current = pair;
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = targets[targets.length - 1];
+      targets.forEach(([link]) => link === current[0] ? link.setAttribute("aria-current", "location") : link.removeAttribute("aria-current"));
+    };
+    addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
+    mark();
   }
   const site = document.getElementById("site-search");
   const input = document.getElementById("status-index-search");
@@ -884,11 +931,24 @@ export const SKIN_STYLE = `
 /* Beside a menu the dashboard is narrower: a to-do's button goes under its text. */
 :root[data-skin="sidebar"] .todo li{grid-template-columns:4.2rem minmax(0,1fr)}
 :root[data-skin="sidebar"] .todo li .btn{grid-column:2;justify-self:start}
+.side-secs{display:grid;margin:.05rem 0 .35rem 1.55rem;border-left:1px dashed var(--line)}
+.side-sub .side-secs{margin-left:.9rem}
+.side-sec{padding:.22rem .7rem;margin-left:-1px;border-left:2px solid transparent;font-size:.84rem;line-height:1.3;color:var(--muted)!important;text-decoration:none}
+.side-sec:hover{color:var(--ink)!important}
+.side-sec[aria-current]{border-left-color:var(--accent);color:var(--ink)!important;font-weight:600}
+:root[data-skin="sidebar"] .maker{margin-left:268px}
+:root[data-skin="sidebar"] main :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not(.ind-number),select:not(.ind-inline select)){display:block;max-width:34rem}
+:root[data-skin="sidebar"] main .form-grid :is(input,select){max-width:none}
+:root[data-skin="sidebar"] main .ind-inline select{max-width:14rem}
+.action-facts{margin:.3rem 0 .7rem}
+.action-facts > summary{cursor:pointer;color:var(--muted);font-size:.9rem}
+.action-facts[open] > summary{margin-bottom:.3rem}
 .side-toggle{position:absolute;opacity:0;pointer-events:none}
 .side-toggle-label{display:none}
 .side-head{justify-content:flex-end;min-height:3.2rem;border-bottom:1px solid var(--line)}
 @media(max-width:860px){
 :root[data-skin="sidebar"] .shell{margin:0 auto;padding:0 1rem}
+:root[data-skin="sidebar"] .maker{margin-left:0}
 .side-nav{position:sticky;top:0;width:auto;max-height:100vh;margin:0 -1rem;border-right:0;border-bottom:1px solid var(--line);flex-direction:row;flex-wrap:wrap;align-items:center;padding:.6rem 1rem}
 .side-toggle-label{display:inline-block;margin:0 0 0 auto;padding:.4rem .9rem;border:1px solid var(--line);border-radius:9px;font-weight:650;cursor:pointer}
 .side-toggle:focus-visible + .side-toggle-label{outline:2px solid var(--accent)}

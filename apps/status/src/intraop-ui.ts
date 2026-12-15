@@ -166,9 +166,9 @@ export function renderIntraopPage(view: IntraopAutomationView | null | undefined
 <h4 id="sps-master">${localize(locale, "Master switch", "SPS")}</h4>
 ${check("enabled", config.enabled, `<strong>${localize(locale, "Use SPS", "SPS е включена")}</strong>`, "intraop-enabled")}
 <p class="component-detail">${localize(locale, "Off: no questions and no suggestions anywhere, whatever is chosen below.", "Изключено: няма въпроси и предложения, независимо от избраното по-долу.")}</p>
+<h4 id="sps-groups">${localize(locale, "Groups", "Групи")}</h4>
 <div class="intraop-search"><input type="search" data-testid="intraop-search" autocomplete="off" placeholder="${localize(locale, "Search the lines", "Търсене сред редовете")}" aria-label="${localize(locale, "Search the lines", "Търсене сред редовете")}"><span class="component-detail" data-testid="intraop-search-count" aria-live="polite"></span></div>
 <script src="/status/intraop-search.js" defer></script>
-<h4 id="sps-groups">${localize(locale, "Groups", "Групи")}</h4>
 ${acceptance ? `<p class="component-detail" data-testid="intraop-acceptance">${localize(locale,
     `Beside each line: how often it was taken up and how often put away, over the ${acceptance.days} days before today (${acceptance.cases} cases). A line that is mostly put away may be noise; switch it off here. Reminders and follow-ups only show when put away.`,
     `До всеки ред: колко често е приета и отхвърлена всяка карта през последните ${acceptance.days} дни (${acceptance.cases} случая). Ред, който почти винаги се отхвърля, вероятно е излишен; изключете го.`)}</p>` : ""}
@@ -196,6 +196,7 @@ ${lines(VITAL_LINES_GROUP)}
 export const INTRAOP_STYLE = `.intraop-groups{display:grid;gap:.5rem;margin:.4rem 0}.intraop-group{display:grid;gap:.15rem}.intraop-group .component-detail{margin-left:1.7rem}
 .intraop-lines{margin:.3rem 0 0 1.7rem}.intraop-lines summary{cursor:pointer;color:var(--muted)}.intraop-lines ul{list-style:none;margin:.4rem 0 0;padding:0;display:grid;gap:.45rem}.intraop-lines li{display:grid;gap:.1rem}.intraop-lines li .component-detail{margin-left:1.7rem}.intraop-lines[hidden],.intraop-lines li[hidden]{display:none}.intraop-search{display:flex;align-items:center;gap:.6rem;margin:.6rem 0}.intraop-search input{flex:1;max-width:26rem}.intraop-search [data-empty="1"]{color:var(--danger,#b42318)}
 .intraop-stat{display:inline-block;margin-left:.4rem;font-variant-numeric:tabular-nums}.intraop-stat[data-quiet]{opacity:.7}.intraop-stat[data-noisy]{color:var(--warn);font-weight:650}
+.intraop-due{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.4rem 1.4rem;max-width:56rem}
 .intraop-vials{display:flex;flex-wrap:wrap;gap:1rem;margin:.4rem 0}
 .intraop-succession td:nth-child(4),.intraop-succession td:nth-child(5){font-variant-numeric:tabular-nums;text-align:right}.intraop-succession [data-source=starting]{color:var(--muted)}
 @media(max-width:760px){.intraop-succession thead{display:none}.intraop-succession tr{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .6rem;padding:.4rem 0}.intraop-succession td{border:0;padding:0;text-align:left!important}}
