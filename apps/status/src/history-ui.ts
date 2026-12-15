@@ -50,7 +50,7 @@ const link = (query: HistoryQuery, page: number): string => {
 export function renderHistoryPage(view: AuditHistoryView | null | undefined, query: HistoryQuery, locale: StatusLocale): string {
   const heading = `<h2 id="history">${localize(locale, "Change history", "История на промените")}</h2>`
   const intro = `<p>${localize(locale,
-    "Who changed which hospital setting or account, and when. It records that a setting was changed, not why or to what: a reason an administrator gave is kept apart from the audit rows, and what a setting was set to is read on its own page.",
+    "Who changed which hospital setting or account, and when. The current value is on the setting's own page.",
     "Кой коя настройка или профил е променил и кога. Текущата стойност се вижда на страницата на самата настройка.")}</p>`
   if (!view) {
     return `<section class="section" data-testid="history-page">${heading}<div class="card"><div class="component">${intro}<div class="empty">${localize(locale, "This API does not report the change history yet.", "Не е налично в тази версия.")}</div></div></div></section>`

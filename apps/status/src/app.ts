@@ -135,8 +135,8 @@ import {
 function windowDescription(locale: StatusLocale): string {
   return localize(
     locale,
-    "Unless you choose to apply it immediately, this will be applied during the overnight maintenance window, when no list is running.",
-    "Ако не изберете незабавно прилагане, обновяването ще бъде приложено през нощния прозорец за поддръжка, когато не тече оперативна програма.",
+    "Applied in the overnight maintenance window, outside the operating list, unless applied now.",
+    "Прилага се в нощния прозорец за поддръжка, извън оперативната програма, освен ако не е избрано незабавно прилагане.",
   )
 }
 
@@ -188,7 +188,7 @@ function accountControlMessage(code: string, locale: StatusLocale): string {
       "The account service returned an invalid response. Nothing was changed.",
       "Услугата за профили върна невалиден отговор. Нищо не е променено.",
     ],
-    INVALID_REQUEST: ["Check the entered account details.", "Проверете въведените данни за профила."],
+    INVALID_REQUEST: ["The account details are not valid.", "Данните за профила не са валидни."],
     USERNAME_ALREADY_REGISTERED: ["That username is already in use.", "Това потребителско име вече се използва."],
     EMAIL_ALREADY_REGISTERED: ["That email already has an account.", "За този имейл вече има профил."],
     INSTITUTION_NOT_FOUND: ["The selected institution no longer exists.", "Избраното лечебно заведение вече не съществува."],
@@ -198,16 +198,16 @@ function accountControlMessage(code: string, locale: StatusLocale): string {
     ],
     ACCOUNT_NOT_FOUND: ["The account no longer exists.", "Профилът вече не съществува."],
     ACCOUNT_ALREADY_ACTIVE: [
-      "The account is already active. Issue a recovery link instead.",
-      "Профилът вече е активен. Вместо това издайте връзка за възстановяване.",
+      "The account is already active; a recovery link applies instead.",
+      "Профилът вече е активен; вместо това се издава връзка за възстановяване.",
     ],
     ACCOUNT_NOT_ACTIVE: [
-      "The account is not active yet. Issue an activation link instead.",
-      "Профилът още не е активен. Вместо това издайте връзка за активиране.",
+      "The account is not active yet; an activation link applies instead.",
+      "Профилът още не е активен; вместо това се издава връзка за активиране.",
     ],
     ACCOUNT_PROFILE_FIXED: [
-      "A nurse account stays a nurse or a senior nurse, and a doctor's is never made a nurse's. Create the other account instead.",
-      "Профилът на сестра остава сестра или старша сестра, а профилът на лекар не става профил на сестра. Създайте другия профил.",
+      "A nurse account stays a nurse or senior nurse account, and a doctor's cannot become a nurse's. A separate account is needed.",
+      "Профилът на сестра остава профил на сестра или старша сестра, а профилът на лекар не може да стане профил на сестра. Нужен е отделен профил.",
     ],
     ACCOUNT_AUTHORITY_PROTECTED: [
       "This account's authority cannot be managed from Status.",
@@ -231,16 +231,16 @@ function accountControlMessage(code: string, locale: StatusLocale): string {
 function statusAdminMessage(code: string, locale: StatusLocale): string {
   const messages: Record<string, [string, string]> = {
     INVALID_INPUT: [
-      "Check the administrator details, reason, and password.",
-      "Проверете данните за администратора, причината и паролата.",
+      "The administrator details, reason or password are not valid.",
+      "Данните за администратора, причината или паролата не са валидни.",
     ],
     INVALID_CREDENTIALS: [
-      "Your current Status password was not accepted. Nothing was changed.",
-      "Текущата ви парола за Status не беше приета. Нищо не е променено.",
+      "The current Status password was not accepted. Nothing was changed.",
+      "Текущата парола за Status не беше приета. Нищо не е променено.",
     ],
     RATE_LIMITED: [
-      "Too many confirmation attempts. Wait 15 minutes before trying again.",
-      "Твърде много опити за потвърждение. Изчакайте 15 минути, преди да опитате отново.",
+      "Too many confirmation attempts. Next attempt possible in 15 minutes.",
+      "Твърде много опити за потвърждение. Следващ опит — след 15 минути.",
     ],
     ADMIN_ALREADY_EXISTS: [
       "That email already belongs to a Status administrator.",
@@ -286,12 +286,12 @@ function controlPlaneMessage(code: string, locale: StatusLocale): string {
       "Услугата за управление върна невалиден отговор. Нищо не е променено.",
     ],
     INVALID_CONTROL_REQUEST: [
-      "Check the entered values. Nothing was changed.",
-      "Проверете въведените стойности. Нищо не е променено.",
+      "Some values are not valid. Nothing was changed.",
+      "Някои стойности не са валидни. Нищо не е променено.",
     ],
     RESEARCH_ACCOUNT_NOT_FOUND: ["The research account no longer exists.", "Изследователският профил вече не съществува."],
-    RESEARCH_PRINCIPAL_NOT_ELIGIBLE: ["Select an active clinician, head of department, administrator, or research-only account.", "Изберете активен лекар, началник на отделение, администратор или профил само за изследвания."],
-    RESEARCH_ACCOUNT_NOT_ACTIVE: ["Activate the research account first.", "Първо активирайте изследователския профил."],
+    RESEARCH_PRINCIPAL_NOT_ELIGIBLE: ["Only an active clinician, head of department, administrator or research-only account can be chosen.", "Може да се избере само активен лекар, началник на отделение, администратор или профил само за изследвания."],
+    RESEARCH_ACCOUNT_NOT_ACTIVE: ["The research account is not active yet.", "Изследователският профил още не е активен."],
     RESEARCH_GRANT_NOT_FOUND: ["The research grant no longer exists.", "Разрешението за изследвания вече не съществува."],
     GRANT_TO_SUPERSEDE_NOT_FOUND: ["The grant selected for replacement is no longer active.", "Разрешението, избрано за замяна, вече не е действащо."],
     GRANT_ALREADY_TERMINAL: ["That grant is already revoked, replaced, or expired.", "Разрешението вече е оттеглено, заменено или изтекло."],
@@ -299,30 +299,30 @@ function controlPlaneMessage(code: string, locale: StatusLocale): string {
     OMOP_REQUEST_ALREADY_APPROVED: ["That exact OMOP dataset is already approved.", "Този OMOP набор вече е одобрен."],
     OMOP_REQUEST_NOT_APPROVABLE: ["The OMOP request no longer matches a frozen pending dataset.", "Заявката за OMOP вече не съответства на замразен набор, който чака одобрение."],
     OMOP_GRANT_NOT_ACTIVE: ["The grant bound to this OMOP dataset is no longer active.", "Разрешението, свързано с този OMOP набор, вече не е действащо."],
-    CENTRAL_ENDPOINT_INVALID: ["Use a valid HTTPS Central endpoint.", "Използвайте валиден HTTPS адрес на Central."],
-    CENTRAL_CERTIFICATES_NOT_READY: ["Install the Central client and CA certificates first.", "Първо инсталирайте клиентския сертификат и CA сертификата за Central."],
-    CENTRAL_TRANSPORT_NOT_LOCKED: ["Configure and lock Central transport before approving clinical export.", "Настройте и заключете изпращането към Central, преди да разрешите изпращане на клинични данни."],
-    CENTRAL_CLINICAL_EXPORT_NOT_ENABLED: ["Enable and approve Central clinical export before retrying a batch.", "Включете и разрешете изпращането на клинични данни към Central, преди да изпратите пакет отново."],
+    CENTRAL_ENDPOINT_INVALID: ["The Central address must be a valid HTTPS address.", "Адресът на Central трябва да е валиден HTTPS адрес."],
+    CENTRAL_CERTIFICATES_NOT_READY: ["The Central client and CA certificates are not installed yet.", "Клиентският сертификат и CA сертификатът за Central още не са инсталирани."],
+    CENTRAL_TRANSPORT_NOT_LOCKED: ["Clinical export needs the Central connection set up and locked first.", "Изпращането на клинични данни изисква първо настроена и заключена връзка с Central."],
+    CENTRAL_CLINICAL_EXPORT_NOT_ENABLED: ["A batch can be sent again only while clinical export to Central is on and approved.", "Пакет може да се изпрати отново само при включено и разрешено изпращане на клинични данни към Central."],
     CENTRAL_BATCH_NOT_FOUND: ["The Central batch no longer exists.", "Пакетът за Central вече не съществува."],
-    CENTRAL_BATCH_NOT_RETRYABLE: ["Only a rejected or retryable Central batch can be queued again.", "Само отхвърлен пакет или пакет, който може да се опита отново, може да се постави пак в опашката."],
-    EXTERNAL_AI_SEAL_KEY_UNAVAILABLE: ["The appliance key needed to protect the Mistral credential is unavailable. Nothing was changed.", "Ключът на системата, нужен за защита на данните за достъп до Mistral, не е достъпен. Нищо не е променено."],
-    EXTERNAL_AI_PROVIDER_NOT_CONFIGURED: ["Store a valid Mistral credential before using external AI.", "Запазете валидни данни за достъп до Mistral, преди да използвате външен ИИ."],
-    EXTERNAL_AI_SEAL_KEY_INVALID: ["The appliance key used to protect the Mistral credential is invalid. Nothing was changed.", "Ключът на системата за защита на данните за достъп до Mistral е невалиден. Нищо не е променено."],
-    EXTERNAL_AI_CREDENTIAL_REQUIRED: ["Enter the new Mistral credential. Nothing was changed.", "Въведете новите данни за достъп до Mistral. Нищо не е променено."],
-    EXTERNAL_AI_CREDENTIAL_UNREADABLE: ["The stored Mistral credential cannot be opened with this appliance key. Replace or remove it before enabling external AI.", "Запазените данни за достъп до Mistral не могат да бъдат отворени с ключа на тази система. Заменете ги или ги премахнете, преди да включите външен ИИ."],
+    CENTRAL_BATCH_NOT_RETRYABLE: ["Only a rejected or retryable Central batch can be queued again.", "В опашката може да се върне само отхвърлен пакет или пакет за повторен опит."],
+    EXTERNAL_AI_SEAL_KEY_UNAVAILABLE: ["The server key that protects the Mistral key is unavailable. Nothing was changed.", "Ключът на сървъра, който защитава API ключа за Mistral, не е достъпен. Нищо не е променено."],
+    EXTERNAL_AI_PROVIDER_NOT_CONFIGURED: ["External AI needs a valid Mistral key first.", "Външният ИИ изисква първо валиден API ключ за Mistral."],
+    EXTERNAL_AI_SEAL_KEY_INVALID: ["The server key that protects the Mistral key is not valid. Nothing was changed.", "Ключът на сървъра, който защитава API ключа за Mistral, не е валиден. Нищо не е променено."],
+    EXTERNAL_AI_CREDENTIAL_REQUIRED: ["The new Mistral key is missing. Nothing was changed.", "Липсва новият API ключ за Mistral. Нищо не е променено."],
+    EXTERNAL_AI_CREDENTIAL_UNREADABLE: ["The stored Mistral key cannot be opened with this server's key. It must be replaced or removed before external AI is turned on.", "Запазеният API ключ за Mistral не може да се отвори с ключа на този сървър. Трябва да се замени или премахне, преди да се включи външният ИИ."],
     APPLIANCE_OPERATOR_UNAVAILABLE: ["The designated appliance administrator is unavailable.", "Определеният системен администратор не е достъпен."],
-    EHR_TRANSPORT_SEAL_KEY_UNAVAILABLE: ["The appliance key needed to protect the EHR transport credential is unavailable. Nothing was changed.", "Ключът на системата, нужен за защита на данните за достъп до БИС, не е достъпен. Нищо не е променено."],
-    EHR_TRANSPORT_SEAL_KEY_INVALID: ["The appliance key used to protect the EHR transport credential is invalid. Nothing was changed.", "Ключът на системата за защита на данните за достъп до БИС е невалиден. Нищо не е променено."],
-    EHR_TRANSPORT_CREDENTIAL_REQUIRED: ["Enter the new EHR transport credential. Nothing was changed.", "Въведете новите данни за достъп до БИС. Нищо не е променено."],
-    EHR_TRANSPORT_CREDENTIAL_UNREADABLE: ["The stored EHR transport credential cannot be opened with this appliance key. Replace or remove it, or choose the transport again.", "Запазените данни за достъп до БИС не могат да бъдат отворени с ключа на тази система. Заменете ги, премахнете ги или изберете канала отново."],
-    EHR_FOLDER_REQUESTS_NOT_ACTIVE: ["Requests to the hospital system work only over a watched folder. Choose the watched folder as the transport first. Nothing was changed.", "Заявките към болничната система работят само чрез наблюдавана папка. Първо изберете наблюдаваната папка като канал. Нищо не е променено."],
-    EHR_TRANSPORT_NOT_CREDENTIALED: ["Choose FHIR as the transport before setting a credential. A watched folder needs none.", "Изберете FHIR като канал, преди да зададете данни за достъп. Наблюдаваната папка не изисква такива."],
+    EHR_TRANSPORT_SEAL_KEY_UNAVAILABLE: ["The server key that protects the EHR access details is unavailable. Nothing was changed.", "Ключът на сървъра, който защитава данните за достъп до БИС, не е достъпен. Нищо не е променено."],
+    EHR_TRANSPORT_SEAL_KEY_INVALID: ["The server key that protects the EHR access details is not valid. Nothing was changed.", "Ключът на сървъра, който защитава данните за достъп до БИС, не е валиден. Нищо не е променено."],
+    EHR_TRANSPORT_CREDENTIAL_REQUIRED: ["The new EHR access details are missing. Nothing was changed.", "Липсват новите данни за достъп до БИС. Нищо не е променено."],
+    EHR_TRANSPORT_CREDENTIAL_UNREADABLE: ["The stored EHR access details cannot be opened with this server's key. They must be replaced or removed, or the connection chosen again.", "Запазените данни за достъп до БИС не могат да се отворят с ключа на този сървър. Трябва да се заменят или премахнат, или каналът да се избере отново."],
+    EHR_FOLDER_REQUESTS_NOT_ACTIVE: ["Requests to the hospital system need the watched folder as the connection. Nothing was changed.", "Заявките към болничната система изискват наблюдавана папка като канал. Нищо не е променено."],
+    EHR_TRANSPORT_NOT_CREDENTIALED: ["Access details apply only to a FHIR connection; a watched folder needs none.", "Данни за достъп се задават само при канал FHIR; наблюдаваната папка не изисква такива."],
     PREOP_PROFILE_CATALOG_INCOMPLETE: ["The preoperative profile must include every bundled question its population is asked. Nothing was changed.", "Профилът за предоперативна оценка трябва да съдържа всички вградени въпроси, които се задават на тази група. Нищо не е променено."],
     PREOP_QUESTION_OTHER_POPULATION: ["A question that population is never asked cannot be in its profile. Nothing was changed.", "Въпрос, който не се задава на тази група, не може да е в нейния профил. Нищо не е променено."],
     DUPLICATE_PREOP_QUESTION_ORDER: ["Each preoperative question needs a unique order number. Nothing was changed.", "Всеки въпрос за предоперативна оценка трябва да има уникален номер за подреждане. Нищо не е променено."],
     CONSENT_TEXT_INVALID: ["The consent text was not saved: it is empty, too long, or names a field LOSPOR does not fill in or a technique tag it does not know. Nothing was changed.", "Текстът на съгласието не е запазен: празен е, твърде дълъг е или съдържа поле, което LOSPOR не попълва, или непознат етикет на техника. Нищо не е променено."],
     MEDICATION_INSTRUCTIONS_NEED_CURRENT_MEDICATIONS: ["Medication instructions name drugs from the current medications, so they cannot be on while Current medications is off. Nothing was changed.", "Указанията за медикаментите посочват лекарства от приеманите медикаменти, затова не могат да са включени, докато „Приемани медикаменти“ е изключен. Нищо не е променено."],
-    ORDER_OPTION_LABELS_REQUIRED: ["A row of your own needs its text in both English and Bulgarian, up to 200 characters each. Nothing was changed.", "Ваш ред трябва да има текст и на английски, и на български, до 200 знака всеки. Нищо не е променено."],
+    ORDER_OPTION_LABELS_REQUIRED: ["An added row needs its text in English and Bulgarian, up to 200 characters each. Nothing was changed.", "Добавен ред трябва да има текст на английски и на български, до 200 знака всеки. Нищо не е променено."],
     BUNDLED_ORDER_OPTION_CANNOT_BE_REMOVED: ["A bundled row can be switched off but not removed. Nothing was changed.", "Вграден ред може да се изключи, но не и да се премахне. Нищо не е променено."],
     INVALID_FASTING_HOURS: ["A fasting time must be empty (the guideline) or 0 to 24 hours, in whole or half hours. Nothing was changed.", "Времето за гладуване трябва да е празно (по препоръките) или от 0 до 24 часа, в цели или половин часове. Нищо не е променено."],
     UNKNOWN_PREOP_SECTION: ["That section does not exist for this population. Nothing was changed.", "Този раздел не съществува за тази група. Нищо не е променено."],
@@ -813,7 +813,7 @@ export function createStatusApp({
     } catch (error) {
       const status = error instanceof AuthError && error.code === "RATE_LIMITED" ? 429 : 401
       const message = error instanceof AuthError && error.code === "RATE_LIMITED"
-        ? localize(locale, "Too many attempts. Wait 15 minutes before trying again.", "Твърде много опити. Изчакайте 15 минути, преди да опитате отново.")
+        ? localize(locale, "Too many attempts. Next attempt possible in 15 minutes.", "Твърде много опити. Следващ опит — след 15 минути.")
         : error instanceof AuthError && error.code === "NOT_INITIALIZED"
           ? localize(locale, "The appliance operator has not been initialized.", "Системният администратор още не е създаден.")
           : localize(locale, "The credentials were not accepted.", "Данните за вход не бяха приети.")
@@ -834,7 +834,7 @@ export function createStatusApp({
       body = isRecord(parsed) ? parsed : {}
     } catch {
       return context.html(renderLogin(
-        localize(locale, "The verification request was not accepted. Start sign-in again.", "Заявката за потвърждаване не беше приета. Опитайте да влезете отново."),
+        localize(locale, "The verification request was not accepted. Sign-in starts again.", "Заявката за потвърждаване не беше приета. Входът започва отначало."),
         Boolean(db.getAuth()),
         locale,
       ), 400)
@@ -857,7 +857,7 @@ export function createStatusApp({
         return context.html(renderMfaLogin(null, challenge, qrSvg, selectedLocale))
       } catch {
         return context.html(renderLogin(
-          localize(selectedLocale, "This sign-in request expired. Start again.", "Заявката за вход изтече. Опитайте отново."),
+          localize(selectedLocale, "This sign-in request expired.", "Заявката за вход изтече."),
           Boolean(db.getAuth()),
           selectedLocale,
         ), 401)
@@ -886,7 +886,7 @@ export function createStatusApp({
       const invalidChallenge = error instanceof AuthError && error.code === "MFA_CHALLENGE_INVALID"
       if (invalidChallenge) {
         return context.html(renderLogin(
-          localize(locale, "This sign-in request expired. Start again.", "Заявката за вход изтече. Опитайте отново."),
+          localize(locale, "This sign-in request expired.", "Заявката за вход изтече."),
           Boolean(db.getAuth()),
           locale,
         ), 401)
@@ -897,12 +897,12 @@ export function createStatusApp({
           ? await accountLinkQrSvg(challenge.otpauthUri)
           : null
         const message = rateLimited
-          ? localize(locale, "Too many attempts. Wait 15 minutes before trying again.", "Твърде много опити. Изчакайте 15 минути, преди да опитате отново.")
+          ? localize(locale, "Too many attempts. Next attempt possible in 15 minutes.", "Твърде много опити. Следващ опит — след 15 минути.")
           : localize(locale, "The verification code was not accepted.", "Кодът за потвърждение не беше приет.")
         return context.html(renderMfaLogin(message, challenge, qrSvg, locale), rateLimited ? 429 : 401)
       } catch {
         return context.html(renderLogin(
-          localize(locale, "This sign-in request expired. Start again.", "Заявката за вход изтече. Опитайте отново."),
+          localize(locale, "This sign-in request expired.", "Заявката за вход изтече."),
           Boolean(db.getAuth()),
           locale,
         ), 401)
@@ -964,8 +964,8 @@ export function createStatusApp({
         locale,
         localize(
           locale,
-          "Sign in with the administrator password to manage accounts. Console recovery sessions cannot create credentials or links.",
-          "Влезте с администраторската парола, за да управлявате профили. Сесия с токен за възстановяване не може да създава данни за вход или връзки.",
+          "Managing accounts needs a sign-in with the administrator password; a console recovery session cannot create credentials or links.",
+          "Управлението на профили изисква вход с администраторската парола; сесия за възстановяване от конзолата не може да създава данни за вход или връзки.",
         ),
       ), 403)
     }
@@ -1400,8 +1400,8 @@ export function createStatusApp({
     if (session === "recovery") {
       return context.html(await controlHtml(locale, localize(
         locale,
-        "Sign in with the administrator password to use hospital controls. Console recovery sessions cannot authorize these changes.",
-        "Влезте с администраторската парола, за да използвате управлението. Сесия с токен за възстановяване не може да разрешава тези промени.",
+        "These settings need a sign-in with the administrator password; a console recovery session cannot authorise them.",
+        "Тези настройки изискват вход с администраторската парола; сесия за възстановяване от конзолата не може да ги разрешава.",
       ), undefined, section), 403)
     }
     const contentLength = Number(context.req.header("content-length") ?? "0")
@@ -1450,8 +1450,8 @@ export function createStatusApp({
     if (session === "recovery") {
       return context.html(await controlHtml(locale, localize(
         locale,
-        "Sign in with the administrator password to use hospital controls. Console recovery sessions cannot authorize these changes.",
-        "Влезте с администраторската парола, за да използвате управлението. Сесия с токен за възстановяване не може да разрешава тези промени.",
+        "These settings need a sign-in with the administrator password; a console recovery session cannot authorise them.",
+        "Тези настройки изискват вход с администраторската парола; сесия за възстановяване от конзолата не може да ги разрешава.",
       ), undefined, section), 403)
     }
     const contentLength = Number(context.req.header("content-length") ?? "0")
@@ -1468,7 +1468,7 @@ export function createStatusApp({
     } catch (error) {
       const rateLimited = error instanceof AuthError && error.code === "RATE_LIMITED"
       const message = rateLimited
-        ? localize(locale, "Too many confirmation attempts. Wait 15 minutes before trying again.", "Твърде много опити за потвърждение. Изчакайте 15 минути, преди да опитате отново.")
+        ? localize(locale, "Too many confirmation attempts. Next attempt possible in 15 minutes.", "Твърде много опити за потвърждение. Следващ опит — след 15 минути.")
         : localize(locale, "The administrator password was not accepted. Nothing was changed.", "Администраторската парола не беше приета. Нищо не е променено.")
       return context.html(await controlHtml(locale, message, undefined, section), rateLimited ? 429 : 401)
     }
@@ -1518,8 +1518,8 @@ export function createStatusApp({
     if (session === "recovery") {
       return context.html(renderControlPlane(null, locale, localize(
         locale,
-        "Sign in with the administrator password to use hospital controls.",
-        "Влезте с администраторската парола, за да използвате управлението на болничната система.",
+        "These settings need a sign-in with the administrator password.",
+        "Тези настройки изискват вход с администраторската парола.",
       ), undefined, "recovery", section), 403)
     }
     const medicationSearch = section === "ehr" || section === "codes" ? await medicationSearchFor(context) : undefined
@@ -1597,21 +1597,21 @@ export function createStatusApp({
       }
       await controlPlane.issueGrant(input)
     },
-    locale => localize(locale, "The immutable research grant was issued and audited.", "Разрешението за изследвания е издадено и записано в одитния журнал."),
+    locale => localize(locale, "Research grant issued.", "Разрешението за изследвания е издадено."),
     "research",
   ))
 
   app.post("/status/control/research/grants/:id/revoke", context => sensitiveControlAction(
     context,
     body => controlPlane.revokeGrant(formId(context.req.param("id")), formText(body, "reason", 10, 1000)),
-    locale => localize(locale, "The research grant was revoked and audited.", "Разрешението за изследвания е оттеглено и записано в одитния журнал."),
+    locale => localize(locale, "Research grant revoked.", "Разрешението за изследвания е оттеглено."),
     "research",
   ))
 
   app.post("/status/control/research/omop/:id/approve", context => sensitiveControlAction(
     context,
     body => controlPlane.approveOmop(formId(context.req.param("id")), formText(body, "reason", 10, 1000)),
-    locale => localize(locale, "The exact frozen OMOP dataset was approved and audited.", "Замразеният OMOP набор е одобрен и записан в одитния журнал."),
+    locale => localize(locale, "The frozen OMOP dataset was approved.", "Замразеният OMOP набор е одобрен."),
     "research",
   ))
 
@@ -1625,7 +1625,7 @@ export function createStatusApp({
       institutionId: formId(formText(body, "institutionId", 1, 128)),
       reason: formText(body, "reason", 10, 1000),
     }),
-    locale => localize(locale, "Central transport was configured, locked, and audited.", "Изпращането към Central е настроено, заключено и записано в одитния журнал."),
+    locale => localize(locale, "Central connection set up and locked.", "Връзката с Central е настроена и заключена."),
     "central",
   ))
 
@@ -1642,14 +1642,14 @@ export function createStatusApp({
         reason: formText(body, "reason", 10, 1000),
       })
     },
-    locale => localize(locale, "The separate Central clinical-export policy was saved and audited.", "Правилата за изпращане на клинични данни към Central са запазени и записани в одитния журнал."),
+    locale => localize(locale, "Central clinical export settings saved.", "Настройките за изпращане на клинични данни към Central са запазени."),
     "central",
   ))
 
   app.post("/status/control/central/batches/:id/retry", context => sensitiveControlAction(
     context,
     body => controlPlane.retryCentralBatch(formId(context.req.param("id")), formText(body, "reason", 10, 1000)),
-    locale => localize(locale, "The Central batch was queued for a controlled retry.", "Пакетът за Central е поставен в опашката за нов опит."),
+    locale => localize(locale, "Batch queued for another attempt.", "Пакетът е поставен в опашката за нов опит."),
     "central",
   ))
 
@@ -1660,7 +1660,7 @@ export function createStatusApp({
       pediatricEnabled: formBoolean(body, "pediatricEnabled"),
       reason: formText(body, "reason", 10, 1000),
     }),
-    locale => localize(locale, "The prospective guidance policy was saved and audited; historical records were not changed.", "Настройката за насоки занапред е запазена и записана в одитния журнал; старите записи не са променени."),
+    locale => localize(locale, "Guidance settings saved; earlier records are unchanged.", "Настройките на насоките са запазени; по-старите записи не се променят."),
     "clinical",
   ))
 
@@ -1670,7 +1670,7 @@ export function createStatusApp({
       enabled: formBoolean(body, "enabled"),
       reason: formText(body, "reason", 10, 1000),
     }),
-    locale => localize(locale, "The hospital-wide case-reading policy was saved and audited. Write permissions were not changed.", "Политиката за четене на случаите в болницата е запазена и записана в одитния журнал. Правата за запис не са променени."),
+    locale => localize(locale, "Case-reading setting saved. Write permissions are unchanged.", "Настройката за четене на случаите е запазена. Правата за запис не се променят."),
     "case-access",
   ))
 
@@ -1701,8 +1701,8 @@ export function createStatusApp({
       return remove
     },
     (locale, removed) => removed
-      ? localize(locale, "The hospital logo was removed and audited.", "Логото на болницата е премахнато и записано в одитния журнал.")
-      : localize(locale, "The hospital logo was saved and audited. It prints at the top of the preop summary, the consent and the anaesthesia record.", "Логото на болницата е запазено и записано в одитния журнал. Печата се най-горе на предоперативното обобщение, съгласието и анестезиологичния протокол."),
+      ? localize(locale, "Hospital logo removed.", "Логото на болницата е премахнато.")
+      : localize(locale, "Hospital logo saved. It prints at the top of the preop summary, the consent and the anaesthesia record.", "Логото на болницата е запазено. Печата се най-горе на предоперативното обобщение, съгласието и анестезиологичния протокол."),
     "hospital",
     undefined,
     1.5 * 1024 * 1024,
@@ -1715,7 +1715,7 @@ export function createStatusApp({
       name: formText(body, "name", 2, 160),
       reason: formText(body, "reason", 10, 1000),
     }),
-    locale => localize(locale, "The hospital name on the record was saved and audited. Records show it from now on, finished ones included.", "Името на болницата в протокола е запазено и записано в одитния журнал. Протоколите го показват оттук нататък, включително завършените."),
+    locale => localize(locale, "Hospital name saved. Records show it from now on, finished ones included.", "Името на болницата е запазено. Протоколите го показват оттук нататък, включително приключените."),
     "hospital",
   ))
 
@@ -1754,7 +1754,7 @@ export function createStatusApp({
         reason: formText(body, "reason", 10, 1000),
       })
     },
-    locale => localize(locale, "The preoperative profile was saved and audited. Cases of that population pick up the change on their next load; answers already given are kept.", "Профилът за предоперативна оценка е запазен и записан в одитния журнал. Случаите от тази група получават промяната при следващото си отваряне; вече дадените отговори се запазват."),
+    locale => localize(locale, "Preoperative profile saved. Cases of that group follow it from their next opening; answers already given are kept.", "Профилът за предоперативна оценка е запазен. Случаите от тази група го следват от следващото си отваряне; дадените отговори се запазват."),
     "preop/questions",
   ))
 
@@ -1784,7 +1784,7 @@ export function createStatusApp({
           throw error
         }
       },
-      locale => localize(locale, "Saved and audited. Cases of that population follow the change from their next load; what a case already holds is kept.", "Запазено и записано в одитния журнал. Случаите от тази група следват промяната при следващото си отваряне; вече въведеното в случая се запазва."),
+      locale => localize(locale, "Saved. Cases of that group follow the change from their next opening; what a case already holds is kept.", "Запазено. Случаите от тази група следват промяната от следващото си отваряне; въведеното в случая се запазва."),
       page,
       undefined,
       65_536,
@@ -1800,7 +1800,7 @@ export function createStatusApp({
       layout: isPreopDocumentLayout(body.layout) ? body.layout : "B",
       reason: formText(body, "reason", 10, 1000),
     }),
-    locale => localize(locale, "The preop summary and consent settings were saved and audited. They apply from each clinician's next preop.", "Настройките за предоперативно обобщение и съгласие са запазени и записани в одитния журнал. Важат от следващия предоперативен преглед на всеки лекар."),
+    locale => localize(locale, "Preop summary and consent settings saved. They apply from the next preop.", "Настройките за предоперативно обобщение и съгласие са запазени. Важат от следващия предоперативен преглед."),
     "preop/documents",
   ))
 
@@ -1816,7 +1816,7 @@ export function createStatusApp({
         reason: formText(body, "reason", 10, 1000),
       })
     },
-    locale => localize(locale, "The consent text was saved as a new version and audited. Sheets printed from now on carry it; earlier sheets keep the version they were printed with.", "Текстът на съгласието е запазен като нов вариант и записан в одитния журнал. Отпечатаните отсега нататък листове го съдържат; по-рано отпечатаните запазват своя вариант."),
+    locale => localize(locale, "Consent text saved as a new version. Sheets printed from now on carry it; earlier sheets keep theirs.", "Текстът на съгласието е запазен като нова версия. Листовете, отпечатани отсега нататък, го съдържат; по-ранните запазват своята."),
     "preop/documents",
     undefined,
     // 100,000 Bulgarian characters are about 600 KB in a form body (each letter is six bytes once encoded).
@@ -1829,7 +1829,7 @@ export function createStatusApp({
       externalAiEnabled: formBoolean(body, "externalAiEnabled"),
       reason: formText(body, "reason", 10, 1000),
     }),
-    locale => localize(locale, "The external-AI policy was saved and audited.", "Настройката за външен ИИ е запазена и записана в одитния журнал."),
+    locale => localize(locale, "External AI setting saved.", "Настройката за външен ИИ е запазена."),
     "ai",
   ))
 
@@ -1839,7 +1839,7 @@ export function createStatusApp({
       credential: formText(body, "credential", 1, 4096),
       reason: formText(body, "reason", 10, 1000),
     }),
-    locale => localize(locale, "The Mistral credential was replaced and audited. Its value is not displayed or retained by Status.", "Данните за достъп до Mistral са заменени и записани в одитния журнал. Status не показва и не пази стойността им."),
+    locale => localize(locale, "Mistral key replaced. Status does not show or keep it.", "API ключът за Mistral е заменен. Status не го показва и не го пази."),
     "ai",
   ))
 
@@ -1851,7 +1851,7 @@ export function createStatusApp({
       }
       return controlPlane.removeExternalAiCredential(formText(body, "reason", 10, 1000))
     },
-    locale => localize(locale, "The Mistral credential was removed and the change was audited.", "Данните за достъп до Mistral са премахнати и промяната е записана в одитния журнал."),
+    locale => localize(locale, "Mistral key removed.", "API ключът за Mistral е премахнат."),
     "ai",
   ))
 
@@ -1867,7 +1867,7 @@ export function createStatusApp({
       }
       return controlPlane.setExternalAiModels({ advisorModel, visionModel, reason: formText(body, "reason", 10, 1000) })
     },
-    locale => localize(locale, "The external-AI models were saved and audited. The next AI request uses them.", "ИИ моделите са запазени и записани в одитния журнал. Следващата заявка към ИИ ще ги използва."),
+    locale => localize(locale, "AI models saved. The next AI request uses them.", "ИИ моделите са запазени. Следващата заявка към ИИ ги използва."),
     "ai",
   ))
 
@@ -1882,15 +1882,15 @@ export function createStatusApp({
     if (session === "recovery") {
       return context.html(await controlHtml(locale, localize(
         locale,
-        "Sign in with the administrator password to use hospital controls. Console recovery sessions cannot authorize these changes.",
-        "Влезте с администраторската парола, за да използвате управлението. Сесия с токен за възстановяване не може да разрешава тези промени.",
+        "These settings need a sign-in with the administrator password; a console recovery session cannot authorise them.",
+        "Тези настройки изискват вход с администраторската парола; сесия за възстановяване от конзолата не може да ги разрешава.",
       ), undefined, "ai"), 403)
     }
     const page = (error: string | undefined, notice: string | undefined, draft?: LabScanDraft) =>
       controlHtml(locale, error, notice, "ai", undefined, undefined, undefined, undefined, undefined, undefined, draft)
     const contentLength = Number(context.req.header("content-length") ?? "0")
     if (!Number.isFinite(contentLength) || contentLength > LAB_SCAN_FORM_MAX_BYTES) {
-      return context.html(await page(localize(locale, "Choose a photo of up to 10 MB.", "Изберете снимка до 10 MB."), undefined), 413)
+      return context.html(await page(localize(locale, "The photo must be up to 10 MB.", "Снимката трябва да е до 10 MB."), undefined), 413)
     }
     const parsed = await context.req.parseBody().catch(() => null)
     const body = isRecord(parsed) ? parsed : null
@@ -1906,7 +1906,7 @@ export function createStatusApp({
     } catch (error) {
       const rateLimited = error instanceof AuthError && error.code === "RATE_LIMITED"
       return context.html(await page(rateLimited
-        ? localize(locale, "Too many confirmation attempts. Wait 15 minutes before trying again.", "Твърде много опити за потвърждение. Изчакайте 15 минути, преди да опитате отново.")
+        ? localize(locale, "Too many confirmation attempts. Next attempt possible in 15 minutes.", "Твърде много опити за потвърждение. Следващ опит — след 15 минути.")
         : localize(locale, "The administrator password was not accepted. Nothing was changed.", "Администраторската парола не беше приета. Нищо не е променено."), undefined, draft), rateLimited ? 429 : 401)
     }
     try {
@@ -1924,15 +1924,15 @@ export function createStatusApp({
       if (mode === "save") {
         await controlPlane.setLabScanSettings({ aliases, instructions: draft.instructions.trim(), reason: formText(body, "reason", 10, 1000) })
         return context.html(await page(undefined, localize(locale,
-          "The lab-scan names and notes were saved and audited. The next lab scan uses them.",
-          "Имената и указанията за разчитане са запазени и записани в одитния журнал. Следващото разчитане ще ги използва.")))
+          "Lab-scan names and notes saved. The next lab scan uses them.",
+          "Имената и указанията за разчитане са запазени. Следващото разчитане ги използва.")))
       }
       const image = body.image
       if (!(image instanceof File) || image.size === 0) {
-        return context.html(await page(localize(locale, "Choose a photo to test with.", "Изберете снимка за пробата."), undefined, draft), 400)
+        return context.html(await page(localize(locale, "No photo chosen for the test.", "Не е избрана снимка за пробата."), undefined, draft), 400)
       }
       if (image.size > LAB_SCAN_IMAGE_MAX_BYTES || !(LAB_SCAN_IMAGE_TYPES as readonly string[]).includes(image.type)) {
-        return context.html(await page(localize(locale, "Choose a JPEG, PNG or WebP photo of up to 10 MB.", "Изберете снимка JPEG, PNG или WebP до 10 MB."), undefined, draft), 400)
+        return context.html(await page(localize(locale, "The photo must be a JPEG, PNG or WebP of up to 10 MB.", "Снимката трябва да е JPEG, PNG или WebP до 10 MB."), undefined, draft), 400)
       }
       const test = await controlPlane.testLabScan({
         aliases,
@@ -1979,7 +1979,7 @@ export function createStatusApp({
         reason: formText(body, "reason", 10, 1000),
       })
     },
-    locale => localize(locale, "The EHR import transport policy was saved and audited.", "Каналът за импорт от БИС е запазен и записан в одитния журнал."),
+    locale => localize(locale, "EHR import connection saved.", "Каналът за импорт от БИС е запазен."),
     "ehr",
   ))
 
@@ -1990,8 +1990,8 @@ export function createStatusApp({
       reason: formText(body, "reason", 10, 1000),
     }),
     locale => localize(locale,
-      "The setting for asking the hospital system was saved and audited. It applies to the next patient lookup.",
-      "Настройката за заявки към болничната система е запазена и записана в одитния журнал. Прилага се при следващото търсене на пациент."),
+      "Hospital system request setting saved. It applies to the next patient lookup.",
+      "Настройката за заявки към болничната система е запазена. Прилага се при следващото търсене на пациент."),
     "ehr",
   ))
 
@@ -2004,7 +2004,7 @@ export function createStatusApp({
       }
       return controlPlane.setEhrStagingRetention({ days: Number(raw), reason: formText(body, "reason", 10, 1000) })
     },
-    locale => localize(locale, "The EHR staging retention was saved and audited. The next daily retention run applies it.", "Срокът за пазене на импортираните данни е запазен и записан в одитния журнал. Прилага се при следващото ежедневно почистване."),
+    locale => localize(locale, "Import retention saved. The next daily clean-up applies it.", "Срокът за пазене на импортираните данни е запазен. Прилага се при следващото ежедневно почистване."),
     "ehr",
   ))
 
@@ -2020,11 +2020,11 @@ export function createStatusApp({
     if (session === "recovery") {
       return context.html(await controlHtml(locale, localize(
         locale,
-        "Sign in with the administrator password to use hospital controls. Console recovery sessions cannot authorize these changes.",
-        "Влезте с администраторската парола, за да използвате управлението. Сесия с токен за възстановяване не може да разрешава тези промени.",
+        "These settings need a sign-in with the administrator password; a console recovery session cannot authorise them.",
+        "Тези настройки изискват вход с администраторската парола; сесия за възстановяване от конзолата не може да ги разрешава.",
       ), undefined, "ehr"), 403)
     }
-    const tooBig = localize(locale, "Choose a file of up to 1 MB.", "Изберете файл до 1 MB.")
+    const tooBig = localize(locale, "The file must be up to 1 MB.", "Файлът трябва да е до 1 MB.")
     const contentLength = Number(context.req.header("content-length") ?? "0")
     if (!Number.isFinite(contentLength) || contentLength > EHR_CHECK_FILE_MAX_BYTES + 65_536) {
       return context.html(await controlHtml(locale, tooBig, undefined, "ehr"), 413)
@@ -2034,7 +2034,7 @@ export function createStatusApp({
     const content = upload instanceof File ? await upload.text() : typeof body?.content === "string" ? body.content : ""
     const name = upload instanceof File && upload.name ? upload.name : undefined
     if (!content.trim()) {
-      return context.html(await controlHtml(locale, localize(locale, "Choose a file to check.", "Изберете файл за проверка."), undefined, "ehr"), 400)
+      return context.html(await controlHtml(locale, localize(locale, "No file chosen to check.", "Не е избран файл за проверка."), undefined, "ehr"), 400)
     }
     if (Buffer.byteLength(content, "utf8") > EHR_CHECK_FILE_MAX_BYTES) return context.html(await controlHtml(locale, tooBig, undefined, "ehr"), 413)
     try {
@@ -2057,16 +2057,16 @@ export function createStatusApp({
       // operator: which of three is the admission number is theirs to say.
       if (result.identifierSystems.length > 0) {
         return localize(locale,
-          `This server returned: ${result.identifierSystems.join(", ")}. Choose the one your record numbers use from the list in the field below.`,`Сървърът върна: ${result.identifierSystems.join(", ")}. Изберете от списъка в полето по-долу тази, която използват вашите номера на ИЗ.`)
+          `This server returned: ${result.identifierSystems.join(", ")}. The numbering the record numbers use is chosen from the list in the field below.`,`Сървърът върна: ${result.identifierSystems.join(", ")}. Номерацията на ИЗ се избира от списъка в полето по-долу.`)
       }
       if (result.patientFound === false) {
         return localize(locale,
-          "The server answered, but found no patient with that number. Try one you know exists — the numberings can only be read off a real record.",
-          "Сървърът отговори, но не намери пациент с този номер. Опитайте с номер, за който знаете, че съществува — номерациите се виждат само от реален запис.")
+          "The server answered but found no patient with that number. The numberings show only on a real record.",
+          "Сървърът отговори, но не намери пациент с този номер. Номерациите се виждат само от реален запис.")
       }
       return localize(locale,
-        "The server answered. Enter a real record number above to see which numberings it uses.",
-        "Сървърът отговори. Въведете реален номер на ИЗ по-горе, за да видите кои номерации използва.")
+        "The server answered. A real record number above shows which numberings it uses.",
+        "Сървърът отговори. Реален номер на ИЗ по-горе показва кои номерации използва.")
     },
     "ehr",
     result => result.identifierSystems,
@@ -2096,8 +2096,8 @@ export function createStatusApp({
       })
     },
     locale => localize(locale,
-      "The EHR endpoint was saved and audited. Any stored credential was cleared, because a secret belongs to the arrangement it was issued for.",
-      "Адресът на БИС е запазен и записан в одитния журнал. Запазените данни за достъп бяха изтрити, защото те важат само за настройката, за която са издадени."),
+      "EHR address saved. The stored access details were cleared: they belong to the setup they were issued for.",
+      "Адресът на БИС е запазен. Запазените данни за достъп са изтрити: те важат само за настройката, за която са издадени."),
     "ehr",
   ))
 
@@ -2125,8 +2125,8 @@ export function createStatusApp({
       })
     },
     locale => localize(locale,
-      "The identifier numbering was saved and audited. Patient matches are now verified against it.",
-      "Номерацията е запазена и записана в одитния журнал. Пациентите вече се проверяват спрямо нея."),
+      "Numbering saved. Patient matches are checked against it from now on.",
+      "Номерацията е запазена. Пациентите се проверяват спрямо нея оттук нататък."),
     "ehr",
   ))
 
@@ -2136,7 +2136,7 @@ export function createStatusApp({
       credential: formText(body, "credential", 1, 4096),
       reason: formText(body, "reason", 10, 1000),
     }),
-    locale => localize(locale, "The EHR transport credential was replaced and audited. Its value is not displayed or retained by Status.", "Данните за достъп до БИС са заменени и записани в одитния журнал. Status не показва и не пази стойността им."),
+    locale => localize(locale, "EHR access details replaced. Status does not show or keep them.", "Данните за достъп до БИС са заменени. Status не ги показва и не ги пази."),
     "ehr",
   ))
 
@@ -2149,7 +2149,7 @@ export function createStatusApp({
       if (!view) throw new ControlPlaneClientError("INVALID_CONTROL_REQUEST")
       return controlPlane.updateIndicators(indicatorsUpdateFromForm(view, body, formText(body, "reason", 10, 1000)))
     },
-    locale => localize(locale, "The unit indicators settings were saved and audited. Every case is counted against them from the next time the indicators are opened.", "Настройките на индикаторите са запазени и записани в одитния журнал. Всеки случай се отчита по тях при следващото отваряне на индикаторите."),
+    locale => localize(locale, "Indicator settings saved. Cases are counted by them from the next opening of the indicators.", "Настройките на индикаторите са запазени. Случаите се отчитат по тях от следващото отваряне на индикаторите."),
     "indicators",
   ))
 
@@ -2162,7 +2162,7 @@ export function createStatusApp({
       if (!view) throw new ControlPlaneClientError("INVALID_CONTROL_REQUEST")
       return controlPlane.updateIntraopAutomation(intraopUpdateFromForm(view, body, formText(body, "reason", 10, 1000)))
     },
-    locale => localize(locale, "The SPS settings were saved and audited. Open records pick them up the next time they are opened.", "Настройките на SPS са запазени и записани в одитния журнал. Отворените записи ги прилагат при следващото отваряне."),
+    locale => localize(locale, "SPS settings saved. Open records apply them on their next opening.", "Настройките на SPS са запазени. Отворените записи ги прилагат при следващото отваряне."),
     "intraop",
   ))
 
@@ -2175,7 +2175,7 @@ export function createStatusApp({
       if (!view) throw new ControlPlaneClientError("INVALID_CONTROL_REQUEST")
       return controlPlane.setQuickLoginPolicy(quickLoginPolicyFromForm(view, body, formText(body, "reason", 10, 1000)))
     },
-    locale => localize(locale, "The quick-login settings were saved and audited.", "Настройките на бързия вход са запазени и записани в одитния журнал."),
+    locale => localize(locale, "Quick login settings saved.", "Настройките на бързия вход са запазени."),
     "quick-login",
   ))
   app.post("/status/control/quick-login/tablets", context => sensitiveControlAction(
@@ -2185,14 +2185,14 @@ export function createStatusApp({
       return controlPlane.changeQuickLoginTablet(quickLoginTabletChangeFromForm(body))
     },
     (locale, pairing) => pairing
-      ? localize(locale, `Tablet "${pairing.name}": type this code on the tablet within 30 minutes. It is shown only now: ${pairing.pairingCode.slice(0, 4)}-${pairing.pairingCode.slice(4)}`, `Таблет „${pairing.name}“: въведете този код на таблета до 30 минути. Показва се само сега: ${pairing.pairingCode.slice(0, 4)}-${pairing.pairingCode.slice(4)}`)
-      : localize(locale, "The tablet change was saved and audited.", "Промяната на таблета е запазена и записана в одитния журнал."),
+      ? localize(locale, `Tablet "${pairing.name}": code to type on the tablet within 30 minutes, shown only now: ${pairing.pairingCode.slice(0, 4)}-${pairing.pairingCode.slice(4)}`, `Таблет „${pairing.name}“: код за въвеждане на таблета до 30 минути, показва се само сега: ${pairing.pairingCode.slice(0, 4)}-${pairing.pairingCode.slice(4)}`)
+      : localize(locale, "Tablet change saved.", "Промяната на таблета е запазена."),
     "quick-login/tablets",
   ))
   app.post("/status/control/editing-cues", context => sensitiveControlAction(
     context,
     body => controlPlane.setCaseActivity({ enabled: formBoolean(body, "enabled"), reason: formText(body, "reason", 10, 1000) }),
-    locale => localize(locale, "The setting was saved and audited. Open records pick it up within a minute.", "Настройката е запазена и записана в одитния журнал. Отворените записи я прилагат до минута."),
+    locale => localize(locale, "Setting saved. Open records apply it within a minute.", "Настройката е запазена. Отворените записи я прилагат до минута."),
     "editing-cues",
   ))
 
@@ -2204,7 +2204,7 @@ export function createStatusApp({
       if (!view) throw new ControlPlaneClientError("INVALID_CONTROL_REQUEST")
       return controlPlane.updateIntraopAutomation(readingsUpdateFromForm(view, body, formText(body, "reason", 10, 1000)))
     },
-    locale => localize(locale, "The limits were saved and audited. Open records pick them up the next time they are opened.", "Границите са запазени и записани в одитния журнал. Отворените записи ги получават при следващото отваряне."),
+    locale => localize(locale, "Limits saved. Open records apply them on their next opening.", "Границите са запазени. Отворените записи ги прилагат при следващото отваряне."),
     "intraop/readings",
   ))
 
@@ -2213,7 +2213,7 @@ export function createStatusApp({
   app.post("/status/control/operating-theatres/policy", context => sensitiveControlAction(
     context,
     body => controlPlane.changeOperatingTheatres({ action: "policy", enabled: body.enabled === "true", reason: formText(body, "reason", 10, 1000) }),
-    locale => localize(locale, "The operating theatres switch was saved and audited. The apps follow it from their next load.", "Настройката за операционните зали е запазена и записана в одитния журнал. Приложенията я следват при следващото си зареждане."),
+    locale => localize(locale, "Operating theatres setting saved. The apps follow it from their next load.", "Настройката за операционните зали е запазена. Приложенията я следват при следващото си зареждане."),
     "theatres",
   ))
 
@@ -2221,7 +2221,7 @@ export function createStatusApp({
   app.post("/status/control/operating-theatres", context => bulkControlAction(
     context,
     body => controlPlane.changeOperatingTheatres(theatreListChangeFromForm(body)),
-    locale => localize(locale, "Saved and audited. Cases that have started keep the name their theatre had.", "Запазено и записано в одитния журнал. Започналите случаи запазват името, което залата им е имала."),
+    locale => localize(locale, "Saved. Cases already started keep their theatre's name.", "Запазено. Започналите случаи запазват името на залата си."),
     "theatres",
   ))
 
@@ -2233,7 +2233,7 @@ export function createStatusApp({
       const view = await controlPlane.get()
       await controlPlane.updateDrugColor(drugColorUpdateFromForm(view.drugColors, body))
     },
-    locale => localize(locale, "The colour was saved and audited. The web and the phone show it from their next load of the drug list; every case, earlier ones too, is drawn in the colours in use.", "Цветът е запазен и записан в одитния журнал. Уеб и телефонът го показват при следващото зареждане на списъка с лекарства; всеки случай, включително по-ранните, се показва в текущите цветове."),
+    locale => localize(locale, "Colour saved. The web and the phone show it from their next load of the drug list; every case, earlier ones too, is drawn in the current colours.", "Цветът е запазен. Уеб и телефонът го показват при следващото зареждане на списъка с лекарства; всички случаи, и по-ранните, се показват в текущите цветове."),
     "drug-colors",
   ))
 
@@ -2247,7 +2247,7 @@ export function createStatusApp({
       // case. Only a feed that sends no units at all needs this filled in.
       assumedUnit: formText(body, "assumedUnit", 0, 64) || null,
     }),
-    locale => localize(locale, "The laboratory code was mapped and audited.", "Лабораторният код е съпоставен и записан в одитния журнал."),
+    locale => localize(locale, "Laboratory code mapped.", "Лабораторният код е съпоставен."),
     "codes",
   ))
 
@@ -2257,7 +2257,7 @@ export function createStatusApp({
       system: formText(body, "system", 0, 512),
       code: formText(body, "code", 1, 512),
     }),
-    locale => localize(locale, "The mapping was removed and audited. The code returns to the list waiting for an answer.", "Съпоставянето е премахнато и записано в одитния журнал. Кодът се връща в списъка, който чака съпоставяне."),
+    locale => localize(locale, "Mapping removed. The code is back in the list awaiting mapping.", "Съпоставянето е премахнато. Кодът се връща в списъка, който чака съпоставяне."),
     "codes",
   ))
 
@@ -2268,7 +2268,7 @@ export function createStatusApp({
       code: formText(body, "code", 1, 512),
       field: formText(body, "field", 1, 64),
     }),
-    locale => localize(locale, "The vital code was mapped and audited.", "Кодът за жизнен показател е свързан и записан в одитния журнал."),
+    locale => localize(locale, "Vital-sign code mapped.", "Кодът за жизнен показател е съпоставен."),
     "codes",
   ))
 
@@ -2278,7 +2278,7 @@ export function createStatusApp({
       system: formText(body, "system", 0, 512),
       code: formText(body, "code", 1, 512),
     }),
-    locale => localize(locale, "The vital mapping was removed and audited. The code returns to the list waiting for an answer.", "Свързването на жизнения показател е премахнато и записано в одитния журнал. Кодът се връща в списъка, който чака съпоставяне."),
+    locale => localize(locale, "Vital-sign mapping removed. The code is back in the list awaiting mapping.", "Съпоставянето на жизнения показател е премахнато. Кодът се връща в списъка, който чака съпоставяне."),
     "codes",
   ))
 
@@ -2289,7 +2289,7 @@ export function createStatusApp({
       code: formText(body, "code", 1, 512),
       catalogId: formCatalogId(formText(body, "catalogId", 1, 80)),
     }),
-    locale => localize(locale, "The medication code was mapped and audited. Future imports will show the selected LOSPOR drug as the proposal.", "Лекарственият код е съпоставен и записан в одитния журнал. При бъдещи импорти избраното лекарство от LOSPOR ще се предлага автоматично."),
+    locale => localize(locale, "Medication code mapped. Future imports propose the chosen LOSPOR drug.", "Лекарственият код е съпоставен. При бъдещи импорти избраното лекарство от LOSPOR се предлага автоматично."),
     "codes",
   ))
 
@@ -2299,7 +2299,7 @@ export function createStatusApp({
       system: formText(body, "system", 0, 512),
       code: formText(body, "code", 1, 512),
     }),
-    locale => localize(locale, "The medication mapping was removed and audited. Existing cases are unchanged.", "Съпоставянето на лекарството е премахнато и записано в одитния журнал. Съществуващите случаи не са променени."),
+    locale => localize(locale, "Medication mapping removed. Existing cases are unchanged.", "Съпоставянето на лекарството е премахнато. Съществуващите случаи не се променят."),
     "codes",
   ))
   app.post("/status/control/ehr-code-systems/answer", context => bulkControlAction(
@@ -2315,7 +2315,7 @@ export function createStatusApp({
         list: raw === "" ? null : raw as EhrCodeListAnswer,
       })
     },
-    locale => localize(locale, "The address was answered and audited. Codes from it are read that way from the next import.", "Адресът е посочен и записан в одитния журнал. Кодовете от него ще се четат така от следващия импорт."),
+    locale => localize(locale, "Address named. Its codes are read that way from the next import.", "Адресът е посочен. Кодовете от него се четат така от следващия импорт."),
     "codes",
   ))
 
@@ -2327,7 +2327,7 @@ export function createStatusApp({
       }
       return controlPlane.removeEhrTransportCredential(formText(body, "reason", 10, 1000))
     },
-    locale => localize(locale, "The EHR transport credential was removed and the change was audited.", "Данните за достъп до БИС са премахнати и промяната е записана в одитния журнал."),
+    locale => localize(locale, "EHR access details removed.", "Данните за достъп до БИС са премахнати."),
     "ehr",
   ))
 
@@ -2445,8 +2445,8 @@ export function createStatusApp({
       return context.html(await terminologyPage(locale, kind, {
         error: localize(
           locale,
-          "The host is not currently offering that terminology operation. The page has been refreshed and nothing was requested.",
-          "Сървърът в момента не предлага тази операция с терминологията. Страницата е презаредена и не е подадена заявка.",
+          "The server does not offer that terminology operation at the moment. Nothing was requested.",
+          "Сървърът в момента не предлага тази операция с терминологията. Не е подадена заявка.",
         ),
       }), 409)
     }
@@ -2456,7 +2456,7 @@ export function createStatusApp({
       const rateLimited = error instanceof AuthError && error.code === "RATE_LIMITED"
       return context.html(await terminologyPage(locale, kind, {
         error: rateLimited
-          ? localize(locale, "Too many confirmation attempts. Wait 15 minutes before trying again.", "Твърде много опити за потвърждение. Изчакайте 15 минути, преди да опитате отново.")
+          ? localize(locale, "Too many confirmation attempts. Next attempt possible in 15 minutes.", "Твърде много опити за потвърждение. Следващ опит — след 15 минути.")
           : localize(locale, "The administrator password was not accepted. Nothing was requested.", "Администраторската парола не беше приета. Не е подадена заявка."),
       }), rateLimited ? 429 : 401)
     }
@@ -2626,7 +2626,7 @@ export function createStatusApp({
       const rateLimited = error instanceof AuthError && error.code === "RATE_LIMITED"
       return { refusal: await maintenancePage(locale, "password", {
         error: rateLimited
-          ? localize(locale, "Too many confirmation attempts. Wait 15 minutes before trying again.", "Твърде много опити за потвърждение. Изчакайте 15 минути, преди да опитате отново.")
+          ? localize(locale, "Too many confirmation attempts. Next attempt possible in 15 minutes.", "Твърде много опити за потвърждение. Следващ опит — след 15 минути.")
           : localize(locale, "The administrator password was not accepted. Nothing was requested.", "Администраторската парола не беше приета. Не е подадена заявка."),
       }), status: rateLimited ? 429 : 401 }
     }
@@ -2666,12 +2666,12 @@ export function createStatusApp({
     const current = await readSiteConfigSignal(config.updateStateDir)
     const proposal = current ? buildSettingsProposal(current, values) : null
     if (!current || !proposal) {
-      return { error: localize(locale, "The host has not reported settings that can be changed here. Use the console: sudo losporctl config plan.", "Сървърът не е отчел настройки, които могат да се променят тук. Използвайте конзолата: sudo losporctl config plan.") }
+      return { error: localize(locale, "The server has reported no settings that can be changed here. Console: sudo losporctl config plan.", "Сървърът не е отчел настройки, които могат да се променят тук. Конзола: sudo losporctl config plan.") }
     }
     // Nobody locks themselves out of this page from this page.
     const statusList = proposal.changes.find(change => change.key === "HOSPITAL_STATUS_ALLOWED_CIDRS")
     if (statusList && !cidrListContains(statusList.after, clientAddress(context.req.raw))) {
-      return { error: localize(locale, "The new Status network list does not include the computer you are using, so saving it would lock you out. Nothing was requested.", "Новият списък с мрежи за Status не включва компютъра, който използвате, и запазването му би ви оставило без достъп. Не е подадена заявка.") }
+      return { error: localize(locale, "The new Status network list leaves out the computer in use, so saving it would lock it out. Nothing was requested.", "Новият списък с мрежи за Status не включва използвания компютър и запазването му би го оставило без достъп. Не е подадена заявка.") }
     }
     return { proposal }
   }
@@ -2696,7 +2696,7 @@ export function createStatusApp({
     // confirmation as well as the password.
     if (action === "rotate-credentials" && parsed.body.confirmation !== "ROTATE-CREDENTIALS") {
       return context.html(await maintenancePage(locale, kind, {
-        error: localize(locale, "Confirm that everyone signs in again before rotating the credentials. Nothing was requested.", "Потвърдете, че всички ще влязат отново, преди да смените данните за достъп. Не е подадена заявка."),
+        error: localize(locale, "Rotating the credentials needs the confirmation that everyone signs in again. Nothing was requested.", "Смяната на данните за достъп изисква потвърждение, че всички влизат отново. Не е подадена заявка."),
       }, section), 400)
     }
     const offered = await maintenanceView(kind)
@@ -2770,7 +2770,7 @@ export function createStatusApp({
     const bundle = await readSupportBundle(config.updateStateDir)
     if (!bundle) {
       return context.html(await maintenancePage(locale, kind, {
-        error: localize(locale, "There is no support bundle to download. Write one first.", "Няма пакет за поддръжка за изтегляне. Първо създайте такъв."),
+        error: localize(locale, "There is no support bundle to download yet.", "Още няма пакет за поддръжка за изтегляне."),
       }), 404)
     }
     return context.body(bundle.content, 200, {
@@ -2800,7 +2800,7 @@ export function createStatusApp({
     if (offered.secretsEscrow?.statusOpenToAllPrivate !== false) {
       return context.html(await maintenancePage(locale, kind, {
         sessionToken,
-        error: localize(locale, "Status still opens from every private network. Set its network list first. Nothing was requested.", "Status все още се отваря от всички вътрешни мрежи. Първо задайте мрежите му. Не е подадена заявка."),
+        error: localize(locale, "Status still opens from every private network; its network list comes first. Nothing was requested.", "Status все още се отваря от всички вътрешни мрежи; първо се задават мрежите му. Не е подадена заявка."),
       }), 409)
     }
     const { password, code } = parsed.body
@@ -2814,7 +2814,7 @@ export function createStatusApp({
       await auth.reauthenticateWithMfa(sessionToken, password, code)
     } catch (error) {
       return error instanceof AuthError && error.code === "RATE_LIMITED"
-        ? refused(["Too many confirmation attempts. Wait 15 minutes before trying again.", "Твърде много опити за потвърждение. Изчакайте 15 минути, преди да опитате отново."], 429)
+        ? refused(["Too many confirmation attempts. Next attempt possible in 15 minutes.", "Твърде много опити за потвърждение. Следващ опит — след 15 минути."], 429)
         : refused(["The password and authenticator code were not accepted. Nothing was requested.", "Паролата и кодът от приложението за удостоверяване не бяха приети. Не е подадена заявка."], 401)
     }
     const operatorRef = operatorRefOf(sessionToken)
@@ -2861,21 +2861,21 @@ export function createStatusApp({
     const offer = await readSecretsEscrowOffer(config.updateStateDir, now())
     const operatorRef = operatorRefOf(sessionToken)
     if (!offer) {
-      return unavailable(["There is no escrow copy to download. Create one first; a copy is offered for 30 minutes.", "Няма копие на ключовете и паролите за изтегляне. Първо създайте такова; копието е достъпно 30 минути."], 404)
+      return unavailable(["There is no escrow copy to download yet; a new copy is offered for 30 minutes.", "Още няма копие на ключовете и паролите за изтегляне; новото копие е достъпно 30 минути."], 404)
     }
     if (offer.operatorRef !== operatorRef) {
-      return unavailable(["This escrow copy was made by another administrator. Only they saw its password, so only they can download it.", "Това копие на ключовете и паролите е направено от друг администратор. Може да го изтегли само той."], 403)
+      return unavailable(["This escrow copy was made by another administrator; only that administrator can download it.", "Това копие на ключовете и паролите е направено от друг администратор; може да го изтегли само той."], 403)
     }
     const bytes = await readSecretsEscrowBundle(config.updateStateDir, offer)
     if (!bytes) {
-      return unavailable(["The escrow copy on the server does not match what was offered. Create a new copy.", "Копието на ключовете и паролите на сървъра не съвпада с предложеното. Създайте ново копие."], 409)
+      return unavailable(["The escrow copy on the server does not match what was offered; a new copy is needed.", "Копието на ключовете и паролите на сървъра не съвпада с предложеното; нужно е ново копие."], 409)
     }
     const requestId = newRequestId()
     const outcome = await submitMaintenanceRequest(config.updateRequestsDir, {
       requestId, action: "secrets-escrow-delivered", operatorRef, delivered: offer.sha256,
     }, now()).catch(error => maintenanceRequestFailed(requestId, error))
     if (outcome !== "submitted") {
-      return unavailable(["Another maintenance request is waiting on the host. Download the escrow copy again in a minute.", "На сървъра чака друга заявка за поддръжка. Изтеглете копието на ключовете и паролите отново след минута."], 409)
+      return unavailable(["Another maintenance request is waiting on the server. The escrow copy can be downloaded again in a minute.", "На сървъра чака друга заявка за поддръжка. Копието на ключовете и паролите може да се изтегли отново след минута."], 409)
     }
     db.insertEvent({
       id: requestId,
@@ -2975,7 +2975,7 @@ export function createStatusApp({
     if (parsed.body.proposalSha256 !== proposal.sha256
       || !verifyConfirmation(config.rateLimitKey, sha256(sessionToken!), proposal.sha256, String(parsed.body.confirmation ?? ""), now())) {
       return context.html(await maintenancePage(locale, kind, {
-        error: localize(locale, "That confirmation has expired, or the settings on the host changed while you were reviewing. Nothing was requested; start again.", "Потвърждението е изтекло или настройките на сървъра се промениха, докато ги преглеждахте. Не е подадена заявка; започнете отново."),
+        error: localize(locale, "The confirmation has expired, or the settings on the server changed in the meantime. Nothing was requested.", "Потвърждението е изтекло или настройките на сървъра са се променили междувременно. Не е подадена заявка."),
       }), 409)
     }
     if (proposal.changes.length === 0 || !(await maintenanceView(kind)).mayManage) {
@@ -3035,7 +3035,7 @@ export function createStatusApp({
     const current = await readSiteConfigSignal(config.updateStateDir)
     const result = current ? buildAdvancedProposal(current, values) : null
     if (!result) {
-      return { error: localize(locale, "The host has not reported advanced settings that can be changed here. Use the console: sudo losporctl config advanced", "Сървърът не е отчел разширени настройки, които могат да се променят тук. Използвайте конзолата: sudo losporctl config advanced") }
+      return { error: localize(locale, "The server has reported no advanced settings that can be changed here. Console: sudo losporctl config advanced", "Сървърът не е отчел разширени настройки, които могат да се променят тук. Конзола: sudo losporctl config advanced") }
     }
     if ("invalid" in result) {
       const names = (language: "en" | "bg") => result.invalid
@@ -3081,7 +3081,7 @@ export function createStatusApp({
     if (parsed.body.proposalSha256 !== proposal.sha256
       || !verifyConfirmation(config.rateLimitKey, sha256(sessionToken!), proposal.sha256, String(parsed.body.confirmation ?? ""), now())) {
       return context.html(await maintenancePage(locale, kind, {
-        error: localize(locale, "That confirmation has expired, or the values on the host changed while you were reviewing. Nothing was requested; start again.", "Потвърждението е изтекло или стойностите на сървъра се промениха, докато ги преглеждахте. Не е подадена заявка; започнете отново."),
+        error: localize(locale, "The confirmation has expired, or the values on the server changed in the meantime. Nothing was requested.", "Потвърждението е изтекло или стойностите на сървъра са се променили междувременно. Не е подадена заявка."),
       }), 409)
     }
     if (proposal.changes.length === 0 || !(await maintenanceView(kind)).mayManage) {
@@ -3197,7 +3197,7 @@ export function createStatusApp({
       const rateLimited = error instanceof AuthError && error.code === "RATE_LIMITED"
       return context.html(await goLivePage(locale, kind, {
         error: rateLimited
-          ? localize(locale, "Too many confirmation attempts. Wait 15 minutes before trying again.", "Твърде много опити за потвърждение. Изчакайте 15 минути, преди да опитате отново.")
+          ? localize(locale, "Too many confirmation attempts. Next attempt possible in 15 minutes.", "Твърде много опити за потвърждение. Следващ опит — след 15 минути.")
           : localize(locale, "The administrator password was not accepted. Nothing was changed.", "Администраторската парола не беше приета. Нищо не е променено."),
       }), rateLimited ? 429 : 401)
     }
@@ -3428,7 +3428,7 @@ export function createStatusApp({
 
     if (!verifyConfirmation(config.rateLimitKey, sha256(session!), target, confirmation, now())) {
       return context.html(renderRelease(await releaseView(locale, {
-        error: localize(locale, "That confirmation has expired or was not issued for this release. Start again.", "Потвърждението е изтекло или не е издадено за тази версия. Започнете отново."),
+        error: localize(locale, "The confirmation has expired or was not issued for this release.", "Потвърждението е изтекло или не е издадено за тази версия."),
       }), locale))
     }
 

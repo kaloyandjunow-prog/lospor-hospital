@@ -48,14 +48,14 @@ export function renderCardPreviewPage(
   locale: StatusLocale,
 ): string {
   const intro = `<p>${localize(locale,
-    "What a treatment card shows a clinician after a complication, for a sample patient: the questions, the rows, and the doses worked out on the patient's age and weight. Nothing is charted from here and no case is read. Whether the card is on for this hospital is set on the Switches tab.",
-    "Как изглежда смарт картата за примерен пациент: въпроси, стъпки и дози според възрастта и теглото. Нищо не се записва. Включването на картите е в „Настройки“.")}</p>`
+    "A treatment card as a clinician sees it after a complication, for a sample patient: questions, rows and doses by age and weight. Nothing is charted and no case is read. Whether the card is on is set on the Switches tab.",
+    "Смарт картата, както я вижда лекарят след усложнение, за примерен пациент: въпроси, стъпки и дози по възраст и тегло. Нищо не се записва. Включването на картите е в „Настройки“.")}</p>`
   if (!view || !automations) {
     return `${renderIntraopTabs("cards", locale)}<div class="component" id="intraop-cards">${intro}<div class="empty">${localize(locale, "This API does not offer the card preview yet.", "Не е налично в тази версия.")}</div></div>`
   }
   const cards = automations.automations.filter(item => item.group === "treatmentSuggestions" && item.id.startsWith("card:"))
   const patientOptions = view.patients.map(patient => `<option value="${escapeHtml(patient.key)}"${patient.key === query.patient ? " selected" : ""}>${escapeHtml(locale === "bg" ? patient.labelBg : patient.labelEn)}</option>`).join("")
-  const cardOptions = [`<option value="">${localize(locale, "Choose a card", "Изберете карта")}</option>`,
+  const cardOptions = [`<option value="">${localize(locale, "Choose a card", "Избор на карта")}</option>`,
     ...cards.map(item => {
       const name = item.id.slice("card:".length)
       return `<option value="${escapeHtml(name)}"${name === query.complication ? " selected" : ""}>${escapeHtml(locale === "bg" ? item.labelBg : item.labelEn)}</option>`
@@ -63,7 +63,7 @@ export function renderCardPreviewPage(
   const form = `<form method="get" action="${INTRAOP_CARDS_PATH}" class="card-preview-form" data-testid="card-preview-form"><label>${localize(locale, "Card", "Карта")}<select name="complication">${cardOptions}</select></label><label>${localize(locale, "Sample patient", "Примерен пациент")}<select name="patient">${patientOptions}</select></label><button type="submit">${localize(locale, "Show", "Покажи")}</button></form>`
 
   const card = view.preview
-  let body = `<div class="empty" data-testid="card-preview-none">${localize(locale, "Choose a card to see it.", "Изберете карта, за да я видите.")}</div>`
+  let body = `<div class="empty" data-testid="card-preview-none">${localize(locale, "No card chosen.", "Не е избрана карта.")}</div>`
   if (query.complication && !card) {
     body = `<div class="empty" data-testid="card-preview-missing">${localize(locale, "That card has no preview.", "За тази карта няма преглед.")}</div>`
   } else if (card) {
@@ -85,7 +85,7 @@ export function renderCardPreviewPage(
     body = `<div class="card-preview" data-testid="card-preview" data-kind="${escapeHtml(card.kind)}"${card.redStrip ? " data-urgent" : ""}>
 <header><strong>${escapeHtml(locale === "bg" ? card.complicationBg : card.complication)}</strong> ${status}<span class="component-detail">${card.kind === "checklist" ? localize(locale, "Checklist", "Списък със стъпки") : localize(locale, "Smart card", "Смарт карта")} · ${escapeHtml(locale === "bg" ? card.patient.labelBg : card.patient.labelEn)}</span>${card.redStrip ? `<span class="card-preview-strip">${localize(locale, "Time-critical: a red strip shows the time since onset", "Спешно по време: червената лента показва времето от началото")}</span>` : ""}</header>
 ${question}${branches}<ul class="card-preview-rows">${card.rows.map(row).join("")}</ul></div>
-<p class="component-detail">${localize(locale, "Each row opens the usual sheet with this prefilled; the clinician saves or closes it. A dose from the drug's own suggestion is worked out by the sheet.", "Всеки ред отваря обичайния лист с попълнени стойности; лекарят го записва или затваря. Дозата се изчислява от листа.")}</p>`
+<p class="component-detail">${localize(locale, "Each row opens the usual sheet prefilled; the clinician saves or closes it. Doses are worked out by the sheet.", "Всеки ред отваря обичайния лист с попълнени стойности; лекарят го записва или затваря. Дозата се изчислява от листа.")}</p>`
   }
   return `${renderIntraopTabs("cards", locale)}<div class="component" id="intraop-cards">${intro}${form}${body}</div>`
 }

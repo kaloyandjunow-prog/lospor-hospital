@@ -268,7 +268,7 @@ const KIND_TEXT: Record<SearchHit["kind"], [string, string]> = {
 export function searchBody(query: string, hits: readonly SearchHit[], locale: StatusLocale): string {
   const box = `<form class="search-page-form" role="search" method="get" action="/status/search"><label for="search-query">${localize(locale, "Search Status", "Търсене в Status")}</label><input type="search" id="search-query" name="q" value="${escapeHtml(query)}" maxlength="100" autocomplete="off"><button type="submit">${localize(locale, "Search", "Търсене")}</button></form>`
   if (!normalizeSearch(query)) {
-    return `${box}<p class="search-hint">${localize(locale, "Type a page, a section or a setting, for example PIN, dantrolene or restart.", "Напишете страница, раздел или настройка, например ПИН, дантролен или рестартиране.")}</p>`
+    return `${box}<p class="search-hint">${localize(locale, "A page, a section or a setting, for example PIN, dantrolene or restart.", "Страница, раздел или настройка, например ПИН, дантролен или рестартиране.")}</p>`
   }
   if (!hits.length) {
     return `${box}<p class="search-hint" role="status">${escapeHtml(localize(locale, `Nothing in Status matches "${query}".`, `Нищо в Status не отговаря на „${query}“.`))}</p>`

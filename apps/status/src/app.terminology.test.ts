@@ -211,7 +211,7 @@ describe("requesting a terminology operation", () => {
     const { app, auth, requestsDir } = setup({ rollbackAvailable: false })
     const cookie = await signIn(auth, true)
     const page = await (await app.request("/status/terminology", { headers: headers({ cookie }) })).text()
-    expect(page).toContain("can inspect this page but cannot change terminology")
+    expect(page).toContain("A recovery session can only view")
     const response = await post(app, cookie, {
       action: "import", packageDirectory: "approved", confirmation: "STOP-CLINICAL-SERVICES", password: PASSWORD,
     })

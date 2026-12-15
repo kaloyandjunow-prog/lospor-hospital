@@ -66,7 +66,7 @@ export function aliasesToText(aliases: readonly LabScanAlias[]): string {
 
 function problemText(kind: NonNullable<LabScanDraft["problems"]>[number]["kind"], locale: StatusLocale): string {
   switch (kind) {
-    case "format": return localize(locale, "write it as: printed name = library name", "напишете го като: отпечатано име = изследване от каталога")
+    case "format": return localize(locale, "written as: printed name = library name", "във вида: отпечатано име = изследване от каталога")
     case "unknown-test": return localize(locale, "the name after = is not in the lab library (see the list below)", "името след = го няма в каталога на изследванията (вижте списъка по-долу)")
     case "duplicate": return localize(locale, "this printed name is already on an earlier line", "това отпечатано име вече е на по-горен ред")
     case "too-long": return localize(locale, "the printed name is longer than 80 characters", "отпечатаното име е по-дълго от 80 знака")
@@ -76,14 +76,14 @@ function problemText(kind: NonNullable<LabScanDraft["problems"]>[number]["kind"]
 function renderTestResult(test: LabScanTestResult, locale: StatusLocale): string {
   const rows = test.results.map(row => {
     const printed = row.sourceValue === row.value && row.sourceUnit === row.unit ? "" : `${escapeHtml(row.sourceValue)} ${escapeHtml(row.sourceUnit)}`
-    return `<tr><td>${escapeHtml(row.test)}</td><td>${escapeHtml(row.value)} ${escapeHtml(row.unit)}</td><td>${printed}</td><td>${row.confident ? localize(locale, "yes", "да") : localize(locale, "no — check it", "не — проверете")}</td></tr>`
+    return `<tr><td>${escapeHtml(row.test)}</td><td>${escapeHtml(row.value)} ${escapeHtml(row.unit)}</td><td>${printed}</td><td>${row.confident ? localize(locale, "yes", "да") : localize(locale, "no — to check", "не — за проверка")}</td></tr>`
   }).join("")
   const empty = test.unreadable
-    ? localize(locale, "The model's answer could not be read. Try again, or a clearer photo.", "Отговорът на модела не можа да бъде разчетен. Опитайте отново или с по-ясна снимка.")
+    ? localize(locale, "The model's answer could not be read. A clearer photo may help.", "Отговорът на модела не можа да бъде разчетен. По-ясна снимка може да помогне.")
     : localize(locale, "No result was read from this image.", "От тази снимка не беше разчетен нито един резултат.")
   return `<div class="lab-scan-test" data-testid="lab-scan-test-result">
     <h4>${localize(locale, "Test scan", "Пробно разчитане")} · ${escapeHtml(test.model)}</h4>
-    <p class="component-detail">${localize(locale, "This is what a clinician would be offered for this image with the settings in the form. Nothing was saved and no case was changed.", "Това би получил лекар за тази снимка с настройките във формата. Нищо не е запазено и никой случай не е променен.")}</p>
+    <p class="component-detail">${localize(locale, "What a clinician would be offered for this image with the settings in the form. Nothing was saved.", "Това би получил лекар за тази снимка с настройките във формата. Нищо не е запазено.")}</p>
     ${test.results.length === 0 ? `<p>${empty}</p>` : `<table><thead><tr><th>${localize(locale, "Test", "Изследване")}</th><th>${localize(locale, "Value", "Стойност")}</th><th>${localize(locale, "As printed", "Както е отпечатано")}</th><th>${localize(locale, "Offered ticked", "Отбелязано по подразбиране")}</th></tr></thead><tbody>${rows}</tbody></table>`}
   </div>`
 }
@@ -102,17 +102,17 @@ export function renderLabScanPanel(view: LabScanSettingsView | undefined, locale
   return `<div class="component" data-testid="lab-scan-settings">
     <h3 id="ai-lab-scan">${localize(locale, "Reading lab reports: this hospital's names and notes", "Разчитане на лабораторни резултати: имена и указания на болницата")}</h3>
     <p class="component-detail">${localize(locale,
-      "The scan's own instructions are part of each release and tested with it; they cannot be changed here. What can be added: the names your laboratory prints, each tied to a test of the lab library, and a short note about your reports. A printed name in the table always goes to its test, whatever the model reads. Try the settings on a photo before saving them.",
-      "Основните инструкции за разчитане са част от всяко издание и се тестват с него; тук не могат да се променят. Може да се добавят: имената, които вашата лаборатория печата, всяко свързано с изследване от каталога, и кратки указания за вашите листове. Отпечатано име от таблицата винаги отива към своето изследване, каквото и да разчете моделът. Пробвайте настройките на снимка, преди да ги запазите.")}</p>
+      "The scan's own instructions ship with each release and cannot be changed here. What can be added: the names the laboratory prints, each tied to a test of the lab library, and a short note about its reports. A printed name in the table always goes to its test, whatever the model reads.",
+      "Основните инструкции за разчитане идват с всяка версия и не могат да се променят тук. Може да се добавят: имената, които лабораторията печата, всяко свързано с изследване от каталога, и кратки указания за листовете ѝ. Отпечатано име от таблицата винаги отива към своето изследване, каквото и да разчете моделът.")}</p>
     <div class="facts"><div class="fact"><span>${localize(locale, "Last changed", "Последна промяна")}</span><strong>${escapeHtml(changed)}</strong></div><div class="fact"><span>${localize(locale, "Names in the table", "Имена в таблицата")}</span><strong>${view.aliases.length}</strong></div></div>
     ${problems}
     <form method="post" action="${LAB_SCAN_SAVE_PATH}" enctype="multipart/form-data">
-      <label>${localize(locale, "Names your laboratory prints — one per line: printed name = library test", "Имена, които лабораторията печата — по едно на ред: отпечатано име = изследване от каталога")}
+      <label>${localize(locale, "Names the laboratory prints — one per line: printed name = library test", "Имена, които лабораторията печата — по едно на ред: отпечатано име = изследване от каталога")}
         <textarea name="aliases" rows="8" spellcheck="false" placeholder="ctHb = Haemoglobin (Hb)&#10;Лев. = Leucocytes (WBC)" data-testid="lab-scan-aliases">${escapeHtml(aliasesText)}</textarea></label>
       <details><summary>${localize(locale, "Tests in the lab library", "Изследвания в каталога")} (${view.libraryNames.length})</summary><p class="component-detail lab-scan-library">${view.libraryNames.map(escapeHtml).join(" · ")}</p></details>
-      <label>${localize(locale, "Notes about your reports", "Указания за вашите листове")} (${localize(locale, "up to", "до")} ${view.limits.instructions} ${localize(locale, "characters", "знака")})
+      <label>${localize(locale, "Notes about the reports", "Указания за листовете")} (${localize(locale, "up to", "до")} ${view.limits.instructions} ${localize(locale, "characters", "знака")})
         <textarea name="instructions" rows="4" maxlength="${view.limits.instructions}" data-testid="lab-scan-instructions">${escapeHtml(instructions)}</textarea></label>
-      <label>${localize(locale, "Photo for a test scan — JPEG, PNG or WebP up to 10 MB. Use a report without patient details, or crop them off: the photo is sent to the AI provider.", "Снимка за пробно разчитане — JPEG, PNG или WebP до 10 MB. Използвайте лист без данни на пациента или ги изрежете: снимката се изпраща към доставчика на ИИ.")}
+      <label>${localize(locale, "Photo for a test scan — JPEG, PNG or WebP up to 10 MB, without patient details: the photo goes to the AI provider.", "Снимка за пробно разчитане — JPEG, PNG или WebP до 10 MB, без данни на пациента: снимката се изпраща към доставчика на ИИ.")}
         <input type="file" name="image" accept="${LAB_SCAN_IMAGE_TYPES.join(",")}" data-testid="lab-scan-image"></label>
       <label>${localize(locale, "Change reason (to save)", "Причина за промяната (за запазване)")}<input name="reason" minlength="10" maxlength="1000" required></label>
       <label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>

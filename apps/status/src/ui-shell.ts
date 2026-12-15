@@ -105,7 +105,7 @@ const PASSWORD: readonly StatusAudience[] = ["password"]
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   { id: "overview", en: "Dashboard", bg: "Табло за управление", items: [
-    { id: "overview", path: "/status/", en: "Dashboard", bg: "Табло за управление", descEn: "Is LOSPOR working, and is there anything you must do?", descBg: "Работи ли LOSPOR и има ли нещо, което трябва да направите?", kw: "home start map tasks начало карта задачи", sections: [{ id: "dash-todo", en: "To do", bg: "Задачи" }, { id: "dash-usage", en: "Using it now", bg: "Използват го сега" }, { id: "dash-golive", en: "Going live", bg: "Пускане в работа" }], audiences: BOTH },
+    { id: "overview", path: "/status/", en: "Dashboard", bg: "Табло за управление", descEn: "Is LOSPOR working, and is anything waiting?", descBg: "Работи ли LOSPOR и чака ли нещо?", kw: "home start map tasks начало карта задачи", sections: [{ id: "dash-todo", en: "To do", bg: "Задачи" }, { id: "dash-usage", en: "Using it now", bg: "Използват го сега" }, { id: "dash-golive", en: "Going live", bg: "Пускане в работа" }], audiences: BOTH },
   ] },
   { id: "services", en: "Status", bg: "Състояние", items: [
     { id: "services", path: "/status/services", en: "Status", bg: "Състояние", descEn: "How each part has worked, and what happened.", descBg: "Как е работила всяка част и какво се е случило.", kw: "uptime incidents events checks health достъпност инциденти събития проверки услуги", sections: [{ id: "svc-availability", en: "Availability", bg: "Достъпност" }, { id: "svc-checks", en: "Checks", bg: "Проверки", kw: "certificate disk сертификат диск" }, { id: "svc-incidents", en: "Incident history", bg: "Инциденти" }, { id: "svc-events", en: "Recent operational events", bg: "Последни събития" }, { id: "svc-details", en: "Appliance details", bg: "Данни за системата", kw: "version версия" }], audiences: BOTH },
@@ -147,7 +147,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     { id: "security", path: "/status/maintenance/escrow", also: ["/status/maintenance/rotation"], en: "Security", bg: "Сигурност", descEn: "Installation secrets escrow and credential rotation.", descBg: "Копие на ключовете и паролите и смяна на данните за достъп.", kw: "escrow ключове пароли rotation смяна", sections: [{ id: "maintenance-escrow", en: "Secrets escrow", bg: "Копие на ключовете и паролите" }, { id: "maintenance-rotation", en: "Credential rotation", bg: "Смяна на вътрешните пароли" }], audiences: BOTH },
     { id: "support", path: "/status/maintenance/support", also: ["/status/maintenance/settings", "/status/maintenance/advanced"], en: "Installation settings", bg: "Настройки на инсталацията", descEn: "Support bundle, site settings and advanced settings.", descBg: "Пакет за поддръжка, настройки на инсталацията и разширени настройки.", kw: "networks мрежи CIDR email имейл language език update window прозорец restart рестартиране", sections: [{ id: "maintenance-settings", en: "Site settings", bg: "Настройки на инсталацията" }, { id: "maintenance-advanced", en: "Advanced settings", bg: "Разширени настройки" }, { id: "maintenance-support", en: "Support bundle", bg: "Пакет за поддръжка" }], audiences: BOTH },
     { id: "clock", path: "/status/maintenance/clock", en: "Clock", bg: "Часовник", descEn: "The hospital's time zone, and how the server keeps its time.", descBg: "Часовата зона на болницата и как сървърът взема часа.", kw: "time zone часова зона NTP time час", sections: [{ id: "maintenance-clock", en: "Clock", bg: "Часовник" }], audiences: BOTH },
-    { id: "golive", path: "/status/go-live", en: "Going live", bg: "Пускане в работа", descEn: "Everything to check and sign before clinical use.", descBg: "Всичко, което трябва да се провери и подпише преди клинична употреба.", kw: "checklist go-live", sections: [{ id: "golive-next", en: "Next step", bg: "Следваща стъпка" }, { id: "golive-stage-reach", en: "Reach the appliance safely", bg: "Сигурен достъп до системата" }, { id: "golive-stage-protect", en: "Protect the data", bg: "Защита на данните" }, { id: "golive-stage-maintain", en: "Keep it maintained", bg: "Редовна поддръжка" }, { id: "golive-stage-content", en: "Clinical content", bg: "Клинично съдържание" }, { id: "golive-stage-people", en: "Accepted by people", bg: "Приемане от потребителите" }], audiences: BOTH },
+    { id: "golive", path: "/status/go-live", en: "Going live", bg: "Пускане в работа", descEn: "Everything to check and sign before clinical use.", descBg: "Всичко, което трябва да се провери и подпише преди клинична употреба.", kw: "checklist go-live", sections: [{ id: "golive-next", en: "Next step", bg: "Следваща стъпка" }, { id: "golive-stage-reach", en: "Reach the appliance safely", bg: "Сигурен достъп до системата" }, { id: "golive-stage-protect", en: "Protect the data", bg: "Защита на данните" }, { id: "golive-stage-maintain", en: "Maintenance", bg: "Поддръжка" }, { id: "golive-stage-content", en: "Clinical content", bg: "Клинично съдържание" }, { id: "golive-stage-people", en: "Accepted by people", bg: "Приемане от потребителите" }], audiences: BOTH },
   ] },
 ]
 
@@ -323,7 +323,7 @@ export function skinHeader(locale: StatusLocale, audience: StatusAudience, langu
   if (skin === "inbox") {
     const intent = activeGroup === "overview" ? "inbox" : activeGroup === "services" ? "watch" : activeGroup === "people" ? "people" : "configure"
     const intents = [
-      ["inbox", "/status/", localize(locale, "Needs you", "Чака ви"), localize(locale, "things to do", "задачи")],
+      ["inbox", "/status/", localize(locale, "Waiting", "Чака"), localize(locale, "things to do", "задачи")],
       ["watch", "/status/services", localize(locale, "Watch", "Наблюдение"), localize(locale, "services and events", "услуги и събития")],
       ["configure", "/status/configure", localize(locale, "Configure", "Настройки"), localize(locale, "every setting", "всички настройки")],
       ...(audience === "password" ? [["people", "/status/accounts", localize(locale, "People", "Акаунти"), localize(locale, "accounts and access", "профили и достъп")]] : []),
@@ -333,7 +333,7 @@ export function skinHeader(locale: StatusLocale, audience: StatusAudience, langu
   }
   if (skin === "index") {
     const list = groups.map(group => `<div class="nav-group">${escapeHtml(label(locale, group))}</div>${group.items.map(item => `<a class="nav-item index-item" href="${item.path}"${current(item.id === activeItem)} data-search="${escapeHtml(`${item.en} ${item.bg} ${item.descEn} ${item.descBg}`.toLowerCase())}"><b>${escapeHtml(label(locale, item))}</b><small>${escapeHtml(locale === "bg" ? item.descBg : item.descEn)}</small></a>`).join("")}`).join("")
-    const nav = `<nav class="skin-nav index" aria-label="${navLabel}"><label class="search"><span class="sr-only">${localize(locale, "Search settings", "Търсене в настройките")}</span><input type="search" id="status-index-search" placeholder="${localize(locale, "Search settings (press /)", "Търсене в настройките (натиснете /)")}" autocomplete="off"></label>${list}</nav><script src="/status/ui.js" defer></script>`
+    const nav = `<nav class="skin-nav index" aria-label="${navLabel}"><label class="search"><span class="sr-only">${localize(locale, "Search settings", "Търсене в настройките")}</span><input type="search" id="status-index-search" placeholder="${localize(locale, "Search settings (/)", "Търсене в настройките (/)")}" autocomplete="off"></label>${list}</nav><script src="/status/ui.js" defer></script>`
     return `${head()}${nav}${pageTitle(locale, fallbackTitle)}`
   }
   // console
@@ -442,8 +442,8 @@ export function losporLogo(label: string): string {
 const SKIN_TEXT: Record<StatusSkin, { en: string; bg: string; descEn: string; descBg: string }> = {
   maphub: { en: "Map hub (default)", bg: "Карта (по подразбиране)", descEn: "The map is the front door. Groups across the top, pages as chips.", descBg: "Начало с карта на системата. Групите са отгоре, страниците под тях." },
   sidebar: { en: "Sidebar", bg: "Странично меню", descEn: "Every page in a fixed menu on the left.", descBg: "Всички страници в постоянно меню вляво." },
-  inbox: { en: "Inbox", bg: "Входяща кутия", descEn: "Organised by what you came to do: needs you, watch, configure, people.", descBg: "Подредено по това, за което сте дошли: за вас, наблюдение, настройки, акаунти." },
-  index: { en: "Settings index", bg: "Указател на настройките", descEn: "A searchable list of every page. Press / to search.", descBg: "Списък на всички страници с търсене. Натиснете / за търсене." },
+  inbox: { en: "Inbox", bg: "Входяща кутия", descEn: "Organised by task: waiting, watch, configure, people.", descBg: "Подредено по задачи: чака, наблюдение, настройки, профили." },
+  index: { en: "Settings index", bg: "Указател на настройките", descEn: "A searchable list of every page. / to search.", descBg: "Списък на всички страници с търсене. / за търсене." },
   console: { en: "Console", bg: "Конзола", descEn: "Drop-down menus and dense lists, for a big screen.", descBg: "Падащи менюта и плътни списъци за голям екран." },
   legacy: { en: "Legacy", bg: "Класически", descEn: "Status as it looked before 1.5.4, unchanged.", descBg: "Старият вид на Status (преди 1.5.4)." },
 }
@@ -686,7 +686,7 @@ export function verdictCard(className: string, text: string, todayCount: number,
   const todo = todayCount === 0
     ? localize(locale, "Nothing to do today.", "Днес няма задачи.")
     : localize(locale, `${todayCount} thing(s) to do today.`, `Задачи за днес: ${todayCount}.`)
-  return `<section class="verdict ${dot}" role="status"><span class="state-dot ${dot}" aria-hidden="true"></span><div><strong>${escapeHtml(text)}</strong><span>${escapeHtml(todo)} ${localize(locale, "Last checked at", "Последна проверка в")} ${escapeHtml(checked)} UTC.</span></div></section>`
+  return `<section class="verdict ${dot}" role="status"><span class="state-dot ${dot}" aria-hidden="true"></span><div><strong>${escapeHtml(text)}</strong><span>${escapeHtml(todo)} ${/\d/.test(checked) ? `${localize(locale, "Last check:", "Последна проверка:")} ${escapeHtml(checked)} UTC.` : localize(locale, "Not checked yet.", "Още не е проверено.")}</span></div></section>`
 }
 
 export function configureBody(audience: StatusAudience, locale: StatusLocale): string {

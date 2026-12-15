@@ -53,7 +53,7 @@ const value = (number: number | null) => number == null ? "" : String(number)
 export function renderIndicatorsPage(view: IndicatorsView | null | undefined, locale: StatusLocale): string {
   const title = ""
   const intro = `<p>${localize(locale,
-    "Aggregate figures over the department's cases — activity, times, case mix, airway, drugs, the gas footprint, fluids, intraoperative events, recovery and documentation — open to every user in the department. No figure is shown for fewer than five cases. They are worked out from the live record and never exported.",
+    "Aggregate figures over the department's cases — activity, times, case mix, airway, drugs, gas footprint, fluids, intraoperative events, recovery and documentation — visible to every user in the department. Groups under five cases are hidden. Never exported.",
     "Обобщени данни за случаите на отделението: дейност, времена, видове случаи, дихателни пътища, медикаменти, въглероден отпечатък на газовете, течности, интраоперативни събития, възстановяване и документация. Видими за всеки потребител в отделението. Групи с под 5 случая не се показват. Данните не се изнасят.")}</p>`
   if (!view) {
     return `<div class="component" id="${ANCHOR}">${title}${intro}<div class="empty">${localize(locale, "This API does not offer the unit indicators yet.", "Не е налично в тази версия.")}</div></div>`
@@ -71,8 +71,8 @@ export function renderIndicatorsPage(view: IndicatorsView | null | undefined, lo
   return `<div class="component" id="${ANCHOR}">${title}${intro}<form method="post" action="${INDICATORS_PATH}#${ANCHOR}" data-testid="indicators-form">
 <h4 id="ind-hypotension">${localize(locale, "Hypotension, by age", "Хипотенсия според възрастта")}</h4>
 <p class="component-detail">${localize(locale,
-    "A blood pressure reading is hypotensive below either value set for the patient's age; leave a value empty to not use it. Time in hypotension is counted from the chart's readings, each standing for its 5 minutes and up to 15 until the next. Bundled: children by Pediatric Advanced Life Support (AHA 2020), adults MAP below 65 mmHg.",
-    "Хипотенсия е измерване под някоя от стойностите за възрастта; празно поле не се използва. Времето в хипотенсия се брои по измерванията (всяко важи 5 минути, до 15 до следващото). По подразбиране: при деца по PALS (AHA 2020), при възрастни САН под 65 mmHg.")}</p>
+    "A blood pressure reading is hypotensive below either value for the patient's age; an empty value is not used. Time in hypotension is counted from the readings, each standing for 5 minutes, up to 15 until the next. Default: children by PALS (AHA 2020), adults MAP below 65 mmHg.",
+    "Хипотенсия е измерване под някоя от стойностите за възрастта; празно поле не се използва. Времето в хипотенсия се брои по измерванията (всяко важи 5 min, до 15 min до следващото). По подразбиране: при деца по PALS (AHA 2020), при възрастни САН под 65 mmHg.")}</p>
 <table class="ind-bands"><thead><tr><th>${localize(locale, "Age band", "Възрастова група")}</th><th>${localize(locale, "MAP below (mmHg)", "САН под (mmHg)")}</th><th>${localize(locale, "Systolic below (mmHg)", "Систолно АН под (mmHg)")}</th></tr></thead><tbody>${bands}</tbody></table>
 <h4 id="ind-thresholds">${localize(locale, "Other thresholds", "Други прагове")}</h4>
 <div class="form-grid">
@@ -84,8 +84,8 @@ ${single("paedAtLeast", config.paedAtLeast, defaults.paedAtLeast, "Emergence del
 <h4 id="ind-opioids">${localize(locale, "Opioid use per anaesthesiologist", "Употреба на опиоиди по анестезиолог")}</h4>
 <label class="check"><input type="checkbox" name="namedClinicians" value="true"${config.namedClinicians ? " checked" : ""} data-testid="indicators-named"> ${localize(locale, "Show colleagues by name to the whole department", "Колегите се виждат по име")}</label>
 <p class="component-detail">${localize(locale,
-    "Off (bundled): each user sees their own row named and colleagues as letters, and can filter by themself only. On: every user sees every colleague's figures by name, and can filter by any of them. This is monitoring of staff; switch it on only with the department's agreement.",
-    "Изключено (по подразбиране): всеки вижда себе си по име, а колегите с букви. Включено: всички се виждат по име и може да се филтрира по всеки. Това е наблюдение на персонала; включвайте го само със съгласието на отделението.")}</p>
+    "Off (default): each user sees their own row by name and colleagues as letters. On: everyone sees every colleague by name and can filter by any of them. This is staff monitoring and needs the department's agreement.",
+    "Изключено (по подразбиране): всеки вижда себе си по име, а колегите с букви. Включено: всички се виждат по име и може да се филтрира по всеки. Това е наблюдение на персонала и изисква съгласието на отделението.")}</p>
 <label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save the unit indicators settings", "Запазване")}</button></form></div>`
 }
 

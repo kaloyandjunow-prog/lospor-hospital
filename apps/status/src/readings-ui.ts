@@ -95,8 +95,8 @@ function dataBlock(view: IntraopReadingsView, locale: StatusLocale): string {
 /** Hospital control · SPS · Unusual readings. */
 export function renderReadingsPage(view: IntraopReadingsView | null | undefined, locale: StatusLocale): string {
   const intro = `<p>${localize(locale,
-    "Set how unusual a reading must be before the chart asks whether to log hypotension, bradycardia or tachycardia. The limits come from this hospital's own readings, per age band, and the fixed rules always stay on beside them. Hypertension is judged on the patient's own baseline, set on the Switches tab.",
-    "Колко необичаен трябва да е пулсът или кръвното налягане, за да попита графиката за хипотенсия, брадикардия или тахикардия. Границите се изчисляват от показанията в болницата по възрастови групи; фиксираните правила важат винаги. Хипертенсията се задава в „Настройки“.")}</p>`
+    "How unusual a reading must be before the chart asks about hypotension, bradycardia or tachycardia. Limits come from this hospital's readings per age band; the fixed rules always apply too. Hypertension is set on the Switches tab.",
+    "Колко необичайно трябва да е показанието, за да попита графиката за хипотенсия, брадикардия или тахикардия. Границите се изчисляват от показанията в болницата по възрастови групи; фиксираните правила важат винаги. Хипертенсията се задава в „Настройки“.")}</p>`
   if (!view) {
     return `${renderIntraopTabs("readings", locale)}<div class="component" id="${ANCHOR}">${intro}<div class="empty">${localize(locale, "This API does not report the readings yet.", "Не е налично в тази версия.")}</div></div>`
   }
@@ -128,7 +128,7 @@ export function renderReadingsPage(view: IntraopReadingsView | null | undefined,
 <div class="ur-slider"><div class="ur-slidertop"><label for="ur-lo">${localize(locale, "Low limit", "Долна граница")}</label><b id="ur-lo-text"></b></div><input id="ur-lo" type="range" min="0" max="${view.tailSteps.length - 1}" step="1" value="0"><div class="ur-ticks">${view.tailSteps.map(step => `<span>${String(step).replace(".", ",")}</span>`).join("")}</div></div>
 <div class="ur-slider" id="ur-hi-card"><div class="ur-slidertop"><label for="ur-hi">${localize(locale, "High limit", "Горна граница")}</label><b id="ur-hi-text"></b></div><input id="ur-hi" type="range" min="0" max="${view.tailSteps.length - 1}" step="1" value="0"><div class="ur-ticks">${view.tailSteps.map(step => `<span>${String(step).replace(".", ",")}</span>`).join("")}</div></div>
 </div>
-<p class="component-detail">${localize(locale, "The sliders set the share of this band's readings counted as unusual at each end, for the selected sign. Each sign in each band keeps its own setting. The dashed purple line is the fixed rule.", "Плъзгачът задава какъв дял от показанията на групата е необичаен във всеки край. Всяка група и показател имат своя настройка. Лилавата прекъсната линия е фиксираното правило.")}</p></section>
+<p class="component-detail">${localize(locale, "The share of this band's readings counted as unusual at each end, for the selected sign. The dashed purple line is the fixed rule.", "Делът от показанията на групата, който е необичаен във всеки край, за избрания показател. Лилавата прекъсната линия е фиксираното правило.")}</p></section>
 <aside class="ur-side"><section class="ur-card"><div class="ur-label">${localize(locale, "With these limits", "С тези граници")}</div>
 <div><span class="ur-big" id="ur-any"></span> <span class="component-detail">${localize(locale, "of cases in this band would get at least one question from the statistics", "от случаите в тази група биха получили поне един въпрос от статистиката")}</span></div>
 <div><span class="ur-big small" id="ur-any-all"></span> <span class="component-detail">${localize(locale, "with the fixed rules too", "и с фиксираните правила")}</span></div>
@@ -137,7 +137,7 @@ export function renderReadingsPage(view: IntraopReadingsView | null | undefined,
 </div>
 <section class="ur-card"><div class="ur-foot"><div><div class="ur-label">${localize(locale, "How the limits moved", "Как са се движили границите")}</div><div class="component-detail" id="ur-hist-sub"></div></div><div class="component-detail" id="ur-hist-now"></div></div>
 <div class="ur-chartbox"><svg id="ur-hist" viewBox="0 0 760 240" role="img" aria-label="${localize(locale, "The limits over time", "Границите във времето")}"></svg></div>
-<p class="component-detail">${localize(locale, "Each point is the limit as it stood at the end of that month, from all readings so far, at the slider setting. Before the band reached the minimum the line is dotted: those limits were not used.", "Всяка точка е границата в края на месеца. Точкувано: групата още няма достатъчно случаи и границата не е използвана.")}</p></section>
+<p class="component-detail">${localize(locale, "Each point is the limit at the end of that month. Dotted: the band did not yet have enough cases and the limit was not used.", "Всяка точка е границата в края на месеца. Точкувано: групата още няма достатъчно случаи и границата не е използвана.")}</p></section>
 </div>`
 
   const form = `<form method="post" action="${INTRAOP_READINGS_PATH}#${ANCHOR}" id="ur-form" data-testid="readings-form">

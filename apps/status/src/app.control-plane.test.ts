@@ -749,11 +749,10 @@ describe("Status Hospital control plane", () => {
     expect(research + clinical + ai).toContain('<html lang="en"')
     expect(research).toContain("Exact OMOP approvals")
     expect(research).toContain("Central automatic clinical delivery")
-    expect(research).toContain("every eligible finalized case is queued automatically")
-    expect(research).toContain("clinicians do not approve cases one by one")
+    expect(research).toContain("every eligible finalised case is sent automatically")
     expect(clinical).toContain("Prospective calculation guidance")
     expect(clinical).toContain("Pediatric charting")
-    expect(clinical).toContain("fixed Hospital capability")
+    expect(clinical).toContain("Paediatric charting is always on")
     expect(clinical).toContain("Baseline readiness")
     expect(clinical).toContain("Not ready")
     expect(clinical).toContain("No platform baseline is selected")
@@ -779,7 +778,7 @@ describe("Status Hospital control plane", () => {
       }),
     })
     expect(response.status).toBe(409)
-    expect(await response.text()).toContain("Enable and approve Central clinical export before retrying a batch.")
+    expect(await response.text()).toContain("A batch can be sent again only while clinical export to Central is on and approved.")
   })
 
   it("reauthenticates external-AI policy and passes only its explicit policy input", async () => {
@@ -1020,7 +1019,7 @@ describe("Status Hospital control plane", () => {
       }),
     })
     expect(response.status).toBe(409)
-    expect(await response.text()).toContain("Изберете FHIR като канал")
+    expect(await response.text()).toContain("Данни за достъп се задават само при канал FHIR")
   })
 
   it("chooses the external-AI models from the offered list", async () => {
@@ -1195,8 +1194,8 @@ describe("Status Hospital control plane", () => {
   })
 
   it.each([
-    ["EXTERNAL_AI_SEAL_KEY_UNAVAILABLE", "en", "The appliance key needed to protect the Mistral credential is unavailable."],
-    ["EXTERNAL_AI_PROVIDER_NOT_CONFIGURED", "bg", "Запазете валидни данни за достъп до Mistral"],
+    ["EXTERNAL_AI_SEAL_KEY_UNAVAILABLE", "en", "The server key that protects the Mistral key is unavailable."],
+    ["EXTERNAL_AI_PROVIDER_NOT_CONFIGURED", "bg", "Външният ИИ изисква първо валиден API ключ за Mistral"],
   ])("maps %s to a bilingual 409 without changing state", async (code, locale, message) => {
     const { app, auth, controlPlane } = setup()
     controlPlane.setExternalAiPolicy = vi.fn(async () => {

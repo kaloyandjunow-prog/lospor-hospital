@@ -357,10 +357,10 @@ describe("search", () => {
   })
 
   it("opens a tick box at its own label, which the page marks", async () => {
-    const hit = (await search("use SPS")).find(entry => entry.kind === "Setting")
+    const hit = (await search("SPS on")).find(entry => entry.kind === "Setting")
     expect(hit?.href).toMatch(/^\/status\/control\/intraop#f-[0-9a-z]+$/)
     const html = await (await site.app.request(hit!.href.split("#")[0]!, { headers: { ...SITE, cookie: site.cookie } })).text()
-    expect(html).toMatch(new RegExp(`<label id="${hit!.href.split("#")[1]}"[^>]*>[\\s\\S]*?Use SPS`))
+    expect(html).toMatch(new RegExp(`<label id="${hit!.href.split("#")[1]}"[^>]*>[\\s\\S]*?SPS on`))
   })
 
   it("leaves out labels every form has", async () => {

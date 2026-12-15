@@ -84,13 +84,13 @@ describe("Status screen localization", () => {
     }
     const bulgarian = renderMfaLogin(null, challenge, "<svg></svg>", "bg")
     expect(bulgarian).toContain("Включване на двуфакторното удостоверяване")
-    expect(bulgarian).toContain("Кодът се създава на сървъра и не напуска болницата")
+    expect(bulgarian).toContain("Кодът се създава на сървъра и не се изпраща никъде")
     expect(bulgarian).not.toContain("Set up two-step verification")
     expect(renderMfaLogin(null, { ...challenge, enrollmentRequired: false }, null, "en"))
       .toContain("Verification or recovery code")
     const codes = Array.from({ length: 10 }, (_, index) => `AAAA-AAAA-AAAA-${String(index).padStart(4, "A")}`)
-    expect(renderMfaRecoveryCodes(codes, "bg")).toContain("Десетте кода се показват само веднъж")
-    expect(renderMfaRecoveryCodes(codes, "en")).toContain("These ten codes are shown only once")
+    expect(renderMfaRecoveryCodes(codes, "bg")).toContain("Десет кода, показват се само веднъж")
+    expect(renderMfaRecoveryCodes(codes, "en")).toContain("Ten codes, shown only once")
   })
 
   it("localizes release actions while retaining the exact version", () => {
@@ -117,7 +117,7 @@ describe("Status screen localization", () => {
       windowDescription: "Maintenance window.",
       mayApply: false,
     }
-    expect(renderRelease(base, "en")).toContain("Update mode has not been selected")
+    expect(renderRelease(base, "en")).toContain("No update mode chosen")
     expect(renderRelease(base, "bg")).toContain("Не е избран начин на обновяване")
     expect(renderRelease({ ...base, agentMode: "console-only" }, "en"))
       .toContain("intentionally console-only")

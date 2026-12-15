@@ -300,12 +300,12 @@ export type AdvancedSettingLabel = {
 export const ADVANCED_SETTINGS: readonly AdvancedSettingLabel[] = [
   { key: "HOSPITAL_BACKUP_INTERVAL_SECONDS", en: "Take a backup every", bg: "Резервно копие на всеки", unit: "hours", factor: 3600 },
   { key: "HOSPITAL_BACKUP_RETRY_SECONDS", en: "After a failed backup, try again after", bg: "Повторен опит при неуспешно копие след", unit: "minutes", factor: 60 },
-  { key: "HOSPITAL_BACKUP_KEEP_ALL_SECONDS", en: "Keep every backup for", bg: "Всяко резервно копие се пази", unit: "days", factor: 86400 },
+  { key: "HOSPITAL_BACKUP_KEEP_ALL_SECONDS", en: "Backups kept for", bg: "Резервните копия се пазят", unit: "days", factor: 86400 },
   { key: "HOSPITAL_BACKUP_DAILY_POINTS", en: "Then keep one backup a day for", bg: "След това по едно резервно копие на ден за", unit: "days", factor: 1 },
   { key: "HOSPITAL_BACKUP_RESERVE_BYTES", en: "Disk space backups always leave free", bg: "Минимално свободно място на диска", unit: "gib", factor: 1024 ** 3 },
   { key: "HOSPITAL_BACKUP_SPACE_MULTIPLIER_PERCENT", en: "Free space needed for a new backup, as a share of the last one", bg: "Нужно свободно място за ново копие (спрямо последното)", unit: "percent", factor: 1 },
-  { key: "RESEARCH_EXPORT_RETENTION_DAYS", en: "Keep research export files for", bg: "Изтеглените изследователски данни се пазят", unit: "days", factor: 1 },
-  { key: "HOSPITAL_EXPORT_RETAIN_ACCEPTED_DAYS", en: "Keep batches Central accepted for", bg: "Пакетите, приети от Central, се пазят", unit: "days", factor: 1 },
+  { key: "RESEARCH_EXPORT_RETENTION_DAYS", en: "Research export files kept for", bg: "Изтеглените изследователски данни се пазят", unit: "days", factor: 1 },
+  { key: "HOSPITAL_EXPORT_RETAIN_ACCEPTED_DAYS", en: "Batches accepted by Central kept for", bg: "Пакетите, приети от Central, се пазят", unit: "days", factor: 1 },
   { key: "HOSPITAL_EXPORT_BATCH_CASE_LIMIT", en: "Cases in one batch to Central", bg: "Случаи в един пакет към Central", unit: "count", factor: 1 },
   { key: "HOSPITAL_UPDATE_CHECK_INTERVAL_SECONDS", en: "Check for a new release every", bg: "Проверка за нова версия на всеки", unit: "hours", factor: 3600 },
 ]

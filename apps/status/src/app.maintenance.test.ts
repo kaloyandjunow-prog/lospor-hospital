@@ -138,7 +138,7 @@ describe("the maintenance page", () => {
     expect(body).toContain('<option value="" selected>Not set</option>')
     // A value the host does not hold is not silently replaced by the first
     // option: the operator is asked, and an unanswered choice fails validation.
-    expect(body).toContain('<option value="" disabled selected>Choose one</option>')
+    expect(body).toContain('<option value="" disabled selected>Choose</option>')
     // Anything genuinely free stays a text box.
     expect(body).toContain('name="HOSPITAL_SUPPORT_URL"')
     expect(body).not.toContain('<select id="setting-HOSPITAL_SUPPORT_URL"')
@@ -222,7 +222,7 @@ describe("changing site settings", () => {
     const cookie = await signIn(auth)
     const response = await post(app, "/status/maintenance/settings/preview", cookie, { HOSPITAL_STATUS_ALLOWED_CIDRS: "10.99.0.0/24" })
     expect(response.status).toBe(400)
-    expect(await response.text()).toContain("would lock you out")
+    expect(await response.text()).toContain("would lock it out")
     expect(readdirSync(requestsDir)).toEqual([])
   })
 
@@ -526,11 +526,11 @@ describe("the network lists left as installed", () => {
     installed(stateDir)
     const cookie = await signIn(auth)
     const dashboard = await (await app.request("/status/", { headers: headers({ cookie }) })).text()
-    expect(dashboard).toContain("Status can be opened from every internal hospital network. Limit it to the IT management networks.")
+    expect(dashboard).toContain("Status opens from every internal hospital network until limited to the IT management networks.")
     expect(dashboard).toContain("The Research website is closed to every network until its networks are set.")
     const maintenance = await (await app.request("/status/maintenance/settings", { headers: headers({ cookie }) })).text()
-    expect(maintenance).toContain("Status can be opened from every internal hospital network, as installed.")
-    expect(maintenance).toContain("The Research website is closed (127.0.0.1/32), as installed.")
+    expect(maintenance).toContain("Status opens from every internal hospital network until the IT management networks are set.")
+    expect(maintenance).toContain("The Research website is closed (127.0.0.1/32) until Research or VPN networks are set.")
     const goLive = await (await app.request("/status/go-live", { headers: headers({ cookie }) })).text()
     expect(goLive).toContain("Hospital IT has set which networks may open Status and the Research website")
   })

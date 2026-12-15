@@ -134,7 +134,7 @@ export function renderQuickLoginPage(view: QuickLoginView | null | undefined, lo
 
   const forgotten = `<div class="component"><h3 id="quick-login-forgotten">${localize(locale, "Locked PIN or forgotten password", "Заключен ПИН или забравена парола")}</h3><p class="component-detail">${localize(locale,
     "Issue a recovery link in Accounts. The new password removes the old PIN and its lock.",
-    "Издава се връзка за възстановяване в Профили. Новата парола премахва стария ПИН и заключването.")}</p><p><a href="/status/accounts">${localize(locale, "Open Accounts", "Към Профили")}</a></p></div>`
+    "Издава се връзка за възстановяване в Профили. Новата парола премахва стария ПИН и заключването.")}</p><p><a href="/status/accounts">${localize(locale, "Accounts", "Профили")}</a></p></div>`
   if (tab === "tablets") {
     return `${renderQuickLoginTabs(tab, locale)}<div class="component" id="${ANCHOR}"><h3 id="quick-login-tablets">${localize(locale, "Registered tablets", "Регистрирани таблети")}</h3>${list}${add}</div>`
   }

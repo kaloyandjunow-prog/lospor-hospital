@@ -152,7 +152,7 @@ describe("the release page", () => {
     expect(body).toContain("No critical vulnerabilities; the first accepted exception expires 2026-12-08.")
     expect(body).toContain("CVE-2026-16742 (postgres, until 2026-12-08)")
     expect(body).toContain("Downloaded release 1.3.0")
-    expect(body).toContain("it reports critical vulnerabilities. Ask LOSPOR support before applying.")
+    expect(body).toContain("it reports critical vulnerabilities. LOSPOR support is asked before applying.")
     expect(body).toContain('href="https://github.com/kaloyandjunow-prog/lospor-hospital/actions/runs/34719828380/attempts/1"')
 
     // A projection under another release's name, or with anything extra, is not shown.
@@ -185,7 +185,7 @@ describe("the release page", () => {
     }))
     const cookie = await signIn(app, auth)
     const body = await (await app.request("/status/release", { headers: headers({ cookie }) })).text()
-    expect(body).toContain("will not retry an ambiguous database or service mutation automatically")
+    expect(body).toContain("An action with an unclear result is never retried automatically")
     expect(body).not.toContain("Apply 1.3.0")
   })
 
@@ -392,7 +392,7 @@ describe("a recovery session", () => {
     const { app, auth } = setup()
     const cookie = await signIn(app, auth, true)
     const body = await (await app.request("/status/release", { headers: headers({ cookie }) })).text()
-    expect(body).toContain("cannot apply one")
+    expect(body).toContain("can download an update but not apply it")
     expect(body).not.toContain("Apply 1.3.0")
   })
 

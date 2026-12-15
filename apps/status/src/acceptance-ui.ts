@@ -73,8 +73,8 @@ export function sparkline(monthly: ReadonlyArray<number | null>): string {
 
 export function renderAcceptancePage(trend: AcceptanceTrendView | null | undefined, automations: IntraopAutomationView | null | undefined, locale: StatusLocale): string {
   const intro = `<p>${localize(locale,
-    "How each question, suggestion and reminder was received, month by month, over the finished cases of the last year. A line that is rarely taken is a line worth switching off or rewording; one that used to be taken and no longer is has changed for the clinicians. Counts only: no case, clinician or patient is named.",
-    "Колко често всеки въпрос, предложение и напомняне е приеман, по месеци, за последната година. Рядко приеман ред е кандидат за изключване или преформулиране.")}</p>`
+    "Monthly answers to each question, suggestion and reminder over the finished cases of the last year. A rarely taken line is a candidate for switching off or rewording. Counts only: no case, clinician or patient is named.",
+    "Отговори по месеци на всеки въпрос, предложение и напомняне в приключилите случаи за последната година. Рядко приеман ред е кандидат за изключване или преформулиране. Само бройки: без случаи, лекари и пациенти.")}</p>`
   if (!trend || !automations) {
     return `${renderIntraopTabs("acceptance", locale)}<div class="component" id="intraop-acceptance">${intro}<div class="empty">${localize(locale, "This API does not report the acceptance yet.", "Не е налично в тази версия.")}</div></div>`
   }

@@ -99,11 +99,11 @@ function editor(view: DrugColorsView, target: Target, query: DrugColorsQuery, lo
   return `<div class="component dc-editor" id="${EDITOR}" data-testid="drug-color-editor"><h3>${title}</h3><p class="component-detail">${localize(locale, "Drawn now in", "Сега се показва в")} ${swatch(shown)} <span class="mono">${escapeHtml(shown)}</span>${target.scope === "DRUG" ? ` · ${localize(locale, "its bolus and its infusion alike", "еднакво за болус и инфузия")}` : ""}</p>
 <form method="post" action="${DRUG_COLORS_PATH}#${EDITOR}"><input type="hidden" name="scope" value="${target.scope}"><input type="hidden" name="name" value="${escapeHtml(name)}">
 <fieldset><legend>${localize(locale, "Palette", "Палитра")}</legend><div class="dc-palette">${palette}</div></fieldset>
-<fieldset><legend>${localize(locale, "Or a colour of your own", "Или собствен цвят")}</legend><label class="check"><input type="radio" name="choice" value="custom"${own !== null && !inPalette ? " checked" : ""}> ${localize(locale, "This colour", "Този цвят")} <input class="dc-custom" type="color" name="custom" value="${escapeHtml(own ?? shown)}" aria-label="${localize(locale, "Your own colour", "Собствен цвят")}"></label></fieldset>
+<fieldset><legend>${localize(locale, "Or its own colour", "Или собствен цвят")}</legend><label class="check"><input type="radio" name="choice" value="custom"${own !== null && !inPalette ? " checked" : ""}> ${localize(locale, "This colour", "Този цвят")} <input class="dc-custom" type="color" name="custom" value="${escapeHtml(own ?? shown)}" aria-label="${localize(locale, "Own colour", "Собствен цвят")}"></label></fieldset>
 <label class="check"><input type="radio" name="choice" value="reset"${own === null ? " checked" : ""}> ${resetText} ${swatch(fallback)}</label>
 <p class="component-detail">${localize(locale,
-    "Any colour is drawn so its text stays readable: a pale one is shown darker in the light theme, a deep one lighter in the dark theme.",
-    "Цветът се коригира автоматично, за да остане текстът четим в светлата и тъмната тема.")}</p>
+    "Colours are adjusted so text stays readable in the light and the dark theme.",
+    "Цветът се коригира, за да остане текстът четим в светлата и тъмната тема.")}</p>
 <button type="submit">${localize(locale, "Save the colour", "Запазване")}</button> <a class="dc-close" href="${escapeHtml(clear)}">${localize(locale, "Close", "Затваряне")}</a></form></div>`
 }
 
@@ -114,7 +114,7 @@ function matches(text: string | null | undefined, query: string): boolean {
 /** Hospital control · Drug colours. */
 export function renderDrugColorsPage(view: DrugColorsView | null | undefined, locale: StatusLocale, query: DrugColorsQuery = {}): string {
   const intro = `<p>${localize(locale,
-    "The colour of each drug on the intraoperative chart and in its menus, on the web and on the phone. A drug takes its group's colour unless it has one of its own; its bolus and its infusion share it. No case records a colour: every case, earlier ones too, is drawn in the colours set here.",
+    "The colour of each drug on the intraoperative chart and its menus, on the web and the phone. A drug takes its group's colour unless it has its own; bolus and infusion share it. Colours are not stored in cases: every case, earlier ones too, is drawn in the colours set here.",
     "Цветът на всяко лекарство в интраоперативната карта и менютата ѝ, в уеб и на телефона. Лекарството взема цвета на групата си, освен ако няма собствен; болусът и инфузията са с един цвят. Цветът не се записва в случая: всички случаи, и по-старите, се показват с цветовете, зададени тук.")}</p>`
   if (!view) {
     return `<div class="component" id="drug-colors">${intro}<div class="empty">${localize(locale, "This API does not offer the drug colours yet.", "Не е налично в тази версия.")}</div></div>`
