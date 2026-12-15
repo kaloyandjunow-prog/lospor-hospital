@@ -104,7 +104,7 @@ function fastingHours(sections: PreopSectionsView, config: PreopSectionConfigVie
 /** Preoperative form · Sections. */
 export function renderPreopSectionsEditor(sections: PreopSectionsView | undefined, locale: StatusLocale): string {
   if (!sections) return ""
-  return `<div class="component preop-populations" id="preop-sections"><h3>${localize(locale, "Sections of the preoperative form", "Раздели на предоперативната форма")}</h3><p>${localize(locale,
+  return `<div class="component preop-populations" id="preop-sections"><h3>${localize(locale, "Sections of the preoperative form", "Раздели на предоперативната бланка")}</h3><p>${localize(locale,
     "A section switched off is not shown and its questions are not asked; the sections needed to continue to intraop are always on. A change applies to every case from its next load; what a case already holds is kept.",
     "Изключеният раздел не се показва и въпросите му не се задават. Промяната важи от следващото отваряне на случая; вече въведеното се запазва.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(sections.fixed, locale)}${byPopulation("sections", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "PREOP", locale))}</div>`
 }
@@ -121,11 +121,11 @@ export function renderPostopFormEditor(sections: PreopSectionsView | undefined, 
 <li>${localize(locale, "Each scale is scored item by item and the total is worked out; there are no sliders. The scales themselves are bundled and cannot be edited.", "Скалите са вградени; сборът се изчислява автоматично.")}</li>
 </ul></details>`
   const finalise = `<details class="component"><summary class="component-name">${localize(locale, "What a case needs before it can be finalised", "Какво е нужно за приключване на случай")}</summary><ul class="component-detail" data-testid="finalise-requirements">
-<li>${localize(locale, "Preop: age, sex, height, weight; diagnosis and procedure; the vital signs set as required (Preoperative form → Sections); Mallampati (or unable to obtain); ASA.", "Предоперативно: възраст, пол, ръст, тегло; диагноза и процедура; задължителните жизнени показатели (вижте „Предоперативна форма“ → „Раздели“); Mallampati (или „невъзможно за оценка“); ASA.")}</li>
+<li>${localize(locale, "Preop: age, sex, height, weight; diagnosis and procedure; the vital signs set as required (Preoperative form → Sections); Mallampati (or unable to obtain); ASA.", "Предоперативно: възраст, пол, ръст, тегло; диагноза и процедура; задължителните жизнени показатели (вижте „Предоперативна бланка“ → „Раздели“); Mallampati (или „невъзможно за оценка“); ASA.")}</li>
 <li>${localize(locale, "Intraop: start and end time, the technique, no entries after the end, every infusion stop confirmed.", "Интраоперативно: начален и краен час, техника; без записи след края; потвърдено спиране на всяка инфузия.")}</li>
 <li>${localize(locale, "Postop: every item of the recovery score (Aldrete for adults, Steward for children) and the disposition.", "Следоперативно: всички показатели на скора при възстановяване (Aldrete при възрастни, Steward при деца) и насочването.")}</li>
 </ul><p class="component-detail">${localize(locale, "These are fixed by the release, not by Status. Fields needed to finalise carry a red star in the forms.", "Полетата, нужни за приключване, са отбелязани с червена звездичка във формите.")}</p></details>`
-  return `<div class="component preop-populations" id="postop-sections"><h3>${localize(locale, "Sections of the postoperative form", "Раздели на следоперативната форма")}</h3><p>${localize(locale,
+  return `<div class="component preop-populations" id="postop-sections"><h3>${localize(locale, "Sections of the postoperative form", "Раздели на следоперативната бланка")}</h3><p>${localize(locale,
     "A section switched off is not shown. The recovery score and the disposition are always on: a case cannot be finalised without them.",
     "Изключеният раздел не се показва.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(fixed, locale)}${byPopulation("postop", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "POSTOP", locale))}${scales}${finalise}</div>`
 }
@@ -192,6 +192,6 @@ export function renderPreopTabs(active: PreopTab, locale: StatusLocale): string 
     orders: localize(locale, "Orders and instructions", "Назначения и указания"),
     documents: localize(locale, "Summary and consent", "Обобщение и съгласие"),
   }
-  return `<nav class="statusnav subnav preop-tabs" aria-label="${localize(locale, "Preoperative form", "Предоперативна форма")}">${PREOP_TABS.map(tab =>
+  return `<nav class="statusnav subnav preop-tabs" aria-label="${localize(locale, "Preoperative form", "Предоперативна бланка")}">${PREOP_TABS.map(tab =>
     `<a href="/status/control/preop${tab === "sections" ? "" : `/${tab}`}"${tab === active ? ' aria-current="page"' : ""}>${labels[tab]}</a>`).join("")}</nav>`
 }

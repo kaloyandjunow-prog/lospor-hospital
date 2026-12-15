@@ -541,12 +541,15 @@ describe("Status Hospital control plane", () => {
       expect(settings).toContain('href="/status/accounts"')
     })
 
-    it("lists quick login, the editing cues and colleagues' cases under System communication", () => {
+    // Hospital 1.23.0: who signs in and how, and who sees what, sit together
+    // under Login options (the user's decision, replacing 1.22.0's grouping).
+    it("lists quick login, the editing cues and colleagues' cases under Login options", () => {
       const ids = (group: string) => NAV_GROUPS.find(entry => entry.id === group)?.items.map(item => item.id)
-      expect(ids("connections")).toEqual(["hospital", "codes", "terminology", "ai", "quick-login", "editing-cues", "case-access"])
+      expect(ids("connections")).toEqual(["hospital", "codes", "terminology", "ai"])
       expect(ids("together")).toBeUndefined()
-      expect(ids("people")).toEqual(["accounts", "history"])
-      expect(NAV_GROUPS.find(entry => entry.id === "connections")?.items.find(item => item.id === "quick-login")?.tabs?.map(tab => tab.path)).toEqual(["/status/control/quick-login", "/status/control/quick-login/tablets"])
+      expect(ids("people")).toEqual(["accounts", "quick-login", "case-access", "editing-cues", "history"])
+      expect(NAV_GROUPS.find(entry => entry.id === "people")).toMatchObject({ en: "Login options", bg: "Настройки за достъп" })
+      expect(NAV_GROUPS.find(entry => entry.id === "people")?.items.find(item => item.id === "quick-login")?.tabs?.map(tab => tab.path)).toEqual(["/status/control/quick-login", "/status/control/quick-login/tablets"])
     })
 
     it("removes a tablet through its own form", async () => {

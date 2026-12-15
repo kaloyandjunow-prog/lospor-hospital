@@ -1528,8 +1528,8 @@ export function renderControlPlane(
       ${textFact(localize(locale, "Minimum client version", "Минимална версия на приложението"), pediatricMode.minimumClientVersion)}
     </div><p>${localize(locale, "Pediatric charting is a fixed Hospital capability. Release review of bundled content, the selected database baseline, and the calculation policy are separate facts. Manual pediatric documentation remains available when calculated guidance is not ready or is turned off.", "Педиатричното документиране е винаги включено. Ръчното документиране работи и когато изчислените насоки са изключени.")}</p></div>` : ""
   const baselineFacts = guidance
-    ? clinicalBaselineFacts("Adult calculation guidance", "Изчислени насоки — възрастни", guidance.adultEnabled, guidance.baselines.adult, locale)
-      + clinicalBaselineFacts("Pediatric calculation guidance", "Изчислени насоки — деца", guidance.pediatricEnabled, guidance.baselines.pediatric, locale)
+    ? clinicalBaselineFacts("Adult calculation guidance", "Изчислителни насоки — възрастни", guidance.adultEnabled, guidance.baselines.adult, locale)
+      + clinicalBaselineFacts("Pediatric calculation guidance", "Изчислителни насоки — деца", guidance.pediatricEnabled, guidance.baselines.pediatric, locale)
     : ""
   // 1.11.0: the technical rules panel is gone; the questions tab explains itself.
   const preoperativePanel = ""
@@ -1556,7 +1556,7 @@ export function renderControlPlane(
     : renderIntraopPage(view?.intraopAutomation, locale)
   // The preop questions, summary and consent have their own page (1.6.1);
   // the legacy skin keeps them above the guidance, where they always were.
-  const guidancePolicy = guidance ? `${pediatricModeFacts}${baselineFacts}<div class="component"><form method="post" action="/status/control/guidance"><div class="checks"><label class="check"><input type="checkbox" name="adultEnabled" value="true" ${guidance.adultEnabled ? "checked" : ""}> ${localize(locale, "Adult prospective calculation guidance policy", "Изчислени насоки — възрастни")}</label><label class="check"><input type="checkbox" name="pediatricEnabled" value="true" ${guidance.pediatricEnabled ? "checked" : ""}> ${localize(locale, "Pediatric prospective calculation guidance policy", "Изчислени насоки — деца")}</label></div><p>${localize(locale, "A policy switch cannot make a missing or changed baseline ready. Turning guidance off removes future drug, infusion and fluid suggestions. It does not alter anything already recorded or any historical case.", "Изключването спира предложенията за дози на лекарства, инфузии и течности. Вече записаното не се променя.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save guidance policy", "Запазване")}</button></form></div>` : ""
+  const guidancePolicy = guidance ? `${pediatricModeFacts}${baselineFacts}<div class="component"><form method="post" action="/status/control/guidance"><div class="checks"><label class="check"><input type="checkbox" name="adultEnabled" value="true" ${guidance.adultEnabled ? "checked" : ""}> ${localize(locale, "Adult prospective calculation guidance policy", "Изчислителни насоки — възрастни")}</label><label class="check"><input type="checkbox" name="pediatricEnabled" value="true" ${guidance.pediatricEnabled ? "checked" : ""}> ${localize(locale, "Pediatric prospective calculation guidance policy", "Изчислителни насоки — деца")}</label></div><p>${localize(locale, "A policy switch cannot make a missing or changed baseline ready. Turning guidance off removes future drug, infusion and fluid suggestions. It does not alter anything already recorded or any historical case.", "Изключването спира предложенията за дози на лекарства, инфузии и течности. Вече записаното не се променя.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save guidance policy", "Запазване")}</button></form></div>` : ""
 
   // The name the anaesthesia record carries as its title (11.0): the institution's own name, changed here.
   const hospitalLogoControls = research && research.institutions.length > 0 ? `
@@ -1981,8 +1981,8 @@ export function renderControlPlane(
 
   const newPages: { slug: string; label: string; html: string }[] = [
     { slug: "history", label: localize(locale, "Change history", "История на промените"), html: renderHistoryPage(history, historyQuery ?? { page: 0, category: "", action: "" }, locale) },
-    { slug: "intraop", label: localize(locale, "SPS — Smart Prediction System", "SPS — Система за интелигентно прогнозиране"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "SPS — Smart Prediction System", "SPS — Система за интелигентно прогнозиране")}</h2><div class="card">${intraopPage}</div></section>` },
-    { slug: "postop", label: localize(locale, "Postoperative form", "Следоперативна форма"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Postoperative form", "Следоперативна форма")}</h2><div class="card">${postopPage || `<div class="empty">${localize(locale, "This API does not offer the postoperative sections yet.", "Този API още не предлага разделите на следоперативната форма.")}</div>`}</div></section>` },
+    { slug: "intraop", label: localize(locale, "Intraoperative form", "Интраоперативна бланка"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Intraoperative form", "Интраоперативна бланка")}</h2><div class="card">${intraopPage}</div></section>` },
+    { slug: "postop", label: localize(locale, "Postoperative form", "Следоперативна бланка"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Postoperative form", "Следоперативна бланка")}</h2><div class="card">${postopPage || `<div class="empty">${localize(locale, "This API does not offer the postoperative sections yet.", "Този API още не предлага разделите на следоперативната бланка.")}</div>`}</div></section>` },
     { slug: "theatres", label: localize(locale, "Operating theatres", "Операционни зали"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Operating theatres", "Операционни зали")}</h2><div class="card">${theatresPage}</div></section>` },
     { slug: "quick-login", label: localize(locale, "Quick login", "Бърз вход"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Quick login", "Бърз вход")}</h2><div class="card">${quickLoginPage}</div></section>` },
     { slug: "editing-cues", label: localize(locale, "Simultaneous entry", "Симултанно попълване"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Simultaneous entry", "Симултанно попълване")}</h2><div class="card">${editingCuesPage}</div></section>` },
@@ -1996,7 +1996,7 @@ export function renderControlPlane(
     {
       slug: "clinical",
       label: localize(locale, "Clinical guidance", "Клинични насоки"),
-      html: `<section class="section"><h2 id="guidance">${localize(locale, "Prospective calculation guidance", "Изчислени насоки")}</h2><div class="card">${guidance ? `${renderPreopTabs(preopTab, locale)}${preopTabHtml}${guidancePolicy}` : ""}</div></section>`,
+      html: `<section class="section"><h2 id="guidance">${localize(locale, "Prospective calculation guidance", "Изчислителни насоки")}</h2><div class="card">${guidance ? `${renderPreopTabs(preopTab, locale)}${preopTabHtml}${guidancePolicy}` : ""}</div></section>`,
     },
     {
       slug: "ehr",
@@ -2030,9 +2030,9 @@ export function renderControlPlane(
   const clinicalSection = legacySections.find(entry => entry.slug === "clinical")!
   const aiSection = legacySections.find(entry => entry.slug === "ai")!
   const skinSections: { slug: string; label: string; html: string }[] = [
-    { slug: "preop", label: localize(locale, "Preoperative form", "Предоперативна форма"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Preoperative form", "Предоперативна форма")}</h2>${renderPreopTabs(preopTab, locale)}<div class="card">${preopTabHtml}</div></section>` },
+    { slug: "preop", label: localize(locale, "Preoperative form", "Предоперативна бланка"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Preoperative form", "Предоперативна бланка")}</h2>${renderPreopTabs(preopTab, locale)}<div class="card">${preopTabHtml}</div></section>` },
     ...newPages,
-    { ...clinicalSection, html: `<section class="section"><h2 id="guidance">${localize(locale, "Prospective calculation guidance", "Изчислени насоки")}</h2><div class="card">${guidancePolicy}</div></section>` },
+    { ...clinicalSection, html: `<section class="section"><h2 id="guidance">${localize(locale, "Prospective calculation guidance", "Изчислителни насоки")}</h2><div class="card">${guidancePolicy}</div></section>` },
     { slug: "ehr", label: localize(locale, "Hospital system", "Болнична информационна система (БИС)"), html: `<section class="section"><h2 id="ehr-transport">${localize(locale, "EHR import transport", "Връзка с БИС")}</h2><div class="card">${ehrTransportControls}</div></section>` },
     { slug: "codes", label: localize(locale, "Codes", "Кодове от БИС"), html: `
     <section class="section"><h2 id="codes-labs">${localize(locale, "Laboratory code map", "Кодове на изследванията")}</h2><div class="card">${labCodeControls}</div></section>

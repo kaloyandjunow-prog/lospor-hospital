@@ -26,7 +26,7 @@ export function renderIntraopTabs(active: "switches" | "readings" | "acceptance"
     ["acceptance", INTRAOP_ACCEPTANCE_PATH, localize(locale, "Statistics", "Статистика")],
     ["cards", "/status/control/intraop/cards", localize(locale, "Smart cards", "Смарт карти")],
   ]
-  return `<nav class="statusnav subnav preop-tabs" aria-label="${localize(locale, "SPS — Smart Prediction System", "SPS — Система за интелигентно прогнозиране")}">${tabs.map(([id, href, name]) =>
+  return `<nav class="statusnav subnav preop-tabs" aria-label="${localize(locale, "Intraoperative form", "Интраоперативна бланка")}">${tabs.map(([id, href, name]) =>
     `<a href="${href}"${id === active ? ' aria-current="page"' : ""}>${name}</a>`).join("")}</nav>`
 }
 
