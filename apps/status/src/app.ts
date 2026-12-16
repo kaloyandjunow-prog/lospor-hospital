@@ -1,3 +1,4 @@
+import { QUESTIONNAIRE_PRINT_SCRIPT, renderQuestionnairePoster } from "./questionnaire-qr.js"
 import { randomBytes } from "node:crypto"
 import { Hono, type Context } from "hono"
 import { deleteCookie, getCookie, setCookie } from "hono/cookie"
@@ -588,6 +589,11 @@ export function createStatusApp({
   ))
   app.get("/status/clock.js", context => context.body(
     CLOCK_SCRIPT,
+    200,
+    { "content-type": "text/javascript; charset=utf-8" },
+  ))
+  app.get("/status/questionnaire-print.js", context => context.body(
+    QUESTIONNAIRE_PRINT_SCRIPT,
     200,
     { "content-type": "text/javascript; charset=utf-8" },
   ))
@@ -1573,6 +1579,14 @@ export function createStatusApp({
   app.get("/status/control/preop/questions", context => controlGet(context, "preop/questions"))
   app.get("/status/control/preop/orders", context => controlGet(context, "preop/orders"))
   app.get("/status/control/preop/documents", context => controlGet(context, "preop/documents"))
+  // 1.24.0: the patient questionnaire's sheet for the ward, on a page of its own to print.
+  app.get("/status/control/preop/questionnaire-poster", async context => {
+    const locale = currentLocale(context)
+    if (passwordAccountSession(context) !== "ok") return context.redirect("/status/control/preop/sections")
+    const current = await controlDirectory()
+    const url = current.view?.preoperative?.administration?.sections?.patientQuestionnaire?.url ?? null
+    return context.html(renderQuestionnairePoster(url, locale))
+  })
   app.get("/status/control/postop", context => controlGet(context, "postop"))
   app.get("/status/control/drug-colors", context => controlGet(context, "drug-colors"))
   // 1.11.0: the hospital's own details, and colleagues' cases, each their own page.

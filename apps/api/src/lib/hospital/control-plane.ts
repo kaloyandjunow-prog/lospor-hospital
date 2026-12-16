@@ -46,6 +46,7 @@ import { addQuickLoginTablet, removeQuickLoginTablet, renameQuickLoginTablet, re
 import { readIndicatorConfig, saveIndicatorConfig } from "@/lib/indicators"
 import { DEFAULT_INDICATOR_CONFIG } from "@lospor/core/indicators"
 import * as preopOrders from "@lospor/core/preop-orders"
+import { patientQuestionnaireHospitalCode, patientQuestionnaireWardUrl } from "@lospor/core/patient-questionnaire"
 import { MEDICATION_HOLD_HOURS, POSTOP_FIXED_SECTIONS, PREOP_FIXED_SECTIONS, PREOP_MEDICATIONS_FREE_TEXT_LABEL, PREOP_SWITCHABLE_SECTIONS, PREOP_VITALS_SETTING_LABELS, sectionForm } from "@lospor/core/preop-orders"
 import {
   BUNDLED_CONSENT_TEMPLATES,
@@ -488,6 +489,8 @@ export const preopSectionsUpdateSchema = z.object({
   medicationsFreeText: z.boolean().optional(),
   // Whether a diagnosis or comorbidity may be typed as written (1.15). Left out, it stays as it is.
   diagnosesFreeText: z.boolean().optional(),
+  // Whether the patient questionnaire is in use (1.24.0). Left out, it stays as it is.
+  patientQuestionnaire: z.boolean().optional(),
   // The hospital's own minimum fasting hours per intake (1.21.0); a null goes back to the guideline. The service checks
   // the intakes and the hours against Core.
   fastingMinimumHours: z.record(z.string().max(40), z.number().min(0).max(24).nullable()).optional(),
@@ -1826,6 +1829,10 @@ async function preopSectionsControlView() {
     vitalsSwitches: PREOP_VITALS_SETTING_LABELS.map(entry => ({ ...entry })),
     medicationsFreeText: { ...PREOP_MEDICATIONS_FREE_TEXT_LABEL },
     ...diagnosesSwitchView([configOf("ADULT"), configOf("PEDIATRIC")]),
+    ...questionnaireView(
+      { ADULT: configOf("ADULT"), PEDIATRIC: configOf("PEDIATRIC") },
+      profiles ? { ADULT: enabledQuestions(profiles.ADULT), PEDIATRIC: enabledQuestions(profiles.PEDIATRIC) } : null,
+    ),
     fasting: fastingControlView(),
   }
 }
@@ -1859,6 +1866,32 @@ export function diagnosesSwitchView(configs: unknown[]): { diagnosesFreeText?: {
   return { diagnosesFreeText: { labelEn: label.labelEn, labelBg: label.labelBg } }
 }
 
+/** The main questions a population's profile asks. */
+function enabledQuestions(profile: { questions: Array<{ enabled: boolean; question: { stableKey: string } }> }): Set<string> {
+  return new Set(profile.questions.filter(row => row.enabled).map(row => row.question.stableKey))
+}
+
+/**
+ * The patient questionnaire (1.24.0): its switch, offered once the vendored API stores it, and, while a population has it
+ * on, the address the ward's QR code holds. The address carries which questions each population is asked, so the page
+ * on the patient's phone asks those and no others; a population with it off is asked only their illnesses and
+ * medications. Status has no Core, so the code is worked out here.
+ */
+export function questionnaireView(
+  configs: Record<"ADULT" | "PEDIATRIC", unknown>,
+  enabled: Record<"ADULT" | "PEDIATRIC", ReadonlySet<string>> | null,
+): { patientQuestionnaire?: { labelEn: string; labelBg: string; url: string | null } } {
+  const label = (preopOrders as Record<string, unknown>).PREOP_PATIENT_QUESTIONNAIRE_LABEL as { labelEn?: unknown; labelBg?: unknown } | undefined
+  const on = (population: "ADULT" | "PEDIATRIC") => (configs[population] as { patientQuestionnaire?: unknown } | null)?.patientQuestionnaire
+  if (typeof on("ADULT") !== "boolean" && typeof on("PEDIATRIC") !== "boolean") return {}
+  if (typeof label?.labelEn !== "string" || typeof label.labelBg !== "string") return {}
+  const asked = (population: "ADULT" | "PEDIATRIC") => (on(population) === true && enabled ? enabled[population] : null)
+  const url = asked("ADULT") || asked("PEDIATRIC")
+    ? patientQuestionnaireWardUrl(patientQuestionnaireHospitalCode({ ADULT: asked("ADULT"), PEDIATRIC: asked("PEDIATRIC") }))
+    : null
+  return { patientQuestionnaire: { labelEn: label.labelEn, labelBg: label.labelBg, url } }
+}
+
 /**
  * An operator's change to one population's sections, order rows or
  * consultation specialties, in place. Cases keep the orders they hold.
@@ -1875,6 +1908,7 @@ export async function updateHospitalPreopSections(input: z.infer<typeof preopSec
       medicationsFreeText: parsed.medicationsFreeText,
       // Untyped on purpose: the vendored API before 10.9.0 does not know the key and ignores it.
       ...(parsed.diagnosesFreeText === undefined ? {} : { diagnosesFreeText: parsed.diagnosesFreeText } as Record<string, unknown>),
+      ...(parsed.patientQuestionnaire === undefined ? {} : { patientQuestionnaire: parsed.patientQuestionnaire } as Record<string, unknown>),
       ...(parsed.fastingMinimumHours === undefined ? {} : { fastingMinimumHours: parsed.fastingMinimumHours }),
     }, parsed.reason, parsed.population)
     await logAuditInTransaction(tx, actor.id, "HOSPITAL_PREOP_SECTIONS_UPDATE", profile.id, {

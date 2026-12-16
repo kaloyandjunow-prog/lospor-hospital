@@ -2,6 +2,7 @@ import type { PreopFixedSectionView, PreopOrderOptionView, PreopPopulation, Preo
 import { formSectionKeys } from "./preop-sections-form.js"
 import { localize, type StatusLocale } from "./locale.js"
 import { escapeHtml } from "./util.js"
+import { questionnaireQrSvg } from "./questionnaire-qr.js"
 
 /**
  * The Status pages for the form configuration (1.7.0): which preoperative and
@@ -45,7 +46,7 @@ function sectionSwitches(sections: PreopSectionsView, population: Population, an
     return `<label class="check"><input type="checkbox" name="section_${escapeHtml(definition.key)}" value="true" ${config.sections[definition.key] !== false ? "checked" : ""} data-testid="section-${escapeHtml(definition.key)}-${population.id}"> ${label(definition, locale)}${needsNote}</label>`
   }).join("")
   const part = form === "POSTOP" ? "postop" : "sections"
-  const extra = form === "PREOP" ? `${vitalsSwitches(sections, config, population, locale)}${medicationsSwitch(sections, config, population, locale)}${diagnosesSwitch(sections, config, population, locale)}${fastingHours(sections, config, population, locale)}` : ""
+  const extra = form === "PREOP" ? `${vitalsSwitches(sections, config, population, locale)}${medicationsSwitch(sections, config, population, locale)}${diagnosesSwitch(sections, config, population, locale)}${questionnaireSwitch(sections, config, population, locale)}${fastingHours(sections, config, population, locale)}` : ""
   return `<form method="post" action="/status/control/preop-sections#${anchor}"><input type="hidden" name="part" value="${part}"><input type="hidden" name="population" value="${population.id}"><div class="checks">${rows}</div>${extra}${confirm(locale)}<button type="submit">${localize(locale, "Save the sections for", "Запазване за")} ${localize(locale, population.en, population.bg).toLowerCase()}</button></form>`
 }
 
@@ -86,6 +87,25 @@ function diagnosesSwitch(sections: PreopSectionsView, config: PreopSectionConfig
     "Въведената така диагноза няма МКБ-10 код: запетая я разделя на отделни записи, а към изследванията отива като текст (concept 0).")}</p></fieldset>`
 }
 
+/** Whether this population's patients get the questionnaire (1.24.0); off by default. */
+function questionnaireSwitch(sections: PreopSectionsView, config: PreopSectionConfigView, population: Population, locale: StatusLocale): string {
+  const entry = sections.patientQuestionnaire
+  if (!entry) return ""
+  return `<fieldset class="checks" data-testid="patient-questionnaire-${population.id}"><legend>${localize(locale, "Patient questionnaire", "Въпросник за пациента")}</legend><label class="check"><input type="checkbox" name="patient_questionnaire" value="true" ${config.patientQuestionnaire === true ? "checked" : ""} data-testid="patient-questionnaire-box-${population.id}"> ${label(entry, locale)}</label><p class="component-detail">${localize(locale,
+    "The patient answers the questions switched on in Preoperative questions on their own phone; nothing is sent anywhere. The doctor scans the answers into the form on the tablet (PWA). Off, these patients are asked only their illnesses and medications.",
+    "Пациентът отговаря на своя телефон на въпросите, включени в „Предоперативни въпроси“; нищо не се изпраща. Лекарят сканира отговорите във формата на таблета (PWA). Ако е изключено, тези пациенти се питат само за заболяванията и лекарствата си.")}</p></fieldset>`
+}
+
+/** The ward's QR code (1.24.0), while a population has the questionnaire on, with the sheet to print. */
+function questionnairePanel(sections: PreopSectionsView, locale: StatusLocale): string {
+  const url = sections.patientQuestionnaire?.url
+  const svg = url ? questionnaireQrSvg(url, 200) : null
+  if (!url || !svg) return ""
+  return `<details class="component" open data-testid="patient-questionnaire-qr"><summary class="component-name">${localize(locale, "Patient questionnaire: the ward's QR code", "Въпросник за пациента: QR код за отделението")}</summary><div class="qr">${svg}</div><p class="component-detail">${localize(locale,
+    "Put it up in the ward or hand it out before the visit. The code carries the questions switched on now: after a change to them, print it again.",
+    "Поставя се в отделението или се дава преди прегледа. Кодът носи включените в момента въпроси: след промяна по тях се отпечатва отново.")}</p><p><a href="/status/control/preop/questionnaire-poster" target="_blank" rel="noopener" data-testid="patient-questionnaire-print">${localize(locale, "Open the sheet to print", "Отваряне на листа за печат")}</a></p></details>`
+}
+
 /**
  * The hospital's own minimum fasting hours (1.21.0), under the sections. Empty follows the guideline, shown in grey; a
  * number replaces it on the form's button and on the printout, which then names the hospital's own times.
@@ -106,7 +126,7 @@ export function renderPreopSectionsEditor(sections: PreopSectionsView | undefine
   if (!sections) return ""
   return `<div class="component preop-populations" id="preop-sections"><h3>${localize(locale, "Sections of the preoperative form", "Раздели на предоперативната бланка")}</h3><p>${localize(locale,
     "When a section is switched off, its questions are not shown. Sections needed for the intraoperative form are always shown. A change takes effect the next time the preoperative form is opened; answers already entered are kept.",
-    "Когато раздел е изключен, въпросите му не се показват. Разделите, нужни за интраоперативната бланка, се показват винаги. Промяната важи от следващото отваряне на предоперативната бланка; вече въведените отговори се запазват.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(sections.fixed, locale)}${byPopulation("sections", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "PREOP", locale))}</div>`
+    "Когато раздел е изключен, въпросите му не се показват. Разделите, нужни за интраоперативната бланка, се показват винаги. Промяната важи от следващото отваряне на предоперативната бланка; вече въведените отговори се запазват.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(sections.fixed, locale)}${byPopulation("sections", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "PREOP", locale))}${questionnairePanel(sections, locale)}</div>`
 }
 
 /** Postoperative form: its sections, and what it asks for, for the operator to see. */

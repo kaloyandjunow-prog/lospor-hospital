@@ -165,6 +165,9 @@ export function preopSectionsUpdateFromForm(
     if (part === "sections" && sections.diagnosesFreeText) {
       next.diagnosesFreeText = ticked(body, "diagnoses_free_text")
     }
+    if (part === "sections" && sections.patientQuestionnaire) {
+      next.patientQuestionnaire = ticked(body, "patient_questionnaire")
+    }
     const fasting = sections.fasting?.[population]
     if (part === "sections" && fasting) next.fastingMinimumHours = fastingHoursFromForm(fasting.categories, body)
   } else if (part === "orders") {
