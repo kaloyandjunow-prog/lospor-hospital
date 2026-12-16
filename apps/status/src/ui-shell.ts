@@ -699,7 +699,7 @@ export function goLiveCard(view: GoLiveView, locale: StatusLocale): string {
   const { done, total } = view.progress
   if (total > 0 && done >= total) return ""
   const next = view.nextStep
-  return `<section class="card pad"><div class="sec-head"><h2 id="dash-golive">${localize(locale, "Going live", "Пускане в работа")}</h2><a href="/status/go-live">${localize(locale, "Open", "Отваряне")}</a></div><div class="progress" role="img" aria-label="${done} / ${total}"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div><p class="hint">${localize(locale, `${done} of ${total} steps done.`, `${done} от ${total} стъпки са готови.`)}${next ? ` ${localize(locale, "Next:", "Следва:")} ${escapeHtml(localize(locale, next.en, next.bg))}` : ""}</p></section>`
+  return `<section class="card pad"><div class="sec-head"><h2 id="dash-golive">${localize(locale, "Going live", "Пускане в експлоатация")}</h2><a href="/status/go-live">${localize(locale, "Open", "Отваряне")}</a></div><div class="progress" role="img" aria-label="${done} / ${total}"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div><p class="hint">${localize(locale, `${done} of ${total} steps done.`, `${done} от ${total} стъпки са готови.`)}${next ? ` ${localize(locale, "Next:", "Следва:")} ${escapeHtml(localize(locale, next.en, next.bg))}` : ""}</p></section>`
 }
 
 export function verdictCard(className: string, text: string, todayCount: number, checked: string, locale: StatusLocale): string {

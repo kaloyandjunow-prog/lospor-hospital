@@ -128,8 +128,8 @@ export function intraopUpdateFromForm(view: IntraopAutomationView, body: Record<
 /** Hospital control · SPS. */
 export function renderIntraopPage(view: IntraopAutomationView | null | undefined, locale: StatusLocale): string {
   const intro = `<p>${localize(locale,
-    "Questions, suggestions and reminders on the intraoperative record, all on by default. A group off here turns off everything in it; each line can also be switched off alone. Nothing is recorded without a clinician's tap. Each clinician can also turn a group off for themselves.",
-    "Въпроси, предложения и напомняния в интраоперативния запис, всички включени по подразбиране. Изключена група изключва всичко в нея; всеки ред може да се изключи и поотделно. Нищо не се записва без потвърждение от лекаря. Всеки лекар може да изключи група и само за себе си.")}</p>`
+    "The Smart Prediction System (SPS) is a built-in mathematical system that helps anaesthesiologists record events from the information they enter. It aims to close the gap between raw numbers and named events without taking control out of the clinician's hands. It is on by default.",
+    "Smart Prediction System (SPS) е вграден математически алгоритъм, който помага на анестезиолозите да записват събития според информацията, която въвеждат. SPS помага да се запълни празнината между числовите стойности и реалните събития по време на анестезия, без да се отнема контролът от ръцете на клинициста. Включен е по подразбиране.")}</p>`
   if (!view) {
     return `${renderIntraopTabs("switches", locale)}<div class="component" id="${ANCHOR}">${intro}<div class="empty">${localize(locale, "This API does not offer SPS yet.", "Не е налично в тази версия.")}</div></div>`
   }
