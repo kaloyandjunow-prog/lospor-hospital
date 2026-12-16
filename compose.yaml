@@ -696,7 +696,7 @@ services:
       context: .
       dockerfile: infra/docker/caddy.Dockerfile
       args:
-        CADDY_BUILD_BASE_IMAGE: ${CADDY_BUILD_BASE_IMAGE:-golang:1.26.11-alpine3.24}
+        CADDY_BUILD_BASE_IMAGE: ${CADDY_BUILD_BASE_IMAGE:-golang:1.26.12-alpine3.24}
         CADDY_RUNTIME_BASE_IMAGE: ${CADDY_RUNTIME_BASE_IMAGE:-caddy:2.11.9-alpine}
     restart: unless-stopped
     environment:
@@ -743,7 +743,7 @@ services:
       context: .
       dockerfile: infra/docker/caddy.Dockerfile
       args:
-        CADDY_BUILD_BASE_IMAGE: ${CADDY_BUILD_BASE_IMAGE:-golang:1.26.11-alpine3.24}
+        CADDY_BUILD_BASE_IMAGE: ${CADDY_BUILD_BASE_IMAGE:-golang:1.26.12-alpine3.24}
         CADDY_RUNTIME_BASE_IMAGE: ${CADDY_RUNTIME_BASE_IMAGE:-caddy:2.11.9-alpine}
     restart: unless-stopped
     command: ["run", "--config", "/etc/caddy/AcmeProxyCaddyfile", "--adapter", "caddyfile"]
