@@ -679,7 +679,11 @@ export const PREFS_STYLE = `
 .choice.on,.choice:has(input:checked){border-color:var(--accent,var(--info));box-shadow:0 0 0 1px var(--accent,var(--info))}
 .choice input{width:auto;margin:.2rem 0 0;flex:none}
 .choice small{display:block;color:var(--muted);font-size:.875rem}
-.choice.palette{align-items:center}
+input[type=radio],input[type=checkbox]{accent-color:var(--accent,var(--info))}
+.choice.palette{align-items:center;position:relative}
+.choice.palette input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.choice.palette:has(input:focus-visible){outline:3px solid var(--accent,var(--info));outline-offset:2px}
+.choice.palette b{overflow-wrap:anywhere}
 .swatch{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:linear-gradient(135deg,var(--sw-light) 50%,var(--sw-dark) 50%)}
 .about-card{display:grid;gap:.8rem;justify-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;max-width:640px}
 .about-card p{margin:0;color:var(--muted);font-size:.94rem}
