@@ -132,6 +132,26 @@ describe("the release page", () => {
     expect(body).toContain("Apply 1.3.0")
   })
 
+  it("says what automatic updating waits for, and nothing when the agent has not said (1.23.0)", async () => {
+    const { app, auth, stateDir } = setup()
+    const cookie = await signIn(app, auth)
+    const before = await (await app.request("/status/release", { headers: headers({ cookie }) })).text()
+    expect(before).not.toContain("Automatic updates")
+    writeFileSync(join(stateDir, "auto-update.v1.json"), JSON.stringify({
+      schemaVersion: 1,
+      signalType: "auto-update",
+      observedAt: new Date(NOW - 60_000).toISOString(),
+      policy: "automatic",
+      state: "waiting-for-person",
+      version: "1.3.0",
+    }))
+    const body = await (await app.request("/status/release", { headers: headers({ cookie }) })).text()
+    expect(body).toContain("Automatic updates")
+    expect(body).toContain("Going back from 1.3.0 needs a database restore, so it is not installed automatically.")
+    // A person can still apply it by hand.
+    expect(body).toContain("Apply 1.3.0")
+  })
+
   it("shows the verified release dossier of the installed and the downloaded release", async () => {
     const { app, auth, stateDir } = setup()
     const dossier = (version: string, extra: Record<string, unknown> = {}) => ({

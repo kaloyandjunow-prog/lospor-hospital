@@ -115,7 +115,7 @@ export type EditableSetting = {
   key: string
   en: string
   bg: string
-  kind: "locale" | "email" | "optional-email" | "name" | "support" | "cidrs" | "supply" | "time" | "timezone" | "reboot-policy"
+  kind: "locale" | "email" | "optional-email" | "name" | "support" | "cidrs" | "supply" | "time" | "timezone" | "reboot-policy" | "update-policy"
 }
 
 /**
@@ -138,6 +138,7 @@ export const EDITABLE_SETTINGS: readonly EditableSetting[] = [
   { key: "HOSPITAL_UPDATE_WINDOW_END", en: "Update window closes", bg: "Край на прозореца за обновявания", kind: "time" },
   { key: "HOSPITAL_UPDATE_TIMEZONE", en: "Hospital time zone", bg: "Часова зона на болницата", kind: "timezone" },
   { key: "HOSPITAL_HOST_REBOOT_POLICY", en: "Restart after Ubuntu updates", bg: "Рестартиране на сървъра", kind: "reboot-policy" },
+  { key: "HOSPITAL_UPDATE_POLICY", en: "Install new releases", bg: "Инсталиране на нови версии", kind: "update-policy" },
 ]
 
 const EMAIL = /^[A-Za-z0-9.!#%&*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/
@@ -227,6 +228,7 @@ export function validSettingValue(setting: EditableSetting, value: string): bool
     case "timezone": return value === ""
       || (/^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)+$/.test(value) && value.length <= 64)
     case "reboot-policy": return value === "" || value === "manual" || value === "window"
+    case "update-policy": return value === "" || value === "manual" || value === "automatic"
   }
 }
 

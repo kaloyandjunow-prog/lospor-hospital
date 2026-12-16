@@ -15,6 +15,7 @@ terminology_agent_init
 . "$root/scripts/site-config.sh"
 . "$root/scripts/secrets-escrow-lib.sh"
 . "$root/scripts/maintenance-agent-lib.sh"
+. "$root/scripts/auto-update-lib.sh"
 maintenance_agent_init
 command -v flock >/dev/null 2>&1 || { echo UPDATE_AGENT_FLOCK_MISSING >&2; exit 2; }
 agent_request_lock="$update_private_dir/request-agent.lock"
@@ -609,12 +610,23 @@ while true; do
     fi
     # A restart Ubuntu asked for, when the site chose to have it done in the
     # window: never beside an update that is queued, preparing or applying.
+    restarting=0
     if [ "$handled" -eq 0 ] && inside_window; then
       update_busy=0
       if update_transition_read; then
         case "$transition_phase" in ACCEPTED|PREPARING|APPLYING) update_busy=1 ;; esac
       fi
-      [ "$update_busy" -eq 1 ] || maintenance_scheduled_reboot || true
+      if [ "$update_busy" -eq 0 ] && maintenance_scheduled_reboot; then restarting=1; fi
+    fi
+    # Automatic updates, when the site chose them (auto-update-lib.sh). Never
+    # in the same poll as a person's request or a scheduled restart, and never
+    # while the maintenance agent is working; the window and cases in progress
+    # are checked inside.
+    if [ "$handled" -eq 0 ] && [ ! -e "$maintenance_request" ] && [ ! -e "$maintenance_inflight" ] \
+      && [ "$restarting" -eq 0 ]; then
+      auto_update_step || true
+    else
+      auto_update_projection_write "$(auto_update_policy)" busy - || true
     fi
   fi
   terminology_refresh_projection

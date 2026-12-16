@@ -10,6 +10,7 @@ import { localize, parseStatusLocale, statusLocale, type StatusLocale } from "./
 import {
   readAgentInstallationSignal,
   readAgentSignal,
+  readAutoUpdateSignal,
   readTerminologyAgentSignal,
   readTerminologyPackagesSignal,
   readUpdateSignal,
@@ -3290,11 +3291,12 @@ export function createStatusApp({
     const operatorBlocked = agent?.phase === "needs-operator"
     const installedVersion = config.installedVersion ?? update?.installedVersion ?? "-"
     const fetchedVersion = agent?.preparedVersion ?? update?.fetchedVersion
-    const [installedDossier, fetchedDossier, hostOs, maintenance] = await Promise.all([
+    const [installedDossier, fetchedDossier, hostOs, maintenance, autoUpdate] = await Promise.all([
       readReleaseDossier(config.updateStateDir, installedVersion),
       readReleaseDossier(config.updateStateDir, fetchedVersion),
       readHostOsSignal(config.updateStateDir, now()),
       readMaintenanceAgentSignal(config.updateStateDir, now()),
+      readAutoUpdateSignal(config.updateStateDir, now()),
     ])
     // Step 1, the server (1.11.0): offered only with a healthy, idle agent.
     const maintenanceBusy = maintenance !== null && ["accepted", "working", "needs-operator"].includes(maintenance.phase)
@@ -3309,6 +3311,7 @@ export function createStatusApp({
     }
     return {
       server,
+      ...(autoUpdate ? { autoUpdate } : {}),
       ...(installedDossier ? { installedDossier } : {}),
       ...(fetchedDossier ? { fetchedDossier } : {}),
       installedVersion: config.installedVersion ?? update?.installedVersion ?? "-",

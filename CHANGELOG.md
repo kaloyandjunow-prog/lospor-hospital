@@ -7,6 +7,11 @@ unchanged. **No migration.** Status adds one table of its own (each administrato
 
 ### Added
 
+- **Automatic updates, off by default.** In Status → Site settings, **Install new releases** can be set to
+  **Automatically, in the update window**. The appliance then downloads and installs each new release itself, inside the update
+  window, never while a case is in progress, and only a release that can go back without restoring the database; any other is
+  downloaded and waits for **Apply**. Each release is tried once. The release page says what it is doing or waiting for. This
+  takes effect from 1.23.0 onwards: updating to 1.23.0 itself is still done by hand.
 - **Status: a search box** that finds every page, tab, section and field, and opens the page at that field. The menu is one
   side menu with each page's sections under it; Clinical settings, Institutional settings and Login options are its groups.
 - **Status: each administrator can change their own name**, and their initials show on the profile badge.

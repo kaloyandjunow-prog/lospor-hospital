@@ -13,7 +13,7 @@ import type {
   OneTimeAccountLink,
 } from "./account-control.js"
 import { MEDICATION_CATALOG_ID, type ClinicalBaselineReadiness, type ControlPlaneView, type EhrFileCheck, type EhrFolderRejectReason, type MedicationCandidate, type PreopAdministrationView, type PreopPopulation } from "./control-plane.js"
-import type { HostClockSignal, TerminologyAgentSignal } from "./signals.js"
+import type { AutoUpdateSignal, HostClockSignal, TerminologyAgentSignal } from "./signals.js"
 import {
   ADVANCED_SETTINGS,
   CLOCK_ZONE_KEY,
@@ -2036,8 +2036,40 @@ export type ReleaseView = {
    * release page knew about it, which renders as before.
    */
   server?: ServerStepView
+  /** What automatic updating is doing or waiting for (1.23.0); absent when the agent has not said. */
+  autoUpdate?: AutoUpdateSignal
   notice?: string
   error?: string
+}
+
+/** One sentence for the automatic-update state, impersonal, with the release named where there is one. */
+export function autoUpdateMessage(signal: AutoUpdateSignal, locale: StatusLocale): string {
+  const v = signal.version ?? ""
+  if (signal.policy !== "automatic") {
+    return localize(locale, "Off. Each new release is downloaded and applied from this page.", "Изключено. Всяка нова версия се изтегля и прилага от тази страница.")
+  }
+  switch (signal.state) {
+    case "current": return localize(locale, "On. The newest release is installed.", "Включено. Инсталирана е най-новата версия.")
+    case "busy": return localize(locale, "On. Waits for the operation under way to finish.", "Включено. Изчаква текущата операция да завърши.")
+    case "needs-person": return localize(locale, "On, but paused: the last update needs a technician's check.", "Включено, но спряно: последното обновяване изисква проверка от техник.")
+    case "failed": return localize(locale, "On, but paused after a failed step. The result above is checked first.", "Включено, но спряно след неуспешна стъпка. Първо се проверява резултатът по-горе.")
+    case "waiting-for-person": return localize(locale,
+      `On. Going back from ${v} needs a database restore, so it is not installed automatically. It is applied from this page.`,
+      `Включено. Връщането от ${v} изисква възстановяване на базата, затова тя не се инсталира автоматично. Прилага се от тази страница.`)
+    case "already-tried": return localize(locale,
+      `On. The automatic attempt for ${v} did not succeed and is not repeated. The result above is checked first.`,
+      `Включено. Автоматичният опит за ${v} не успя и не се повтаря. Първо се проверява резултатът по-горе.`)
+    case "download": return localize(locale, `On. ${v} is being downloaded and verified.`, `Включено. Версия ${v} се изтегля и проверява.`)
+    case "install": return localize(locale, `On. ${v} is being installed.`, `Включено. Версия ${v} се инсталира.`)
+    case "waiting-for-window": return localize(locale, `On. ${v} waits for the update window.`, `Включено. Версия ${v} изчаква прозореца за обновявания.`)
+    case "waiting-for-case": return localize(locale,
+      `On. ${v} waits: a case is in progress. It is installed in the update window once no case is running.`,
+      `Включено. Версия ${v} изчаква: има случай в ход. Инсталира се в прозореца за обновявания, когато няма случай в ход.`)
+    case "case-check-failed": return localize(locale,
+      `On. ${v} waits: whether a case is in progress could not be checked.`,
+      `Включено. Версия ${v} изчаква: не може да се провери дали има случай в ход.`)
+    case "off": return localize(locale, "Off. Each new release is downloaded and applied from this page.", "Изключено. Всяка нова версия се изтегля и прилага от тази страница.")
+  }
 }
 
 export type ServerStepView = {
@@ -2174,6 +2206,12 @@ export function renderRelease(view: ReleaseView, locale: StatusLocale = "bg", au
         ? `<div class="component"><div class="component-name">${localize(locale, "Update agent", "Услуга за поддръжка на сървъра")}</div><div class="component-detail">${localize(locale, "This appliance is intentionally console-only. Updates are prepared and applied from the server console.", "Тази инсталация се обновява само от конзолата на сървъра.")}</div></div>`
         : `<div class="component"><div class="component-name">${localize(locale, "Update agent", "Услуга за поддръжка на сървъра")}</div><div class="component-detail">${localize(locale, "No update mode chosen: the host agent or console-only updates are set at the server.", "Не е избран начин на обновяване: услугата за поддръжка или обновяване само от конзолата се задават на сървъра.")}</div></div>`
 
+  // Automatic updates (1.23.0): shown only while the agent is healthy, since
+  // the line describes what the agent will do.
+  const automatic = view.agentMode === "healthy" && view.autoUpdate
+    ? `<div class="component"><div class="component-name">${localize(locale, "Automatic updates", "Автоматично обновяване")}</div><div class="component-detail">${escapeHtml(autoUpdateMessage(view.autoUpdate, locale))}</div></div>`
+    : ""
+
   let action: string
   if (busy) {
     // Nothing to press. Offering a button that would be refused reads as a
@@ -2209,7 +2247,7 @@ export function renderRelease(view: ReleaseView, locale: StatusLocale = "bg", au
 
   return page(
     localize(locale, "Hospital appliance release", "Версия на инсталацията"),
-    `<div class="shell">${statusHeader("/status/release", locale, audience, localize(locale, "Appliance release", "Версия на инсталацията"))}<main>${notice}${error}<section class="section" aria-labelledby="release-title"><h2 id="release-title">${localize(locale, "This appliance", "Тази инсталация")}</h2><div class="card"><div class="facts">${facts}</div>${agent}</div></section>${dossierSection(view, locale)}<section class="section" aria-labelledby="action-title"><h2 id="action-title">${localize(locale, "Updating", "Обновяване")}</h2><div class="card">${steps}</div></section></main><footer class="foot">${localize(locale, "Applying restarts the clinical services and can change the database, so it is a separate step.", "Прилагането рестартира клиничните услуги и може да промени базата данни, затова е отделна стъпка.")}</footer></div>`,
+    `<div class="shell">${statusHeader("/status/release", locale, audience, localize(locale, "Appliance release", "Версия на инсталацията"))}<main>${notice}${error}<section class="section" aria-labelledby="release-title"><h2 id="release-title">${localize(locale, "This appliance", "Тази инсталация")}</h2><div class="card"><div class="facts">${facts}</div>${agent}${automatic}</div></section>${dossierSection(view, locale)}<section class="section" aria-labelledby="action-title"><h2 id="action-title">${localize(locale, "Updating", "Обновяване")}</h2><div class="card">${steps}</div></section></main><footer class="foot">${localize(locale, "Applying restarts the clinical services and can change the database, so it is a separate step.", "Прилагането рестартира клиничните услуги и може да промени базата данни, затова е отделна стъпка.")}</footer></div>`,
     locale,
     // Reloaded every fifteen seconds only while something is running and this page follows it. Otherwise the page holds the
     // administrator-password form of "Update the server", and a reload would empty a password half typed (1.18.2).
@@ -3187,6 +3225,11 @@ function settingsSection(view: MaintenanceView, disabledReason: string, locale: 
           control = select(option("", localize(locale, "Not set", "Не е зададено"))
             + option("manual", localize(locale, "By hand", "Ръчно"))
             + option("window", localize(locale, "Automatically, in the update window", "Автоматично, в прозореца за обновявания")))
+          break
+        case "update-policy":
+          // Blank is manual, as on the host, so it reads as manual here.
+          control = select(option(value === "" ? "" : "manual", localize(locale, "By hand, from this page", "Ръчно, от тази страница"))
+            + option("automatic", localize(locale, "Automatically, in the update window", "Автоматично, в прозореца за обновявания")))
           break
         case "time":
           control = `<input id="${id}" name="${setting.key}" type="time" value="${escapeHtml(value)}" autocomplete="off">`
