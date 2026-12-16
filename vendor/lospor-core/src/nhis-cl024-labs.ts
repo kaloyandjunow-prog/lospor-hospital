@@ -4,7 +4,8 @@
  * Source: NHIS nomenclature workbook 1.5.27 (29 June 2026). The LOINC
  * concepts were checked against Athena LOINC 2.80. This is deliberately not
  * the whole of CL024: it contains only the keys reviewed for LOSPOR's 66-test
- * perioperative laboratory library.
+ * perioperative laboratory library, plus the four absolute
+ * differential counts added in 10.16.
  */
 
 export const NHIS_CL024_VOCABULARY = "NHIS_CL024"
@@ -46,6 +47,10 @@ export const NHIS_CL024_LAB_MAPPINGS: readonly NhisCl024LabMapping[] = Object.fr
   { code: "01-001-02", test: "Monocytes", labelBg: "Изследвания на кръв - Моноцити, %", labelEn: "Monocytes / 100 Leukocytes", ucumCode: "%", loincCode: "26485-3", relationship: "accepted-alternative" },
   { code: "01-001-05", test: "Eosinophils", labelBg: "Изследвания на кръв - Еозинофили, %", labelEn: "Eosinophils / 100 Leukocytes", ucumCode: "%", loincCode: "26450-7", relationship: "accepted-alternative" },
   { code: "01-00F-01", test: "Reticulocytes", labelBg: "Изследване на ретикулоцити, % (RET)", labelEn: "Reticulocytes / 100 Erythrocytes", ucumCode: "%", loincCode: "4679-7", relationship: "accepted-alternative" },
+  { code: "01-000-15", test: "Neutrophils (absolute)", labelBg: "Изследвания на кръв - Неутрофили, #", labelEn: "Neutrophils, #", ucumCode: "10*3/uL", loincCode: "26499-4", relationship: "accepted-alternative" },
+  { code: "01-000-14", test: "Lymphocytes (absolute)", labelBg: "Изследвания на кръв - Лимфоцити, #", labelEn: "Lymphocytes, #", ucumCode: "10*3/uL", loincCode: "26474-7", relationship: "accepted-alternative" },
+  { code: "01-000-10", test: "Monocytes (absolute)", labelBg: "Изследвания на кръв - Моноцити, #", labelEn: "Monocytes, #", ucumCode: "10*3/uL", loincCode: "26484-6", relationship: "accepted-alternative" },
+  { code: "01-000-13", test: "Eosinophils (absolute)", labelBg: "Изследвания на кръв - Еозинофили, #", labelEn: "Eosinophils, #", ucumCode: "10*3/uL", loincCode: "26449-9", relationship: "accepted-alternative" },
   { code: "01-010-00", test: "PT (Prothrombin time)", labelBg: "Изследване на протромбиново време в секунди (PT)", labelEn: "Prothrombin time (PT), s", ucumCode: "s", loincCode: "5902-2", relationship: "exact" },
   { code: "01-010-01", test: "INR", labelBg: "Изследване на протромбиново време чрез INR (PT)", labelEn: "Prothrombin time (PT), INR", ucumCode: "{INR}", loincCode: "6301-6", relationship: "exact" },
   { code: "01-008-00", test: "aPTT", labelBg: "Изследване на активирано парциално тромбопластиново време (APTT)", labelEn: "Activated partial thromboplastin time (APTT)", ucumCode: "s", loincCode: "3173-2", relationship: "exact" },

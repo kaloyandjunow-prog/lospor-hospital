@@ -12,8 +12,8 @@ import {
 /** Settings that used to stay on one device follow the account (10.13.0). */
 describe("account-wide display and reminder settings", () => {
   it("start as the apps did: dark, 100 %, the classic timetable, no reminders, every 5 minutes", () => {
-    expect(DEFAULT_CLINICAL_PREFERENCES).toMatchObject({ theme: "dark", uiScale: 100, intraopLayout: "classic", caseReminders: false, vitalsReminderMinutes: 5 })
-    expect(normalizeClinicalPreferences({})).toMatchObject({ theme: "dark", uiScale: 100, intraopLayout: "classic", caseReminders: false, vitalsReminderMinutes: 5 })
+    expect(DEFAULT_CLINICAL_PREFERENCES).toMatchObject({ theme: "dark", uiScale: 100, intraopLayout: "calm", caseReminders: false, vitalsReminderMinutes: 5 })
+    expect(normalizeClinicalPreferences({})).toMatchObject({ theme: "dark", uiScale: 100, intraopLayout: "calm", caseReminders: false, vitalsReminderMinutes: 5 })
   })
 
   it("keep only values the apps can show", () => {

@@ -10,15 +10,15 @@ import {
 } from "./nhis-cl024-labs"
 
 describe("reviewed NHIS CL024 laboratory mappings", () => {
-  it("contains exactly the 50 approved keys, with four intentionally source-only", () => {
-    expect(NHIS_CL024_LAB_MAPPINGS).toHaveLength(50)
+  it("contains exactly the 54 approved keys, with four intentionally source-only", () => {
+    expect(NHIS_CL024_LAB_MAPPINGS).toHaveLength(54)
     expect(NHIS_CL024_LAB_MAPPINGS.filter(mapping => mapping.relationship === "source-only"))
       .toHaveLength(4)
   })
 
   it("has unique keys, bilingual labels, and only names tests in the library", () => {
     const known = new Set(LAB_LIBRARY.map(test => test.name))
-    expect(new Set(NHIS_CL024_LAB_MAPPINGS.map(mapping => mapping.code)).size).toBe(50)
+    expect(new Set(NHIS_CL024_LAB_MAPPINGS.map(mapping => mapping.code)).size).toBe(54)
     expect(NHIS_CL024_LAB_MAPPINGS.every(mapping => mapping.labelBg && mapping.labelEn)).toBe(true)
     expect(NHIS_CL024_LAB_MAPPINGS.filter(mapping => !known.has(mapping.test))).toEqual([])
   })

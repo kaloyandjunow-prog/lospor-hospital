@@ -147,6 +147,12 @@ export const LAB_CATEGORIES: LabCategory[] = [
       { name: "Monocytes", unit: "%", refLow: 2, refHigh: 10 },
       { name: "Eosinophils", unit: "%", refLow: 1, refHigh: 6 },
       { name: "Reticulocytes", unit: "%", refLow: 0.5, refHigh: 2.5 },
+      // The differential as counts. A report prints both (NEU% and NEU#), and
+      // the two are different measurements with different ranges.
+      { name: "Neutrophils (absolute)", unit: "×10⁹/L", refLow: 2, refHigh: 7.5 },
+      { name: "Lymphocytes (absolute)", unit: "×10⁹/L", refLow: 1, refHigh: 4 },
+      { name: "Monocytes (absolute)", unit: "×10⁹/L", refLow: 0.2, refHigh: 1 },
+      { name: "Eosinophils (absolute)", unit: "×10⁹/L", refHigh: 0.5 },
     ],
   },
   {
@@ -154,6 +160,9 @@ export const LAB_CATEGORIES: LabCategory[] = [
     label: "Coagulation",
     tests: [
       { name: "PT (Prothrombin time)", unit: "s", refLow: 11, refHigh: 15 },
+      // Quick %: the same clotting test reported as activity against a
+      // calibration curve, as Bulgarian laboratories commonly print it.
+      { name: "Prothrombin activity (Quick)", unit: "%", refLow: 70, refHigh: 130 },
       { name: "INR", unit: "", refLow: 0.8, refHigh: 1.2 },
       { name: "aPTT", unit: "s", refLow: 25, refHigh: 38 },
       { name: "Fibrinogen", unit: "g/L", refLow: 2, refHigh: 4 },

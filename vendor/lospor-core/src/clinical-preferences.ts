@@ -192,7 +192,7 @@ export const DEFAULT_CLINICAL_PREFERENCES: ClinicalPreferences = {
   vitalsChartExpanded: true,
   theme: "dark",
   uiScale: UI_SCALE_RANGE.default,
-  intraopLayout: "classic",
+  intraopLayout: "calm", // 10.16: the newer intraop layout is the default; classic stays in Settings.
   caseReminders: false,
   vitalsReminderMinutes: 5,
 }

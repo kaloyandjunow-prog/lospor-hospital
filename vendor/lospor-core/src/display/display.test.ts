@@ -153,7 +153,7 @@ describe("clinical display registry", () => {
         term.domain as typeof INTERNATIONAL_LAB_DISPLAY_DOMAINS[number],
       ),
     )
-    expect(labTerms).toHaveLength(75)
+    expect(labTerms).toHaveLength(80)
     for (const term of labTerms) {
       expect(term.label.bg).toBe(term.label.en)
       expect(term.bgSource).toBe("international")
@@ -191,8 +191,9 @@ describe("clinical display registry", () => {
     // (10.2.0); 1021 with the unilateral spinal, 1022 with TCI and 1023 with
     // Sedation started and the five structured airway-device events (10.2.0);
     // 1036 with the six pediatric age groups and two age issues (10.4.2); 1049 with intraosseous access, its
-    // four places and their eight sides (10.11.0).
-    expect(inventory.filter(term => term.reviewStatus === "approved")).toHaveLength(1049)
+    // four places and their eight sides (10.11.0); 1054 with four absolute
+    // differential counts and Quick prothrombin activity (10.16.0).
+    expect(inventory.filter(term => term.reviewStatus === "approved")).toHaveLength(1054)
     expect(pendingClinicalDisplayTerms()).toHaveLength(0)
   })
   it("normalizes legacy option aliases before resolving labels", () => {

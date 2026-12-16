@@ -117,6 +117,17 @@ export const LOINC_TO_LAB_TEST: Readonly<Record<string, string>> = Object.freeze
   "26450-7": "Eosinophils",
   "17849-1": "Reticulocytes",
   "4679-7": "Reticulocytes",
+  // Counts, by automated count and as the NHIS CL024 list codes them.
+  "751-8": "Neutrophils (absolute)",
+  "26499-4": "Neutrophils (absolute)",
+  "731-0": "Lymphocytes (absolute)",
+  "26474-7": "Lymphocytes (absolute)",
+  "742-7": "Monocytes (absolute)",
+  "26484-6": "Monocytes (absolute)",
+  "711-2": "Eosinophils (absolute)",
+  "26449-9": "Eosinophils (absolute)",
+  // PT actual/normal, which is how Quick % activity is coded.
+  "5894-1": "Prothrombin activity (Quick)",
   "48066-5": "D-dimer",
   "48065-7": "D-dimer",
   "3243-3": "Thrombin time (TT)",
