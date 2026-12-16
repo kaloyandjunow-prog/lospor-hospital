@@ -2711,6 +2711,34 @@ export const TIME_ZONES: readonly string[] = Object.freeze(
   ])].sort(),
 )
 
+/**
+ * The hospital time zone as a drop-down: blank ("not set", which means
+ * Europe/Sofia) first, then Europe/Sofia, then every zone by region.
+ *
+ * A select, so a mistyped zone can no longer be saved. A zone already held
+ * that this list does not offer (an older alias the host still knows) is kept
+ * as its own option and stays selected, so opening and saving the page never
+ * changes it; the server accepts that one value too (see app.ts).
+ */
+export function timeZoneSelect(id: string, name: string, value: string, locale: StatusLocale): string {
+  const option = (zone: string, label = zone) => `<option value="${escapeHtml(zone)}"${zone === value ? " selected" : ""}>${escapeHtml(label)}</option>`
+  const groups = new Map<string, string[]>()
+  for (const zone of TIME_ZONES) {
+    const region = zone.split("/")[0]!
+    groups.set(region, [...(groups.get(region) ?? []), zone])
+  }
+  const regions = [...groups.keys()].sort((left, right) => left === "Europe" ? -1 : right === "Europe" ? 1 : left.localeCompare(right))
+  const held = value !== "" && !TIME_ZONES.includes(value)
+    ? option(value, `${value} (${localize(locale, "current", "текуща")})`)
+    : ""
+  return `<select id="${id}" name="${name}">`
+    + option("", localize(locale, "Not set (Europe/Sofia)", "Не е зададена (Europe/Sofia)"))
+    + held
+    + `<option value="Europe/Sofia"${value === "Europe/Sofia" ? " selected" : ""}>Europe/Sofia</option>`
+    + regions.map(region => `<optgroup label="${escapeHtml(region)}">${groups.get(region)!.map(zone => `<option value="${escapeHtml(zone)}">${escapeHtml(zone)}</option>`).join("")}</optgroup>`).join("")
+    + `</select>`
+}
+
 /** Which maintenance sections share a page under the 1.5.4 skins. */
 const SKIN_MAINTENANCE_PAGES: Record<string, readonly string[]> = {
   backups: ["backups", "offhost"], offhost: ["backups", "offhost"],
@@ -3135,8 +3163,7 @@ function clockSection(view: MaintenanceView, disabledReason: string, locale: Sta
   } else {
     const id = `setting-${CLOCK_ZONE_KEY}`
     zoneControl = `<form method="post" action="/status/maintenance/settings/preview?from=clock"><label for="${id}">${localize(locale, "Hospital time zone", "Часова зона на болницата")}</label>`
-      + `<input id="${id}" name="${CLOCK_ZONE_KEY}" list="${id}-zones" value="${escapeHtml(zone)}" maxlength="64" autocomplete="off" placeholder="Europe/Sofia">`
-      + `<datalist id="${id}-zones">${TIME_ZONES.map(candidate => `<option value="${escapeHtml(candidate)}"></option>`).join("")}</datalist>`
+      + timeZoneSelect(id, CLOCK_ZONE_KEY, zone, locale)
       + `<button type="submit">${localize(locale, "Review the change", "Преглед на промяната")}</button></form>`
   }
 
@@ -3275,15 +3302,9 @@ function settingsSection(view: MaintenanceView, disabledReason: string, locale: 
           control = `<input id="${id}" name="${setting.key}" type="time" value="${escapeHtml(value)}" autocomplete="off">`
           break
         case "timezone":
-          // A list rather than a select: 418 zones is too many to scroll, and a
-          // datalist gives the browser's own type-to-search over all of them
-          // while staying an <input>. That matters for what is already here --
-          // blank stays a valid answer, and a zone the host holds that this
-          // list does not offer is still typeable rather than silently replaced.
-          // Every offered zone already satisfies the validation this field has
-          // always had, so nothing about what is accepted changes.
-          control = `<input id="${id}" name="${setting.key}" list="${id}-zones" value="${escapeHtml(value)}" maxlength="64" autocomplete="off" placeholder="Europe/Sofia">`
-            + `<datalist id="${id}-zones">${TIME_ZONES.map(zone => `<option value="${escapeHtml(zone)}"></option>`).join("")}</datalist>`
+          // A drop-down: a typed zone could be saved with a typo. Blank, a zone
+          // the host already holds and every listed zone stay choosable.
+          control = timeZoneSelect(id, setting.key, value, locale)
           break
         default:
           control = `<input id="${id}" name="${setting.key}" value="${escapeHtml(value)}" maxlength="300" autocomplete="off">`

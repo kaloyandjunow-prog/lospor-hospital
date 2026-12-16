@@ -143,3 +143,50 @@ describe("the host clock signal", () => {
   })
 })
 
+
+describe("the time zone drop-down", () => {
+  const preview = (app: ReturnType<typeof setup>["app"], cookie: string, zone: string) => app.request("/status/maintenance/settings/preview", {
+    method: "POST",
+    headers: headers({ cookie, "content-type": "application/x-www-form-urlencoded" }),
+    body: new URLSearchParams({ HOSPITAL_UPDATE_TIMEZONE: zone }).toString(),
+  })
+  const holding = (stateDir: string, zone: string) => writeFileSync(join(stateDir, "site-config.v1.json"), JSON.stringify({
+    schemaVersion: 1, signalType: "site-config",
+    settings: { HOSPITAL_UPDATE_TIMEZONE: { value: zone, editable: true }, HOSPITAL_UPDATE_WINDOW_START: { value: "02:00", editable: true } },
+  }))
+
+  it("is a select with the zone held selected and blank meaning Europe/Sofia", async () => {
+    const { app, auth } = setup()
+    const cookie = await signIn(auth)
+    const body = await (await app.request("/status/maintenance/clock", { headers: headers({ cookie }) })).text()
+    expect(body).toContain('<select id="setting-HOSPITAL_UPDATE_TIMEZONE" name="HOSPITAL_UPDATE_TIMEZONE">')
+    expect(body).toContain('<option value="Europe/Sofia" selected>Europe/Sofia</option>')
+    expect(body).toContain('<option value="">Not set (Europe/Sofia)</option>')
+    expect(body).not.toContain("<datalist")
+  })
+
+  it("leaves a hospital with no zone set on 'not set', as before", async () => {
+    const { app, auth, stateDir } = setup()
+    holding(stateDir, "")
+    const cookie = await signIn(auth)
+    const body = await (await app.request("/status/maintenance/clock", { headers: headers({ cookie }) })).text()
+    expect(body).toContain('<option value="" selected>Not set (Europe/Sofia)</option>')
+    expect(body).not.toMatch(/<option value="Europe\/Sofia" selected>/)
+  })
+
+  it("keeps a held zone the list does not offer, selected, and accepts it on save", async () => {
+    const { app, auth, stateDir } = setup()
+    holding(stateDir, "Etc/GMT-2")
+    const cookie = await signIn(auth)
+    const body = await (await app.request("/status/maintenance/clock", { headers: headers({ cookie }) })).text()
+    expect(body).toContain('<option value="Etc/GMT-2" selected>Etc/GMT-2 (current)</option>')
+    expect((await preview(app, cookie, "Etc/GMT-2")).status).toBe(200)
+  })
+
+  it("refuses a zone that is not in the list, and requests nothing", async () => {
+    const { app, auth } = setup()
+    const cookie = await signIn(auth)
+    const body = await (await preview(app, cookie, "Europe/Sofa")).text()
+    expect(body).toContain("This time zone is not in the list. Nothing was requested.")
+  })
+})

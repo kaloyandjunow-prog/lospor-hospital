@@ -48,6 +48,7 @@ import {
   renderAdvancedConfirm,
   renderRelease,
   renderTerminology,
+  TIME_ZONES,
 } from "./ui.js"
 import { collectFields, normalizeSearch, searchPages, searchSite, type SearchField } from "./site-search.js"
 import { evaluateGoLive, isGoLiveSignoffItem } from "./go-live.js"
@@ -2667,6 +2668,17 @@ export function createStatusApp({
       ) }
     }
     const current = await readSiteConfigSignal(config.updateStateDir)
+    // The zone comes from a drop-down: blank, a listed zone, or the zone already
+    // held (kept even when the list no longer offers it, so saving other
+    // settings never fails on it).
+    const zone = values[CLOCK_ZONE_KEY]
+    if (zone !== undefined && zone !== "" && !TIME_ZONES.includes(zone) && zone !== current?.settings[CLOCK_ZONE_KEY]?.value) {
+      return { error: localize(
+        locale,
+        "This time zone is not in the list. Nothing was requested.",
+        "Тази часова зона не е в списъка. Не е подадена заявка.",
+      ) }
+    }
     const proposal = current ? buildSettingsProposal(current, values) : null
     if (!current || !proposal) {
       return { error: localize(locale, "The server has reported no settings that can be changed here. Console: sudo losporctl config plan.", "Сървърът не е отчел настройки, които могат да се променят тук. Конзола: sudo losporctl config plan.") }
