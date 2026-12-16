@@ -16,7 +16,7 @@ export async function gotoPhoneHome(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle")
 }
 /**
- * A phone-sized context with the hospital `username` already signed in.
+ * A phone-sized context with `email` already signed in.
  *
  * The request context and page share one cookie jar. Signing in before the page
  * opens therefore exercises the real browser session while avoiding a login
@@ -24,16 +24,11 @@ export async function gotoPhoneHome(page: Page): Promise<void> {
  */
 export async function openPhone(
   browser: Browser,
-  username: string,
+  email: string,
 ): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({
     baseURL: PWA_BASE,
     viewport: { width: 412, height: 915 },
-    // The PWA is served from a generated static export. A registered service
-    // worker can retain an older export across a rerun and intercept both the
-    // case load and the offline replay, so cross-app tests must exercise the
-    // bundle currently served by the test server.
-    serviceWorkers: "block",
   })
   const session = await context.request.post("/v1/auth/session", {
     headers: {
@@ -43,7 +38,7 @@ export async function openPhone(
       "X-LOSPOR-Client-Version": "9.3.0-e2e",
     },
     data: {
-      username,
+      email,
       password: E2E_PASSWORD,
       locale: "en",
       deviceLabel: "Playwright phone",
@@ -52,7 +47,7 @@ export async function openPhone(
   if (session.status() !== 200) {
     const detail = await session.text()
     await context.close()
-    throw new Error(`could not create a PWA browser session for ${username}: ${session.status()} ${detail}`)
+    throw new Error(`could not create a PWA browser session for ${email}: ${session.status()} ${detail}`)
   }
   const page = await context.newPage()
   return { context, page }
@@ -100,10 +95,15 @@ const INTRAOP_LABELS = {
   bg: { title: "Интраоперативно", timetable: "Времева линия" },
 }
 
-/** Opens the real PWA intraoperative surface and waits for case hydration. */
+/** Opens the real PWA intraoperative surface and waits for server hydration. */
 export async function openPhoneIntraop(page: Page, caseId: string, locale: "en" | "bg" = "en"): Promise<void> {
+  const hydrated = page.waitForResponse(response =>
+    response.url().includes(`/v1/cases/${encodeURIComponent(caseId)}`)
+    && response.request().method() === "GET"
+    && response.status() === 200,
+  )
   await page.goto(phoneIntraopPath(caseId))
-  await page.locator('[data-testid="intraop-case-ready"]').waitFor({ state: "visible" })
+  await hydrated
   await page.getByText(INTRAOP_LABELS[locale].title, { exact: true }).first().waitFor({ state: "visible" })
   await page.getByText(INTRAOP_LABELS[locale].timetable, { exact: true }).first().waitFor({ state: "visible" })
   await page.waitForTimeout(1_200)
