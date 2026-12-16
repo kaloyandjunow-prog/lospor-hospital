@@ -7,9 +7,14 @@
 #
 #   - Only inside the update window, the same window a person's scheduled
 #     install waits for.
-#   - Only a release that can go back without restoring the database (rollback
-#     policy service-compatible). A release that needs a backup restore to go
-#     back is downloaded, and then waits for a person to press Apply in Status.
+#   - Only a release that can go back without restoring the database: rollback
+#     policy service-compatible, or (1.24.0) a release that ships no migration,
+#     whose newest migration is the installed release's own. Both trees declare
+#     it in their authenticated release-compatibility.tsv, and the release check
+#     refuses a new migration older than the previous release's newest, so equal
+#     means the database is not touched. Activation already rolls such a release
+#     back without a restore. Any other release is downloaded, and then waits
+#     for a person to press Apply in Status.
 #   - Never while a case is in progress: an intraoperative record started in
 #     the last 48 hours and not ended. The install waits for a later poll in the
 #     window. When the database cannot answer, a case is assumed to be in
@@ -50,15 +55,16 @@ auto_update_newer() {
 }
 
 # The decision, from plain facts, so every rule is testable without a server:
-#   auto_update_decide POLICY INSTALLED LATEST PHASE TARGET PREPARED ROLLBACK
+#   auto_update_decide POLICY INSTALLED LATEST PHASE TARGET PREPARED ROLLBACK [SCHEMA]
 # PHASE is the update transition phase or "-"; TARGET its version or "-";
-# PREPARED/ROLLBACK the verified prepared release or "-". Prints
+# PREPARED/ROLLBACK the verified prepared release or "-"; SCHEMA is "same" when
+# the prepared release ships no migration, else "-". Prints
 # "ACTION STATE VERSION": ACTION is none, prepare or apply; STATE is what Status
 # shows (off, current, busy, needs-person, failed, waiting-for-person,
 # already-tried, download, install).
 auto_update_decide() {
   d_policy="$1"; d_installed="$2"; d_latest="$3"; d_phase="$4"; d_target="$5"
-  d_prepared="$6"; d_rollback="$7"
+  d_prepared="$6"; d_rollback="$7"; d_schema="${8:--}"
   if [ "$d_policy" != automatic ]; then echo "none off -"; return 0; fi
   case "$d_phase" in
     ACCEPTED|PREPARING|APPLYING) echo "none busy ${d_target}"; return 0 ;;
@@ -75,7 +81,7 @@ auto_update_decide() {
     echo "prepare download $d_latest"; return 0
   fi
   if auto_update_newer "$d_prepared" "$d_installed"; then
-    if [ "$d_rollback" != service-compatible ]; then
+    if [ "$d_rollback" != service-compatible ] && [ "$d_schema" != same ]; then
       echo "none waiting-for-person $d_prepared"; return 0
     fi
     if auto_update_tried apply "$d_prepared" \
@@ -128,6 +134,21 @@ auto_update_projection_write() {
   update_durable_replace "$p_tmp" "$p_file"
 }
 
+# The newest migration the installed release declares, from its own
+# release-compatibility.tsv (authenticated by its release lock). Anything
+# missing, oversized, malformed or symlinked fails, and the caller then treats
+# the release as one that migrates.
+auto_update_installed_schema_max() {
+  release_state_read "$update_appliance_home" 2>/dev/null || return 1
+  i_descriptor="$state_release_root/release-compatibility.tsv"
+  [ -f "$i_descriptor" ] && [ ! -L "$i_descriptor" ] || return 1
+  [ "$(wc -c < "$i_descriptor" | tr -d '[:space:]')" -le 512 ] || return 1
+  i_schema="$(awk -F '\t' \
+    'NR == 1 && NF == 7 && $1 == "LOSPOR-HOSPITAL-RELEASE-COMPATIBILITY-V1" { print $4 }' "$i_descriptor")"
+  printf '%s\n' "$i_schema" | grep -Eq '^[0-9]{14}_[a-z0-9_]{1,80}$' || return 1
+  printf '%s\n' "$i_schema"
+}
+
 # The facts the decision needs, read from the agent's own records.
 auto_update_facts() {
   f_installed=-
@@ -137,11 +158,18 @@ auto_update_facts() {
   update_valid_version "${f_latest:-x}" 2>/dev/null || f_latest=-
   f_phase=-; f_target=-
   if update_transition_read 2>/dev/null; then f_phase="$transition_phase"; f_target="${transition_target:--}"; fi
-  f_prepared=-; f_rollback=-
+  f_prepared=-; f_rollback=-; f_schema=-
   if [ "${HOSPITAL_UPDATE_TEST_ONLY:-0}" = 1 ] && [ -n "${HOSPITAL_AUTO_UPDATE_TEST_PREPARED:-}" ]; then
-    f_prepared="${HOSPITAL_AUTO_UPDATE_TEST_PREPARED% *}"; f_rollback="${HOSPITAL_AUTO_UPDATE_TEST_PREPARED#* }"
+    # "VERSION POLICY [same]"
+    # shellcheck disable=SC2086
+    set -- $HOSPITAL_AUTO_UPDATE_TEST_PREPARED
+    f_prepared="$1"; f_rollback="$2"; f_schema="${3:--}"
   elif update_latest_descriptor 2>/dev/null; then
     f_prepared="$descriptor_version"; f_rollback="$descriptor_rollback_policy"
+    if f_installed_schema="$(auto_update_installed_schema_max)" \
+      && [ "$f_installed_schema" = "$descriptor_schema_max" ]; then
+      f_schema=same
+    fi
   fi
 }
 
@@ -152,7 +180,7 @@ auto_update_facts() {
 auto_update_step() {
   s_policy="$(auto_update_policy)"
   auto_update_facts
-  s_decision="$(auto_update_decide "$s_policy" "$f_installed" "$f_latest" "$f_phase" "$f_target" "$f_prepared" "$f_rollback")"
+  s_decision="$(auto_update_decide "$s_policy" "$f_installed" "$f_latest" "$f_phase" "$f_target" "$f_prepared" "$f_rollback" "$f_schema")"
   s_action="${s_decision%% *}"; s_rest="${s_decision#* }"
   s_state="${s_rest%% *}"; s_version="${s_rest#* }"
   if [ "$s_action" = none ]; then

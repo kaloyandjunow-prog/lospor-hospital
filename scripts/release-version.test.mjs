@@ -11,6 +11,7 @@ import {
   changelogSections,
   check,
   patchLaneProblems,
+  backdatedMigrationProblems,
   pinSentence,
   replacePinSentence,
 } from "./release-version.mjs"
@@ -164,4 +165,14 @@ test("a new line, migration, API contract or exchange contract is not a patch re
   assert.match(refused({ newestMigration: "20261201000000_x" }), /needs the full release/)
   assert.match(refused({ openapiOid: "def" }), /openapi\.json\) changed/)
   assert.match(refused({ sources: { ...lane().sources, exchangeContract: { version: "2.10.0" } } }), /exchange contract moved \(2\.9\.3 -> 2\.10\.0\)/)
+})
+
+test("a new migration older than the previous release's newest is refused (1.24.0)", () => {
+  const previous = ["20260530000000_init", "20261214120000_case_activity"]
+  assert.deepEqual(backdatedMigrationProblems({ current: previous, previous }), [])
+  assert.deepEqual(backdatedMigrationProblems({ current: [...previous, "20261220090000_next"], previous }), [])
+  const refused = backdatedMigrationProblems({ current: [...previous, "20261210090000_from_a_branch"], previous })
+  assert.equal(refused.length, 1)
+  assert.match(refused[0], /20261210090000_from_a_branch .*20261214120000_case_activity/)
+  assert.deepEqual(backdatedMigrationProblems({ current: ["20260530000000_init"], previous: [] }), [])
 })

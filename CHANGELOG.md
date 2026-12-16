@@ -1,5 +1,24 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased]
+
+Fold into the next release's entry.
+
+### Changed
+
+- **Automatic updates also install a release that ships no migration.** Until now only a release labelled
+  `service-compatible` was installed by itself, and most releases are labelled `backup-required`, so almost every release waited
+  for a person. A release whose newest migration is the installed release's own leaves the database untouched, and activation
+  already rolls it back without a restore; it is now installed automatically too. Of the 77 releases so far, 54 shipped no
+  migration. A release that migrates still waits for a person to press **Apply**.
+
+### Release tooling (not part of what runs on the appliance)
+
+- **A new migration older than the previous release's newest is refused.** `release:check` compares the migrations with the last
+  published release. A migration written on a branch before a release and merged after it would ship without moving the
+  release's newest migration, which the appliance reads as "no migration". Rename it with a current timestamp. No past release
+  had one.
+
 ## [1.23.0] - 2026-12-16
 
 Core, API, Web and PWA 10.16.0 (were 10.15.0, 10.15.2, 10.15.2 and 10.15.3); Browser 0.11.4 stays. Exchange contract 2.9.4,

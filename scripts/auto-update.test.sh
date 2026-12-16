@@ -35,6 +35,33 @@ expect "a download that needs a restore to go back waits for a person" "automati
 expect "an unknown rollback policy waits for a person" "automatic 1.4.0 1.4.1 PREPARED 1.4.1 1.4.1 -" "none waiting-for-person 1.4.1"
 ok "only a release that can go back without restoring the database is installed automatically"
 
+expect "a backup-required release that ships no migration is installed" "automatic 1.4.0 1.4.1 PREPARED 1.4.1 1.4.1 backup-required same" "apply install 1.4.1"
+expect "a backup-required release that migrates waits for a person" "automatic 1.4.0 1.4.1 PREPARED 1.4.1 1.4.1 backup-required -" "none waiting-for-person 1.4.1"
+expect "an unknown policy with no migration is still installed" "automatic 1.4.0 1.4.1 PREPARED 1.4.1 1.4.1 - same" "apply install 1.4.1"
+expect "a release with no migration that already failed is not retried" "automatic 1.4.0 1.4.1 FAILED 1.4.1 1.4.1 backup-required same" "none already-tried 1.4.1"
+ok "a release that ships no migration is installed automatically whatever its rollback policy (1.24.0)"
+
+# The installed release's newest migration, read strictly from its own tree.
+update_appliance_home="$work/home"
+release_state_read() { state_release_root="$work/tree"; }
+mkdir -p "$work/tree"
+row='LOSPOR-HOSPITAL-RELEASE-COMPATIBILITY-V1	1.4.0	20260530000000_init	20261214120000_case_activity	backup-required	-	0'
+printf '%s\n' "$row" > "$work/tree/release-compatibility.tsv"
+[ "$(auto_update_installed_schema_max)" = 20261214120000_case_activity ] || fail "the installed schema was not read"
+printf 'LOSPOR-HOSPITAL-RELEASE-COMPATIBILITY-V1\t1.4.0\t20260530000000_init\tnot-a-migration\tbackup-required\t-\t0\n' > "$work/tree/release-compatibility.tsv"
+! auto_update_installed_schema_max >/dev/null || fail "a malformed migration name was accepted"
+printf 'OTHER-HEADER\t1.4.0\t20260530000000_init\t20261214120000_case_activity\tbackup-required\t-\t0\n' > "$work/tree/release-compatibility.tsv"
+! auto_update_installed_schema_max >/dev/null || fail "a foreign header was accepted"
+{ printf '%s\n' "$row"; head -c 600 /dev/zero | tr '\0' x; } > "$work/tree/release-compatibility.tsv"
+! auto_update_installed_schema_max >/dev/null || fail "an oversized descriptor was accepted"
+rm -f "$work/tree/release-compatibility.tsv"
+! auto_update_installed_schema_max >/dev/null || fail "a missing descriptor was accepted"
+if ln -s "$work/elsewhere.tsv" "$work/tree/release-compatibility.tsv" 2>/dev/null && [ -L "$work/tree/release-compatibility.tsv" ]; then
+  printf '%s\n' "$row" > "$work/elsewhere.tsv"
+  ! auto_update_installed_schema_max >/dev/null || fail "a symlinked descriptor was accepted"
+fi
+ok "the installed release's newest migration is read strictly, and any doubt reads as a migration"
+
 for phase in ACCEPTED PREPARING APPLYING; do
   expect "$phase is left alone" "automatic 1.4.0 1.4.1 $phase 1.4.1 1.4.1 service-compatible" "none busy 1.4.1"
 done
