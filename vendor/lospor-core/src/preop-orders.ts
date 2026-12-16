@@ -243,6 +243,11 @@ export type PreopSectionConfig = {
    */
   diagnosesFreeText?: boolean
   /**
+   * Whether the patient questionnaire is in use for this population (10.17.0): Status prints its QR code for the ward
+   * and the form offers to scan a patient's answers. Off unless the hospital turns it on in Status; absent, off.
+   */
+  patientQuestionnaire?: boolean
+  /**
    * The hospital's own minimum fasting hours per intake (10.14.0), over the
    * guideline. Absent or empty: the guideline (APAGBI for children, ASA/ESAIC
    * for adults). Read through fastingPolicyFor.
@@ -282,6 +287,23 @@ export const PREOP_DIAGNOSES_FREE_TEXT_LABEL = Object.freeze({
   labelEn: "Diagnoses and comorbidities can be typed when not in the ICD-10 list",
   labelBg: "Диагнозите и придружаващите заболявания могат да се въвеждат свободно, когато ги няма в МКБ-10",
 })
+
+// ── The patient questionnaire (10.17.0) ───────────────────────────────────
+
+/**
+ * The profile row the questionnaire switch is stored under, beside the section switches. No row is off: the answers
+ * come from the patient, and a hospital chooses deliberately to take them.
+ */
+export const PREOP_PATIENT_QUESTIONNAIRE_ROW = "PATIENT_QUESTIONNAIRE"
+
+export const PREOP_PATIENT_QUESTIONNAIRE_LABEL = Object.freeze({
+  labelEn: "Patient questionnaire: a QR code for the ward, and the answers scanned into the form",
+  labelBg: "Въпросник за пациента: QR код за отделението и сканиране на отговорите във формата",
+})
+
+export function isPatientQuestionnaireOn(config: Pick<PreopSectionConfig, "patientQuestionnaire"> | null | undefined): boolean {
+  return config?.patientQuestionnaire === true
+}
 
 export function isDiagnosisFreeTextAllowed(config: Pick<PreopSectionConfig, "diagnosesFreeText"> | null | undefined): boolean {
   return config?.diagnosesFreeText === true
@@ -374,6 +396,7 @@ export function defaultPreopSectionConfig(population: PreopPopulation): PreopSec
     vitals: { ...DEFAULT_PREOP_VITALS_SETTINGS },
     medicationsFreeText: false,
     diagnosesFreeText: false,
+    patientQuestionnaire: false,
   }
 }
 
@@ -393,7 +416,7 @@ export function preopSectionConfigFor(
   for (const section of PREOP_SWITCHABLE_SECTIONS) {
     if (section.requires && !sections[section.requires]) sections[section.key] = false
   }
-  return { ...config, sections, vitals: preopVitalsSettingsOf(config), medicationsFreeText: isMedicationFreeTextAllowed(config), diagnosesFreeText: isDiagnosisFreeTextAllowed(config) }
+  return { ...config, sections, vitals: preopVitalsSettingsOf(config), medicationsFreeText: isMedicationFreeTextAllowed(config), diagnosesFreeText: isDiagnosisFreeTextAllowed(config), patientQuestionnaire: isPatientQuestionnaireOn(config) }
 }
 
 export function isPreopSectionOn(config: PreopSectionConfig, key: PreopSectionKey): boolean {
