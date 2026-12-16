@@ -105,8 +105,8 @@ function fastingHours(sections: PreopSectionsView, config: PreopSectionConfigVie
 export function renderPreopSectionsEditor(sections: PreopSectionsView | undefined, locale: StatusLocale): string {
   if (!sections) return ""
   return `<div class="component preop-populations" id="preop-sections"><h3>${localize(locale, "Sections of the preoperative form", "Раздели на предоперативната бланка")}</h3><p>${localize(locale,
-    "A section switched off is not shown and its questions are not asked; sections needed to continue to intraop stay on. A change applies to each case from its next opening; what it holds is kept.",
-    "Изключеният раздел не се показва и въпросите му не се задават; разделите, нужни за интраоперативния етап, остават включени. Промяната важи от следващото отваряне на случая; въведеното се запазва.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(sections.fixed, locale)}${byPopulation("sections", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "PREOP", locale))}</div>`
+    "When a section is switched off, its questions are not shown. Sections needed for the intraoperative form are always shown. A change takes effect the next time the preoperative form is opened; answers already entered are kept.",
+    "Когато раздел е изключен, въпросите му не се показват. Разделите, нужни за интраоперативната бланка, се показват винаги. Промяната важи от следващото отваряне на предоперативната бланка; вече въведените отговори се запазват.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(sections.fixed, locale)}${byPopulation("sections", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "PREOP", locale))}</div>`
 }
 
 /** Postoperative form: its sections, and what it asks for, for the operator to see. */
@@ -126,8 +126,8 @@ export function renderPostopFormEditor(sections: PreopSectionsView | undefined, 
 <li>${localize(locale, "Postop: every item of the recovery score (Aldrete for adults, Steward for children) and the disposition.", "Следоперативно: всички показатели на скора при възстановяване (Aldrete при възрастни, Steward при деца) и насочването.")}</li>
 </ul><p class="component-detail">${localize(locale, "These are fixed by the release, not by Status. Fields needed to finalise carry a red star in the forms.", "Полетата, нужни за приключване, са отбелязани с червена звездичка във формите.")}</p></details>`
   return `<div class="component preop-populations" id="postop-sections"><h3>${localize(locale, "Sections of the postoperative form", "Раздели на следоперативната бланка")}</h3><p>${localize(locale,
-    "A section switched off is not shown. The recovery score and the disposition are always on: a case cannot be finalised without them.",
-    "Изключеният раздел не се показва. Скорът за възстановяване и насочването остават винаги включени: без тях случаят не може да се приключи.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(fixed, locale)}${byPopulation("postop", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "POSTOP", locale))}${scales}${finalise}</div>`
+    "Sections of the postoperative form can be switched on or off. The recovery scores and the disposition are always on.",
+    "Разделите на следоперативната бланка могат да се включват и изключват. Оценките за възстановяване от анестезия и насочването след събуждане остават винаги включени.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(fixed, locale)}${byPopulation("postop", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "POSTOP", locale))}${scales}${finalise}</div>`
 }
 
 function hoursText(mode: string, locale: StatusLocale): string {
@@ -170,8 +170,8 @@ export function renderPreopOrderListsEditor(sections: PreopSectionsView | undefi
     "A bundled row can only be switched off; an added row can be edited or removed. A case keeps its own copy of what was ordered, so a change here alters no case.",
     "Вграден ред може само да се изключи; добавен ред може да се променя и премахва. Промяна тук не засяга вече назначеното в случаите.")}</p>${byPopulation("orders", locale, lists)}</div>
 <div class="component preop-populations" id="preop-specialties"><h3>${localize(locale, "Consultation specialties", "Специалности за консултация")}</h3><p>${localize(locale,
-    "Specialties a consultation order can name, from the NHIS list.",
-    "Специалностите, които може да се изберат при назначена консултация (от списъка на НЗИС).")}</p>${byPopulation("specialties", locale, specialties)}</div>`
+    "Medical specialities a consultation order can name, from the NHIS list.",
+    "Медицинските специалности, които може да се изберат при назначена консултация (от списъка на НЗИС).")}</p>${byPopulation("specialties", locale, specialties)}</div>`
 }
 
 /** The sub-tabs of the preoperative form's pages. */

@@ -149,7 +149,7 @@ export function attentionItems(input: {
   if (input.goLive?.state === "GO_LIVE_BLOCKED") {
     const remaining = input.goLive.checks.filter(check => !check.satisfied).length
       + input.goLive.signoffs.filter(signoff => !signoff.satisfied).length
-    add({ id: "go-live", level: "note", en: `${remaining} go-live item(s) remain before clinical use.`, bg: `Остават ${remaining} стъпки преди клинична употреба.`, href: "/status/go-live", actionEn: "Go-live", actionBg: "Пускане в работа" })
+    add({ id: "go-live", level: "note", en: `${remaining} go-live item(s) remain before clinical use.`, bg: `Остават ${remaining} стъпки преди клинична употреба.`, href: "/status/go-live", actionEn: "Go-live", actionBg: "Пускане в експлоатация" })
   }
   const networks = networkListsState(input.siteConfig)
   if (networks?.statusOpenToAllPrivate) {

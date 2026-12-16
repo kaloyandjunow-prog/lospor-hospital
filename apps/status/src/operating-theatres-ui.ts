@@ -49,8 +49,8 @@ function smallForm(action: string, id: string, label: string, extra = "", classN
 /** Hospital control · Operating theatres. */
 export function renderOperatingTheatresPage(view: OperatingTheatresView | null | undefined, locale: StatusLocale): string {
   const intro = `<p>${localize(locale,
-    "Which operating theatre a case is in. Off by default, with no bundled names. Clinicians assign a theatre from the dashboard (web: beside “Assign to”; phone: hold a case) until intraop starts. Renaming or retiring a theatre does not change cases already started. Printed on the record; never in research exports.",
-    "В коя операционна зала е случаят. Изключено по подразбиране, без вградени имена. Лекарите избират залата от началния екран (в уеб до „Назначи на“, на телефона със задържане върху случая) до началото на интраоперативния етап. Преименуване или премахване на зала не променя започналите случаи. Отпечатва се в протокола; не влиза в изследователските данни.")}</p>`
+    "Operating theatres. Off by default.",
+    "Операционни зали. Изключени по подразбиране.")}</p>`
   const title = ""
   if (!view) {
     return `<div class="component" id="${ANCHOR}">${title}${intro}<div class="empty">${localize(locale, "This API does not offer the operating theatres yet.", "Не е налично в тази версия.")}</div></div>`

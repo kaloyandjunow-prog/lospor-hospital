@@ -241,7 +241,7 @@ export const CODE_MESSAGE: Record<string, string> = {
   OPERATOR_CREDENTIALS_SYNCHRONIZED: "The clinical and Status administrator credentials match.",
   OPERATOR_CREDENTIALS_DIVERGED: "The clinical and Status administrator credentials differ.",
   OPERATOR_CREDENTIALS_UNKNOWN: "Whether the administrator credentials match could not be determined.",
-  STATUS_HISTORY_AVAILABLE: "Availability history is being stored.",
+  STATUS_HISTORY_AVAILABLE: "Uptime history is being stored.",
   STATUS_HISTORY_UNAVAILABLE: "Live checks continue, but history cannot be stored at the moment.",
 }
 
@@ -582,7 +582,7 @@ export const STATUS_NAV: readonly {
   audiences: readonly StatusNavAudience[]
 }[] = [
   { path: "/status/", en: "Status", bg: "Състояние", audiences: ["password", "recovery"] },
-  { path: "/status/go-live", en: "Go-live", bg: "Пускане в работа", audiences: ["password", "recovery"] },
+  { path: "/status/go-live", en: "Go-live", bg: "Пускане в експлоатация", audiences: ["password", "recovery"] },
   { path: "/status/accounts", en: "Accounts", bg: "Профили", audiences: ["password"] },
   { path: "/status/control", en: "Hospital controls", bg: "Управление", audiences: ["password"] },
   { path: "/status/terminology", en: "Terminology", bg: "Терминология", audiences: ["password", "recovery"] },
@@ -1386,15 +1386,15 @@ function renderPreopAdministration(
       const order = activeByKey.get(question.stableKey)?.sortOrder ?? (catalogIndex.get(question.stableKey) ?? 0)
       return `<li class="preop-fixed-row">${labelCell(question)}<span class="component-detail">${fixedNote}</span>${switches(question)}<input type="hidden" name="order_${key}" value="${order}"></li>`
     }).join("")
-    const fixedPanel = `<p class="component-detail">${localize(locale, "Each has its own control at a fixed place in the form, next to the scores it feeds.", "Тези въпроси имат фиксирано място във формата, до скора, за който служат.")}</p><ul class="preop-fixed-list">${fixedRows}</ul>`
+    const fixedPanel = `<p class="component-detail">${localize(locale, "Each has its own control at a fixed place in the form, next to the scores it feeds.", "Тези въпроси имат фиксирано място във формата, до оценката на риска, за която служат.")}</p><ul class="preop-fixed-list">${fixedRows}</ul>`
     const preview = [...asked]
       .filter(question => activeByKey.get(question.stableKey)?.enabled)
       .sort((left, right) => Number(Boolean(right.fixedInForm)) - Number(Boolean(left.fixedInForm)) || byOrder(left, right))
       .map(question => `<li>${escapeHtml(locale === "bg" ? question.labelBg : question.labelEn)}${question.fixedInForm ? ` <span class="component-detail">(${fixedNote.toLowerCase()})</span>` : ""}${activeByKey.get(question.stableKey)?.required ? ` <strong>(${localize(locale, "required", "задължителен")})</strong>` : ""}</li>`)
       .join("")
-    const previewPanel = `<details class="component"><summary class="component-name">${localize(locale, "Preview the form in use", "Как изглежда формата за лекаря")}</summary><p class="component-detail">${localize(locale, "Read-only: the profile in use. Changes above show here once saved.", "Само за четене: профилът в употреба. Промените отгоре се виждат тук след запазване.")}</p><ol>${preview || `<li>${localize(locale, "No questions are enabled.", "Няма включени въпроси.")}</li>`}</ol></details>`
+    const previewPanel = `<details class="component"><summary class="component-name">${localize(locale, "Preview the questions section", "Преглед на секцията с въпросите")}</summary><p class="component-detail">${localize(locale, "Read-only: the profile in use. Changes above show here once saved.", "Само за четене: профилът в употреба. Промените отгоре се виждат тук след запазване.")}</p><ol>${preview || `<li>${localize(locale, "No questions are enabled.", "Няма включени въпроси.")}</li>`}</ol></details>`
     const heading = (text: string) => `<h4 class="preop-group-heading">${text}</h4>`
-    return `<section class="preop-population" id="${population.anchor}"${population.id === "ADULT" ? " data-default" : ""}><div class="facts">${textFact(localize(locale, "Profile", "Профил"), population.label)}${textFact(localize(locale, "Questions asked", "Въпроси"), String(asked.length))}</div><form method="post" action="/status/control/preop-profile#${population.anchor}"><input type="hidden" name="population" value="${population.id}">${scoreSwitches}${heading(localize(locale, "Added questions", "Допълнителни въпроси"))}${orderPanel}${heading(localize(locale, "Baseline questions (fixed place in the form)", "Основни въпроси (фиксирано място)"))}${fixedPanel}<label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save the profile for", "Запазване за")} ${population.label.toLowerCase()}</button></form>${previewPanel}</section>`
+    return `<section class="preop-population" id="${population.anchor}"${population.id === "ADULT" ? " data-default" : ""}><div class="facts">${textFact(localize(locale, "Profile", "Профил"), population.label)}${textFact(localize(locale, "Questions asked", "Въпроси"), String(asked.length))}</div><form method="post" action="/status/control/preop-profile#${population.anchor}"><input type="hidden" name="population" value="${population.id}">${scoreSwitches}${heading(localize(locale, "Added questions", "Допълнителни въпроси"))}${orderPanel}${heading(localize(locale, "Baseline questions (fixed place in the form)", "Основни въпроси (фиксирано място)"))}${fixedPanel}<label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save", "Запазване")}</button></form>${previewPanel}</section>`
   }
 
   const switcher = `<nav class="preop-switch" aria-label="${localize(locale, "Profile", "Профил")}">${populations.map(population => `<a href="#${population.anchor}" data-population="${population.id}">${population.label}</a>`).join("")}</nav>`
@@ -1570,7 +1570,7 @@ export function renderControlPlane(
     <div class="component" data-testid="hospital-name-control">
     <h3 id="hospital-name">${localize(locale, "Hospital name on the record", "Име на болницата")}</h3>
     <div class="facts">${research.institutions.map(institution => textFact(localize(locale, "Current name", "Текущо име"), institution.name)).join("")}</div>
-    <p>${localize(locale, "Title of the anaesthesia record, on screen and on paper. Changing it changes the institution's name everywhere.", "Заглавие на анестезиологичния протокол, на екрана и на хартия. Смяната променя името на лечебното заведение навсякъде.")}</p>
+    <p>${localize(locale, "The hospital name is used as the title of the printed anaesthesia record. Changing it changes the institution's name everywhere in the appliance.", "Името на болницата се използва като заглавие на отпечатания анестезиологичен протокол. Промяната му променя името на институцията навсякъде в системата.")}</p>
     <form method="post" action="/status/control/hospital-name"><div class="form-grid"><div><label>${localize(locale, "Institution", "Лечебно заведение")}<select name="institutionId" required>${institutionOptions}</select></label></div><div><label>${localize(locale, "New hospital name", "Ново име на болницата")}<input name="name" minlength="2" maxlength="160" required></label></div><div class="wide"><label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label></div><div class="wide"><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label></div><div class="wide"><button type="submit">${localize(locale, "Save hospital name", "Запазване")}</button></div></div></form></div>
   ` : ""
 
@@ -1637,7 +1637,7 @@ export function renderControlPlane(
     `<option value="${value}" ${ehrTransport?.transport === value ? "selected" : ""}>${localize(locale, label, labelBg)}</option>`
   const ehrTransportCapability = ehrTransport
     ? ehrTransport.capability === "ENABLED"
-      ? localize(locale, "Ready", "Работи")
+      ? localize(locale, "Ready", "В изправност")
       : ehrTransport.capability === "DISABLED_BY_DEPLOYMENT"
         ? localize(locale, "No transport chosen", "Не е избран начин на връзка")
         : localize(locale, "Credential not configured", "Не са въведени данни за достъп")
@@ -3388,7 +3388,7 @@ export function renderServices(data: DashboardData, window: ServiceWindow, local
   return page(
     localize(locale, "Services and events", "Състояние"),
     `<div class="shell">${statusHeader("/status/", locale, audience, "")}<main>
-      <section class="section"><div class="sec-head"><h2 id="svc-availability">${localize(locale, "Availability", "Достъпност")}</h2>${rangeSwitch(window.range, "/status/services", locale)}</div><div class="card pad">${availabilityStrips(windowRows(data, window, locale), window.range, locale, start)}</div></section>
+      <section class="section"><div class="sec-head"><h2 id="svc-availability">${localize(locale, "Uptime", "Ъптайм")}</h2>${rangeSwitch(window.range, "/status/services", locale)}</div><div class="card pad">${availabilityStrips(windowRows(data, window, locale), window.range, locale, start)}</div></section>
       <section class="section"><h2 id="svc-checks">${localize(locale, "Checks", "Проверки")}</h2><div class="card">${checks}</div></section>
       <section class="section"><h2 id="svc-incidents">${localize(locale, "Incident history", "Инциденти")}</h2><div class="card">${data.incidents.length ? `<ol class="timeline">${data.incidents.map(item => incidentItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No incidents have been recorded.", "Няма записани инциденти.")}</div>`}</div></section>
       <section class="section"><h2 id="svc-events">${localize(locale, "Recent operational events", "Последни събития")}</h2><div class="card">${data.events.length ? `<ol class="timeline">${data.events.map(item => eventItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No operational events require attention.", "Няма събития, които изискват внимание.")}</div>`}</div></section>

@@ -95,8 +95,8 @@ function dataBlock(view: IntraopReadingsView, locale: StatusLocale): string {
 /** Hospital control · SPS · Unusual readings. */
 export function renderReadingsPage(view: IntraopReadingsView | null | undefined, locale: StatusLocale): string {
   const intro = `<p>${localize(locale,
-    "How unusual a reading must be before the chart asks about hypotension, bradycardia or tachycardia. Limits come from this hospital's readings per age band; the fixed rules always apply too. Hypertension is set on the Switches tab.",
-    "Колко необичайно трябва да е показанието, за да попита графиката за хипотенсия, брадикардия или тахикардия. Границите се изчисляват от показанията в болницата по възрастови групи; фиксираните правила важат винаги. Хипертенсията се задава в „Настройки“.")}</p>`
+    "Thresholds for the SPS haemodynamic questions, by standard deviation or percentile. The hypertension threshold is set separately, on the Switches tab.",
+    "Прагове за хемодинамичните въпроси на SPS, по стандартно отклонение или персентил. Прагът за хипертенсия се задава отделно, в „Настройки“.")}</p>`
   if (!view) {
     return `${renderIntraopTabs("readings", locale)}<div class="component" id="${ANCHOR}">${intro}<div class="empty">${localize(locale, "This API does not report the readings yet.", "Не е налично в тази версия.")}</div></div>`
   }

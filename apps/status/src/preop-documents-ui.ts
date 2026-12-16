@@ -78,8 +78,8 @@ export function renderPreopDocuments(documents: PreopDocumentsView | undefined, 
 <label class="check"><input type="checkbox" name="summaryEnabled" value="true" ${documents.summaryEnabled ? "checked" : ""} data-testid="preop-summary-switch"> ${localize(locale, "Preop summary page between preop and intraop", "Страница с обобщение след предоперативния преглед")}</label>
 <label class="check"><input type="checkbox" name="consentEnabled" value="true" ${documents.consentEnabled ? "checked" : ""} data-testid="preop-consent-switch"> ${localize(locale, "Print the written consent with the summary", "Писмено информирано съгласие (отпечатва се с обобщението)")}</label>
 </div>${layoutChoice(documents.layout ?? "B", locale)}<p class="component-detail">${localize(locale,
-    "Both are off by default. With the summary on, a finished preop assessment leads to a summary page: keep or hand over the case, print, then start intraop. The consent prints after the summary and is signed on paper. Patient names are never stored: the sheets leave blank lines for them.",
-    "И двете са изключени по подразбиране. Обобщението се показва, след като лекарят завърши предоперативния преглед: оттам случаят се задържа или предава, отпечатва се и започва интраоперативният етап. Съгласието се отпечатва след обобщението и се подписва на хартия. Имената на пациентите не се съхраняват: листът оставя празни редове за тях.")}</p>${passwordAndReason(locale)}<button type="submit">${localize(locale, "Save the settings", "Запазване")}</button></form>`
+    "The preop summary and the informed consent are off by default. When switched on, they appear after the preoperative form is completed.",
+    "Предоперативното обобщение и информираното съгласие са изключени по подразбиране. Когато са включени, се показват след попълване на предоперативната бланка.")}</p>${passwordAndReason(locale)}<button type="submit">${localize(locale, "Save the settings", "Запазване")}</button></form>`
 
   const help = `<details class="component-detail"><summary>${localize(locale, "How to write the text", "Как се пише текстът")}</summary><ul>
 <li>${localize(locale, "A blank line starts a new paragraph.", "Празен ред започва нов абзац.")}</li>
@@ -92,11 +92,17 @@ export function renderPreopDocuments(documents: PreopDocumentsView | undefined, 
 <li>${localize(locale, "The patient's name, ID and signature lines are fixed parts of the sheet. Signatures: a parent under 14; patient and parent from 14 to 18; the patient from 18; the anaesthetist always.", "Името, номерът на пациента и подписите са постоянна част от листа. Подписват: родител (под 14 г.), пациентът и родител (14–18 г.), пациентът (над 18 г.); анестезиологът винаги.")}</li>
 </ul></details>`
 
+  // The version in use reads "in effect since <date>"; earlier ones show only their date.
+  const entryDate = (entry: { createdAt?: string | null }, inUse: boolean) => {
+    const date = entry.createdAt ? escapeHtml(entry.createdAt.slice(0, 16).replace("T", " ")) : ""
+    if (inUse) return ` · ${date ? localize(locale, `in effect since ${date}`, `в сила от ${date}`) : localize(locale, "in effect", "в сила")}`
+    return date ? ` · ${date}` : ""
+  }
   const editor = (population: typeof POPULATIONS[number]) => {
     const current = documents.templates[population.id]
     const bundled = documents.bundled[population.id]
     const history = documents.history[population.id]
-    const rows = history.map(entry => `<li><strong>${escapeHtml(versionLabel(locale, entry.version))}</strong>${entry.version === current.version ? ` · ${localize(locale, "printing now", "отпечатва се")}` : ""}${entry.createdAt ? ` · ${escapeHtml(entry.createdAt.slice(0, 16).replace("T", " "))}` : ""}${entry.changeReason ? ` · ${escapeHtml(entry.changeReason)}` : ""} · <span class="mono">${escapeHtml(entry.sha256.slice(0, 12))}</span></li>`).join("")
+    const rows = history.map(entry => `<li><strong>${escapeHtml(versionLabel(locale, entry.version))}</strong>${entryDate(entry, entry.version === current.version)}${entry.changeReason ? ` · ${escapeHtml(entry.changeReason)}` : ""} · <span class="mono">${escapeHtml(entry.sha256.slice(0, 12))}</span></li>`).join("")
     return `<details class="component" id="${population.anchor}"${population.id === "ADULT" ? " open" : ""}><summary class="component-name">${localize(locale, population.en, population.bg)} · ${escapeHtml(versionLabel(locale, current.version))}</summary>
 <form method="post" action="/status/control/consent-template#${population.anchor}"><input type="hidden" name="population" value="${population.id}">
 <label>${localize(locale, "Title", "Заглавие")}<input name="title" maxlength="200" required value="${escapeHtml(current.title)}"></label>

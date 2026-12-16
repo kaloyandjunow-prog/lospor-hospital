@@ -163,9 +163,9 @@ export function renderIntraopPage(view: IntraopAutomationView | null | undefined
   const vials = view.vialSizesMg.map(size => check(`vial_${size}`, config.dantroleneVialsMg.includes(size), `${size} mg`, `intraop-vial-${size}`)).join("")
 
   return `${renderIntraopTabs("switches", locale)}<div class="component" id="${ANCHOR}">${intro}<form method="post" action="${INTRAOP_PATH}#${ANCHOR}" data-testid="intraop-form">
-<h4 id="sps-master">${localize(locale, "Master switch", "SPS")}</h4>
+<h4 id="sps-master">${localize(locale, "Master switch", "Главен изключвател на системата")}</h4>
 ${check("enabled", config.enabled, `<strong>${localize(locale, "SPS on", "SPS е включена")}</strong>`, "intraop-enabled")}
-<p class="component-detail">${localize(locale, "Off: no questions and no suggestions anywhere, whatever is chosen below.", "Изключено: няма въпроси и предложения, независимо от избраното по-долу.")}</p>
+<p class="component-detail">${localize(locale, "Off: no suggestions appear in the clinical apps.", "Изключено: в клиничните приложения не се появяват препоръки, съвети и подсказки.")}</p>
 <h4 id="sps-groups">${localize(locale, "Groups", "Групи")}</h4>
 <div class="intraop-search"><input type="search" data-testid="intraop-search" autocomplete="off" placeholder="${localize(locale, "Search the lines", "Търсене сред редовете")}" aria-label="${localize(locale, "Search the lines", "Търсене сред редовете")}"><span class="component-detail" data-testid="intraop-search-count" aria-live="polite"></span></div>
 <script src="/status/intraop-search.js" defer></script>
