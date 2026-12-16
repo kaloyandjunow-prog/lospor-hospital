@@ -486,15 +486,35 @@ export function rangeSwitch(range: AvailabilityRange, base: string, locale: Stat
   return `<nav class="range" aria-label="${localize(locale, "Time range", "Период")}">${(["24h", "7d", "90d"] as const).map(id => `<a href="${base}?range=${id}"${current(id === range)}>${escapeHtml(localize(locale, names[id][0], names[id][1]))}</a>`).join("")}</nav>`
 }
 
+const RANGE_MS: Record<AvailabilityRange, number> = { "24h": 24 * 3_600_000, "7d": 7 * 24 * 3_600_000, "90d": 90 * 24 * 3_600_000 }
+
+/**
+ * Where the strip starts, in the hospital's time zone: the clock time for 24
+ * hours ("09:15"), the date for 7 and 90 days ("9 Dec" / "9.12").
+ */
+export function rangeStart(range: AvailabilityRange, now: number, zone: string, locale: StatusLocale): string {
+  const start = new Date(now - RANGE_MS[range])
+  const lang = locale === "bg" ? "bg-BG" : "en-GB"
+  const options: Intl.DateTimeFormatOptions = range === "24h"
+    ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+    : { day: "numeric", month: "short" }
+  try {
+    return start.toLocaleString(lang, { ...options, timeZone: zone })
+  } catch {
+    return start.toLocaleString(lang, { ...options, timeZone: "UTC" })
+  }
+}
+
 export function availabilityStrips(
   rows: readonly { name: string; statuses: readonly ComponentStatus[] }[],
   range: AvailabilityRange,
   locale: StatusLocale,
+  start: { now: number; zone: string } = { now: Date.now(), zone: "Europe/Sofia" },
 ): string {
-  const caption: Record<AvailabilityRange, [string, string, string, string]> = {
-    "24h": ["24 hours ago", "Преди 24 часа", "15-minute blocks", "блокове по 15 минути"],
-    "7d": ["7 days ago", "Преди 7 дни", "hourly blocks", "блокове по час"],
-    "90d": ["90 days ago", "Преди 90 дни", "daily blocks", "блокове по ден"],
+  const caption: Record<AvailabilityRange, [string, string]> = {
+    "24h": ["15-minute blocks", "блокове по 15 минути"],
+    "7d": ["hourly blocks", "блокове по час"],
+    "90d": ["daily blocks", "блокове по ден"],
   }
   const known = (statuses: readonly ComponentStatus[]) => statuses.filter(status => status !== "unknown" && status !== "not-configured")
   const percent = (statuses: readonly ComponentStatus[]) => {
@@ -504,8 +524,9 @@ export function availabilityStrips(
     const value = 100 - lost / seen.length * 100
     return `${value === 100 ? "100" : value.toFixed(value > 99.9 ? 2 : 1)} %`
   }
-  const [from, fromBg, unit, unitBg] = caption[range]
-  return `<div class="avail">${rows.map(row => `<div class="avail-row"><div class="avail-name"><span>${escapeHtml(row.name)}</span><b>${escapeHtml(percent(row.statuses))}</b></div><div class="strip" style="--n:${row.statuses.length}" role="img" aria-label="${escapeHtml(row.name)}: ${escapeHtml(percent(row.statuses))}">${row.statuses.map(status => `<i class="${DOT[status] ?? "off"}"></i>`).join("")}</div></div>`).join("")}<div class="axis" aria-hidden="true"><span>${localize(locale, from, fromBg)}</span><span>${localize(locale, unit, unitBg)}</span><span>${localize(locale, "now", "сега")}</span></div></div>`
+  const [unit, unitBg] = caption[range]
+  const from = rangeStart(range, start.now, start.zone, locale)
+  return `<div class="avail">${rows.map(row => `<div class="avail-row"><div class="avail-name"><span>${escapeHtml(row.name)}</span><b>${escapeHtml(percent(row.statuses))}</b></div><div class="strip" style="--n:${row.statuses.length}" role="img" aria-label="${escapeHtml(row.name)}: ${escapeHtml(percent(row.statuses))}">${row.statuses.map(status => `<i class="${DOT[status] ?? "off"}"></i>`).join("")}</div></div>`).join("")}<div class="axis" aria-hidden="true"><span>${escapeHtml(from)}</span><span>${localize(locale, unit, unitBg)}</span><span>${localize(locale, "now", "сега")}</span></div></div>`
 }
 
 type MapState = "good" | "warn" | "bad" | "off"

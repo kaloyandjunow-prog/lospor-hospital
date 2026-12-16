@@ -66,6 +66,7 @@ import {
   offhostDestinationFromForm,
   readMaintenanceAgentSignal,
   readOffhostSignal,
+  CLOCK_ZONE_KEY,
   readSiteConfigSignal,
   readSupportBundle,
   generateEscrowPassphrase,
@@ -686,7 +687,7 @@ export function createStatusApp({
     return context.html(renderOverview(dashboard, attention, goLive, locale, kind, now()))
   })
 
-  app.get("/status/services", context => {
+  app.get("/status/services", async context => {
     const locale = currentLocale(context)
     const kind = auth.validateSessionKind(getCookie(context, COOKIE_NAME))
     if (!kind) return context.html(renderLogin(null, Boolean(db.getAuth()), locale))
@@ -697,7 +698,9 @@ export function createStatusApp({
     const statuses = range === "24h"
       ? db.availabilityWindow(components, now(), 24 * 3_600_000, 15 * 60_000)
       : range === "7d" ? db.availabilityWindow(components, now(), 7 * 24 * 3_600_000, 3_600_000) : {}
-    return context.html(renderServices(dashboard, { range, statuses }, locale, kind))
+    // The strip's start is written in the hospital's time zone, as the clock page shows it.
+    const zone = (await readSiteConfigSignal(config.updateStateDir))?.settings[CLOCK_ZONE_KEY]?.value || "Europe/Sofia"
+    return context.html(renderServices(dashboard, { range, statuses }, locale, kind, { now: now(), zone }))
   })
 
   app.get("/status/configure", context => {

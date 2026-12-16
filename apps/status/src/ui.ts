@@ -3359,7 +3359,7 @@ export function renderOverview(
 }
 
 /** How each part has worked, over 24 hours, 7 days or 90 days, and what happened. */
-export function renderServices(data: DashboardData, window: ServiceWindow, locale: StatusLocale, audience: StatusNavAudience): string {
+export function renderServices(data: DashboardData, window: ServiceWindow, locale: StatusLocale, audience: StatusNavAudience, start?: { now: number; zone: string }): string {
   const fallback = localize(locale, "Operational state recorded by the appliance monitor.", "Работно състояние според наблюдението на сървъра.")
   const checks = data.components.length
     ? `<ul class="rows">${data.components.map(component => `<li class="component"><div class="component-head"><div><div class="component-name">${escapeHtml(componentLabel(component, locale))}</div><div class="component-detail">${escapeHtml(codeMessage(component.code, locale, fallback))}</div></div><div class="state ${component.status}">${statusLabel(component.status, locale)}</div></div></li>`).join("")}</ul>`
@@ -3367,7 +3367,7 @@ export function renderServices(data: DashboardData, window: ServiceWindow, local
   return page(
     localize(locale, "Services and events", "Състояние"),
     `<div class="shell">${statusHeader("/status/", locale, audience, "")}<main>
-      <section class="section"><div class="sec-head"><h2 id="svc-availability">${localize(locale, "Availability", "Достъпност")}</h2>${rangeSwitch(window.range, "/status/services", locale)}</div><div class="card pad">${availabilityStrips(windowRows(data, window, locale), window.range, locale)}</div></section>
+      <section class="section"><div class="sec-head"><h2 id="svc-availability">${localize(locale, "Availability", "Достъпност")}</h2>${rangeSwitch(window.range, "/status/services", locale)}</div><div class="card pad">${availabilityStrips(windowRows(data, window, locale), window.range, locale, start)}</div></section>
       <section class="section"><h2 id="svc-checks">${localize(locale, "Checks", "Проверки")}</h2><div class="card">${checks}</div></section>
       <section class="section"><h2 id="svc-incidents">${localize(locale, "Incident history", "Инциденти")}</h2><div class="card">${data.incidents.length ? `<ol class="timeline">${data.incidents.map(item => incidentItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No incidents have been recorded.", "Няма записани инциденти.")}</div>`}</div></section>
       <section class="section"><h2 id="svc-events">${localize(locale, "Recent operational events", "Последни събития")}</h2><div class="card">${data.events.length ? `<ol class="timeline">${data.events.map(item => eventItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No operational events require attention.", "Няма събития, които изискват внимание.")}</div>`}</div></section>
