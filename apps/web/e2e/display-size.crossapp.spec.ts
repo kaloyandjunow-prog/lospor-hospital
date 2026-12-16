@@ -16,13 +16,21 @@ test("at 130% the phone app reflows to fit, intraop and postop included", async 
   expect(created.status(), await created.text()).toBe(201)
   const { id } = await created.json()
   const phone = await browser.newContext({ baseURL: PWA_BASE, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2.625 })
+  const setUiScale = async (uiScale: number) => {
+    const saved = await phone.request.patch("/v1/user", {
+      headers: { "Content-Type": "application/json", Origin: PWA_BASE, "X-LOSPOR-Client": "pwa", "X-LOSPOR-Client-Version": "9.3.0-e2e" },
+      data: { preferences: { uiScale } },
+    })
+    expect(saved.ok(), await saved.text()).toBe(true)
+  }
   try {
     const session = await phone.request.post("/v1/auth/session", {
       headers: { "Content-Type": "application/json", Origin: PWA_BASE, "X-LOSPOR-Client": "pwa", "X-LOSPOR-Client-Version": "9.3.0-e2e" },
       data: { email: E2E_MEMBER_A_EMAIL, password: E2E_PASSWORD, locale: "en", deviceLabel: "Playwright phone" },
     })
     expect(session.status(), await session.text()).toBe(200)
-    await phone.addInitScript(() => localStorage.setItem("lospor_ss_lospor_ui_scale", "130"))
+    // The text size follows the account (10.13.0): set there, as Settings does, and put back after.
+    await setUiScale(130)
     const page = await phone.newPage()
     for (const [name, url, ready] of [
       ["postop", `/cases/postop/${id}`, "postop-pill-score"],
@@ -45,6 +53,7 @@ test("at 130% the phone app reflows to fit, intraop and postop included", async 
       if (process.env.DISPLAY_SHOTS_DIR) await page.screenshot({ path: path.join(process.env.DISPLAY_SHOTS_DIR, `phone-130-${name}.png`) })
     }
   } finally {
+    await setUiScale(100).catch(() => {})
     await phone.close()
     await web.request.delete(`/api/cases/${id}`, { headers: JSON_HEADERS })
     await web.close()

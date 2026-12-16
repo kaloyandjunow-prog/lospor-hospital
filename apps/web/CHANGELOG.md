@@ -1,5 +1,27 @@
 # Changelog - LOSPOR Web App
 
+## [10.16.0] - 2026-12-16
+
+Released with Core 10.16.0, API 10.16.0 and PWA 10.16.0.
+
+### Changed
+
+- **Lab units are chosen on a scroll wheel, never typed.** Manual entry (preop and intraop) and the scan review offer only
+  the units the conversion table knows for the test, ours first. A value typed in another unit is stored in ours, with
+  "= 89 g/L" shown beside what was typed; a scanned unit nobody recognised shows in amber until one is chosen, and the
+  row is ticked once it converts. A test with one unit keeps a fixed label.
+
+### Fixed
+
+- **On a phone or tablet, the field being typed in stays above the on-screen keyboard**, and so do the search results
+  under it. Moving to the next field with the keyboard's Next no longer makes the screen jump.
+
+### Dependencies
+
+- Next 16.5.2, next-intl 4.17.3, lucide-react 1.93, tw-animate-css 1.5.
+- semver held at 6.3.2 and 7.8.6 (GHSA-rfgr-cjwv-66j6, build tools only). glob inside next-pwa's workbox stays: its only
+  fix is a major next-pwa upgrade; build time only.
+
 ## [10.15.2] - 2026-12-13
 
 Released with Mobile 10.15.2 and API 10.15.2; Core stays at 10.15.0.
