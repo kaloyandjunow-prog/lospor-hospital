@@ -1,5 +1,19 @@
 # Changelog - LOSPOR Web App
 
+## [10.17.0] - 2026-12-17
+
+Released with Core 10.17.0, API 10.17.0 and PWA 10.17.0.
+
+### Changed
+
+- **A congenital heart defect (Q20–Q26) is suggested as an ASA II reason** (Core rules 2026.12.1).
+- **Tobacco, alcohol and substances are not asked of a child under 12** (API catalogue).
+
+### Dependencies
+
+- Vite 8.4.4 in the test tools (GHSA-p4f5-76q4-ffq7, development only). glob inside next-pwa's workbox stays: its only
+  fix is a major next-pwa upgrade; build time only.
+
 ## [10.16.0] - 2026-12-16
 
 Released with Core 10.16.0, API 10.16.0 and PWA 10.16.0.
