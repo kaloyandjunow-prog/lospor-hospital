@@ -19,7 +19,7 @@ import {
  * read on top of the configuration in use: what the form does not show is
  * sent back as it is.
  */
-export const PREOP_SECTIONS_PARTS = ["sections", "postop", "orders", "specialties"] as const
+export const PREOP_SECTIONS_PARTS = ["sections", "postop", "orders", "specialties", "questionnaire"] as const
 export type PreopSectionsPart = typeof PREOP_SECTIONS_PARTS[number]
 
 export function isPreopSectionsPart(value: unknown): value is PreopSectionsPart {
@@ -165,11 +165,12 @@ export function preopSectionsUpdateFromForm(
     if (part === "sections" && sections.diagnosesFreeText) {
       next.diagnosesFreeText = ticked(body, "diagnoses_free_text")
     }
-    if (part === "sections" && sections.patientQuestionnaire) {
-      next.patientQuestionnaire = ticked(body, "patient_questionnaire")
-    }
     const fasting = sections.fasting?.[population]
     if (part === "sections" && fasting) next.fastingMinimumHours = fastingHoursFromForm(fasting.categories, body)
+  } else if (part === "questionnaire") {
+    // The patient questionnaire has a section of its own (1.24.0); the rest is sent back as it is.
+    if (!sections.patientQuestionnaire) throw new PreopSectionsFormError("INVALID_CONTROL_REQUEST")
+    next.patientQuestionnaire = ticked(body, "patient_questionnaire")
   } else if (part === "orders") {
     next.orderOptions = orderRows(current, body, newKey)
   } else {

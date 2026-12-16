@@ -16,20 +16,27 @@ const withQuestionnaire = (url: string | null) => {
 }
 
 describe("the patient questionnaire in Status (1.24.0)", () => {
-  it("is a switch per population, off unless ticked, sent only from the sections form", () => {
+  it("is a section of its own, with a switch per population saved on its own, off unless ticked", () => {
     const html = renderPreopSectionsEditor(withQuestionnaire(URL), "bg")
-    expect(html).toMatch(/name="patient_questionnaire" value="true" checked data-testid="patient-questionnaire-box-ADULT"/)
-    expect(html).toMatch(/name="patient_questionnaire" value="true" {2}data-testid="patient-questionnaire-box-PEDIATRIC"/)
+    const own = html.slice(html.indexOf('id="preop-questionnaire"'))
+    expect(html.indexOf('id="preop-questionnaire"')).toBeGreaterThan(html.indexOf('id="preop-sections"'))
+    expect(own).toMatch(/name="patient_questionnaire" value="true" checked data-testid="patient-questionnaire-box-ADULT"/)
+    expect(own).toMatch(/name="patient_questionnaire" value="true" {2}data-testid="patient-questionnaire-box-PEDIATRIC"/)
+    expect(own).toContain('name="part" value="questionnaire"')
     expect(preopSectionsShape(withQuestionnaire(URL))).toBe(true)
-    expect(preopSectionsUpdateFromForm(withQuestionnaire(URL), "ADULT", "sections", { patient_questionnaire: "true" }, REASON).patientQuestionnaire).toBe(true)
-    expect(preopSectionsUpdateFromForm(withQuestionnaire(URL), "ADULT", "sections", {}, REASON).patientQuestionnaire).toBe(false)
-    expect(preopSectionsUpdateFromForm(withQuestionnaire(URL), "ADULT", "orders", {}, REASON).patientQuestionnaire).toBeUndefined()
+    const saved = preopSectionsUpdateFromForm(withQuestionnaire(URL), "ADULT", "questionnaire", {}, REASON)
+    expect(saved.patientQuestionnaire).toBe(false)
+    // The sections are sent back as they are, not as unticked.
+    expect(saved.sections).toEqual(withQuestionnaire(URL).configs.ADULT!.sections)
+    expect(preopSectionsUpdateFromForm(withQuestionnaire(URL), "ADULT", "questionnaire", { patient_questionnaire: "true" }, REASON).patientQuestionnaire).toBe(true)
+    // The sections form no longer carries it.
+    expect(preopSectionsUpdateFromForm(withQuestionnaire(URL), "ADULT", "sections", { patient_questionnaire: "true" }, REASON).patientQuestionnaire).toBeUndefined()
   })
 
   it("is not shown while the API does not offer it (before the 10.17.0 API is vendored)", () => {
     const sections = preopSectionsFixture()
-    expect(renderPreopSectionsEditor(sections, "bg")).not.toContain("patient_questionnaire")
-    expect(preopSectionsUpdateFromForm(sections, "ADULT", "sections", { patient_questionnaire: "true" }, REASON).patientQuestionnaire).toBeUndefined()
+    expect(renderPreopSectionsEditor(sections, "bg")).not.toContain("preop-questionnaire")
+    expect(() => preopSectionsUpdateFromForm(sections, "ADULT", "questionnaire", { patient_questionnaire: "true" }, REASON)).toThrow()
   })
 
   it("shows the ward's QR code and the sheet to print only while a population has it on", () => {
