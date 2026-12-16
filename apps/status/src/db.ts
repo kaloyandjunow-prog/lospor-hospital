@@ -1470,16 +1470,22 @@ export class StatusDatabase {
    * Read only: unlike statusAdminSessionPrincipal it neither extends nor
    * ends the session, so assets and polls asking for it keep no one signed in.
    */
-  statusAdminDisplayForSession(tokenHash: string, now: number): { theme: string; palette: string } | null {
+  statusAdminDisplayForSession(tokenHash: string, now: number): { theme: string | null; palette: string | null; name: string } | null {
+    // The name too (1.23), for the profile menu; theme and colours only once they were saved.
     const row = this.sqlite.prepare(`
-      SELECT d.theme, d.palette
+      SELECT d.theme, d.palette, a.display_name AS name
       FROM status_admin_sessions s
       JOIN status_admins a ON a.id = s.admin_id
-      JOIN status_admin_display d ON d.admin_id = s.admin_id
+      LEFT JOIN status_admin_display d ON d.admin_id = s.admin_id
       WHERE s.token_hash = ? AND a.state = 'ACTIVE' AND s.expires_at > ?
         AND s.last_seen_at + 1800000 > ? AND s.credential_generation = a.generation
-    `).get(tokenHash, now, now) as { theme: string; palette: string } | undefined
-    return row ? { theme: row.theme, palette: row.palette } : null
+    `).get(tokenHash, now, now) as { theme: string | null; palette: string | null; name: string } | undefined
+    return row ? { theme: row.theme, palette: row.palette, name: row.name } : null
+  }
+
+  /** The administrator's own name, as shown in the list of Status administrators. */
+  setStatusAdminDisplayName(adminId: string, displayName: string, now: number): void {
+    this.sqlite.prepare("UPDATE status_admins SET display_name = ?, updated_at = ? WHERE id = ?").run(displayName, now, adminId)
   }
 
   setStatusAdminDisplay(adminId: string, theme: string, palette: string, now: number): void {

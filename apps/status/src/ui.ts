@@ -448,6 +448,7 @@ export const EVENT_MESSAGE_BG: Record<string, string> = {
   STATUS_ADMIN_ACTIVATED: "Администратор на Status е активиран",
   STATUS_ADMIN_RECOVERY_ISSUED: "Издадена е връзка за възстановяване на администратор на Status",
   STATUS_ADMIN_RECOVERED: "Администратор на Status завърши възстановяване",
+  STATUS_ADMIN_NAME_CHANGED: "Администратор на Status промени името си",
   STATUS_ADMIN_SUSPENDED: "Администратор на Status е блокиран",
   STATUS_TERMINOLOGY_IMPORT_REQUESTED: "Заявено е зареждане на пакет с номенклатури",
   STATUS_TERMINOLOGY_RESUME_REQUESTED: "Заявено е продължаване на зареждането на номенклатури",
@@ -3305,10 +3306,10 @@ export function renderSearch(locale: StatusLocale, audience: StatusNavAudience, 
 }
 
 /** Skin, theme and language, kept in this browser. */
-export function renderPreferences(locale: StatusLocale, audience: StatusNavAudience, saved = false): string {
+export function renderPreferences(locale: StatusLocale, audience: StatusNavAudience, saved = false, name: { value: string; notice?: "saved" | "invalid" } | null = null): string {
   return page(
     localize(locale, "Display settings", "Настройки на изгледа"),
-    `<div class="shell">${statusHeader("/status/", locale, audience, localize(locale, "Display settings", "Настройки на изгледа"))}<main>${preferencesBody(locale, saved)}</main></div>`,
+    `<div class="shell">${statusHeader("/status/", locale, audience, localize(locale, "Display settings", "Настройки на изгледа"))}<main>${preferencesBody(locale, saved, name)}</main></div>`,
     locale,
   )
 }

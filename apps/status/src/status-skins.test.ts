@@ -8,7 +8,7 @@ import type { StatusConfig } from "./config.js"
 import { StatusDatabase } from "./db.js"
 import { totpCode } from "./mfa.js"
 import { renderTerminology, type TerminologyView } from "./ui.js"
-import { NAV_GROUPS, NAV_PATHS, attentionHref, currentItem, withUi } from "./ui-shell.js"
+import { NAV_GROUPS, NAV_PATHS, attentionHref, currentItem, nameInitials, withUi } from "./ui-shell.js"
 import { STATUS_PALETTES, contrast, paletteStyle, paletteTokens } from "./palettes.js"
 
 // A save answers on the form's own address, which is not a page; the menus
@@ -134,6 +134,17 @@ describe("language and theme", () => {
   })
 })
 
+describe("the profile badge", () => {
+  it("shows up to two initials of the administrator's name, and IT without one", () => {
+    expect(nameInitials("Иван Петров")).toBe("ИП")
+    expect(nameInitials("maria  del  carmen lopez")).toBe("ML")
+    expect(nameInitials("Kaloyan")).toBe("K")
+    expect(nameInitials("Initial chief IT administrator")).toBe("IT")
+    expect(nameInitials("  ")).toBe("IT")
+    expect(nameInitials(undefined)).toBe("IT")
+  })
+})
+
 describe("Display settings", () => {
   it("requires a signed-in session", async () => {
     const { app } = setup()
@@ -157,6 +168,34 @@ describe("Display settings", () => {
     expect(set).toContain("HttpOnly")
     const invalid = await app.request("/status/preferences", { method: "POST", headers: headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), body: "theme=neon&locale=bg" })
     expect(invalid.status).toBe(400)
+  })
+
+  it("lets the signed-in administrator change their own name, starting from the one given at installation (1.23)", async () => {
+    const { app, auth, db } = setup()
+    const cookie = await signIn(auth)
+    const form = (body: string, extra: Record<string, string> = {}) => app.request("/status/preferences/name", { method: "POST", headers: { ...headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), ...extra }, body })
+    const page = async (query = "") => (await app.request(`/status/preferences${query}`, { headers: headers({ cookie }) })).text()
+    expect(await page()).toContain('value="Initial chief IT administrator"')
+    expect(await page()).toContain('<span class="avatar" aria-hidden="true">IT</span>')
+    expect((await form("displayName=Mallory", { origin: "https://elsewhere.test" })).status).toBe(403)
+    const saved = await form(`displayName=${encodeURIComponent("  Иван   Петров ")}`)
+    expect(saved.status).toBe(303)
+    expect(saved.headers.get("location")).toBe("/status/preferences?name=saved")
+    expect(await page("?name=saved")).toContain('value="Иван Петров"')
+    expect(await page("?name=saved")).toContain("Name saved.")
+    expect(db.listStatusAdmins(NOW).find(admin => admin.id === "initial-chief")?.displayName).toBe("Иван Петров")
+    // The profile menu shows the name and its initials instead of the fixed "IT".
+    expect(await page()).toContain('<span class="avatar" aria-hidden="true">ИП</span>')
+    expect(await page()).toContain('<div class="who">Иван Петров</div>')
+    // Nothing, or a control character: not saved, and said so.
+    expect((await form("displayName=%20%20")).headers.get("location")).toBe("/status/preferences?name=invalid")
+    expect((await form("displayName=a%00b")).headers.get("location")).toBe("/status/preferences?name=invalid")
+    expect(await page("?name=invalid")).toContain('role="alert"')
+    expect(db.listStatusAdmins(NOW).find(admin => admin.id === "initial-chief")?.displayName).toBe("Иван Петров")
+    // Signed out: the sign-in page, nothing changed.
+    const anonymous = await app.request("/status/preferences/name", { method: "POST", headers: headers({ "content-type": "application/x-www-form-urlencoded" }), body: "displayName=Mallory" })
+    expect(await anonymous.text()).toContain("Sign in")
+    expect(db.listStatusAdmins(NOW).find(admin => admin.id === "initial-chief")?.displayName).toBe("Иван Петров")
   })
 
   it("offers no layout choice, in either language", async () => {

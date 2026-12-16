@@ -25,7 +25,7 @@ export const STATUS_THEMES = ["system", "light", "dark"] as const
 export type StatusTheme = typeof STATUS_THEMES[number]
 export type StatusAudience = "password" | "recovery"
 
-export type UiContext = { skin: StatusSkin; theme: StatusTheme; palette?: StatusPalette; path: string }
+export type UiContext = { skin: StatusSkin; theme: StatusTheme; palette?: StatusPalette; path: string; name?: string }
 
 const store = new AsyncLocalStorage<UiContext>()
 
@@ -147,7 +147,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 ]
 
 export const EXTRA_PAGES: readonly NavItem[] = [
-  { id: "preferences", path: "/status/preferences", en: "Display settings", bg: "Настройки на изгледа", descEn: "Light or dark, colours and language. Light or dark and colours follow the profile.", descBg: "Светъл или тъмен режим, цветове и език. Темата и цветовете следват профила.", noteEn: "Light or dark and colours follow the profile; the language applies in this browser.", noteBg: "Темата и цветовете следват профила, а езикът важи за този браузър.", kw: "theme тема dark тъмен light светъл colour color palette цвят цветове палитра", sections: [{ id: "pref-theme", en: "Light or dark", bg: "Тема" }, { id: "pref-palette", en: "Colours", bg: "Цветове" }, { id: "pref-language", en: "Language", bg: "Език" }, { id: "about-title", en: "About", bg: "За системата" }], audiences: BOTH },
+  { id: "preferences", path: "/status/preferences", en: "Display settings", bg: "Настройки на изгледа", descEn: "Name, light or dark, colours and language. Light or dark and colours follow the profile.", descBg: "Име, светъл или тъмен режим, цветове и език. Темата и цветовете следват профила.", noteEn: "Light or dark and colours follow the profile; the language applies in this browser.", noteBg: "Темата и цветовете следват профила, а езикът важи за този браузър.", kw: "theme тема dark тъмен light светъл colour color palette цвят цветове палитра name име фамилия", sections: [{ id: "pref-name", en: "Name", bg: "Име" }, { id: "pref-theme", en: "Light or dark", bg: "Тема" }, { id: "pref-palette", en: "Colours", bg: "Цветове" }, { id: "pref-language", en: "Language", bg: "Език" }, { id: "about-title", en: "About", bg: "За системата" }], audiences: BOTH },
   { id: "search", path: "/status/search", en: "Search", bg: "Търсене", descEn: "Pages, sections and settings, by name.", descBg: "Страници, раздели и настройки по име.", audiences: BOTH },
   { id: "configure", path: "/status/configure", en: "Configure", bg: "Настройки", descEn: "Every setting, grouped by what it is for.", descBg: "Всички настройки, групирани по предназначение.", audiences: BOTH },
 ]
@@ -247,11 +247,20 @@ const navIcon = (id: string) => NAV_ICONS[id]
 
 // ── headers ───────────────────────────────────────────────────────────────────
 
+/** Up to two initials of a name, for the profile badge (1.23); the fixed "IT" when there is no usable name. */
+export function nameInitials(name: string | undefined): string {
+  const words = (name ?? "").trim().split(/\s+/u).filter(word => /^\p{L}/u.test(word))
+  if (words.length === 0 || name === "Initial chief IT administrator") return "IT"
+  const letters = words.length === 1 ? [words[0]] : [words[0], words[words.length - 1]]
+  return letters.map(word => [...word][0].toLocaleUpperCase()).join("")
+}
+
 function profileMenu(locale: StatusLocale, audience: StatusAudience, languageForm: string): string {
+  const name = ui().name
   const who = audience === "recovery"
     ? localize(locale, "Console recovery session", "Сесия за възстановяване от конзолата")
-    : localize(locale, "Appliance administrator", "Администратор на системата")
-  return `<details class="profile"><summary><span class="avatar" aria-hidden="true">${audience === "recovery" ? "R" : "IT"}</span><span class="sr-only">${localize(locale, "Profile and display settings", "Профил и настройки на изгледа")}</span></summary><div class="profile-menu"><div class="who">${escapeHtml(who)}</div><a href="/status/preferences">${localize(locale, "Display settings", "Настройки на изгледа")}</a>${languageForm}<form class="logout" method="post" action="/status/logout"><button type="submit">${localize(locale, "Sign out", "Изход")}</button></form></div></details>`
+    : name && name !== "Initial chief IT administrator" ? name : localize(locale, "Appliance administrator", "Администратор на системата")
+  return `<details class="profile"><summary><span class="avatar" aria-hidden="true">${audience === "recovery" ? "R" : escapeHtml(nameInitials(name))}</span><span class="sr-only">${localize(locale, "Profile and display settings", "Профил и настройки на изгледа")}</span></summary><div class="profile-menu"><div class="who">${escapeHtml(who)}</div><a href="/status/preferences">${localize(locale, "Display settings", "Настройки на изгледа")}</a>${languageForm}<form class="logout" method="post" action="/status/logout"><button type="submit">${localize(locale, "Sign out", "Изход")}</button></form></div></details>`
 }
 
 function pageTitle(locale: StatusLocale, fallback: string): string {
@@ -376,7 +385,17 @@ export function losporLogo(label: string): string {
 
 
 
-export function preferencesBody(locale: StatusLocale, saved: boolean): string {
+/** The signed-in administrator's own name (1.23): its own form, so a name and the display choices are saved apart. */
+function nameSection(locale: StatusLocale, name: { value: string; notice?: "saved" | "invalid" }): string {
+  const notice = name.notice === "saved"
+    ? `<div class="notice" role="status">${localize(locale, "Name saved.", "Името е запазено.")}</div>`
+    : name.notice === "invalid"
+      ? `<div class="error" role="alert">${localize(locale, "The name was not saved: 1 to 160 characters, without control characters.", "Името не е запазено: от 1 до 160 знака, без служебни символи.")}</div>`
+      : ""
+  return `<section class="section" aria-labelledby="pref-name">${notice}<h2 id="pref-name">${localize(locale, "Name", "Име")}</h2><form class="prefs" method="post" action="/status/preferences/name"><label for="status-own-name">${localize(locale, "First and family name", "Име и фамилия")}</label><input id="status-own-name" name="displayName" maxlength="160" autocomplete="name" required value="${escapeHtml(name.value)}"><p class="hint">${localize(locale, "Shown in the list of Status administrators.", "Показва се в списъка с администратори на Status.")}</p><button type="submit">${localize(locale, "Save name", "Запазване на името")}</button></form></section>`
+}
+
+export function preferencesBody(locale: StatusLocale, saved: boolean, name: { value: string; notice?: "saved" | "invalid" } | null = null): string {
   const { theme, palette: chosen = DEFAULT_PALETTE } = ui()
   const paletteChoice = (id: StatusPalette) => {
     const spec = PALETTES[id]
@@ -384,7 +403,7 @@ export function preferencesBody(locale: StatusLocale, saved: boolean): string {
     return `<label class="choice palette${on ? " on" : ""}"><input type="radio" name="palette" value="${id}"${on ? " checked" : ""}><span class="swatch" aria-hidden="true" style="--sw-light:${spec.accentLight};--sw-dark:${spec.accentDark}"></span><span><b>${escapeHtml(localize(locale, spec.en, spec.bg))}</b></span></label>`
   }
   const themeText: Record<StatusTheme, [string, string]> = { system: ["Like this computer", "Като компютъра"], light: ["Light", "Светъл"], dark: ["Dark", "Тъмен"] }
-  return `${saved ? `<div class="notice" role="status">${localize(locale, "Saved. Light or dark and colours follow the profile on every computer; the language applies in this browser.", "Запазено. Темата и цветовете следват профила на всеки компютър, а езикът важи за този браузър.")}</div>` : ""}<form class="prefs" method="post" action="/status/preferences">
+  return `${name ? nameSection(locale, name) : ""}${saved ? `<div class="notice" role="status">${localize(locale, "Saved. Light or dark and colours follow the profile on every computer; the language applies in this browser.", "Запазено. Темата и цветовете следват профила на всеки компютър, а езикът важи за този браузър.")}</div>` : ""}<form class="prefs" method="post" action="/status/preferences">
     <section class="section"><h2 id="pref-theme">${localize(locale, "Light or dark", "Тема")}</h2><div class="choices compact">${STATUS_THEMES.map(id => `<label class="choice${id === theme ? " on" : ""}"><input type="radio" name="theme" value="${id}"${id === theme ? " checked" : ""}><span><b>${escapeHtml(localize(locale, themeText[id][0], themeText[id][1]))}</b></span></label>`).join("")}</div></section>
     <section class="section"><h2 id="pref-palette">${localize(locale, "Colours", "Цветове")}</h2><div class="choices compact">${STATUS_PALETTES.map(paletteChoice).join("")}</div></section>
     <section class="section"><h2 id="pref-language">${localize(locale, "Language", "Език")}</h2><div class="choices compact">${([["bg", "Български"], ["en", "English"]] as const).map(([id, name]) => `<label class="choice${id === locale ? " on" : ""}"><input type="radio" name="locale" value="${id}"${id === locale ? " checked" : ""}><span><b lang="${id}">${name}</b></span></label>`).join("")}</div></section>

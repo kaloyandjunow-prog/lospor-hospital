@@ -497,6 +497,7 @@ export function createStatusApp({
       theme: parseTheme(profile?.theme) ?? parseTheme(getCookie(context, THEME_COOKIE_NAME)) ?? "system",
       palette: parsePalette(profile?.palette) ?? parsePalette(getCookie(context, PALETTE_COOKIE_NAME)) ?? DEFAULT_PALETTE,
       path: pagePath(new URL(context.req.url)),
+      name: profile?.name,
     }, next)
   })
 
@@ -754,7 +755,24 @@ export function createStatusApp({
     const locale = currentLocale(context)
     const kind = auth.validateSessionKind(getCookie(context, COOKIE_NAME))
     if (!kind) return context.html(renderLogin(null, Boolean(db.getAuth()), locale))
-    return context.html(renderPreferences(locale, kind, context.req.query("saved") === "1"))
+    const name = auth.nameFor(getCookie(context, COOKIE_NAME))
+    const notice = context.req.query("name") === "saved" ? "saved" as const : context.req.query("name") === "invalid" ? "invalid" as const : undefined
+    return context.html(renderPreferences(locale, kind, context.req.query("saved") === "1", name === null ? null : { value: name, notice }))
+  })
+
+  // 1.23: the signed-in administrator's own name.
+  app.post("/status/preferences/name", async context => {
+    const locale = currentLocale(context)
+    if (!sameOrigin(context.req.raw)) return context.text(localize(locale, "Forbidden", "Забранено"), 403)
+    const contentLength = Number(context.req.header("content-length") ?? "0")
+    if (!Number.isFinite(contentLength) || contentLength > 2048) {
+      return context.text(localize(locale, "Invalid request", "Невалидна заявка"), 400)
+    }
+    const body = await context.req.parseBody().catch(() => ({}))
+    const record = isRecord(body) ? body : {}
+    const result = auth.renameSelf(getCookie(context, COOKIE_NAME), typeof record.displayName === "string" ? record.displayName : "")
+    if (result === "signed-out") return context.html(renderLogin(null, Boolean(db.getAuth()), locale))
+    return context.redirect(`/status/preferences?name=${result === "invalid" ? "invalid" : "saved"}`, 303)
   })
 
   app.post("/status/preferences", async context => {
