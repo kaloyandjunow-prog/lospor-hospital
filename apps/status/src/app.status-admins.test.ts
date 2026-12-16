@@ -147,7 +147,7 @@ describe("Status administrator browser workflows", () => {
     expect(invitation.response.status).toBe(201)
     expect(invitation.response.headers.get("cache-control")).toContain("no-store")
     expect(invitation.body).toContain("#statusAdminToken=")
-    expect(invitation.body).toContain("показва само веднъж")
+    expect(invitation.body).toContain("Показва се само веднъж")
     expect(invitation.body).not.toContain("Initial password phrase1!")
     expect(JSON.stringify({
       links: db.sqlite.prepare("SELECT * FROM status_admin_links").all(),

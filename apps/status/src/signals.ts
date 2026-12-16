@@ -81,6 +81,19 @@ export type UpdateAgentSignal = {
   rollbackPolicy?: "service-compatible" | "backup-required"
 }
 
+/** What automatic updating is doing or waiting for (Hospital 1.23.0, scripts/auto-update-lib.sh). */
+export const AUTO_UPDATE_STATES = [
+  "off", "current", "busy", "needs-person", "failed", "waiting-for-person", "already-tried",
+  "download", "install", "waiting-for-window", "waiting-for-case", "case-check-failed",
+] as const
+
+export type AutoUpdateSignal = {
+  observedAt: string
+  policy: "manual" | "automatic"
+  state: typeof AUTO_UPDATE_STATES[number]
+  version?: string
+}
+
 export type UpdateAgentInstallationSignal = {
   observedAt: string
   mode: "agent" | "console-only"
@@ -302,6 +315,26 @@ export function parseUpdateSignal(value: unknown, now = Date.now()): UpdateSigna
  * release runs `docker compose down` -- a clock inside a container cannot
  * supervise its own restart. Status can only read what it writes.
  */
+export function parseAutoUpdateSignal(value: unknown, now = Date.now()): AutoUpdateSignal | null {
+  if (!isRecord(value) || !hasExactKeys(value, ["schemaVersion", "signalType", "observedAt", "policy", "state"], ["version"])) return null
+  if (value.schemaVersion !== 1 || value.signalType !== "auto-update" || !validObservedAt(value.observedAt, now)) return null
+  if (value.policy !== "manual" && value.policy !== "automatic") return null
+  if (!(AUTO_UPDATE_STATES as readonly string[]).includes(String(value.state))) return null
+  if (value.version !== undefined && (typeof value.version !== "string" || !RELEASE_VERSION.test(value.version))) return null
+  return {
+    observedAt: value.observedAt as string,
+    policy: value.policy,
+    state: value.state as AutoUpdateSignal["state"],
+    ...(value.version === undefined ? {} : { version: value.version as string }),
+  }
+}
+
+/** The automatic-update signal, beside the agent's own; null when absent, malformed or older than ten minutes. */
+export async function readAutoUpdateSignal(stateDir: string, now = Date.now()): Promise<AutoUpdateSignal | null> {
+  const signal = parseAutoUpdateSignal(await readSignal(join(stateDir, "auto-update.v1.json")), now)
+  return signal && now - Date.parse(signal.observedAt) <= 10 * 60_000 ? signal : null
+}
+
 export function parseUpdateAgentSignal(value: unknown, now = Date.now()): UpdateAgentSignal | null {
   if (!isRecord(value) || !hasExactKeys(
     value,

@@ -72,7 +72,7 @@ describe("the Unusual readings page (10.2.0)", () => {
     const bg = renderReadingsPage(readingsFixture(), "bg")
     expect(bg).toContain("Необичайни показания")
     expect(bg).toContain("Възрастова група")
-    expect(bg).toContain("Плъзгачът задава какъв дял")
+    expect(bg).toContain("Делът от показанията на групата")
     expect(renderReadingsPage(null, "en")).toContain("does not report the readings yet")
   })
 

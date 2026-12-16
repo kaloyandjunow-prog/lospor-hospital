@@ -63,7 +63,7 @@ function IntraopSyncRow({
 // the running clock + start controls, sync state, and last vitals.
 // Presentational — markup moved verbatim from cases/intraop/[id].tsx.
 export function IntraopMonitorHeader({
-  techniquesLabel, procedure, diagnosis, theatre, timeStr, started, elapsedMs,
+  techniquesLabel, procedure, diagnosis, theatre, patientLine, timeStr, started, elapsedMs,
   onStartNow, onStartAt, syncStatusStore, onRetrySync, lastVitals,
 }: {
   techniquesLabel: string
@@ -71,6 +71,8 @@ export function IntraopMonitorHeader({
   diagnosis?: string | null
   /** The operating theatre (10.0.0), when the case has one. */
   theatre?: string | null
+  /** Hospital: "ИЗ № 1234/2026 · ЕГН 800101", while the site shows it; the patient at a glance. */
+  patientLine?: string | null
   timeStr: string
   started: boolean
   elapsedMs: number
@@ -91,6 +93,11 @@ export function IntraopMonitorHeader({
             {techniquesLabel}
             {theatre ? <Text testID="intraop-theatre" style={{ color:colors.textSecondary, letterSpacing:0.4, textTransform:"none" }}>{"  ·  "}{theatre}</Text> : null}
           </Text>
+          {patientLine ? (
+            <Text testID="intraop-patient" style={{ color:colors.textPrimary, fontSize:15, fontWeight:"800", marginTop:3, fontVariant:["tabular-nums"] }} numberOfLines={1}>
+              {patientLine}
+            </Text>
+          ) : null}
           <Text style={{ color:colors.textPrimary, fontSize:16, fontWeight:"700", marginTop:3 }} numberOfLines={1}>
             {procedure}
           </Text>

@@ -18,7 +18,7 @@ if [ "$(id -u)" != 0 ]; then
     exit 1
   fi
   printf '1..0 # SKIP the update agent suite needs root or passwordless sudo to chown the inflight request\n'
-  printf 'SKIPPED: 0 of 16 update agent assertions ran; they still need root or passwordless sudo.\n' >&2
+  printf 'SKIPPED: 0 of 25 update agent assertions ran; they still need root or passwordless sudo.\n' >&2
   exit 0
 fi
 
@@ -49,10 +49,10 @@ if ! command -v flock >/dev/null 2>&1; then
   fi
   printf '1..0 # SKIP the update agent suite needs flock, which %s does not provide\n' \
     "$(uname -s 2>/dev/null || echo this platform)"
-  printf 'SKIPPED: 0 of 16 update agent assertions ran; they still need a host with flock.\n' >&2
+  printf 'SKIPPED: 0 of 25 update agent assertions ran; they still need a host with flock.\n' >&2
   exit 0
 fi
-for name in installed-release-state.sh operator-locale.sh update-pipeline-lib.sh terminology-agent-lib.sh site-config.sh secrets-escrow-lib.sh maintenance-agent-lib.sh update-agent-loop.sh cancel-update-request.sh; do cp "$root/scripts/$name" "$scripts/$name"; done
+for name in installed-release-state.sh operator-locale.sh update-pipeline-lib.sh terminology-agent-lib.sh site-config.sh secrets-escrow-lib.sh maintenance-agent-lib.sh auto-update-lib.sh update-agent-loop.sh cancel-update-request.sh; do cp "$root/scripts/$name" "$scripts/$name"; done
 cat > "$scripts/check-for-update.sh" <<'STUB'
 #!/bin/sh
 printf 'check\tbmanual' >> "$AGENT_CALLS"
@@ -304,6 +304,70 @@ grep -Fxq UPDATE_REQUEST_LOCK_UNSAFE "$work/out" \
 [ -z "$(update_calls)" ] || fail "agent acted while its mutex identity was unsafe"
 rm -f "$work/request-lock-alias"
 ok "agent refuses an unsafe request-mutex inode before reconciliation"
+
+# Automatic updates (auto-update-lib.sh), end to end through the agent: the
+# same requests a person's click writes, under the rules the site agreed to.
+auto_agent() { run_agent env HOSPITAL_UPDATE_WINDOW_START=00:00 HOSPITAL_UPDATE_WINDOW_END=23:59 "$@"; }
+auto_state() { sed -n 's/.*"state":"\([^"]*\)".*/\1/p' "$state/auto-update.v1.json" 2>/dev/null | head -1; }
+published() {
+  printf 'LOSPOR-HOSPITAL-UPDATE-STATUS-V1\t%s\t1.4.0\t%s\tupdate-available\t-\t-\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" > "$home/.data/update-status.tsv"
+}
+printf 'LOSPOR-HOSPITAL-INSTALLED-RELEASE-V1\t1.4.0\t.data/releases/1.4.0/lospor-hospital-1.4.0\t%s\n' "$(printf lock | sha256sum | awk '{print $1}')" > "$home/.data/installed-release.tsv"
+
+reset_state
+rm -f "$home/site.env"
+published 1.4.1
+auto_agent
+[ -z "$(update_calls)" ] || fail "the manual policy downloaded or installed by itself"
+[ "$(auto_state)" = off ] || fail "the manual policy was not reported as off (got: $(auto_state))"
+ok "with the manual policy nothing is downloaded or installed by itself"
+
+reset_state
+printf 'HOSPITAL_UPDATE_POLICY=automatic\n' > "$home/site.env"
+published 1.4.1
+auto_agent
+grep -Eq '^prepare	1\.4\.1	[a-f0-9]{32}$' "$work/calls" || fail "the automatic policy did not download the newer release"
+: > "$work/calls"
+auto_agent
+[ -z "$(update_calls)" ] || fail "an automatic download was tried twice"
+ok "the automatic policy downloads a newer release once"
+
+reset_state
+published 1.4.1
+auto_agent HOSPITAL_AUTO_UPDATE_TEST_PREPARED="1.4.1 service-compatible" HOSPITAL_AUTO_UPDATE_TEST_CASES=1
+[ -z "$(update_calls)" ] && [ "$(auto_state)" = waiting-for-case ] || fail "an install ran with a case in progress (got: $(auto_state))"
+auto_agent HOSPITAL_AUTO_UPDATE_TEST_PREPARED="1.4.1 service-compatible" HOSPITAL_AUTO_UPDATE_TEST_CASES=error
+[ -z "$(update_calls)" ] && [ "$(auto_state)" = case-check-failed ] || fail "an install ran when cases could not be checked (got: $(auto_state))"
+: > "$work/calls"
+auto_agent HOSPITAL_AUTO_UPDATE_TEST_PREPARED="1.4.1 service-compatible" HOSPITAL_AUTO_UPDATE_TEST_CASES=0
+grep -Eq '^apply	1\.4\.1	[a-f0-9]{32}$' "$work/calls" || fail "the release was not installed once no case was in progress"
+: > "$work/calls"
+auto_agent HOSPITAL_AUTO_UPDATE_TEST_PREPARED="1.4.1 service-compatible" HOSPITAL_AUTO_UPDATE_TEST_CASES=0
+[ -z "$(update_calls)" ] || fail "an automatic install was tried twice"
+ok "an install waits while a case is in progress or cannot be checked, then runs once"
+
+reset_state
+published 1.4.1
+auto_agent HOSPITAL_AUTO_UPDATE_TEST_PREPARED="1.4.1 backup-required" HOSPITAL_AUTO_UPDATE_TEST_CASES=0
+[ -z "$(update_calls)" ] && [ "$(auto_state)" = waiting-for-person ] || fail "a release that needs a restore to go back was installed (got: $(auto_state))"
+ok "a release that needs a database restore to go back waits for a person"
+
+reset_state
+published 1.4.1
+run_agent env HOSPITAL_UPDATE_WINDOW_START="$outside_start" HOSPITAL_UPDATE_WINDOW_END="$outside_end" \
+  HOSPITAL_AUTO_UPDATE_TEST_PREPARED="1.4.1 service-compatible" HOSPITAL_AUTO_UPDATE_TEST_CASES=0
+[ -z "$(update_calls)" ] && [ "$(auto_state)" = waiting-for-window ] || fail "an automatic install ran outside the window (got: $(auto_state))"
+ok "automatic installs wait for the update window"
+
+reset_state
+request prepare 88888888888888888888888888888888 1.3.0 "$(now)" none
+published 1.4.1
+auto_agent HOSPITAL_AUTO_UPDATE_TEST_PREPARED="1.4.1 service-compatible" HOSPITAL_AUTO_UPDATE_TEST_CASES=0
+[ "$(update_calls)" = "$(printf 'prepare\t1.3.0\t88888888888888888888888888888888')" ] \
+  || fail "an automatic step ran in the same poll as a person's request"
+rm -f "$home/site.env" "$home/.data/update-status.tsv"
+ok "a person's request is never joined by an automatic step in the same poll"
 
 printf 'update agent tests passed (%s of %s; %s skipped)\n' "$((tests - skipped))" "$tests" "$skipped"
 [ "$skipped" -eq 0 ] \

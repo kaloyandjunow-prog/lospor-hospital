@@ -351,6 +351,14 @@ export class StatusDatabase {
       );
       CREATE INDEX IF NOT EXISTS status_admin_mfa_challenge_expiry
         ON status_admin_mfa_challenges(expires_at, consumed_at);
+      -- Each administrator's light or dark and colours (1.23). Only added:
+      -- an admin with no row keeps what the browser holds.
+      CREATE TABLE IF NOT EXISTS status_admin_display (
+        admin_id TEXT PRIMARY KEY REFERENCES status_admins(id) ON DELETE CASCADE,
+        theme TEXT NOT NULL,
+        palette TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS status_admin_links (
         token_hash TEXT PRIMARY KEY,
         admin_id TEXT NOT NULL REFERENCES status_admins(id) ON DELETE CASCADE,
@@ -1455,6 +1463,36 @@ export class StatusDatabase {
         kind: row.auth_kind as "password" | "recovery",
       }
     })
+  }
+
+  /**
+   * The display choices of the administrator a live session belongs to.
+   * Read only: unlike statusAdminSessionPrincipal it neither extends nor
+   * ends the session, so assets and polls asking for it keep no one signed in.
+   */
+  statusAdminDisplayForSession(tokenHash: string, now: number): { theme: string | null; palette: string | null; name: string } | null {
+    // The name too (1.23), for the profile menu; theme and colours only once they were saved.
+    const row = this.sqlite.prepare(`
+      SELECT d.theme, d.palette, a.display_name AS name
+      FROM status_admin_sessions s
+      JOIN status_admins a ON a.id = s.admin_id
+      LEFT JOIN status_admin_display d ON d.admin_id = s.admin_id
+      WHERE s.token_hash = ? AND a.state = 'ACTIVE' AND s.expires_at > ?
+        AND s.last_seen_at + 1800000 > ? AND s.credential_generation = a.generation
+    `).get(tokenHash, now, now) as { theme: string | null; palette: string | null; name: string } | undefined
+    return row ? { theme: row.theme, palette: row.palette, name: row.name } : null
+  }
+
+  /** The administrator's own name, as shown in the list of Status administrators. */
+  setStatusAdminDisplayName(adminId: string, displayName: string, now: number): void {
+    this.sqlite.prepare("UPDATE status_admins SET display_name = ?, updated_at = ? WHERE id = ?").run(displayName, now, adminId)
+  }
+
+  setStatusAdminDisplay(adminId: string, theme: string, palette: string, now: number): void {
+    this.sqlite.prepare(`
+      INSERT INTO status_admin_display(admin_id, theme, palette, updated_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(admin_id) DO UPDATE SET theme = excluded.theme, palette = excluded.palette, updated_at = excluded.updated_at
+    `).run(adminId, theme, palette, now)
   }
 
   deleteStatusAdminSession(tokenHash: string): void {

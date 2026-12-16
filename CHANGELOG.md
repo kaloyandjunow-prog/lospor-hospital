@@ -1,5 +1,53 @@
 # Changelog - LOSPOR Hospital
 
+## [1.23.0] - 2026-12-16
+
+Core, API, Web and PWA 10.16.0 (were 10.15.0, 10.15.2, 10.15.2 and 10.15.3); Browser 0.11.4 stays. Exchange contract 2.9.4,
+unchanged. **No migration.** Status adds one table of its own (each administrator's display choices), which 1.22.x ignores.
+
+### Added
+
+- **Automatic updates, off by default.** In Status → Site settings, **Install new releases** can be set to
+  **Automatically, in the update window**. The appliance then downloads and installs each new release itself, inside the update
+  window, never while a case is in progress, and only a release that can go back without restoring the database; any other is
+  downloaded and waits for **Apply**. Each release is tried once. The release page says what it is doing or waiting for. This
+  takes effect from 1.23.0 onwards: updating to 1.23.0 itself is still done by hand.
+- **Status: a search box** that finds every page, tab, section and field, and opens the page at that field. The menu is one
+  side menu with each page's sections under it; Clinical settings, Institutional settings and Login options are its groups.
+- **Status: each administrator can change their own name**, and their initials show on the profile badge.
+- **Status: light or dark and sixteen colour palettes**, kept per administrator. The other menu layouts are removed.
+- **PWA, intraop: the patient's ИЗ № and the first six digits of the ЕГН in the header**, when the hospital shows them.
+- **PWA, intraop (newer layout): one search on top of a row's panel.** It finds medications, infusions, fluids, agents, events,
+  complications, FGF, jet and shock. A number after a name gives ready-made entries ("nor 8": 8 mcg, 8 mcg/kg/min or 8 mL/hr);
+  a tap opens that item's sheet with the value filled in, and its Add button still confirms.
+- **Five laboratory tests**: neutrophils, lymphocytes, monocytes and eosinophils as absolute counts, and prothrombin activity
+  (Quick %). HbA1c in mmol/mol, D-dimer marked FEU and liver enzymes in µkat/L are converted to the units used here.
+
+### Changed
+
+- **Lab units are chosen on a scroll wheel, never typed**, in the web app and the PWA; a value entered in another unit is
+  converted and kept beside what was typed. On the PWA a scanned row's test is chosen from the list.
+- **The newer intraop layout is the default** for accounts that have not chosen one; the classic one stays in Appearance.
+- Status: the hospital time zone is a drop-down; availability strips start at a time or date; shorter, impersonal wording in
+  English and Bulgarian.
+
+### Fixed
+
+- **On phones and tablets the field being typed in stays above the on-screen keyboard**, with its search results; the keyboard's
+  Enter moves to the next field, and moving between fields no longer makes the screen jump.
+
+### Security
+
+- Caddy is built with Go 1.26.12 and golang.org/x/net 0.64.0 (CVE-2026-97044, -97047, -97048, -97049, -97053).
+- PostgreSQL image: passwd and login.defs 1:4.17.5-0+deb13u1 (CVE-2026-150246; Debian packages as of 2026-12-16).
+- Accepted without a fix: dpkg CVE-2026-91094 in the PostgreSQL image (Debian 13 has no fixed dpkg; only unpacking crafted
+  source packages is affected, which the appliance never does) and go-jose/v3 CVE-2026-116587 in Caddy, both until 2027-01-31.
+
+### Upstream
+
+Vendored from Core, API, Web and PWA 10.16.0. The web app's cross-app test helper was merged by hand (the appliance signs in by
+username and waits for its own case-ready marker).
+
 ## [1.22.2] - 2026-12-13
 
 PWA 10.15.3 (was 10.15.2); Core 10.15.0, API and Web 10.15.2 and Browser 0.11.4 stay. Exchange contract 2.9.4, unchanged. **No migration.**

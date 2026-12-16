@@ -1,5 +1,30 @@
 # Changelog - LOSPOR Core
 
+## [10.16.0] - 2026-12-16
+
+Released with API 10.16.0, Web 10.16.0 and PWA 10.16.0.
+
+### Added
+
+- **Five laboratory tests**: Neutrophils, Lymphocytes, Monocytes and Eosinophils as absolute counts (×10⁹/L), and
+  Prothrombin activity (Quick, %). A report prints both the % and the count of a differential, and PT in seconds or as
+  Quick %; each now has its own field instead of being refused. LOINC and NHIS CL024 codes and name aliases included.
+- **Unit conversions**: HbA1c from IFCC mmol/mol to NGSP % (master equation, with an offset, also applied to reference
+  bounds); D-dimer in µg/L, ng/mL or µg/mL **only when FEU is printed**; ALT, AST, ALP, GGT, CK and CK-MB from µkat/L
+  (×60). A D-dimer without FEU and urea in mg/dL are still never converted.
+- **Entering a value in another unit** (`@lospor/core/lab-unit-conversion`): `labUnitOptions` lists ours first, then
+  every unit the table converts from; `withLabEntry` stores our unit and keeps what was typed as the reported value;
+  `scannedShown`, `withScannedEntry` and `scannedToResult` do the same for a scan review row.
+
+### Changed
+
+- **The newer intraop layout is the default** for a device that has not chosen one. A device that chose the classic
+  layout keeps it.
+
+### Dependencies
+
+- ESLint 10.17 and typescript-eslint 8.76; semver held at 7.8.6 (GHSA-rfgr-cjwv-66j6). Development only.
+
 ## [10.15.0] - 2026-12-12
 
 Released with API 10.15.0, Web 10.15.0 and PWA 10.15.0.

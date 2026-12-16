@@ -22,7 +22,9 @@ export type LabConversion =
    * converting the value alone leaves 89 g/L sitting against a 12-17.5 g/dL
    * range, where a profoundly anaemic result reads as high.
    */
-  | { status: "converted"; value: number; unit: string; scale: number; sourceValue: number; sourceUnit: string; factorApplied: string }
+  // `offset` is added after scaling, for the one conversion that is not a pure
+  // factor (HbA1c, IFCC mmol/mol to NGSP %). Absent means 0.
+  | { status: "converted"; value: number; unit: string; scale: number; offset?: number; sourceValue: number; sourceUnit: string; factorApplied: string }
   | { status: "already-canonical"; value: number; unit: string; scale: 1; sourceValue: number; sourceUnit: string }
   | { status: "unknown-unit"; sourceValue: number; sourceUnit: string; canonicalUnit: string }
   | { status: "unknown-test"; sourceValue: number; sourceUnit: string }
@@ -74,7 +76,7 @@ function normaliseUnit(unit: string): string {
     .replace(/^m\/ul$/, "10*6/ul")
 }
 
-type Rule = { from: string; factor: number; describe: string }
+type Rule = { from: string; factor: number; offset?: number; describe: string }
 
 /**
  * Accepted source units per test, and how to reach the canonical unit.
@@ -110,11 +112,22 @@ const RULES: Record<string, Rule[]> = {
   "Erythrocytes (RBC)": [{ from: "10*6/ul", factor: 1, describe: "10⁶/µL = 10¹²/L" }],
   "Leucocytes (WBC)": [{ from: "10*3/ul", factor: 1, describe: "10³/µL = 10⁹/L" }],
   Platelets: [{ from: "10*3/ul", factor: 1, describe: "10³/µL = 10⁹/L" }],
+  "Neutrophils (absolute)": [{ from: "10*3/ul", factor: 1, describe: "10³/µL = 10⁹/L" }],
+  "Lymphocytes (absolute)": [{ from: "10*3/ul", factor: 1, describe: "10³/µL = 10⁹/L" }],
+  "Monocytes (absolute)": [{ from: "10*3/ul", factor: 1, describe: "10³/µL = 10⁹/L" }],
+  "Eosinophils (absolute)": [{ from: "10*3/ul", factor: 1, describe: "10³/µL = 10⁹/L" }],
   MCHC: [{ from: "g/dl", factor: 10, describe: "g/dL x 10" }],
   MCV: [{ from: "um3", factor: 1, describe: "µm³ = fL" }],
 
   // Coagulation.
   Fibrinogen: [{ from: "mg/dl", factor: 0.01, describe: "mg/dL x 0.01" }],
+  // Only where the report itself prints FEU. A bare µg/L or ng/mL may be D-dimer
+  // units, half the size; see "Deliberately absent" below.
+  "D-dimer": [
+    { from: "ug/l feu", factor: 0.001, describe: "µg/L FEU / 1000" },
+    { from: "ng/ml feu", factor: 0.001, describe: "ng/mL FEU / 1000" },
+    { from: "ug/ml feu", factor: 1, describe: "µg/mL FEU = mg/L FEU" },
+  ],
   "Anti-Xa": [{ from: "kiu/l", factor: 1, describe: "kIU/L = IU/mL" }],
 
   // Electrolytes. mEq/L equals mmol/L only where the ion is monovalent; for
@@ -147,10 +160,19 @@ const RULES: Record<string, Rule[]> = {
   // analytical imprecision, and moving a pinned clinical value for it would be
   // change without improvement.
   Glucose: [{ from: "mg/dl", factor: 1 / 18, describe: "mg/dL / 18" }],
+  // IFCC to NGSP master equation: NGSP % = IFCC mmol/mol x 0.09148 + 2.152.
+  // Affine, so it carries an offset; 48 mmol/mol is the 6.5 % diagnostic line.
+  // @see https://www.ngsp.org/ifccngsp.asp
+  HbA1c: [{ from: "mmol/mol", factor: 0.09148, offset: 2.152, describe: "mmol/mol x 0.09148 + 2.152 (IFCC to NGSP)" }],
   // Urea in mg/dL is deliberately absent: see below.
   "Uric acid": [{ from: "mg/dl", factor: 59.5, describe: "mg/dL x 59.5" }],
   "Total protein": [{ from: "g/dl", factor: 10, describe: "g/dL x 10" }],
   Albumin: [{ from: "g/dl", factor: 10, describe: "g/dL x 10" }],
+  // Catalytic activity in SI: 1 µkat/L = 60 U/L exactly (1 U = 1 µmol/min).
+  "ALT (SGPT)": [{ from: "ukat/l", factor: 60, describe: "µkat/L x 60" }],
+  "AST (SGOT)": [{ from: "ukat/l", factor: 60, describe: "µkat/L x 60" }],
+  ALP: [{ from: "ukat/l", factor: 60, describe: "µkat/L x 60" }],
+  GGT: [{ from: "ukat/l", factor: 60, describe: "µkat/L x 60" }],
   "Total bilirubin": [{ from: "mg/dl", factor: 17.104, describe: "mg/dL x 17.104" }],
   "Direct bilirubin": [{ from: "mg/dl", factor: 17.104, describe: "mg/dL x 17.104" }],
   CRP: [{ from: "mg/dl", factor: 10, describe: "mg/dL x 10" }],
@@ -171,6 +193,8 @@ const RULES: Record<string, Rule[]> = {
     { from: "pg/ml", factor: 1, describe: "pg/mL = ng/L" },
   ],
   BNP: [{ from: "ng/l", factor: 1, describe: "ng/L = pg/mL" }],
+  "CK (Creatine kinase)": [{ from: "ukat/l", factor: 60, describe: "µkat/L x 60" }],
+  "CK-MB": [{ from: "ukat/l", factor: 60, describe: "µkat/L x 60" }],
   "NT-proBNP": [{ from: "ng/l", factor: 1, describe: "ng/L = pg/mL" }],
   Myoglobin: [{ from: "ng/ml", factor: 1, describe: "ng/mL = µg/L" }],
 
@@ -192,16 +216,11 @@ const RULES: Record<string, Rule[]> = {
 /**
  * Deliberately absent, so that a later reader does not add them as oversights.
  *
- * **HbA1c.** NGSP % and IFCC mmol/mol are related by
- * `IFCC = (NGSP − 2.15) × 10.929`, which is affine and not a factor. A `Rule`
- * cannot express it, and forcing one would be wrong across the whole range
- * rather than at the edges. It needs its own shape before it can be safe.
- *
- * **D-dimer.** Reported as fibrinogen-equivalent units or as D-dimer units, a
- * factor of about two apart, and the distinction frequently is not in the unit
- * string at all. Converting on what is printed would silently halve or double a
- * result that rules a pulmonary embolism in or out. It stays unconverted and is
- * shown to the clinician as the laboratory reported it.
+ * **D-dimer without FEU.** Reported as fibrinogen-equivalent units or as
+ * D-dimer units, a factor of about two apart, and the distinction frequently is
+ * not in the unit string at all. Converting a bare µg/L or ng/mL would silently
+ * halve or double a result that rules a pulmonary embolism in or out. Only a
+ * unit that prints FEU is converted; anything else is shown as reported.
  *
  * **Urea in mg/dL.** A US report means BUN (urea nitrogen, x 0.357); a German
  * one often means urea itself (x 0.1665). Both print as plain "mg/dL", 2.14x
@@ -309,11 +328,13 @@ export function convertLabValue(test: string, rawValue: string, rawUnit: string)
     return { status: "unknown-unit", sourceValue: value, sourceUnit: rawUnit, canonicalUnit }
   }
 
+  const offset = rule.offset ?? 0
   return {
     status: "converted",
-    value: round(value * rule.factor),
+    value: round(value * rule.factor + offset),
     unit: canonicalUnit,
     scale: rule.factor,
+    ...(offset ? { offset } : {}),
     sourceValue: value,
     sourceUnit: rawUnit,
     factorApplied: rule.describe,
@@ -345,5 +366,136 @@ export function convertLabBound(
 ): number | undefined {
   if (bound === undefined || !Number.isFinite(bound)) return undefined
   if (conversion.status !== "converted" && conversion.status !== "already-canonical") return bound
-  return round(bound * conversion.scale)
+  const offset = conversion.status === "converted" ? conversion.offset ?? 0 : 0
+  return round(bound * conversion.scale + offset)
+}
+
+// ── Entering a value in another unit (10.16.0) ─────────────────────────────
+
+/**
+ * How each convertible unit is written on screen. The rules hold normalised
+ * spellings; a picker shows these. Units stay in English in every language.
+ */
+const UNIT_LABELS: Record<string, string> = {
+  "g/dl": "g/dL", "mmol/l": "mmol/L", "l/l": "L/L", "10*6/ul": "10⁶/µL", "10*3/ul": "10³/µL",
+  "um3": "µm³", "mg/dl": "mg/dL", "kiu/l": "kIU/L", "meq/l": "mEq/L", "ng/ml": "ng/mL",
+  "ug/l": "µg/L", "pg/ml": "pg/mL", "ng/l": "ng/L", "kpa": "kPa", "uiu/ml": "µIU/mL",
+  "ng/dl": "ng/dL", "ug/l feu": "µg/L FEU", "ng/ml feu": "ng/mL FEU", "ug/ml feu": "µg/mL FEU",
+  "mmol/mol": "mmol/mol", "ukat/l": "µkat/L",
+}
+
+/**
+ * The units a result of this test can be entered in: ours first, then every
+ * unit the table converts from. Empty for a unitless test (INR, pH) and for a
+ * test the library does not have; one entry where there is nothing to choose.
+ */
+export function labUnitOptions(test: string): string[] {
+  const canonical = CANONICAL_UNIT.get(test)
+  if (!canonical) return []
+  const options = [canonical]
+  const seen = new Set([normaliseUnit(canonical)])
+  for (const rule of RULES[test] ?? []) {
+    const key = normaliseUnit(rule.from)
+    // "ratio" is L/L by another name; one of the two is enough to choose from.
+    if (rule.from === "ratio" || seen.has(key)) continue
+    seen.add(key)
+    options.push(UNIT_LABELS[rule.from] ?? rule.from)
+  }
+  return options
+}
+
+/** The option a printed or stored unit is, by spelling-insensitive match; undefined when none. */
+export function matchLabUnitOption(test: string, unit: string | undefined): string | undefined {
+  if (unit === undefined) return undefined
+  const key = normaliseUnit(unit)
+  return labUnitOptions(test).find(option => normaliseUnit(option) === key)
+}
+
+type LabEntryRow = {
+  test: string
+  value: string
+  unit: string
+  reportedValue?: string
+  reportedUnit?: string
+  unconverted?: true
+}
+
+/**
+ * A row with a value typed in one of the test's units.
+ *
+ * The row always stores our unit, so trends, flags and the export read one
+ * scale. What was typed and its unit are kept as the reported value, which is
+ * what the entry field shows back. A value that is not a number cannot be
+ * converted: it keeps the chosen unit and is marked unconverted, never
+ * labelled with ours.
+ */
+export function withLabEntry<T extends LabEntryRow>(row: T, typed: string, unit: string): T {
+  const { reportedValue: _value, reportedUnit: _unit, unconverted: _flag, ...rest } = row
+  const canonical = CANONICAL_UNIT.get(row.test) ?? row.unit
+  if (normaliseUnit(unit) === normaliseUnit(canonical)) {
+    // A report unit that is not one of ours came from an import and stays as
+    // its provenance; a typed one in another of our units is dropped.
+    const fromReport = row.reportedUnit !== undefined && !matchLabUnitOption(row.test, row.reportedUnit)
+    return { ...(fromReport ? row : rest), value: typed, unit: canonical } as T
+  }
+  if (typed.trim() === "") return { ...rest, value: "", unit: canonical, reportedValue: "", reportedUnit: unit } as T
+  const conversion = convertLabValue(row.test, typed, unit)
+  if (conversion.status === "converted" || conversion.status === "already-canonical") {
+    return { ...rest, value: String(conversion.value), unit: conversion.unit, reportedValue: typed, reportedUnit: unit } as T
+  }
+  return { ...rest, value: typed, unit, reportedValue: typed, reportedUnit: unit, unconverted: true } as T
+}
+
+/**
+ * What an entry field shows for a row: the value as typed and its unit when it
+ * was entered in one of the test's other units, otherwise the stored value.
+ */
+export function labEntryShown(row: LabEntryRow): { value: string; unit: string; converted: boolean } {
+  const option = matchLabUnitOption(row.test, row.reportedUnit)
+  const canonical = CANONICAL_UNIT.get(row.test)
+  if (option && row.reportedValue !== undefined && option !== canonical) {
+    return { value: row.reportedValue, unit: option, converted: !row.unconverted && row.reportedValue.trim() !== "" }
+  }
+  return { value: row.value, unit: matchLabUnitOption(row.test, row.unit) ?? row.unit, converted: false }
+}
+
+type ScannedRow = LabEntryRow & { sourceValue?: string; sourceUnit?: string; confident?: boolean }
+
+/**
+ * What a scan review row shows: the value as the report printed it and the
+ * unit it was printed in, our option where the spelling matches one. A unit
+ * that is none of ours is shown as printed, for the clinician to choose.
+ */
+export function scannedShown(row: ScannedRow): { value: string; unit: string; known: boolean; converted: boolean } {
+  const printed = row.sourceUnit ?? row.unit
+  const option = matchLabUnitOption(row.test, printed)
+  const canonical = CANONICAL_UNIT.get(row.test)
+  return {
+    value: row.sourceValue ?? row.value,
+    unit: option ?? printed,
+    known: option !== undefined || (canonical === "" && printed === ""),
+    converted: row.confident !== false && option !== undefined && option !== canonical,
+  }
+}
+
+/** A scan review row after its printed value or unit was corrected: converted again from what is now said was printed. */
+export function withScannedEntry<T extends ScannedRow>(row: T, printedValue: string, printedUnit: string): T {
+  const conversion = convertLabValue(row.test, printedValue, printedUnit)
+  const ok = conversion.status === "converted" || conversion.status === "already-canonical"
+  return {
+    ...row,
+    sourceValue: printedValue,
+    sourceUnit: printedUnit,
+    value: ok ? String(conversion.value) : printedValue,
+    unit: ok ? conversion.unit : printedUnit,
+    confident: ok,
+  }
+}
+
+/** The record row for an accepted scan row: our unit, with what the report printed kept as the reported value. */
+export function scannedToResult<T extends ScannedRow & { conversionStatus?: unknown }>(row: T) {
+  const { sourceValue: _value, sourceUnit: _unit, confident: _confident, conversionStatus: _status, ...rest } = row
+  const shown = scannedShown(row)
+  const canonical = CANONICAL_UNIT.get(row.test)
+  return withLabEntry({ ...rest, value: "", unit: canonical ?? row.unit }, shown.value, shown.unit)
 }

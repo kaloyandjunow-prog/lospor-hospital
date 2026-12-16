@@ -65,6 +65,15 @@ describe("a field going to the middle above the keyboard (10.9.0)", () => {
     }, 20))
   })
 
+  it("moves a field up even when its container has nothing to scroll yet, as on a centred login form (10.16)", () => {
+    setViewport(400)
+    layout(box, field, { content: 800, client: 800, fieldTop: 560 })
+    centreField(field)
+    // Room is added below and the field reaches the middle of the 400 px left above the keyboard.
+    expect(field.getBoundingClientRect().top + 20).toBeCloseTo(200, -1)
+    expect(box.querySelector('[aria-hidden="true"]')).not.toBeNull()
+  })
+
   it("places a search field together with its results: centred while they fit, at the top of what is visible when they do not", () => {
     const group = document.createElement("div")
     group.setAttribute("data-search-field", "true")
@@ -86,6 +95,67 @@ describe("a field going to the middle above the keyboard (10.9.0)", () => {
     height = 520
     centreField(field)
     expect(groupTop - box.scrollTop).toBe(8)
+  })
+
+  it("keeps a search box inside the list of a sheet, below the sheet's title, not at the top of the screen (10.16)", () => {
+    const group = document.createElement("div")
+    group.setAttribute("data-search-field", "true")
+    box.removeChild(field)
+    group.appendChild(field)
+    box.appendChild(group)
+    layout(box, field, { content: 2000, client: 250, fieldTop: 400 })
+    // The sheet's list shows from 150 to 400 px; its title sits above 150.
+    box.getBoundingClientRect = () => ({ top: 150, bottom: 400, height: 250, left: 0, right: 0, width: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    group.getBoundingClientRect = () => ({ top: 400 - box.scrollTop, height: 520, bottom: 0, left: 0, right: 0, width: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    centreField(field)
+    expect(400 - box.scrollTop).toBe(150 + 8)
+  })
+
+  it("puts any field with the Search key at the top of what is visible, leaving the room below for its results (10.16)", () => {
+    field.setAttribute("enterkeyhint", "search")
+    layout(box, field, { content: 2000, client: 800, fieldTop: 1000 })
+    centreField(field)
+    expect(field.getBoundingClientRect().top).toBe(8)
+  })
+
+  it("steps back from something drawn over the field where it landed, such as a list's scroll-up arrow (10.16)", () => {
+    field.setAttribute("enterkeyhint", "search")
+    layout(box, field, { content: 2000, client: 800, fieldTop: 1000 })
+    const arrow = document.createElement("div")
+    arrow.getBoundingClientRect = () => ({ top: 0, bottom: 44, height: 44, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    document.elementFromPoint = ((_x: number, y: number) => (y < 44 ? arrow : field)) as typeof document.elementFromPoint
+    try {
+      centreField(field)
+      // At the top (8 px) it was under the 44 px arrow: moved down to clear it.
+      expect(field.getBoundingClientRect().top).toBe(44 + 8)
+    } finally {
+      delete (document as { elementFromPoint?: unknown }).elementFromPoint
+    }
+  })
+
+  it("leaves a field that is already well inside what is visible where it is, so Next through a form does not jump (10.16)", () => {
+    layout(box, field, { content: 2000, client: 800, fieldTop: 150 })
+    centreField(field)
+    expect(box.scrollTop).toBe(0)
+    // Near the bottom edge of the 400 px left above the keyboard: brought to the middle.
+    layout(box, field, { content: 2000, client: 800, fieldTop: 350 })
+    centreField(field)
+    expect(field.getBoundingClientRect().top + 20).toBe(200)
+  })
+
+  it("glides to the next field when coming from another one, instead of jumping (10.16)", () => {
+    layout(box, field, { content: 2000, client: 800, fieldTop: 1000 })
+    const calls: ScrollToOptions[] = []
+    const native = Element.prototype.scrollTo
+    Element.prototype.scrollTo = function (this: Element, options?: ScrollToOptions | number) { if (this === box) calls.push(options as ScrollToOptions) } as typeof native
+    // A scrollTo of its own on the node, as react-native-web adds, is not the one used.
+    box.scrollTo = (() => { throw new Error("the list's own scrollTo") }) as typeof box.scrollTo
+    try {
+      centreField(field, { glide: true })
+    } finally {
+      Element.prototype.scrollTo = native
+    }
+    expect(calls).toEqual([{ top: 1000 + 20 - 200, behavior: "smooth" }])
   })
 
   it("counts results drawn elsewhere on the page (a portal) as part of the search box", () => {

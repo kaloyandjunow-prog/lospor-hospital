@@ -101,6 +101,11 @@ describe("validating a setting", () => {
     ["HOSPITAL_HOST_REBOOT_POLICY", "", true],
     ["HOSPITAL_HOST_REBOOT_POLICY", "manual", true],
     ["HOSPITAL_HOST_REBOOT_POLICY", "sometimes", false],
+    // Automatic updates (1.23.0): blank is manual, as on the host.
+    ["HOSPITAL_UPDATE_POLICY", "", true],
+    ["HOSPITAL_UPDATE_POLICY", "manual", true],
+    ["HOSPITAL_UPDATE_POLICY", "automatic", true],
+    ["HOSPITAL_UPDATE_POLICY", "Automatic", false],
     // The two the host does not accept blank stay refused.
     ["LOSPOR_DEFAULT_LOCALE", "", false],
     ["LOSPOR_DEFAULT_LOCALE", "Bg", false],

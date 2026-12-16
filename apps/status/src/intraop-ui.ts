@@ -45,12 +45,12 @@ const FAMILY_LABELS: Record<string, [string, string]> = {
 
 /** The read-only table: what "Likely now" works from, per technique family. */
 export function renderSuccessionTable(rows: readonly StatusSuccessionRow[] | null | undefined, locale: StatusLocale): string {
-  const heading = `<h4>${localize(locale, "What Likely now has learned", "Какво са научили напомнянията „Вероятно сега“")}</h4>`
+  const heading = `<h4 id="sps-likely">${localize(locale, "What Likely now has learned", "Какво са научили напомнянията „Вероятно сега“")}</h4>`
   if (!rows) return `${heading}<p class="component-detail" data-testid="intraop-succession-missing">${localize(locale, "This API does not report it yet.", "Не е налично в тази версия.")}</p>`
   const minCases = rows[0]?.minCases ?? 30
   const intro = `<p class="component-detail">${localize(locale,
-    `Which event usually comes next, per technique family. Each starting event begins with written starting values and switches to what this hospital's finished cases show once it has ${minCases} cases. Counts only: no case or clinician is shown. Switch a link off under Reminders above.`,
-    `Кое събитие обикновено следва, по вид анестезия. Започва с вградени стойности и преминава към данните на болницата след ${minCases} случая. Връзка се изключва от „Напомняния“ по-горе.`)}</p>`
+    `Which event usually comes next, per technique family. Starts from bundled values and moves to this hospital's finished cases after ${minCases} cases. Counts only. A link is switched off under Reminders above.`,
+    `Кое събитие обикновено следва, по вид анестезия. Започва с вградени стойности и преминава към данните на болницата след ${minCases} случая. Само бройки. Връзка се изключва от „Напомняния“ по-горе.`)}</p>`
   const body = rows.map(row => {
     const [familyEn, familyBg] = FAMILY_LABELS[row.family] ?? [row.family, row.family]
     const family = `${localize(locale, familyEn, familyBg)}${row.child ? localize(locale, " · children", " · деца") : ""}`
@@ -128,8 +128,8 @@ export function intraopUpdateFromForm(view: IntraopAutomationView, body: Record<
 /** Hospital control · SPS. */
 export function renderIntraopPage(view: IntraopAutomationView | null | undefined, locale: StatusLocale): string {
   const intro = `<p>${localize(locale,
-    "Questions, suggestions and reminders on the intraoperative record. Everything starts on. A group switched off here turns off everything in it; each line can also be switched off on its own. Nothing is recorded without a clinician's tap, and switching a group off never changes what was already charted. Each clinician can also turn a group off for themselves in their own settings; a group that is off here is not offered to them at all.",
-    "Въпроси, предложения и напомняния в интраоперативния запис. Всичко е включено по подразбиране. Изключена група изключва всичко в нея; всеки ред може да се изключи и поотделно. Нищо не се записва без потвърждение от лекаря. Всеки лекар може да изключи група и само за себе си.")}</p>`
+    "The Smart Prediction System (SPS) is a built-in mathematical system that helps anaesthesiologists record events from the information they enter. It aims to close the gap between raw numbers and named events without taking control out of the clinician's hands. It is on by default.",
+    "Smart Prediction System (SPS) е вграден математически алгоритъм, който помага на анестезиолозите да записват събития според информацията, която въвеждат. SPS помага да се запълни празнината между числовите стойности и реалните събития по време на анестезия, без да се отнема контролът от ръцете на клинициста. Включен е по подразбиране.")}</p>`
   if (!view) {
     return `${renderIntraopTabs("switches", locale)}<div class="component" id="${ANCHOR}">${intro}<div class="empty">${localize(locale, "This API does not offer SPS yet.", "Не е налично в тази версия.")}</div></div>`
   }
@@ -163,39 +163,40 @@ export function renderIntraopPage(view: IntraopAutomationView | null | undefined
   const vials = view.vialSizesMg.map(size => check(`vial_${size}`, config.dantroleneVialsMg.includes(size), `${size} mg`, `intraop-vial-${size}`)).join("")
 
   return `${renderIntraopTabs("switches", locale)}<div class="component" id="${ANCHOR}">${intro}<form method="post" action="${INTRAOP_PATH}#${ANCHOR}" data-testid="intraop-form">
-<h4>${localize(locale, "Master switch", "SPS")}</h4>
-${check("enabled", config.enabled, `<strong>${localize(locale, "Use SPS", "SPS е включена")}</strong>`, "intraop-enabled")}
-<p class="component-detail">${localize(locale, "Off: no questions and no suggestions anywhere, whatever is chosen below.", "Изключено: няма въпроси и предложения, независимо от избраното по-долу.")}</p>
+<h4 id="sps-master">${localize(locale, "Master switch", "Главен изключвател на системата")}</h4>
+${check("enabled", config.enabled, `<strong>${localize(locale, "SPS on", "SPS е включена")}</strong>`, "intraop-enabled")}
+<p class="component-detail">${localize(locale, "Off: no suggestions appear in the clinical apps.", "Изключено: в клиничните приложения не се появяват препоръки, съвети и подсказки.")}</p>
+<h4 id="sps-groups">${localize(locale, "Groups", "Групи")}</h4>
 <div class="intraop-search"><input type="search" data-testid="intraop-search" autocomplete="off" placeholder="${localize(locale, "Search the lines", "Търсене сред редовете")}" aria-label="${localize(locale, "Search the lines", "Търсене сред редовете")}"><span class="component-detail" data-testid="intraop-search-count" aria-live="polite"></span></div>
 <script src="/status/intraop-search.js" defer></script>
-<h4>${localize(locale, "Groups", "Групи")}</h4>
 ${acceptance ? `<p class="component-detail" data-testid="intraop-acceptance">${localize(locale,
-    `Beside each line: how often it was taken up and how often put away, over the ${acceptance.days} days before today (${acceptance.cases} cases). A line that is mostly put away may be noise; switch it off here. Reminders and follow-ups only show when put away.`,
-    `До всеки ред: колко често е приета и отхвърлена всяка карта през последните ${acceptance.days} дни (${acceptance.cases} случая). Ред, който почти винаги се отхвърля, вероятно е излишен; изключете го.`)}</p>` : ""}
+    `Beside each line: how often it was taken and put away over the ${acceptance.days} days before today (${acceptance.cases} cases). A line mostly put away is likely noise. Reminders and follow-ups only count when put away.`,
+    `До всеки ред: колко често е приет и отхвърлен през последните ${acceptance.days} дни (${acceptance.cases} случая). Ред, който почти винаги се отхвърля, вероятно е излишен.`)}</p>` : ""}
 <div class="intraop-groups">${groups}</div>
 ${renderSuccessionTable(view.succession, locale)}
-<h4>${localize(locale, "Questions from the vital signs", "Въпроси от жизнените показатели")}</h4>
+<h4 id="sps-vitals">${localize(locale, "Questions from the vital signs", "Въпроси от жизнените показатели")}</h4>
 ${check("vitalsEnabled", config.vitalQuestions.enabled, localize(locale, "Ask about unusual heart rate and blood pressure", "Питане при необичаен пулс и кръвно налягане"), "intraop-vitals")}
 ${lines(VITAL_LINES_GROUP)}
 <p class="component-detail">${localize(locale,
-    "A reading is unusual when it falls in the lowest or highest share of this hospital's own readings for the patient's age band. Until a band has enough cases only the fixed rules ask. Smaller shares ask less often.",
-    "Показанието е необичайно, ако е в най-ниския или най-високия дял от показанията в болницата за възрастовата група на пациента. Докато групата няма достатъчно случаи, важат само фиксираните правила.")}</p>
-<label>${localize(locale, "Hypertension: SBP or MAP this far above the patient's baseline", "Хипертенсия: систолното АН или САН с толкова над изходното")}<span class="ind-inline"><select name="hypertensionBaselinePercent" data-testid="intraop-hypertension-baseline">${HYPERTENSION_BASELINE_STEPS.map(step => `<option value="${step}"${step === (config.vitalQuestions.hypertensionBaselinePercent ?? DEFAULT_HYPERTENSION_BASELINE_PERCENT) ? " selected" : ""}>${step}%</option>`).join("")}</select></span><span class="component-detail">${localize(locale, "The baseline is the preoperative BP when it was entered, otherwise the first BP charted in theatre. Hypertension is judged on this alone; hypotension keeps its fixed age rule and the statistics below.", "Изходно е предоперативното АН, а ако липсва, първото АН в операционната. Хипотенсията следва фиксираното правило по възраст и статистиката.")}</span></label>
+    "A reading is unusual when it falls in the lowest or highest share of this hospital's readings for the age band. Until there are enough cases, only the fixed rules apply. A smaller share asks less often.",
+    "Показанието е необичайно, ако попада в най-ниския или най-високия дял от показанията в болницата за възрастовата група. Докато случаите са недостатъчно, важат само фиксираните правила. По-малък дял — по-рядко питане.")}</p>
+<label>${localize(locale, "Hypertension: SBP or MAP this far above the patient's baseline", "Хипертенсия: систолното АН или САН с толкова над изходното")}<span class="ind-inline"><select name="hypertensionBaselinePercent" data-testid="intraop-hypertension-baseline">${HYPERTENSION_BASELINE_STEPS.map(step => `<option value="${step}"${step === (config.vitalQuestions.hypertensionBaselinePercent ?? DEFAULT_HYPERTENSION_BASELINE_PERCENT) ? " selected" : ""}>${step}%</option>`).join("")}</select></span><span class="component-detail">${localize(locale, "The baseline is the preoperative BP, or else the first BP in theatre. Hypotension keeps its fixed age rule and the statistics.", "Изходно е предоперативното АН, а ако липсва — първото АН в операционната. Хипотенсията следва фиксираното правило по възраст и статистиката.")}</span></label>
 <p class="component-detail" data-testid="intraop-readings-link">${localize(locale, "How unusual a reading must be, per age band and sign, and how many cases a band needs, are set on the", "Границите по възрастови групи се задават в")} <a href="${INTRAOP_READINGS_PATH}">${localize(locale, "Unusual readings", "Необичайни показания")}</a> ${localize(locale, "tab.", ".")}</p>
-<h4>${localize(locale, "Monitor readings due", "Напомняне за ново отчитане от монитора")}</h4>
-<p class="component-detail">${localize(locale, "Minutes after a monitor's last reading before the Monitoring screen marks the next one as due. 1 to 120 minutes.", "След колко минути без отчитане екранът напомня за ново (1–120 мин).")}</p>
+<h4 id="sps-monitor">${localize(locale, "Monitor readings due", "Напомняне за ново отчитане от монитора")}</h4>
+<p class="component-detail">${localize(locale, "Minutes without a reading before the Monitoring screen marks the next one as due (1–120 min).", "След колко минути без отчитане екранът напомня за ново (1–120 min).")}</p>
 <div class="intraop-due">${MONITORING_DUE_DEFAULTS.map(monitor => `<label>${localize(locale, monitor.labelEn, monitor.labelBg)}<span class="ind-inline"><input class="ind-number" name="due_${monitor.field}" inputmode="numeric" required value="${config.monitoringDueMinutes?.[monitor.field] ?? monitor.minutes}" data-testid="intraop-due-${monitor.field}"> min</span><span class="component-detail">${localize(locale, "bundled", "по подразбиране")}: ${monitor.minutes}</span></label>`).join("")}</div>
-<h4>${localize(locale, "Dantrolene vials in stock", "Флакони дантролен в наличност")}</h4>
+<h4 id="sps-dantrolene">${localize(locale, "Dantrolene vials in stock", "Флакони дантролен в наличност")}</h4>
 <div class="intraop-vials">${vials}</div>
 <p class="component-detail">${localize(locale,
-    "The malignant hyperthermia card draws the vials to open. It plans each dose on its own from the sizes ticked here, using the fewest vials so that nothing is opened that is not needed. At least one size is required.",
-    "Картата за малигнена хипертермия изчислява кои флакони да се отворят, с възможно най-малко флакони. Отбележете поне един наличен размер.")}</p>
+    "The malignant hyperthermia card works out which vials to open, using the fewest. At least one size in stock is required.",
+    "Картата за малигнена хипертермия изчислява кои флакони да се отворят, с възможно най-малко флакони. Нужен е поне един наличен размер.")}</p>
 <label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save SPS settings", "Запазване")}</button></form></div>`
 }
 
 export const INTRAOP_STYLE = `.intraop-groups{display:grid;gap:.5rem;margin:.4rem 0}.intraop-group{display:grid;gap:.15rem}.intraop-group .component-detail{margin-left:1.7rem}
 .intraop-lines{margin:.3rem 0 0 1.7rem}.intraop-lines summary{cursor:pointer;color:var(--muted)}.intraop-lines ul{list-style:none;margin:.4rem 0 0;padding:0;display:grid;gap:.45rem}.intraop-lines li{display:grid;gap:.1rem}.intraop-lines li .component-detail{margin-left:1.7rem}.intraop-lines[hidden],.intraop-lines li[hidden]{display:none}.intraop-search{display:flex;align-items:center;gap:.6rem;margin:.6rem 0}.intraop-search input{flex:1;max-width:26rem}.intraop-search [data-empty="1"]{color:var(--danger,#b42318)}
 .intraop-stat{display:inline-block;margin-left:.4rem;font-variant-numeric:tabular-nums}.intraop-stat[data-quiet]{opacity:.7}.intraop-stat[data-noisy]{color:var(--warn);font-weight:650}
+.intraop-due{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.4rem 1.4rem;max-width:56rem}
 .intraop-vials{display:flex;flex-wrap:wrap;gap:1rem;margin:.4rem 0}
 .intraop-succession td:nth-child(4),.intraop-succession td:nth-child(5){font-variant-numeric:tabular-nums;text-align:right}.intraop-succession [data-source=starting]{color:var(--muted)}
 @media(max-width:760px){.intraop-succession thead{display:none}.intraop-succession tr{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .6rem;padding:.4rem 0}.intraop-succession td{border:0;padding:0;text-align:left!important}}

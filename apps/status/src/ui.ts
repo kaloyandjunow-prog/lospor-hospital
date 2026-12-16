@@ -2,7 +2,6 @@ import type {
   ComponentStatus,
   ComponentView,
   DashboardData,
-  DayStatus,
   IncidentView,
   OperationalEventView,
 } from "./types.js"
@@ -14,7 +13,7 @@ import type {
   OneTimeAccountLink,
 } from "./account-control.js"
 import { MEDICATION_CATALOG_ID, type ClinicalBaselineReadiness, type ControlPlaneView, type EhrFileCheck, type EhrFolderRejectReason, type MedicationCandidate, type PreopAdministrationView, type PreopPopulation } from "./control-plane.js"
-import type { HostClockSignal, TerminologyAgentSignal } from "./signals.js"
+import type { AutoUpdateSignal, HostClockSignal, TerminologyAgentSignal } from "./signals.js"
 import {
   ADVANCED_SETTINGS,
   CLOCK_ZONE_KEY,
@@ -32,7 +31,7 @@ import {
   type SiteConfigSignal,
   type SupportBundle,
 } from "./maintenance.js"
-import type { AttentionItem, AttentionLevel } from "./attention.js"
+import type { AttentionItem } from "./attention.js"
 import type { HostOsSignal } from "./host-os.js"
 import type { ReleaseDossier } from "./release-dossier.js"
 import { GO_LIVE_OWNERS, GO_LIVE_STAGES, type GoLiveCheck, type GoLiveSignoffView, type GoLiveState, type GoLiveStep, type GoLiveView } from "./go-live.js"
@@ -53,7 +52,9 @@ import { renderLabScanPanel, type LabScanDraft } from "./lab-scan-ui.js"
 import type { AcceptanceTrendView, AuditHistoryView, CardPreviewView, IntraopReadingsView } from "./control-plane.js"
 import { STATUS_SECURITY_EVENT_CODES } from "./auth.js"
 import type { StatusAdminLinkPurpose, StatusAdminSummary } from "./db.js"
-import { PREFS_STYLE, SKIN_STYLE, THEME_STYLE, htmlAttributes, isLegacy, legacyProfileLink, NAV_PATHS, skinHeader, ui, availabilityStrips, configureBody, goLiveCard, overviewMap, preferencesBody, rangeSwitch, todoList, usageCard, verdictCard, type AvailabilityRange } from "./ui-shell.js"
+import { SEARCH_STYLE, searchBody, withFieldAddresses, type SearchHit } from "./site-search.js"
+import { DEFAULT_PALETTE, paletteStyle } from "./palettes.js"
+import { pruneSectionLinks, PREFS_STYLE, SKIN_STYLE, THEME_STYLE, htmlAttributes, NAV_PATHS, skinHeader, ui, availabilityStrips, configureBody, goLiveCard, overviewMap, preferencesBody, rangeSwitch, todoList, usageCard, verdictCard, type AvailabilityRange } from "./ui-shell.js"
 
 const STATUS_LABEL_EN: Record<ComponentStatus, string> = {
   operational: "Operational",
@@ -85,7 +86,7 @@ export const CODE_MESSAGE: Record<string, string> = {
   TCP_REACHABLE: "The appliance gateway is responding.",
   TCP_UNREACHABLE: "The appliance gateway cannot be reached.",
   RELEASE_CURRENT: "This appliance is running the newest published release.",
-  UPDATE_AVAILABLE: "A newer release has been published. Nothing here has changed; applying it is a separate, deliberate step.",
+  UPDATE_AVAILABLE: "A newer release is published. Nothing has changed; applying it is a separate step.",
   UPDATE_DOWNLOADED_READY_TO_APPLY: "A newer release has been downloaded and verified, and is ready to be applied.",
   UPDATE_CHECK_FAILED: "The last check could not reach the release registry, so whether a newer release exists is unknown.",
   UPDATE_CHECK_STALE: "No successful check for a newer release in over two weeks.",
@@ -94,112 +95,112 @@ export const CODE_MESSAGE: Record<string, string> = {
   // The update agent. An update in progress is not a fault -- the appliance is
   // doing what it was asked to -- so these read as progress, not alarm.
   UPDATE_AGENT_READY: "The update agent is running. Nothing is waiting to be applied.",
-  UPDATE_ACCEPTED: "Your request was received. The agent has it.",
+  UPDATE_ACCEPTED: "Request received.",
   UPDATE_QUEUED: "Accepted, and waiting for the maintenance window. Nothing changes until then.",
-  UPDATE_PREPARING: "Downloading and cryptographically verifying the exact release. Running services are unchanged.",
-  UPDATE_PREPARED: "The exact signed release and its images are verified and ready to apply.",
-  UPDATE_APPLYING: "Applying the update now. This page will stop responding for a few minutes and will come back on its own.",
+  UPDATE_PREPARING: "Downloading and verifying the release. Running services are unchanged.",
+  UPDATE_PREPARED: "The signed release is verified and ready to apply.",
+  UPDATE_APPLYING: "Applying the update. This page stops responding for a few minutes and comes back by itself.",
   UPDATE_COMPLETED: "The update finished. The release shown above is now the one running.",
   UPDATE_ALREADY_INSTALLED: "That exact release is already installed and verified.",
-  UPDATE_CANCELLED: "The waiting update request was explicitly cancelled. No release was changed.",
+  UPDATE_CANCELLED: "The waiting update request was cancelled. No release changed.",
   UPDATE_PREPARE_FAILED: "The release could not be downloaded and verified. Running services were not changed.",
-  UPDATE_APPLY_FAILED: "The prepared release could not be applied. Review the host update log before trying again.",
-  UPDATE_ACTIVATION_LOCK_PRESENT: "An interrupted activation lock is present. Inspect it with the supported host recovery command; it is never cleared automatically.",
-  UPDATE_ACTIVATION_NEEDS_RECOVERY: "Activation began but did not reach a verified end state. A technician must inspect and recover it before another update.",
-  UPDATE_AMBIGUOUS_APPLY: "The agent restarted while an apply was in progress. It will not retry an ambiguous database or service mutation automatically.",
-  UPDATE_COMMIT_MISMATCH: "Activation returned, but the installed release identity does not match the prepared release. Technical recovery is required.",
-  UPDATE_INFLIGHT_CONFLICT: "More than one in-flight update request exists. Nothing will run until a technician reconciles them.",
-  UPDATE_INFLIGHT_MISSING: "Durable state names an accepted update, but its root-owned request is missing. Technical reconciliation is required.",
-  UPDATE_INFLIGHT_OWNERSHIP_FAILED: "The host could not take root ownership of the consumed request. It will not run.",
-  UPDATE_ORPHANED_INFLIGHT: "A root-owned request exists without matching durable state. It will not run automatically.",
-  UPDATE_PREPARED_DESCRIPTOR_INVALID: "Prepared release state is missing, changed, or inconsistent with its verified assets.",
-  UPDATE_STATE_CORRUPT: "The root-owned update state failed strict validation. Nothing will be applied automatically.",
-  UPDATE_REQUEST_EXPIRED: "The update request exceeded the configured maximum age in days and was refused.",
-  UPDATE_REQUEST_FUTURE: "The request time is too far in the future. Check the appliance clock; nothing was applied.",
-  UPDATE_REQUEST_LOCK_TIMEOUT: "The update agent could not obtain its request lock. No request was consumed.",
-  UPDATE_REQUEST_MALFORMED: "The update request has an invalid or incomplete fixed-field format and was refused.",
-  UPDATE_REQUEST_OVERSIZED: "The update request is larger than the allowed intent record and was refused.",
-  UPDATE_REQUEST_POLICY_INVALID: "The configured request-age policy is invalid. No request will run until it is corrected.",
-  UPDATE_REQUEST_REPLAYED: "That request ID already reached a terminal state and cannot be replayed.",
-  UPDATE_REQUEST_UNSAFE: "The update request is not a safe regular file and was refused.",
-  UPDATE_TIMEZONE_CALCULATION_FAILED: "The next maintenance-window instant could not be calculated in the configured timezone.",
-  UPDATE_FAILED: "The update did not complete and was rolled back. The appliance is running the release it was on before.",
-  UPDATE_NEEDS_OPERATOR: "An update stopped part-way and nobody has resolved it. Do not restart the appliance; contact whoever maintains it.",
-  UPDATE_AGENT_UNAVAILABLE: "The update agent has not reported for ten minutes. Updates will not be applied until it is running again.",
-  UPDATE_AGENT_CONFIGURED_FAILED: "The host update agent is configured but has no valid heartbeat. Browser update controls are unavailable.",
-  UPDATE_CONSOLE_ONLY: "This appliance intentionally manages updates from the server console rather than from Status.",
-  HOST_OBSERVABILITY_MISSING: "The host monitor has not published a valid observation. This state is unknown, not healthy.",
-  HOST_OBSERVABILITY_STALE: "The host observation is more than three minutes old. This state is unknown until the host monitor reports again.",
-  HOST_STORAGE_OK: "The monitored host filesystems have adequate free capacity.",
-  HOST_STORAGE_LOW: "One or more monitored host filesystems are running low on free capacity.",
-  HOST_STORAGE_CRITICAL: "One or more monitored host filesystems are critically low on free capacity.",
-  HOST_STORAGE_UNKNOWN: "Host filesystem capacity could not be established.",
-  HOST_CLOCK_SYNCHRONIZED: "The host clock reports network synchronization.",
-  HOST_CLOCK_UNSYNCHRONIZED: "The host clock is not synchronized. TLS checks and clinical timestamps may be unreliable.",
-  HOST_CLOCK_UNKNOWN: "Host clock synchronization could not be established.",
-  HOST_BACKUP_FRESH: "The root-protected verified-backup evidence is within the four-hour recovery policy and grace period.",
-  HOST_BACKUP_AGING: "The latest root-protected verified-backup evidence is approaching the overdue limit.",
-  HOST_BACKUP_OVERDUE: "The latest root-protected verified-backup evidence is overdue.",
-  HOST_BACKUP_MISSING: "No valid root-protected verified-backup evidence was found.",
-  HOST_BACKUP_EVIDENCE_INVALID: "The root-protected verified-backup evidence is malformed or unsafe.",
-  OFFHOST_BACKUP_ACKNOWLEDGED: "The newest verified backup has a current off-host acknowledgement.",
-  OFFHOST_BACKUP_AGING: "The latest off-host acknowledgement is aging.",
-  OFFHOST_BACKUP_PENDING: "The newest verified local backup is still awaiting off-host acknowledgement.",
-  OFFHOST_BACKUP_OVERDUE: "The latest off-host backup acknowledgement is overdue.",
-  OFFHOST_BACKUP_MISSING: "An off-host copy hook is configured, but no valid acknowledgement has been recorded.",
-  OFFHOST_BACKUP_EVIDENCE_INVALID: "The off-host acknowledgement evidence is malformed or unsafe.",
-  OFFHOST_BACKUP_NOT_CONFIGURED: "The appliance still uses the safe deferred hook; encrypted off-host backup is not configured.",
-  KEY_ESCROW_ACKNOWLEDGED: "The installation secrets are acknowledged as escrowed off this appliance.",
-  KEY_ESCROW_MISSING: "No acknowledgement that .env and secrets/ are escrowed off this appliance. Backups hold only their fingerprints, so losing them would permanently end every stored patient identity.",
-  KEY_ESCROW_STALE: "The escrow acknowledgement no longer matches the keys in use. Escrow the current secrets and record it again.",
-  KEY_ESCROW_EVIDENCE_INVALID: "The secrets escrow acknowledgement is malformed or unsafe.",
-  HOST_UPDATE_AGENT_HEALTHY: "The host update-agent service is active and its heartbeat is current.",
-  HOST_UPDATE_AGENT_STALE: "The host update-agent service is inactive or its heartbeat is stale.",
-  HOST_UPDATE_AGENT_CONSOLE_ONLY: "Browser-managed updates are intentionally disabled; updates are managed from the host console.",
-  HOST_UPDATE_AGENT_UNKNOWN: "The host update-agent installation state could not be established.",
-  HOST_CERTIFICATE_VALID: "The HTTPS certificate is currently valid for more than 30 days.",
-  HOST_CERTIFICATE_TEMPORARY: "The HTTPS certificate is the temporary one made at installation: no device trusts it and it is not meant to stay.",
+  UPDATE_APPLY_FAILED: "The release could not be applied. The host update log is checked before another attempt.",
+  UPDATE_ACTIVATION_LOCK_PRESENT: "An interrupted activation left a lock. It is checked with the host recovery command and never cleared automatically.",
+  UPDATE_ACTIVATION_NEEDS_RECOVERY: "Activation began but did not finish in a verified state. A technician checks it before another update.",
+  UPDATE_AMBIGUOUS_APPLY: "The agent restarted during an apply. An action with an unclear result is never retried automatically.",
+  UPDATE_COMMIT_MISMATCH: "Activation returned, but the installed release does not match the prepared one. Technical recovery is required.",
+  UPDATE_INFLIGHT_CONFLICT: "More than one update request is in progress. Nothing runs until a technician resolves them.",
+  UPDATE_INFLIGHT_MISSING: "An accepted update is recorded, but its protected request is missing. A technical check is required.",
+  UPDATE_INFLIGHT_OWNERSHIP_FAILED: "The server could not take over the request. It will not run.",
+  UPDATE_ORPHANED_INFLIGHT: "A protected request exists without a matching record. It will not run automatically.",
+  UPDATE_PREPARED_DESCRIPTOR_INVALID: "The prepared release record is missing, changed or does not match its verified files.",
+  UPDATE_STATE_CORRUPT: "The protected update record failed its check. Nothing is applied automatically.",
+  UPDATE_REQUEST_EXPIRED: "The request was older than the allowed number of days and was refused.",
+  UPDATE_REQUEST_FUTURE: "The request time is too far in the future; the server clock is wrong. Nothing was applied.",
+  UPDATE_REQUEST_LOCK_TIMEOUT: "The maintenance service is busy with another request. Nothing was accepted.",
+  UPDATE_REQUEST_MALFORMED: "The request has an invalid or incomplete format and was refused.",
+  UPDATE_REQUEST_OVERSIZED: "The request is larger than allowed and was refused.",
+  UPDATE_REQUEST_POLICY_INVALID: "The maximum request age setting is invalid. No request runs until it is fixed.",
+  UPDATE_REQUEST_REPLAYED: "A request with this ID has already finished and cannot run again.",
+  UPDATE_REQUEST_UNSAFE: "The request is not a safe regular file and was refused.",
+  UPDATE_TIMEZONE_CALCULATION_FAILED: "The next maintenance window could not be worked out in the configured time zone.",
+  UPDATE_FAILED: "The update did not complete and was rolled back. The previous release is running.",
+  UPDATE_NEEDS_OPERATOR: "An update stopped part way and is unresolved. No restart until the person responsible for the server has checked it.",
+  UPDATE_AGENT_UNAVAILABLE: "The maintenance service has not answered for 10 min. No updates are applied until it runs again.",
+  UPDATE_AGENT_CONFIGURED_FAILED: "The server maintenance service is not answering. Updating from the browser is not possible.",
+  UPDATE_CONSOLE_ONLY: "This installation is updated from the server console, not from Status.",
+  HOST_OBSERVABILITY_MISSING: "Server monitoring has sent no valid data. The state is unknown, not healthy.",
+  HOST_OBSERVABILITY_STALE: "Server data is older than 3 min. The state is unknown until new data arrives.",
+  HOST_STORAGE_OK: "The monitored disks have enough free space.",
+  HOST_STORAGE_LOW: "Free space is running low on one or more monitored disks.",
+  HOST_STORAGE_CRITICAL: "Free space is critically low on one or more monitored disks.",
+  HOST_STORAGE_UNKNOWN: "Free disk space could not be determined.",
+  HOST_CLOCK_SYNCHRONIZED: "The server clock is synchronised.",
+  HOST_CLOCK_UNSYNCHRONIZED: "The server clock is not synchronised: record times and certificates may be wrong.",
+  HOST_CLOCK_UNKNOWN: "Clock synchronisation could not be determined.",
+  HOST_BACKUP_FRESH: "There is a verified backup from the last 4 h.",
+  HOST_BACKUP_AGING: "The verified backup is getting old.",
+  HOST_BACKUP_OVERDUE: "The verified backup is overdue.",
+  HOST_BACKUP_MISSING: "There is no verified backup.",
+  HOST_BACKUP_EVIDENCE_INVALID: "The verified backup record is damaged.",
+  OFFHOST_BACKUP_ACKNOWLEDGED: "The newest backup has been copied off the server.",
+  OFFHOST_BACKUP_AGING: "The last off-server copy confirmation is getting old.",
+  OFFHOST_BACKUP_PENDING: "The newest backup has not been copied off the server yet.",
+  OFFHOST_BACKUP_OVERDUE: "The last off-server copy confirmation is overdue.",
+  OFFHOST_BACKUP_MISSING: "Off-server copying is set up, but no valid confirmation has arrived yet.",
+  OFFHOST_BACKUP_EVIDENCE_INVALID: "The off-server copy record is invalid or unsafe.",
+  OFFHOST_BACKUP_NOT_CONFIGURED: "Encrypted off-server copying is not set up.",
+  KEY_ESCROW_ACKNOWLEDGED: "The installation secrets are confirmed as copied off the server.",
+  KEY_ESCROW_MISSING: "The installation secrets have not been copied off the server. Backups do not contain them.",
+  KEY_ESCROW_STALE: "The escrow confirmation no longer matches the keys in use; a new escrow copy is needed.",
+  KEY_ESCROW_EVIDENCE_INVALID: "The escrow confirmation is invalid or unsafe.",
+  HOST_UPDATE_AGENT_HEALTHY: "The server maintenance service is running.",
+  HOST_UPDATE_AGENT_STALE: "The server maintenance service is stopped or not answering.",
+  HOST_UPDATE_AGENT_CONSOLE_ONLY: "Updating from the browser is switched off; the server console is used.",
+  HOST_UPDATE_AGENT_UNKNOWN: "Whether the maintenance service is installed could not be determined.",
+  HOST_CERTIFICATE_VALID: "The HTTPS certificate is valid for more than 30 days.",
+  HOST_CERTIFICATE_TEMPORARY: "The HTTPS certificate is the temporary one from installation: no device trusts it.",
   HOST_CERTIFICATE_EXPIRING: "The HTTPS certificate expires within 30 days.",
   HOST_OS_CURRENT: "Ubuntu security updates are automatic and up to date.",
-  HOST_OS_REBOOT_SCHEDULED: "Ubuntu needs a restart, which the appliance will do itself in the next update window.",
-  HOST_OS_REBOOT_REQUIRED: "Ubuntu needs a server restart to finish installing updates. Restart it from Maintenance.",
-  HOST_OS_SECURITY_UPDATES_PENDING: "Ubuntu security updates are waiting and automatic updates have not installed them. Install them from Maintenance.",
+  HOST_OS_REBOOT_SCHEDULED: "Ubuntu needs a restart, done automatically in the next update window.",
+  HOST_OS_REBOOT_REQUIRED: "Ubuntu needs a server restart to finish installing updates (Maintenance).",
+  HOST_OS_SECURITY_UPDATES_PENDING: "Ubuntu security updates are waiting that automatic updates have not installed (Maintenance).",
   HOST_OS_AUTOMATIC_UPDATES_OFF: "Ubuntu's automatic security updates are switched off or not installed.",
   HOST_OS_AUTOMATIC_UPDATES_FAILED: "Ubuntu's last automatic security update failed.",
   HOST_OS_SUPPORT_ENDING: "Standard support for this Ubuntu release ends within six months.",
   HOST_OS_UNSUPPORTED: "This Ubuntu release no longer receives security fixes.",
-  HOST_OS_MISSING: "Host monitoring has not reported Ubuntu's update state.",
+  HOST_OS_MISSING: "Server monitoring has not reported Ubuntu's update state.",
   HOST_OS_STALE: "Ubuntu's update state has not been reported for more than three minutes.",
   HOST_CERTIFICATE_EXPIRED: "The HTTPS certificate is expired.",
-  HOST_CERTIFICATE_MISSING: "The configured operator-supplied HTTPS certificate is missing or unsafe.",
-  HOST_CERTIFICATE_UNKNOWN: "HTTPS certificate expiry could not be established.",
-  HOST_SERVICES_HEALTHY: "Every expected long-running appliance service is running and not unhealthy.",
-  HOST_SERVICES_DEGRADED: "One or more expected appliance services are absent, stopped, or unhealthy.",
-  HOST_SERVICES_UNKNOWN: "The host could not establish Docker service health.",
-  HOST_RESTORE_LOCK_CLEAR: "No unfinished or unsafe restore journal is present.",
-  HOST_RESTORE_LOCK_PRESENT: "A restore journal has not reached a safe terminal state. Review the supported host restore journal before another destructive operation.",
-  HOST_RESTORE_LOCK_INVALID: "Restore lock evidence is malformed, unsafe, or inconsistent with its durable boundary marker.",
-  HOST_ACTIVATION_LOCK_CLEAR: "No release activation lock is present.",
-  HOST_ACTIVATION_LOCK_PRESENT: "A release activation lock is present. Use the supported host recovery command; never remove it manually.",
-  HOST_ACTIVATION_LOCK_INVALID: "The release activation lock is not a safe root-owned private directory.",
-  UPDATE_SUPPLY_OFFLINE: "Offline update supply is selected. Releases come from verified USB media.",
-  UPDATE_SUPPLY_CONNECTED: "Connected update supply is selected. Releases are downloaded from the public GitHub release and verified by signature; no credentials are needed.",
-  UPDATE_SUPPLY_MODE_INVALID: "The update supply mode is invalid; no update route can be considered ready.",
+  HOST_CERTIFICATE_MISSING: "The HTTPS certificate supplied for the server is missing or unsafe.",
+  HOST_CERTIFICATE_UNKNOWN: "The HTTPS certificate's expiry could not be determined.",
+  HOST_SERVICES_HEALTHY: "Every expected service is running.",
+  HOST_SERVICES_DEGRADED: "One or more expected services are missing, stopped or unhealthy.",
+  HOST_SERVICES_UNKNOWN: "Docker service health could not be determined.",
+  HOST_RESTORE_LOCK_CLEAR: "No unfinished restore.",
+  HOST_RESTORE_LOCK_PRESENT: "A restore did not finish safely. The server's restore log is checked before another operation that changes data.",
+  HOST_RESTORE_LOCK_INVALID: "The restore lock record is damaged or inconsistent.",
+  HOST_ACTIVATION_LOCK_CLEAR: "No release activation lock.",
+  HOST_ACTIVATION_LOCK_PRESENT: "A release activation lock is present. It is cleared only with the host recovery command, never by hand.",
+  HOST_ACTIVATION_LOCK_INVALID: "The release activation lock is not a safe protected folder.",
+  UPDATE_SUPPLY_OFFLINE: "Releases come from verified USB media.",
+  UPDATE_SUPPLY_CONNECTED: "Releases are downloaded from the public GitHub release and verified by signature; no credentials needed.",
+  UPDATE_SUPPLY_MODE_INVALID: "The update supply setting is invalid; no update route is ready.",
   BACKUP_VERIFIED: "The most recent backup passed checksum verification.",
   BACKUP_AGING: "A verified backup will soon be overdue.",
   BACKUP_OVERDUE: "A verified backup is overdue.",
   BACKUP_SIGNAL_MISSING: "No backup result has been recorded yet.",
   PG_DUMP_FAILED: "The database backup could not be created.",
   ARTIFACT_FINALIZE_FAILED: "The backup artifact could not be finalized.",
-  BACKUP_CAPACITY_CHECK_FAILED: "The appliance could not check whether backup storage has enough free space.",
-  BACKUP_CAPACITY_REFUSED: "The backup did not start because the required free storage capacity is unavailable.",
-  BACKUP_CLOCK_INVALID: "The appliance clock could not provide a valid backup time.",
+  BACKUP_CAPACITY_CHECK_FAILED: "Free space for backups could not be checked.",
+  BACKUP_CAPACITY_REFUSED: "The backup did not start: not enough free space.",
+  BACKUP_CLOCK_INVALID: "The server clock gave no valid backup time.",
   BACKUP_COMPATIBILITY_METADATA_INVALID: "The backup compatibility information is invalid.",
   BACKUP_DATABASE_SIZE_FAILED: "The database size could not be measured before backup.",
   BACKUP_DUMP_CATALOG_INVALID: "The backup file catalogue is invalid.",
-  BACKUP_FSYNC_FAILED: "The backup could not be synchronized safely to storage.",
+  BACKUP_FSYNC_FAILED: "The backup could not be written safely to disk.",
   BACKUP_KEY_FINGERPRINT_INVALID: "The backup authentication key fingerprint is invalid.",
-  BACKUP_LOCK_FAILED: "The backup process could not secure its exclusive lock.",
+  BACKUP_LOCK_FAILED: "The backup could not get its lock.",
   BACKUP_MANIFEST_AUTH_FAILED: "The backup manifest failed authentication.",
   BACKUP_MANIFEST_AUTH_KEY_INVALID: "The key used to authenticate backup manifests is invalid.",
   BACKUP_MANIFEST_FINALIZE_FAILED: "The backup manifest could not be finalized.",
@@ -207,41 +208,41 @@ export const CODE_MESSAGE: Record<string, string> = {
   BACKUP_MIGRATION_FINGERPRINT_FAILED: "The database migration fingerprint could not be recorded.",
   BACKUP_POSTGRES_VERSION_FAILED: "The PostgreSQL version could not be recorded for recovery compatibility.",
   BACKUP_PUBLISHED_VERIFY_FAILED: "The published backup failed its final verification.",
-  BACKUP_RETENTION_PIN_FAILED: "The backup could not be protected from retention cleanup.",
+  BACKUP_RETENTION_PIN_FAILED: "The backup could not be protected from clean-up.",
   BACKUP_RUN_ID_INVALID: "The backup run identifier is invalid.",
   BACKUP_SCHEMA_FINGERPRINT_FAILED: "The database schema fingerprint could not be recorded.",
   BACKUP_SIGNAL_WRITE_FAILED: "The final backup result could not be written to Status.",
-  BACKUP_TEMP_CREATE_FAILED: "Private temporary backup storage could not be created.",
+  BACKUP_TEMP_CREATE_FAILED: "Temporary backup storage could not be created.",
   CHECKSUM_FAILED: "The backup checksum could not be verified.",
-  DELIVERY_WORKER_ACTIVE: "The Central delivery worker is checking in.",
-  DELIVERY_WORKER_DELAYED: "The delivery worker check-in is delayed.",
-  DELIVERY_WORKER_STALE: "The delivery worker has stopped checking in.",
-  API_UNAVAILABLE: "The delivery worker cannot reach the API.",
-  PROCESS_REQUEST_REJECTED: "The API rejected the delivery worker request.",
-  DELIVERY_WORKER_SIGNAL_MISSING: "No delivery-worker check-in has been recorded yet.",
+  DELIVERY_WORKER_ACTIVE: "The Central delivery service is checking in.",
+  DELIVERY_WORKER_DELAYED: "The Central delivery service is late checking in.",
+  DELIVERY_WORKER_STALE: "The Central delivery service has stopped checking in.",
+  API_UNAVAILABLE: "The Central delivery service cannot reach the API.",
+  PROCESS_REQUEST_REJECTED: "The API refused the Central delivery service's request.",
+  DELIVERY_WORKER_SIGNAL_MISSING: "The Central delivery service has not checked in yet.",
   MIGRATIONS_CURRENT: "Database migrations are current.",
   MIGRATIONS_FAILED: "A database migration needs technical attention.",
-  MIGRATIONS_UNKNOWN: "Migration state could not be established.",
-  STORAGE_CAPACITY_OK: "Research export storage has adequate free capacity.",
+  MIGRATIONS_UNKNOWN: "Migration state could not be determined.",
+  STORAGE_CAPACITY_OK: "Research export storage has enough free space.",
   STORAGE_CAPACITY_LOW: "Research export storage is running low.",
   STORAGE_CAPACITY_CRITICAL: "Research export storage is almost full.",
-  STORAGE_CAPACITY_UNKNOWN: "Storage capacity could not be established.",
+  STORAGE_CAPACITY_UNKNOWN: "Storage space could not be determined.",
   EMAIL_CONFIGURED: "Appliance email is configured.",
   EMAIL_NOT_CONFIGURED: "Appliance email has not been configured.",
-  CENTRAL_NOT_CONFIGURED: "This appliance is operating without Central delivery.",
+  CENTRAL_NOT_CONFIGURED: "No Central delivery.",
   CENTRAL_ENROLMENT_INCOMPLETE: "Central delivery configuration is incomplete.",
   CENTRAL_READY: "Central delivery is configured.",
-  RESEARCH_EXPORTS_OK: "No failed research exports require attention.",
-  RESEARCH_EXPORTS_FAILED: "One or more research exports require attention.",
-  APPLIANCE_SNAPSHOT_UNAVAILABLE: "The last appliance information is stale or unavailable.",
+  RESEARCH_EXPORTS_OK: "No failed research exports.",
+  RESEARCH_EXPORTS_FAILED: "One or more research exports failed.",
+  APPLIANCE_SNAPSHOT_UNAVAILABLE: "The latest server information is old or unavailable.",
   PROBE_NOT_CONFIGURED: "This health check has not been configured.",
   API_PROBE_NOT_CONFIGURED: "The API health check has not been configured.",
   DATABASE_PROBE_NOT_CONFIGURED: "The database health check has not been configured.",
-  OPERATOR_CREDENTIALS_SYNCHRONIZED: "Clinical and status administrator credentials are synchronized.",
-  OPERATOR_CREDENTIALS_DIVERGED: "Clinical and status administrator credentials require reconciliation.",
-  OPERATOR_CREDENTIALS_UNKNOWN: "Administrator credential synchronization could not be established.",
-  STATUS_HISTORY_AVAILABLE: "Availability history is being stored.",
-  STATUS_HISTORY_UNAVAILABLE: "Live checks continue, but status history cannot currently be stored.",
+  OPERATOR_CREDENTIALS_SYNCHRONIZED: "The clinical and Status administrator credentials match.",
+  OPERATOR_CREDENTIALS_DIVERGED: "The clinical and Status administrator credentials differ.",
+  OPERATOR_CREDENTIALS_UNKNOWN: "Whether the administrator credentials match could not be determined.",
+  STATUS_HISTORY_AVAILABLE: "Uptime history is being stored.",
+  STATUS_HISTORY_UNAVAILABLE: "Live checks continue, but history cannot be stored at the moment.",
 }
 
 export const CODE_MESSAGE_BG: Record<string, string> = {
@@ -256,7 +257,7 @@ export const CODE_MESSAGE_BG: Record<string, string> = {
   TCP_REACHABLE: "Входът на системата отговаря.",
   TCP_UNREACHABLE: "Няма връзка с входа на системата.",
   RELEASE_CURRENT: "Системата използва най-новата публикувана версия.",
-  UPDATE_AVAILABLE: "Има по-нова версия. Нищо не е променено; прилагате я вие от „Обновявания“.",
+  UPDATE_AVAILABLE: "Има по-нова версия. Нищо не е променено; прилагането е отделна стъпка в „Обновявания“.",
   UPDATE_DOWNLOADED_READY_TO_APPLY: "По-нова версия е изтеглена, проверена и готова за прилагане.",
   UPDATE_CHECK_FAILED: "Последната проверка не стигна до списъка с версии; не е известно дали има нова.",
   UPDATE_CHECK_STALE: "Повече от две седмици няма успешна проверка за по-нова версия.",
@@ -271,8 +272,8 @@ export const CODE_MESSAGE_BG: Record<string, string> = {
   UPDATE_ALREADY_INSTALLED: "Тази версия вече е инсталирана и проверена.",
   UPDATE_CANCELLED: "Чакащата заявка за обновяване беше отменена. Версията не е променена.",
   UPDATE_PREPARE_FAILED: "Версията не можа да бъде изтеглена и проверена. Работещите услуги не са променени.",
-  UPDATE_APPLY_FAILED: "Версията не можа да бъде приложена. ИТ отделът трябва да прегледа журнала на услугата за поддръжка, преди да опита отново.",
-  UPDATE_ACTIVATION_LOCK_PRESENT: "Има заключване от прекъснато активиране. Проверете го с поддържаната команда за възстановяване; то никога не се премахва автоматично.",
+  UPDATE_APPLY_FAILED: "Версията не можа да бъде приложена. Журналът на услугата за поддръжка се проверява преди нов опит.",
+  UPDATE_ACTIVATION_LOCK_PRESENT: "Има заключване от прекъснато активиране. Проверява се с командата за възстановяване на сървъра; никога не се премахва автоматично.",
   UPDATE_ACTIVATION_NEEDS_RECOVERY: "Активирането е започнало, но не е завършило в проверено състояние. Преди следващо обновяване техник трябва да го провери и възстанови.",
   UPDATE_AMBIGUOUS_APPLY: "Услугата за поддръжка се рестартира по време на прилагането. Действие с неясен резултат няма да се повтори автоматично.",
   UPDATE_COMMIT_MISMATCH: "Активирането приключи, но инсталираната версия не съвпада с подготвената. Нужно е техническо възстановяване.",
@@ -283,8 +284,8 @@ export const CODE_MESSAGE_BG: Record<string, string> = {
   UPDATE_PREPARED_DESCRIPTOR_INVALID: "Състоянието на подготвената версия липсва, променено е или не съвпада с проверените файлове.",
   UPDATE_STATE_CORRUPT: "Защитеното състояние на обновяванията не премина строгата проверка. Нищо няма да бъде приложено автоматично.",
   UPDATE_REQUEST_EXPIRED: "Заявката е по-стара от допустимия брой дни и е отказана.",
-  UPDATE_REQUEST_FUTURE: "Часът на заявката е твърде далеч в бъдещето. Проверете часовника на системата; нищо не е приложено.",
-  UPDATE_REQUEST_LOCK_TIMEOUT: "Услугата за поддръжка е заета с друга заявка. Нищо не е прието; опитайте отново.",
+  UPDATE_REQUEST_FUTURE: "Часът на заявката е твърде далеч в бъдещето; часовникът на сървъра е грешен. Нищо не е приложено.",
+  UPDATE_REQUEST_LOCK_TIMEOUT: "Услугата за поддръжка е заета с друга заявка. Нищо не е прието.",
   UPDATE_REQUEST_MALFORMED: "Заявката е в невалиден или непълен формат и е отказана.",
   UPDATE_REQUEST_OVERSIZED: "Заявката е по-голяма от допустимото и е отказана.",
   UPDATE_REQUEST_POLICY_INVALID: "Настройката за максимална давност на заявките е невалидна. Заявки няма да се изпълняват, докато не бъде поправена.",
@@ -292,7 +293,7 @@ export const CODE_MESSAGE_BG: Record<string, string> = {
   UPDATE_REQUEST_UNSAFE: "Заявката не е безопасен обикновен файл и е отказана.",
   UPDATE_TIMEZONE_CALCULATION_FAILED: "Следващият прозорец за поддръжка не можа да бъде изчислен в настроената часова зона.",
   UPDATE_FAILED: "Обновяването не завърши и промените бяха върнати. Системата работи с предишната версия.",
-  UPDATE_NEEDS_OPERATOR: "Обновяването спря по средата и никой не е отстранил проблема. Не рестартирайте системата; свържете се с отговорника за нея.",
+  UPDATE_NEEDS_OPERATOR: "Обновяването спря по средата и проблемът не е отстранен. Без рестартиране, докато отговорникът за сървъра не провери.",
   UPDATE_AGENT_UNAVAILABLE: "Услугата за поддръжка не отговаря от 10 min. Обновявания няма да се прилагат, докато не заработи отново.",
   UPDATE_AGENT_CONFIGURED_FAILED: "Услугата за поддръжка на сървъра не отговаря. Обновяване от браузъра не е възможно.",
   UPDATE_CONSOLE_ONLY: "Тази инсталация се обновява от конзолата на сървъра, а не от Status.",
@@ -319,18 +320,18 @@ export const CODE_MESSAGE_BG: Record<string, string> = {
   OFFHOST_BACKUP_NOT_CONFIGURED: "Шифрованото копиране извън сървъра не е настроено.",
   KEY_ESCROW_ACKNOWLEDGED: "Потвърдено е, че ключовете и паролите на инсталацията са копирани извън сървъра.",
   KEY_ESCROW_MISSING: "Ключовете и паролите на инсталацията не са копирани извън сървъра. Резервните копия не ги съдържат.",
-  KEY_ESCROW_STALE: "Потвърждението вече не съответства на използваните ключове. Направете ново копие на текущите ключове и пароли и го отбележете отново.",
+  KEY_ESCROW_STALE: "Потвърждението вече не съответства на използваните ключове; нужно е ново копие на ключовете и паролите.",
   KEY_ESCROW_EVIDENCE_INVALID: "Потвърждението за копие на ключовете и паролите е невалидно или небезопасно.",
   HOST_UPDATE_AGENT_HEALTHY: "Услугата за поддръжка на сървъра работи.",
   HOST_UPDATE_AGENT_STALE: "Услугата за поддръжка на сървъра не работи или не отговаря.",
   HOST_UPDATE_AGENT_CONSOLE_ONLY: "Обновяването от браузъра е умишлено изключено; използва се конзолата на сървъра.",
   HOST_UPDATE_AGENT_UNKNOWN: "Не можа да се установи дали услугата за поддръжка е инсталирана.",
   HOST_CERTIFICATE_VALID: "HTTPS сертификатът е валиден още повече от 30 дни.",
-  HOST_CERTIFICATE_TEMPORARY: "HTTPS сертификатът е временният, направен при инсталирането: никое устройство не му вярва и не е предвиден да остане.",
+  HOST_CERTIFICATE_TEMPORARY: "HTTPS сертификатът е временният от инсталирането: никое устройство не му вярва.",
   HOST_CERTIFICATE_EXPIRING: "HTTPS сертификатът изтича в следващите 30 дни.",
   HOST_OS_CURRENT: "Обновяванията за сигурност на Ubuntu се инсталират автоматично и навреме.",
-  HOST_OS_REBOOT_SCHEDULED: "Ubuntu трябва да се рестартира и системата ще го направи сама в следващия прозорец за обновявания.",
-  HOST_OS_REBOOT_REQUIRED: "Ubuntu трябва да рестартира сървъра, за да завърши обновяванията. Рестартирайте го от „Поддръжка“.",
+  HOST_OS_REBOOT_SCHEDULED: "Ubuntu изисква рестартиране, което става автоматично в следващия прозорец за обновявания.",
+  HOST_OS_REBOOT_REQUIRED: "Ubuntu изисква рестартиране на сървъра, за да завърши обновяванията („Поддръжка“).",
   HOST_OS_SECURITY_UPDATES_PENDING: "Има чакащи обновявания за сигурност на Ubuntu, които автоматичното обновяване не е инсталирало. Инсталирайте ги от „Поддръжка“.",
   HOST_OS_AUTOMATIC_UPDATES_OFF: "Автоматичните обновявания за сигурност на Ubuntu са изключени или не са инсталирани.",
   HOST_OS_AUTOMATIC_UPDATES_FAILED: "Последното автоматично обновяване за сигурност на Ubuntu не успя.",
@@ -345,10 +346,10 @@ export const CODE_MESSAGE_BG: Record<string, string> = {
   HOST_SERVICES_DEGRADED: "Една или повече от очакваните услуги липсват, спрени са или не са изправни.",
   HOST_SERVICES_UNKNOWN: "Състоянието на Docker услугите не можа да бъде установено.",
   HOST_RESTORE_LOCK_CLEAR: "Няма незавършено или небезопасно възстановяване.",
-  HOST_RESTORE_LOCK_PRESENT: "Има възстановяване, което не е завършило безопасно. Прегледайте журнала за възстановяване на сървъра преди друга операция, която променя данни.",
+  HOST_RESTORE_LOCK_PRESENT: "Има възстановяване, което не е завършило безопасно. Журналът за възстановяване на сървъра се проверява преди друга операция, която променя данни.",
   HOST_RESTORE_LOCK_INVALID: "Записът за заключване при възстановяване е невалиден, небезопасен или не съответства на запазения си маркер.",
   HOST_ACTIVATION_LOCK_CLEAR: "Няма заключване за активиране на версия.",
-  HOST_ACTIVATION_LOCK_PRESENT: "Има заключване за активиране на версия. Използвайте поддържаната команда за възстановяване на сървъра и никога не го премахвайте ръчно.",
+  HOST_ACTIVATION_LOCK_PRESENT: "Има заключване за активиране на версия. Премахва се само с командата за възстановяване на сървъра, никога ръчно.",
   HOST_ACTIVATION_LOCK_INVALID: "Заключването за активиране на версия не е в защитена директория, достъпна само за root.",
   UPDATE_SUPPLY_OFFLINE: "Избрани са обновявания без интернет. Версиите идват от проверен USB носител.",
   UPDATE_SUPPLY_CONNECTED: "Избрани са обновявания през интернет. Версиите се изтеглят от публичните издания в GitHub и се проверяват по подпис; не са нужни данни за достъп.",
@@ -447,6 +448,7 @@ export const EVENT_MESSAGE_BG: Record<string, string> = {
   STATUS_ADMIN_ACTIVATED: "Администратор на Status е активиран",
   STATUS_ADMIN_RECOVERY_ISSUED: "Издадена е връзка за възстановяване на администратор на Status",
   STATUS_ADMIN_RECOVERED: "Администратор на Status завърши възстановяване",
+  STATUS_ADMIN_NAME_CHANGED: "Администратор на Status промени името си",
   STATUS_ADMIN_SUSPENDED: "Администратор на Status е блокиран",
   STATUS_TERMINOLOGY_IMPORT_REQUESTED: "Заявено е зареждане на пакет с номенклатури",
   STATUS_TERMINOLOGY_RESUME_REQUESTED: "Заявено е продължаване на зареждането на номенклатури",
@@ -581,7 +583,7 @@ export const STATUS_NAV: readonly {
   audiences: readonly StatusNavAudience[]
 }[] = [
   { path: "/status/", en: "Status", bg: "Състояние", audiences: ["password", "recovery"] },
-  { path: "/status/go-live", en: "Go-live", bg: "Пускане в работа", audiences: ["password", "recovery"] },
+  { path: "/status/go-live", en: "Go-live", bg: "Пускане в експлоатация", audiences: ["password", "recovery"] },
   { path: "/status/accounts", en: "Accounts", bg: "Профили", audiences: ["password"] },
   { path: "/status/control", en: "Hospital controls", bg: "Управление", audiences: ["password"] },
   { path: "/status/terminology", en: "Terminology", bg: "Терминология", audiences: ["password", "recovery"] },
@@ -602,32 +604,23 @@ function statusHeader(
   audience: StatusNavAudience,
   subbrand: string,
 ): string {
-  const links = STATUS_NAV
-    .filter(entry => entry.audiences.includes(audience))
-    .map(entry => {
-      const current = entry.path === activePath
-      return `<a href="${entry.path}"${current ? ' aria-current="page"' : ""}>${escapeHtml(locale === "bg" ? entry.bg : entry.en)}</a>`
-    })
-    .join("")
   const returnTo = NAV_PATHS.includes(ui().path) ? ui().path : activePath
-  if (!isLegacy()) return skinHeader(locale, audience, languageSwitcher(locale, returnTo), subbrand)
-  const actions = `<div class="header-actions">${legacyProfileLink(locale)}${languageSwitcher(locale, activePath)}<form class="logout" method="post" action="/status/logout"><button type="submit">${localize(locale, "Sign out", "Изход")}</button></form></div>`
-  return `<header class="top"><div class="ident"><a class="brand" href="/status/">LOSPOR Hospital</a><div class="subbrand">${subbrand}</div></div><nav class="statusnav" aria-label="${localize(locale, "Appliance administration", "Управление на системата")}">${links}</nav>${actions}</header>`
+  return skinHeader(locale, audience, languageSwitcher(locale, returnTo), subbrand)
 }
 
 export function page(title: string, body: string, locale: StatusLocale, refresh = false): string {
-  return `<!doctype html><html lang="${locale}"${htmlAttributes()}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh ? '<meta http-equiv="refresh" content="15">' : ""}<title>${escapeHtml(title)}</title><style>${PAGE_STYLE}${THEME_STYLE}${PREFS_STYLE}${isLegacy() ? "" : SKIN_STYLE}</style></head><body>${body}<div class="maker"><span>${localize(locale, "Made by", "Разработено от")}</span><a class="maker-badge" href="https://lospor.org" rel="noreferrer"><img src="/status/brand/periop-laboratories.png" alt="PeriOp Laboratories" width="96" height="32"></a></div></body></html>`
+  return `<!doctype html><html lang="${locale}"${htmlAttributes()}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh ? '<meta http-equiv="refresh" content="15">' : ""}<title>${escapeHtml(title)}</title><style>${PAGE_STYLE}${THEME_STYLE}${PREFS_STYLE}${SKIN_STYLE}${paletteStyle(ui().palette ?? DEFAULT_PALETTE)}${SEARCH_STYLE}</style></head><body>${withFieldAddresses(pruneSectionLinks(body))}<div class="maker"><span>${localize(locale, "Made by", "Разработено от")}</span><a class="maker-badge" href="https://lospor.org" rel="noreferrer"><img src="/status/brand/periop-laboratories.png" alt="PeriOp Laboratories" width="96" height="32"></a></div></body></html>`
 }
 
 export function renderLogin(error: string | null, initialized: boolean, locale: StatusLocale = "bg"): string {
   const message = !initialized
     ? localize(locale,
-      "The appliance operator has not been initialized. Hospital IT must complete installation from the server console.",
-      "Системният администратор още не е създаден. ИТ отделът трябва да завърши инсталацията от конзолата на сървъра.")
+      "The appliance operator has not been created. Installation is completed from the server console.",
+      "Системният администратор още не е създаден. Инсталацията се завършва от конзолата на сървъра.")
     : error
   return page(
     localize(locale, "Hospital appliance status — sign in", "Вход в Status"),
-    `<main class="login-wrap"><section class="login" aria-labelledby="login-title">${languageSwitcher(locale, "/status/login")}<div class="brand">LOSPOR Hospital</div><h1 id="login-title">${localize(locale, "Appliance status", "Вход в Status")}</h1><p>${localize(locale, "This independent page remains available if the clinical API or database is unavailable.", "Status работи отделно и остава достъпен, дори клиничното приложение или базата данни да спрат.")}</p>${message ? `<div class="error" role="alert">${escapeHtml(message)}</div>` : ""}<form method="post" action="/status/login"><label for="email">${localize(locale, "Appliance administrator email", "Имейл")}</label><input id="email" name="email" type="email" autocomplete="username" maxlength="254" required><label for="password">${localize(locale, "Password", "Парола")}</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit" ${initialized ? "" : "disabled"}>${localize(locale, "Sign in", "Вход")}</button></form><div class="divider">${localize(locale, "or use console recovery", "или влезте с токен за възстановяване (от конзолата)")}</div><form method="post" action="/status/login"><label for="recovery-token">${localize(locale, "Single-use recovery token", "Еднократен токен за възстановяване")}</label><input id="recovery-token" name="recoveryToken" type="password" autocomplete="off" maxlength="256" required><button type="submit" ${initialized ? "" : "disabled"}>${localize(locale, "Use recovery token", "Вход с токена")}</button></form></section></main>`,
+    `<main class="login-wrap"><section class="login" aria-labelledby="login-title">${languageSwitcher(locale, "/status/login")}<div class="brand">LOSPOR Hospital</div><h1 id="login-title">${localize(locale, "Appliance status", "Вход в Status")}</h1><p>${localize(locale, "This independent page remains available if the clinical API or database is unavailable.", "Status работи отделно и остава достъпен, дори клиничното приложение или базата данни да спрат.")}</p>${message ? `<div class="error" role="alert">${escapeHtml(message)}</div>` : ""}<form method="post" action="/status/login"><label for="email">${localize(locale, "Appliance administrator email", "Имейл")}</label><input id="email" name="email" type="email" autocomplete="username" maxlength="254" required><label for="password">${localize(locale, "Password", "Парола")}</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit" ${initialized ? "" : "disabled"}>${localize(locale, "Sign in", "Вход")}</button></form><div class="divider">${localize(locale, "or use console recovery", "или влезте с токен за възстановяване (от конзолата)")}</div><form method="post" action="/status/login"><label for="recovery-token">${localize(locale, "Single-use recovery token", "Еднократен токен за възстановяване")}</label><input id="recovery-token" name="recoveryToken" type="password" autocomplete="off" maxlength="256" required><button type="submit" ${initialized ? "" : "disabled"}>${localize(locale, "Recovery token", "Вход с токена")}</button></form></section></main>`,
     locale,
   )
 }
@@ -647,20 +640,20 @@ export function renderMfaLogin(
   const instructions = enrollment
     ? localize(
       locale,
-      "Scan this QR code with an authenticator app, or enter the setup key manually. Then enter the 6-digit code. The QR code is generated inside the appliance and is not sent anywhere.",
-      "Сканирайте QR кода с приложение за удостоверяване (например Microsoft Authenticator) или въведете ключа ръчно, после 6-цифрения код. Кодът се създава на сървъра и не напуска болницата.",
+      "QR code for an authenticator app, or the setup key typed by hand; then the 6-digit code. The QR code is made on the server and sent nowhere.",
+      "QR код за приложение за удостоверяване или ключът, въведен ръчно; след това 6-цифреният код. Кодът се създава на сървъра и не се изпраща никъде.",
     )
     : localize(
       locale,
-      "Enter the 6-digit code from your authenticator app. If the app is unavailable, enter one unused recovery code.",
-      "Въведете 6-цифрения код от приложението за удостоверяване. Ако приложението не е достъпно, въведете един неизползван код за възстановяване.",
+      "The 6-digit code from the authenticator app, or one unused recovery code.",
+      "6-цифреният код от приложението за удостоверяване или един неизползван код за възстановяване.",
     )
   const setup = enrollment
     ? `${qrSvg ? `<div class="qr" aria-label="${localize(locale, "Authenticator QR code", "QR код за приложението за удостоверяване")}">${qrSvg}</div>` : ""}<div class="secret-card"><h2>${localize(locale, "Manual setup key", "Ключ за ръчна настройка")}</h2><div class="secret">${escapeHtml(challenge.manualKey ?? "")}</div></div>`
     : ""
   return page(
     localize(locale, "Hospital appliance status — verification", "Вход в Status — двуфакторно удостоверяване"),
-    `<main class="login-wrap"><section class="login" aria-labelledby="mfa-title">${mfaLanguageSwitcher(locale, challenge.challengeToken)}<div class="brand">LOSPOR Hospital</div><h1 id="mfa-title">${enrollment ? localize(locale, "Set up two-step verification", "Включване на двуфакторното удостоверяване") : localize(locale, "Two-step verification", "Двуфакторно удостоверяване")}</h1><p>${instructions}</p><p class="meta">${localize(locale, "This sign-in request expires", "Валидно до")} ${escapeHtml(expiresAt)} UTC.${locale === "bg" ? " После започнете отначало." : ""}</p>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}${setup}<form method="post" action="/status/login/mfa"><input type="hidden" name="challengeToken" value="${escapeHtml(challenge.challengeToken)}"><label for="mfa-code">${enrollment ? localize(locale, "6-digit verification code", "6-цифрен код") : localize(locale, "Verification or recovery code", "Код за потвърждение или възстановяване")}</label><input id="mfa-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" minlength="6" maxlength="32" ${enrollment ? 'inputmode="numeric" pattern="[0-9]{6}"' : ""} required autofocus><button type="submit">${localize(locale, "Verify and sign in", "Потвърждаване и вход")}</button></form><p><a href="/status/login">${localize(locale, "Start sign-in again", "Започнете отначало")}</a></p></section></main>`,
+    `<main class="login-wrap"><section class="login" aria-labelledby="mfa-title">${mfaLanguageSwitcher(locale, challenge.challengeToken)}<div class="brand">LOSPOR Hospital</div><h1 id="mfa-title">${enrollment ? localize(locale, "Set up two-step verification", "Включване на двуфакторното удостоверяване") : localize(locale, "Two-step verification", "Двуфакторно удостоверяване")}</h1><p>${instructions}</p><p class="meta">${localize(locale, "This sign-in request expires", "Валидно до")} ${escapeHtml(expiresAt)} UTC.${locale === "bg" ? " После започнете отначало." : ""}</p>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}${setup}<form method="post" action="/status/login/mfa"><input type="hidden" name="challengeToken" value="${escapeHtml(challenge.challengeToken)}"><label for="mfa-code">${enrollment ? localize(locale, "6-digit verification code", "6-цифрен код") : localize(locale, "Verification or recovery code", "Код за потвърждение или възстановяване")}</label><input id="mfa-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" minlength="6" maxlength="32" ${enrollment ? 'inputmode="numeric" pattern="[0-9]{6}"' : ""} required autofocus><button type="submit">${localize(locale, "Verify and sign in", "Потвърждаване и вход")}</button></form><p><a href="/status/login">${localize(locale, "Start again", "Отначало")}</a></p></section></main>`,
     locale,
   )
 }
@@ -668,7 +661,7 @@ export function renderMfaLogin(
 export function renderMfaRecoveryCodes(codes: readonly string[], locale: StatusLocale = "bg", continueTo = "/status/"): string {
   return page(
     localize(locale, "Hospital appliance status — recovery codes", "Вход в Status — кодове за възстановяване"),
-    `<main class="login-wrap"><section class="login secret-card" aria-labelledby="recovery-title"><div class="brand">LOSPOR Hospital</div><h1 id="recovery-title">${localize(locale, "Save your recovery codes now", "Запазете кодовете за възстановяване сега")}</h1><div class="error" role="alert">${localize(locale, "These ten codes are shown only once. Each code can be used for one sign-in. Store them offline in the hospital IT password vault; anyone who has one can sign in as the appliance operator.", "Десетте кода се показват само веднъж и всеки важи за един вход. Пазете ги в хранилището за пароли на ИТ отдела, не на този компютър: който има код, може да влезе като администратор.")}</div><ol class="secret">${codes.map(code => `<li>${escapeHtml(code)}</li>`).join("")}</ol><p>${localize(locale, "Print or save this page before continuing. The appliance stores only irreversible hashes of these codes.", "Запазете страницата, преди да продължите. Сървърът пази само необратими отпечатъци на кодовете.")}</p><p><a class="button" href="${escapeHtml(continueTo)}">${localize(locale, "I saved the codes — continue", "Запазих кодовете")}</a></p></section></main>`,
+    `<main class="login-wrap"><section class="login secret-card" aria-labelledby="recovery-title"><div class="brand">LOSPOR Hospital</div><h1 id="recovery-title">${localize(locale, "Recovery codes", "Кодове за възстановяване")}</h1><div class="error" role="alert">${localize(locale, "Ten codes, shown only once, one sign-in each. They belong in the hospital IT password vault, offline: anyone holding one can sign in as the appliance operator.", "Десет кода, показват се само веднъж, всеки за един вход. Пазят се в хранилището за пароли на ИТ отдела, не на този компютър: който има код, може да влезе като системен администратор.")}</div><ol class="secret">${codes.map(code => `<li>${escapeHtml(code)}</li>`).join("")}</ol><p>${localize(locale, "Shown only now. The server keeps only irreversible hashes of these codes.", "Показват се само сега. Сървърът пази само необратими отпечатъци на кодовете.")}</p><p><a class="button" href="${escapeHtml(continueTo)}">${localize(locale, "Codes saved — continue", "Кодовете са запазени — продължаване")}</a></p></section></main>`,
     locale,
   )
 }
@@ -686,28 +679,6 @@ export function banner(components: ComponentView[], locale: StatusLocale): { cla
     return { className: "warn", symbol: "!", text: localize(locale, "Some clinical services are degraded", "Някои клинични услуги изпитват проблеми") }
   }
   return { className: "good", symbol: "✓", text: localize(locale, "Clinical services operational", "Клиничните услуги работят") }
-}
-
-function historyBars(history: DayStatus[] | undefined, locale: StatusLocale): string {
-  const values = history ?? []
-  const counts = values.reduce<Record<ComponentStatus, number>>((result, item) => {
-    result[item.status] += 1
-    return result
-  }, { operational: 0, degraded: 0, outage: 0, unknown: 0, "not-configured": 0 })
-  const description = locale === "bg"
-    ? `${counts.operational} дни без проблеми, ${counts.degraded} дни с проблеми, ${counts.outage} дни с прекъсване, ${counts.unknown} дни без данни`
-    : `${counts.operational} operational days, ${counts.degraded} degraded days, ${counts.outage} unavailable days, ${counts.unknown} unknown days`
-  return `<div class="history" role="img" aria-label="${localize(locale, "90-day availability history", "Достъпност за последните 90 дни")}: ${escapeHtml(description)}">${values.map(item => `<span class="day ${item.status}" title="${escapeHtml(item.day)}: ${statusLabel(item.status, locale)}"></span>`).join("")}</div><div class="history-caption" aria-hidden="true"><span>${localize(locale, "90 days ago", "Преди 90 дни")}</span><span>${localize(locale, "Today", "Днес")}</span></div>`
-}
-
-function componentRow(component: ComponentView, history: DayStatus[] | undefined, locale: StatusLocale): string {
-  const fallback = localize(locale, "Operational state recorded by the appliance monitor.", "Работно състояние според наблюдението на сървъра.")
-  return `<article class="component"><div class="component-head"><div><div class="component-name">${escapeHtml(componentLabel(component, locale))}</div><div class="component-detail">${escapeHtml(codeMessage(component.code, locale, fallback))}</div></div><div class="state ${component.status}">${statusLabel(component.status, locale)}</div></div>${historyBars(history, locale)}</article>`
-}
-
-function group(data: DashboardData, name: ComponentView["group"], title: string, locale: StatusLocale): string {
-  const components = data.components.filter(item => item.group === name)
-  return `<section class="section" aria-labelledby="${name}-title"><h2 id="${name}-title">${escapeHtml(title)}</h2><div class="card">${components.length ? components.map(item => componentRow(item, data.histories[item.component], locale)).join("") : `<div class="empty">${localize(locale, "Checks are being established.", "Проверките още не са завършили.")}</div>`}</div></section>`
 }
 
 export function incidentItem(incident: IncidentView, locale: StatusLocale): string {
@@ -788,14 +759,14 @@ function managedAccountRow(account: ManagedAccount, locale: StatusLocale): strin
     const safeId = escapeHtml(account.id)
     const usernameRules = localize(
       locale,
-      "Starts with a Latin letter; then Latin letters, numbers, dot, underscore, or hyphen. No spaces, @, slashes, controls, or non-Latin letters. Capitalization is preserved; login remains case-insensitive.",
-      "Започва с латинска буква, следвана от латински букви, цифри, точка, долна черта или тире. Без интервали, @, наклонени черти, управляващи знаци и букви извън латиницата. Главните и малките букви се запазват, но при вход не се различават.",
+      "Starts with a Latin letter; then Latin letters, digits, dot, underscore or hyphen. Case is kept but ignored at sign-in.",
+      "Започва с латинска буква, следвана от латински букви, цифри, точка, долна черта или тире. Главните букви се запазват, но при вход не се различават.",
     )
-    actions += `<details class="admin-action"><summary>${localize(locale, "Change login username", "Смяна на потребителското име")}</summary><form method="post" action="/status/accounts/${encodeURIComponent(account.id)}/username"><label for="username-${safeId}">${localize(locale, "New login username", "Ново потребителско име")}</label><input id="username-${safeId}" name="username" value="${escapeHtml(account.username)}" minlength="3" maxlength="64" pattern="[A-Za-z][A-Za-z0-9._-]{2,63}" autocomplete="off" spellcheck="false" required><p class="component-detail">${usernameRules} ${localize(locale, "The old username remains reserved. The user receives a one-use recovery link and all sessions are revoked.", "Старото име остава заето. Потребителят получава връзка за възстановяване и всички негови сесии се прекратяват.")}</p><label for="username-reason-${safeId}">${localize(locale, "Reason (10–1000 characters)", "Причина за промяната")}</label><input id="username-reason-${safeId}" name="reason" minlength="10" maxlength="1000" required><label for="username-password-${safeId}">${localize(locale, "Your current Status password", "Администраторска парола")}</label><input id="username-password-${safeId}" name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required><button type="submit">${localize(locale, "Change username and issue recovery", "Смяна на името")}</button></form></details>`
+    actions += `<details class="admin-action"><summary>${localize(locale, "Change login username", "Смяна на потребителското име")}</summary><form method="post" action="/status/accounts/${encodeURIComponent(account.id)}/username"><label for="username-${safeId}">${localize(locale, "New login username", "Ново потребителско име")}</label><input id="username-${safeId}" name="username" value="${escapeHtml(account.username)}" minlength="3" maxlength="64" pattern="[A-Za-z][A-Za-z0-9._-]{2,63}" autocomplete="off" spellcheck="false" required><p class="component-detail">${usernameRules} ${localize(locale, "The old username remains reserved. The user receives a one-use recovery link and all sessions are revoked.", "Старото име остава заето. Потребителят получава връзка за възстановяване и всички негови сесии се прекратяват.")}</p><label for="username-reason-${safeId}">${localize(locale, "Reason (10–1000 characters)", "Причина за промяната")}</label><input id="username-reason-${safeId}" name="reason" minlength="10" maxlength="1000" required><label for="username-password-${safeId}">${localize(locale, "Current Status password", "Текуща парола за Status")}</label><input id="username-password-${safeId}" name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required><button type="submit">${localize(locale, "Change username and issue recovery", "Смяна на името")}</button></form></details>`
     if (account.accountKind === "CLINICAL") {
       const option = (role: "MEMBER" | "HEAD_OF_DEPT" | "ADMIN" | "ANAESTHESIA_NURSE" | "ANAESTHESIA_SENIOR_NURSE", en: string, bg: string) =>
         `<option value="${role}"${account.role === role ? " selected" : ""}>${localize(locale, en, bg)}</option>`
-      actions += `<details class="admin-action"><summary>${localize(locale, "Change clinical role", "Смяна на ролята")}</summary><form method="post" action="/status/accounts/${encodeURIComponent(account.id)}/role"><label for="role-${safeId}">${localize(locale, "Clinical role", "Роля")}</label><select id="role-${safeId}" name="role" required>${account.role === "ANAESTHESIA_NURSE" || account.role === "ANAESTHESIA_SENIOR_NURSE" ? `${option("ANAESTHESIA_NURSE", "Anaesthesia nurse", "Анестезиологична сестра")}${option("ANAESTHESIA_SENIOR_NURSE", "Senior anaesthesia nurse", "Старша анестезиологична сестра")}` : `${option("MEMBER", "Member", "Потребител")}${option("HEAD_OF_DEPT", "Head of department", "Началник на отделение")}${option("ADMIN", "Clinical administrator", "Клиничен администратор")}`}</select><p class="component-detail">${localize(locale, "Role changes revoke active sessions and unused account links. Demoting a head of department does not remove or transfer their own cases.", "Смяната прекратява активните сесии и неизползваните връзки. Случаите на началник на отделение, който стане потребител, остават.")}</p><label for="role-reason-${safeId}">${localize(locale, "Reason (10–1000 characters)", "Причина за промяната")}</label><input id="role-reason-${safeId}" name="reason" minlength="10" maxlength="1000" required><label for="role-password-${safeId}">${localize(locale, "Your current Status password", "Администраторска парола")}</label><input id="role-password-${safeId}" name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required><button type="submit">${localize(locale, "Apply clinical role", "Запазване")}</button></form></details>`
+      actions += `<details class="admin-action"><summary>${localize(locale, "Change clinical role", "Смяна на ролята")}</summary><form method="post" action="/status/accounts/${encodeURIComponent(account.id)}/role"><label for="role-${safeId}">${localize(locale, "Clinical role", "Роля")}</label><select id="role-${safeId}" name="role" required>${account.role === "ANAESTHESIA_NURSE" || account.role === "ANAESTHESIA_SENIOR_NURSE" ? `${option("ANAESTHESIA_NURSE", "Anaesthesia nurse", "Анестезиологична сестра")}${option("ANAESTHESIA_SENIOR_NURSE", "Senior anaesthesia nurse", "Старша анестезиологична сестра")}` : `${option("MEMBER", "Member", "Потребител")}${option("HEAD_OF_DEPT", "Head of department", "Началник на отделение")}${option("ADMIN", "Clinical administrator", "Клиничен администратор")}`}</select><p class="component-detail">${localize(locale, "A role change ends active sessions and unused account links. A demoted head of department keeps their own cases.", "Смяната на ролята прекратява активните сесии и неизползваните връзки. Началник на отделение, който стане потребител, запазва случаите си.")}</p><label for="role-reason-${safeId}">${localize(locale, "Reason (10–1000 characters)", "Причина за промяната")}</label><input id="role-reason-${safeId}" name="reason" minlength="10" maxlength="1000" required><label for="role-password-${safeId}">${localize(locale, "Current Status password", "Текуща парола за Status")}</label><input id="role-password-${safeId}" name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required><button type="submit">${localize(locale, "Apply clinical role", "Запазване")}</button></form></details>`
     }
   }
   const operator = account.designatedApplianceOperator
@@ -826,7 +797,7 @@ function statusAdminAction(
     suspend: ["Suspend administrator", "Блокиране на администратора"],
   } as const
   const id = `${action}-${admin.id}`
-  return `<details class="admin-action"><summary>${localize(locale, labels[action][0], labels[action][1])}</summary><form method="post" action="/status/status-admins/${encodeURIComponent(admin.id)}/${action}"><label for="${id}-reason">${localize(locale, "Reason (10–1000 characters)", "Причина за промяната")}</label><input id="${id}-reason" name="reason" minlength="10" maxlength="1000" required><label for="${id}-password">${localize(locale, "Your current Status password", "Администраторска парола")}</label><input id="${id}-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required><button type="submit"${action === "suspend" ? ' class="danger"' : ""}>${localize(locale, labels[action][0], labels[action][1])}</button></form></details>`
+  return `<details class="admin-action"><summary>${localize(locale, labels[action][0], labels[action][1])}</summary><form method="post" action="/status/status-admins/${encodeURIComponent(admin.id)}/${action}"><label for="${id}-reason">${localize(locale, "Reason (10–1000 characters)", "Причина за промяната")}</label><input id="${id}-reason" name="reason" minlength="10" maxlength="1000" required><label for="${id}-password">${localize(locale, "Current Status password", "Текуща парола за Status")}</label><input id="${id}-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required><button type="submit"${action === "suspend" ? ' class="danger"' : ""}>${localize(locale, labels[action][0], labels[action][1])}</button></form></details>`
 }
 
 function statusAdminRow(
@@ -836,7 +807,7 @@ function statusAdminRow(
 ): string {
   const badges = [
     admin.initialChief && localize(locale, "Protected initial chief IT", "Главен ИТ администратор (първоначален, защитен)"),
-    admin.id === currentAdminId && localize(locale, "You", "Вие"),
+    admin.id === currentAdminId && localize(locale, "This account", "Този профил"),
   ].filter(Boolean).join(" · ")
   const expiry = admin.activeActivationExpiresAt
     ? `<div class="component-detail">${localize(locale, "Activation expires", "Връзката за активиране изтича")}: ${escapeHtml(utcDate(admin.activeActivationExpiresAt, locale))} UTC</div>`
@@ -866,7 +837,7 @@ export function renderAccounts(
     `<option value="${escapeHtml(institution.id)}">${escapeHtml(institution.name)} — ${escapeHtml(institution.city)}</option>`
   ).join("")
   const creation = directory
-    ? `<form method="post" action="/status/accounts"><div class="form-grid"><div class="wide"><label for="username">${localize(locale, "Login username", "Потребителско име за вход")}</label><input id="username" name="username" minlength="3" maxlength="64" pattern="[A-Za-z][A-Za-z0-9._-]{2,63}" autocomplete="off" spellcheck="false" required><p class="component-detail">${localize(locale, "3–64 characters. Start with a Latin letter; then use Latin letters, numbers, dot, underscore, or hyphen. Uppercase and lowercase are allowed and preserved. Spaces, @, slashes, control characters, and non-Latin letters are not allowed.", "3–64 знака: латински букви, цифри, точка, долна черта или тире; започва с буква. Без интервали и кирилица.")}</p></div><div><label for="firstName">${localize(locale, "First name", "Име")}</label><input id="firstName" name="firstName" maxlength="80" autocomplete="off" required></div><div><label for="lastName">${localize(locale, "Last name", "Фамилия")}</label><input id="lastName" name="lastName" maxlength="80" autocomplete="off" required></div><div><label for="title">${localize(locale, "Title (optional)", "Титла (по желание)")}</label><input id="title" name="title" maxlength="40" autocomplete="off"></div><div><label for="email">${localize(locale, "Contact email (optional; never used to sign in)", "Имейл за контакт (по желание; не служи за вход)")}</label><input id="email" name="email" type="email" maxlength="254" autocomplete="off"></div><div><label for="institutionId">${localize(locale, "Institution / department", "Лечебно заведение / отделение")}</label><select id="institutionId" name="institutionId" required>${options}</select></div><div><label for="accessProfile">${localize(locale, "Account access", "Вид достъп")}</label><select id="accessProfile" name="accessProfile" required><option value="CLINICAL_MEMBER">${localize(locale, "Clinical member", "Клиничен потребител")}</option><option value="CLINICAL_HOD">${localize(locale, "Clinical head of department", "Началник на отделение")}</option><option value="CLINICAL_NURSE">${localize(locale, "Anaesthesia nurse", "Анестезиологична сестра")}</option><option value="CLINICAL_SENIOR_NURSE">${localize(locale, "Senior anaesthesia nurse", "Старша анестезиологична сестра")}</option><option value="RESEARCH_ONLY">${localize(locale, "Research only (no clinical app)", "Изследовател (без достъп до клиничните данни)")}</option></select></div><div><label for="locale">${localize(locale, "Account language", "Език на профила")}</label><select id="locale" name="locale"><option value="bg">Български</option><option value="en">English</option></select></div><div class="wide"><button type="submit">${localize(locale, "Create account and activation link", "Създаване и връзка за активиране")}</button></div></div></form>`
+    ? `<form method="post" action="/status/accounts"><div class="form-grid"><div class="wide"><label for="username">${localize(locale, "Login username", "Потребителско име за вход")}</label><input id="username" name="username" minlength="3" maxlength="64" pattern="[A-Za-z][A-Za-z0-9._-]{2,63}" autocomplete="off" spellcheck="false" required><p class="component-detail">${localize(locale, "3–64 characters: Latin letters, digits, dot, underscore or hyphen, starting with a letter. Case is kept.", "3–64 знака: латински букви, цифри, точка, долна черта или тире; започва с буква. Без интервали и кирилица.")}</p></div><div><label for="firstName">${localize(locale, "First name", "Име")}</label><input id="firstName" name="firstName" maxlength="80" autocomplete="off" required></div><div><label for="lastName">${localize(locale, "Last name", "Фамилия")}</label><input id="lastName" name="lastName" maxlength="80" autocomplete="off" required></div><div><label for="title">${localize(locale, "Title (optional)", "Титла (по желание)")}</label><input id="title" name="title" maxlength="40" autocomplete="off"></div><div><label for="email">${localize(locale, "Contact email (optional; never used to sign in)", "Имейл за контакт (по желание; не служи за вход)")}</label><input id="email" name="email" type="email" maxlength="254" autocomplete="off"></div><div><label for="institutionId">${localize(locale, "Institution / department", "Лечебно заведение / отделение")}</label><select id="institutionId" name="institutionId" required>${options}</select></div><div><label for="accessProfile">${localize(locale, "Account access", "Вид достъп")}</label><select id="accessProfile" name="accessProfile" required><option value="CLINICAL_MEMBER">${localize(locale, "Clinical member", "Клиничен потребител")}</option><option value="CLINICAL_HOD">${localize(locale, "Clinical head of department", "Началник на отделение")}</option><option value="CLINICAL_NURSE">${localize(locale, "Anaesthesia nurse", "Анестезиологична сестра")}</option><option value="CLINICAL_SENIOR_NURSE">${localize(locale, "Senior anaesthesia nurse", "Старша анестезиологична сестра")}</option><option value="RESEARCH_ONLY">${localize(locale, "Research only (no clinical app)", "Изследовател (без достъп до клиничните данни)")}</option></select></div><div><label for="locale">${localize(locale, "Account language", "Език на профила")}</label><select id="locale" name="locale"><option value="bg">Български</option><option value="en">English</option></select></div><div class="wide"><button type="submit">${localize(locale, "Create account and activation link", "Създаване и връзка за активиране")}</button></div></div></form>`
     : `<div class="empty">${localize(locale, "Account controls are currently unavailable.", "Профилите не могат да се заредят.")}</div>`
   const rows = directory?.accounts.length
     ? directory.accounts.map(account => managedAccountRow(account, locale)).join("")
@@ -874,10 +845,10 @@ export function renderAccounts(
   const statusAdminRows = statusAdmins.length
     ? statusAdmins.map(admin => statusAdminRow(admin, currentStatusAdminId, locale)).join("")
     : `<div class="empty">${localize(locale, "No Status administrators are available.", "Няма администратори на Status.")}</div>`
-  const statusAdminCreation = `<form method="post" action="/status/status-admins"><div class="form-grid"><div><label for="status-admin-name">${localize(locale, "Administrator display name", "Име на администратора")}</label><input id="status-admin-name" name="displayName" maxlength="160" autocomplete="off" required></div><div><label for="status-admin-email">${localize(locale, "Status login email", "Имейл за вход в Status")}</label><input id="status-admin-email" name="email" type="email" maxlength="254" autocomplete="off" required></div><div class="wide"><label for="status-admin-reason">${localize(locale, "Reason (10–1000 characters)", "Причина за промяната")}</label><input id="status-admin-reason" name="reason" minlength="10" maxlength="1000" required></div><div class="wide"><label for="status-admin-password">${localize(locale, "Your current Status password", "Администраторска парола")}</label><input id="status-admin-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required></div><div class="wide"><button type="submit">${localize(locale, "Create Status administrator and activation link", "Създаване и връзка за активиране")}</button></div></div></form>`
+  const statusAdminCreation = `<form method="post" action="/status/status-admins"><div class="form-grid"><div><label for="status-admin-name">${localize(locale, "Administrator display name", "Име на администратора")}</label><input id="status-admin-name" name="displayName" maxlength="160" autocomplete="off" required></div><div><label for="status-admin-email">${localize(locale, "Status login email", "Имейл за вход в Status")}</label><input id="status-admin-email" name="email" type="email" maxlength="254" autocomplete="off" required></div><div class="wide"><label for="status-admin-reason">${localize(locale, "Reason (10–1000 characters)", "Причина за промяната")}</label><input id="status-admin-reason" name="reason" minlength="10" maxlength="1000" required></div><div class="wide"><label for="status-admin-password">${localize(locale, "Current Status password", "Текуща парола за Status")}</label><input id="status-admin-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required></div><div class="wide"><button type="submit">${localize(locale, "Create Status administrator and activation link", "Създаване и връзка за активиране")}</button></div></div></form>`
   return page(
     localize(locale, "Hospital accounts and access", "Профили"),
-    `<div class="shell">${statusHeader("/status/accounts", locale, audience, localize(locale, "Accounts and access", "Профили"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}<section class="section" aria-labelledby="status-admin-create-title"><h2 id="status-admin-create-title">${localize(locale, "Status administrators", "Администратори на Status")}</h2><div class="card"><div class="component"><p><strong>${localize(locale, "Every Status administrator has the same rights: the appliance and the accounts.", "Всички администратори на Status имат еднакви права: сървърът и профилите.")}</strong></p><p class="component-detail">${localize(locale, "A Status identity does not sign in to the clinical application and grants no access to clinical records by itself. Creating an administrator requires your current password after MFA and a recorded reason.", "Профилът в Status не дава вход в клиничното приложение и достъп до медицински записи. За нов администратор въведете паролата си и причина.")}</p>${statusAdminCreation}</div>${statusAdminRows}</div></section><section class="section" aria-labelledby="create-account-title"><h2 id="create-account-title">${localize(locale, "Create a clinical or research account", "Нов профил")}</h2><div class="card"><div class="component"><p>${localize(locale, "Self-registration stays disabled. Create the profile here, then give the one-time activation link directly to the clinician, head of department, administrator, or researcher. No email service is required.", "Профилите се създават само тук. Дайте връзката за активиране лично на човека. Не е нужна електронна поща.")}</p><p class="component-detail">${localize(locale, "Status uses only the private lifecycle control and never receives a clinical or research session.", "Status управлява само създаването и състоянието на профилите и никога не влиза в клиничното или изследователското приложение.")}</p>${creation}</div></div></section><section class="section" aria-labelledby="accounts-title"><h2 id="accounts-title">${localize(locale, "Existing clinical and research accounts", "Всички профили")}</h2><div class="card">${rows}</div></section></main><footer class="foot">${localize(locale, "Activation links expire after 72 hours. Recovery links expire after 8 hours. Issuing a replacement immediately invalidates every previous unused link of the same kind.", "Връзката за активиране важи 72 часа, а за възстановяване 8 часа. Нова връзка обезсилва предишната.")}</footer></div>`,
+    `<div class="shell">${statusHeader("/status/accounts", locale, audience, localize(locale, "Accounts and access", "Профили"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}<section class="section" aria-labelledby="accounts-title"><h2 id="accounts-title">${localize(locale, "Existing clinical and research accounts", "Всички профили")}</h2><div class="card">${rows}</div></section><section class="section" aria-labelledby="create-account-title"><h2 id="create-account-title">${localize(locale, "Create a clinical or research account", "Нов профил")}</h2><div class="card"><div class="component"><p>${localize(locale, "Accounts are created only here; the one-time activation link goes to the person in person. No email service is needed.", "Профилите се създават само тук; връзката за активиране се дава лично на човека. Не е нужна електронна поща.")}</p><p class="component-detail">${localize(locale, "Status uses only the private lifecycle control and never receives a clinical or research session.", "Status управлява само създаването и състоянието на профилите и никога не влиза в клиничното или изследователското приложение.")}</p>${creation}</div></div></section><section class="section" aria-labelledby="status-admin-create-title"><h2 id="status-admin-create-title">${localize(locale, "Status administrators", "Администратори на Status")}</h2><div class="card"><div class="component"><p><strong>${localize(locale, "Every Status administrator has the same rights: the appliance and the accounts.", "Всички администратори на Status имат еднакви права: сървърът и профилите.")}</strong></p><p class="component-detail">${localize(locale, "A Status account does not sign in to the clinical application or open clinical records. A new administrator needs the current password and a reason.", "Профилът в Status не дава вход в клиничното приложение и достъп до медицински записи. Нов администратор изисква текущата парола и причина.")}</p>${statusAdminCreation}</div>${statusAdminRows}</div></section></main><footer class="foot">${localize(locale, "Activation links last 72 hours, recovery links 8 hours. A new link cancels the previous unused one of the same kind.", "Връзката за активиране важи 72 часа, а за възстановяване — 8 часа. Нова връзка обезсилва предишната.")}</footer></div>`,
     locale,
   )
 }
@@ -897,7 +868,7 @@ export function renderOneTimeAccountLink(
     : ""
   return page(
     title,
-    `<div class="shell"><header class="top no-print"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${escapeHtml(title)}</div></div></header><main><div class="banner warn" role="alert"><span class="dot" aria-hidden="true">!</span><strong>${localize(locale, "This link is shown once. Copy, scan, or print it before leaving this page.", "Връзката се показва само веднъж. Копирайте я, сканирайте я или я отпечатайте сега.")}</strong></div><section class="section secret-card" aria-labelledby="one-time-link-title"><h2 id="one-time-link-title">${escapeHtml(title)}</h2><p>${localize(locale, `Give this exact link only to the intended account holder. It expires in ${hours} hours and stops working immediately after first use.`, `Дайте я само на човека, за когото е профилът. Важи ${hours} часа и само за едно използване.`)}</p>${qr}<label for="one-time-link">${localize(locale, "Copy this complete link", "Копиране на връзката")}</label><textarea id="one-time-link" class="secret" readonly dir="ltr" spellcheck="false">${escapeHtml(link.url)}</textarea><p><a href="${escapeHtml(link.url)}" rel="noreferrer" target="_blank">${localize(locale, "Open the link on this device", "Отваряне на връзката на това устройство")}</a></p><div class="component-detail">${localize(locale, "Expires", "Изтича")}: ${escapeHtml(utcDate(Date.parse(link.expiresAt), locale))} UTC</div></section><p class="no-print"><a href="/status/accounts">${localize(locale, "I have copied or printed it — back to accounts", "Готово, назад към профилите")}</a></p></main><footer class="foot">${localize(locale, "The QR code is generated locally. The secret is not stored in Status history and cannot be displayed again. A replacement link invalidates this one.", "Връзката не се пази и не може да се покаже отново. Нова връзка обезсилва тази.")}</footer></div>`,
+    `<div class="shell"><header class="top no-print"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${escapeHtml(title)}</div></div></header><main><div class="banner warn" role="alert"><span class="dot" aria-hidden="true">!</span><strong>${localize(locale, "Shown once only.", "Показва се само веднъж.")}</strong></div><section class="section secret-card" aria-labelledby="one-time-link-title"><h2 id="one-time-link-title">${escapeHtml(title)}</h2><p>${localize(locale, `For the account holder only. Valid ${hours} hours, single use.`, `Само за човека, за когото е профилът. Важи ${hours} часа, за едно използване.`)}</p>${qr}<label for="one-time-link">${localize(locale, "Copy this complete link", "Копиране на връзката")}</label><textarea id="one-time-link" class="secret" readonly dir="ltr" spellcheck="false">${escapeHtml(link.url)}</textarea><p><a href="${escapeHtml(link.url)}" rel="noreferrer" target="_blank">${localize(locale, "Open on this device", "Отваряне на това устройство")}</a></p><div class="component-detail">${localize(locale, "Expires", "Изтича")}: ${escapeHtml(utcDate(Date.parse(link.expiresAt), locale))} UTC</div></section><p class="no-print"><a href="/status/accounts">${localize(locale, "Done — back to accounts", "Готово — назад към профилите")}</a></p></main><footer class="foot">${localize(locale, "The link is not stored and cannot be shown again. A new link cancels this one.", "Връзката не се пази и не може да се покаже отново. Нова връзка обезсилва тази.")}</footer></div>`,
     locale,
   )
 }
@@ -914,7 +885,7 @@ export function renderStatusAdminOneTimeLink(
   const hours = activation ? 72 : 8
   return page(
     title,
-    `<div class="shell"><header class="top no-print"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${escapeHtml(title)}</div></div></header><main><div class="banner warn" role="alert"><span class="dot" aria-hidden="true">!</span><strong>${localize(locale, "This administrator link is shown once. Copy, scan, or print it before leaving.", "Връзката се показва само веднъж. Копирайте я, сканирайте я или я отпечатайте сега.")}</strong></div><section class="section secret-card" aria-labelledby="status-admin-link-title"><h2 id="status-admin-link-title">${escapeHtml(title)}</h2><p>${localize(locale, `Give this link directly to the intended IT administrator. It expires after ${hours} hours and is invalid after its first successful use.`, `Дайте я лично на съответния ИТ администратор. Важи ${hours} часа и само за едно използване.`)}</p>${qrSvg ? `<div class="qr" role="img" aria-label="${localize(locale, "QR code containing the complete one-time administrator link", "QR код на връзката")}">${qrSvg}</div>` : ""}<label for="status-admin-one-time-link">${localize(locale, "Copy this complete link", "Копиране на връзката")}</label><textarea id="status-admin-one-time-link" class="secret" readonly dir="ltr" spellcheck="false">${escapeHtml(link.url)}</textarea><p><a href="${escapeHtml(link.url)}" rel="noreferrer" target="_blank">${localize(locale, "Open the link on this device", "Отваряне на връзката на това устройство")}</a></p><div class="component-detail">${localize(locale, "Expires", "Изтича")}: ${escapeHtml(utcDate(Date.parse(link.expiresAt), locale))} UTC</div></section><p class="no-print"><a href="/status/accounts">${localize(locale, "I copied or printed it — back to accounts", "Готово, назад към профилите")}</a></p></main><footer class="foot">${localize(locale, "Status stores only an irreversible token digest. The URL fragment is never sent in the page request, and replacing the link invalidates this one.", "Нова връзка обезсилва тази.")}</footer></div>`,
+    `<div class="shell"><header class="top no-print"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${escapeHtml(title)}</div></div></header><main><div class="banner warn" role="alert"><span class="dot" aria-hidden="true">!</span><strong>${localize(locale, "Shown once only.", "Показва се само веднъж.")}</strong></div><section class="section secret-card" aria-labelledby="status-admin-link-title"><h2 id="status-admin-link-title">${escapeHtml(title)}</h2><p>${localize(locale, `For the intended IT administrator only. Valid ${hours} hours, single use.`, `Само за съответния ИТ администратор. Важи ${hours} часа, за едно използване.`)}</p>${qrSvg ? `<div class="qr" role="img" aria-label="${localize(locale, "QR code containing the complete one-time administrator link", "QR код на връзката")}">${qrSvg}</div>` : ""}<label for="status-admin-one-time-link">${localize(locale, "Copy this complete link", "Копиране на връзката")}</label><textarea id="status-admin-one-time-link" class="secret" readonly dir="ltr" spellcheck="false">${escapeHtml(link.url)}</textarea><p><a href="${escapeHtml(link.url)}" rel="noreferrer" target="_blank">${localize(locale, "Open on this device", "Отваряне на това устройство")}</a></p><div class="component-detail">${localize(locale, "Expires", "Изтича")}: ${escapeHtml(utcDate(Date.parse(link.expiresAt), locale))} UTC</div></section><p class="no-print"><a href="/status/accounts">${localize(locale, "Done — back to accounts", "Готово — назад към профилите")}</a></p></main><footer class="foot">${localize(locale, "A new link cancels this one.", "Нова връзка обезсилва тази.")}</footer></div>`,
     locale,
   )
 }
@@ -927,12 +898,12 @@ export function renderStatusAdminCredentialSetup(
   const activation = purpose === "ACTIVATION"
   const path = activation ? "/status/admin-activate" : "/status/admin-recover"
   const title = activation
-    ? localize(locale, "Activate your Status administrator account", "Активирайте администраторския си профил в Status")
-    : localize(locale, "Recover your Status administrator account", "Възстановете администраторския си профил в Status")
+    ? localize(locale, "Status administrator activation", "Активиране на администраторски профил в Status")
+    : localize(locale, "Status administrator recovery", "Възстановяване на администраторски профил в Status")
   const languageLinks = `<nav class="language-links" aria-label="${localize(locale, "Language", "Език")}"><a class="fragment-language" href="${path}?locale=bg" lang="bg" aria-current="${locale === "bg"}">БГ</a><a class="fragment-language" href="${path}?locale=en" lang="en" aria-current="${locale === "en"}">EN</a></nav>`
   return page(
     title,
-    `<main class="login-wrap"><section class="login" aria-labelledby="status-admin-setup-title">${languageLinks}<div class="brand">LOSPOR Hospital</div><h1 id="status-admin-setup-title">${escapeHtml(title)}</h1><p>${localize(locale, "The one-time token is read from the link fragment inside this browser and is not sent until you submit this form. Choose your own password; Status never stores or shows it in plaintext.", "Изберете своя парола. Status не я пази в четим вид.")}</p>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}<form method="post" action="${path}"><input type="hidden" name="locale" value="${locale}"><label for="status-admin-token">${localize(locale, "One-time token", "Еднократен токен")}</label><input id="status-admin-token" name="token" type="password" autocomplete="off" minlength="32" maxlength="256" required><p class="component-detail">${localize(locale, "Opening the complete link fills this automatically. You may also paste the value after #statusAdminToken=.", "Попълва се автоматично, ако отворите цялата връзка.")}</p><label for="status-admin-new-password">${localize(locale, "New password", "Нова парола")}</label><input id="status-admin-new-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required><p class="component-detail">${localize(locale, "8–256 characters with an uppercase letter, number, and special character.", "От 8 до 256 знака, с поне една главна буква, цифра и специален знак.")}</p><label for="status-admin-confirm-password">${localize(locale, "Confirm new password", "Потвърдете новата парола")}</label><input id="status-admin-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="256" required><button type="submit">${activation ? localize(locale, "Activate administrator", "Активиране на администратора") : localize(locale, "Replace password", "Смяна на паролата")}</button></form><p><a href="/status/login">${localize(locale, "Back to Status sign-in", "Назад към входа в Status")}</a></p><script src="/status/admin-link.js" defer></script></section></main>`,
+    `<main class="login-wrap"><section class="login" aria-labelledby="status-admin-setup-title">${languageLinks}<div class="brand">LOSPOR Hospital</div><h1 id="status-admin-setup-title">${escapeHtml(title)}</h1><p>${localize(locale, "Status never stores the password in readable form.", "Status не пази паролата в четим вид.")}</p>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}<form method="post" action="${path}"><input type="hidden" name="locale" value="${locale}"><label for="status-admin-token">${localize(locale, "One-time token", "Еднократен токен")}</label><input id="status-admin-token" name="token" type="password" autocomplete="off" minlength="32" maxlength="256" required><p class="component-detail">${localize(locale, "Filled in by opening the complete link, or pasted from after #statusAdminToken=.", "Попълва се при отваряне на цялата връзка или се поставя частта след #statusAdminToken=.")}</p><label for="status-admin-new-password">${localize(locale, "New password", "Нова парола")}</label><input id="status-admin-new-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required><p class="component-detail">${localize(locale, "8–256 characters with an uppercase letter, number, and special character.", "От 8 до 256 знака, с поне една главна буква, цифра и специален знак.")}</p><label for="status-admin-confirm-password">${localize(locale, "Repeat new password", "Повторение на новата парола")}</label><input id="status-admin-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="256" required><button type="submit">${activation ? localize(locale, "Activate administrator", "Активиране на администратора") : localize(locale, "Replace password", "Смяна на паролата")}</button></form><p><a href="/status/login">${localize(locale, "Back to Status sign-in", "Назад към входа в Status")}</a></p><script src="/status/admin-link.js" defer></script></section></main>`,
     locale,
   )
 }
@@ -945,7 +916,7 @@ export function renderStatusAdminCredentialSuccess(
   const activation = purpose === "ACTIVATION"
   return page(
     localize(locale, "Status administrator ready", "Администраторът на Status е готов"),
-    `<main class="login-wrap"><section class="login" aria-labelledby="status-admin-success-title"><div class="brand">LOSPOR Hospital</div><h1 id="status-admin-success-title">${activation ? localize(locale, "Administrator activated", "Администраторът е активиран") : localize(locale, "Password replaced", "Паролата е сменена")}</h1><div class="notice" role="status">${localize(locale, "The one-time link is now invalid.", "Еднократната връзка вече е невалидна.")}</div><p>${localize(locale, "Sign in with", "Влезте с")} <span class="mono">${escapeHtml(email)}</span>. ${localize(locale, "The first sign-in for this credential generation requires setting up MFA and shows ten one-use recovery codes once.", "При първия вход с тези данни ще трябва да включите потвърждаването в две стъпки, след което еднократно ще видите десет кода за възстановяване.")}</p><p><a href="/status/login">${localize(locale, "Continue to Status sign-in", "Към входа в Status")}</a></p></section></main>`,
+    `<main class="login-wrap"><section class="login" aria-labelledby="status-admin-success-title"><div class="brand">LOSPOR Hospital</div><h1 id="status-admin-success-title">${activation ? localize(locale, "Administrator activated", "Администраторът е активиран") : localize(locale, "Password replaced", "Паролата е сменена")}</h1><div class="notice" role="status">${localize(locale, "The one-time link is now invalid.", "Еднократната връзка вече е невалидна.")}</div><p>${localize(locale, "Sign in with", "Вход с")} <span class="mono">${escapeHtml(email)}</span>. ${localize(locale, "The first sign-in with these credentials sets up two-step verification and shows ten one-use recovery codes once.", "Първият вход с тези данни включва двуфакторното удостоверяване и показва еднократно десет кода за възстановяване.")}</p><p><a href="/status/login">${localize(locale, "Continue to Status sign-in", "Към входа в Status")}</a></p></section></main>`,
     locale,
   )
 }
@@ -1005,7 +976,7 @@ function baselineReason(
     ],
     PROFILE_COUNT_MISMATCH: [
       "The selected baseline has different drug, infusion, or fluid profile counts.",
-      "Избраната базова конфигурация има различен брой профили за лекарства, инфузии или течности.",
+      "Избраната базова конфигурация има различен брой профили за медикаменти, инфузии или течности.",
     ],
     DIGEST_MISMATCH: [
       "The selected baseline content does not match the expected SHA-256.",
@@ -1024,7 +995,7 @@ function profileCountSummary(
   return localize(
     locale,
     `Drug ${counts.drug} · infusion ${counts.infusion} · fluid ${counts.fluid} · total ${counts.total}`,
-    `Лекарства ${counts.drug} · инфузии ${counts.infusion} · течности ${counts.fluid} · общо ${counts.total}`,
+    `Медикаменти ${counts.drug} · инфузии ${counts.infusion} · течности ${counts.fluid} · общо ${counts.total}`,
   )
 }
 
@@ -1037,7 +1008,7 @@ function clinicalBaselineFacts(
 ): string {
   const selected = baseline.selected
   const active = policyEnabled && baseline.baselineReady
-  return `<div class="component"><h3>${escapeHtml(localize(locale, labelEn, labelBg))}</h3><div class="facts">
+  return `<div class="component"><h3 id="guidance-${labelEn.startsWith("Adult") ? "adult" : "pediatric"}">${escapeHtml(localize(locale, labelEn, labelBg))}</h3><div class="facts">
     ${textFact(localize(locale, "Policy enabled", "Включено"), boolWord(policyEnabled, locale))}
     ${textFact(localize(locale, "Baseline readiness", "Правилата са готови"), readinessWord(baseline.baselineReady, locale))}
     ${textFact(localize(locale, "Calculated guidance available now", "Работят в момента"), boolWord(active, locale))}
@@ -1091,8 +1062,8 @@ function researchAccountRoleLabel(
 function centralBatchErrorHint(code: string | null, locale: StatusLocale): string {
   if (code !== "CENTRAL_CONTRACT_TOO_OLD") return ""
   return `<div class="component-detail" data-testid="central-contract-too-old">${localize(locale,
-    "Central runs an older version than this appliance and would lose part of the data. The data waits here and is sent by itself once Central is updated.",
-    "Central е с по-стара версия от този сървър и би загубил част от данните. Данните чакат тук и ще се изпратят сами, щом Central бъде обновен.")}</div>`
+    "Central runs an older version than this server and would lose part of the data. The data waits here and goes once Central is updated.",
+    "Central е с по-стара версия от този сървър и би загубил част от данните. Данните чакат тук и се изпращат, щом Central бъде обновен.")}</div>`
 }
 
 function centralQueueStatusLabel(status: string, locale: StatusLocale): string {
@@ -1160,7 +1131,7 @@ function fileCheckHtml(check: EhrFileCheck, locale: StatusLocale): string {
     <p>${localize(locale, "Fields offered to the clinician:", "Полета, предложени на лекаря:")} ${list(check.accepted)}</p>
     ${check.ignored.length ? `<p>${localize(locale, "Fields ignored:", "Пропуснати полета:")}</p><ul>${check.ignored.map(entry => `<li><code>${escapeHtml(entry.field)}</code> — ${escapeHtml(ignoredReason(entry.reason))}</li>`).join("")}</ul>` : ""}
     ${check.unknownKeys.length ? `<p>${localize(locale, "Keys this format does not define (often a misspelling):", "Ключове, които форматът не определя (често правописна грешка):")} ${list(check.unknownKeys)}</p>` : ""}
-    ${check.labs ? `<p>${localize(locale, `Laboratory results: ${check.labs.received} received, ${check.labs.undated} without a sampling time.`, `Лабораторни резултати: получени ${check.labs.received}, без час на вземане ${check.labs.undated}.`)}</p>${check.labs.unmappedCodes.length ? `<p>${localize(locale, "Tests not mapped yet (they arrive under the hospital's own name; map them in the laboratory codes below):", "Изследвания, които още не са съпоставени (идват с името на болницата; съпоставете ги в лабораторните кодове по-долу):")}</p><ul>${check.labs.unmappedCodes.map(code => `<li>${escapeHtml(code.display || code.code)}${code.system ? ` <code>${escapeHtml(code.system)}</code>` : ""}</li>`).join("")}</ul>` : ""}` : ""}
+    ${check.labs ? `<p>${localize(locale, `Laboratory results: ${check.labs.received} received, ${check.labs.undated} without a sampling time.`, `Лабораторни резултати: получени ${check.labs.received}, без час на вземане ${check.labs.undated}.`)}</p>${check.labs.unmappedCodes.length ? `<p>${localize(locale, "Tests not mapped yet (they arrive under the hospital's own name; mapped in the laboratory codes below):", "Изследвания, които още не са съпоставени (идват с името на болницата; съпоставят се в лабораторните кодове по-долу):")}</p><ul>${check.labs.unmappedCodes.map(code => `<li>${escapeHtml(code.display || code.code)}${code.system ? ` <code>${escapeHtml(code.system)}</code>` : ""}</li>`).join("")}</ul>` : ""}` : ""}
   </div>`
 }
 
@@ -1178,10 +1149,9 @@ function dateFact(label: string, value: string | null, locale: StatusLocale): st
 // past to reach external AI. Each is now /status/control/<slug>: a real
 // address, linkable and bookmarked, and the POST endpoints are unchanged.
 export const HOSPITAL_CONTROL_SECTIONS = ["clinical", "ehr", "research", "ai"] as const
-/** Sections the 1.5.4 skins add, and the legacy page that holds each. */
+/** Sections split out of those four pages in 1.5.4. */
 export const SKIN_CONTROL_SECTIONS = ["codes", "identity", "central"] as const
 // The pages added since (postop, theatres, indicators, drug colours) are tabs of their own in it too.
-const LEGACY_CONTROL_SECTION: Record<string, string> = { codes: "ehr", identity: "ehr", central: "research", preop: "clinical" }
 
 /**
  * Drag and button reordering for the preop profile editor, served from
@@ -1324,7 +1294,7 @@ function renderPreopAdministration(
     { id: "ADULT", anchor: "preop-adults", label: localize(locale, "Adults", "Възрастни") },
     { id: "PEDIATRIC", anchor: "preop-children", label: localize(locale, "Children", "Деца") },
   ]
-  const dragLabel = escapeHtml(localize(locale, "Drag to reorder", "Плъзнете за подреждане"))
+  const dragLabel = escapeHtml(localize(locale, "Drag to reorder", "Подреждане с плъзгане"))
   const moveUpLabel = escapeHtml(localize(locale, "Move question up", "Преместване на въпроса нагоре"))
   const moveDownLabel = escapeHtml(localize(locale, "Move question down", "Преместване на въпроса надолу"))
   const orderUpdatedMessage = escapeHtml(localize(locale, "Question order updated.", "Редът на въпросите е запазен."))
@@ -1350,8 +1320,8 @@ function renderPreopAdministration(
       const on = item.questions.every(key => activeByKey.get(key)?.enabled === true)
       const partial = !on && item.questions.some(key => activeByKey.get(key)?.enabled === true)
       const partialHint = `<p class="score-partial" data-score-partial data-testid="score-partial-${escapeHtml(item.key)}"${partial ? "" : " hidden"}>${localize(locale,
-        `Only some of these questions are on, so ${escapeHtml(item.name)} is not calculated or shown anywhere. Turn all of them on, or all of them off.`,
-        `Включени са само част от въпросите на ${escapeHtml(item.name)}, затова скорът не се изчислява. Включете всички или изключете всички.`)}</p>`
+        `Only some of these questions are on, so ${escapeHtml(item.name)} is not calculated. All on or all off.`,
+        `Включени са само част от въпросите на ${escapeHtml(item.name)}, затова скорът не се изчислява. Всички включени или всички изключени.`)}</p>`
       return `<div class="component"><label class="check"><input type="checkbox" name="score_${escapeHtml(item.key)}" value="true" data-score-switch="${escapeHtml(item.questions.join(" "))}" ${on ? "checked" : ""}> <strong>${escapeHtml(locale === "bg" ? item.labelBg : item.labelEn)}</strong></label><input type="hidden" name="score_${escapeHtml(item.key)}_was" value="${on}"><div class="component-detail">${localize(locale, `Turning on ${escapeHtml(item.name)} turns on these as well`, `Включването на ${escapeHtml(item.name)} включва и тези въпроси`)}: ${item.questions.map(key => escapeHtml(labelOf(key))).join(" · ")}</div>${partialHint}</div>`
     }).join("")
     const movable = asked.filter(question => !question.fixedInForm).sort(byOrder)
@@ -1378,26 +1348,26 @@ function renderPreopAdministration(
       const order = activeByKey.get(question.stableKey)?.sortOrder ?? (catalogIndex.get(question.stableKey) ?? 0)
       return `<li class="preop-order-row" data-preop-order-row data-stable-key="${key}" draggable="true" aria-grabbed="false"><button class="preop-drag-handle" type="button" title="${dragLabel}" aria-label="${dragLabel}" data-drag-handle>&#9776;</button><span class="preop-order-position" data-preop-order-position>${index + 1}</span>${labelCell(question)}${switches(question)}<input class="preop-order-number" name="order_${key}" type="number" min="0" max="10000" value="${order}" required aria-label="${escapeHtml(localize(locale, "Order", "Ред"))}"><span class="preop-order-actions"><button type="button" data-move="up" aria-label="${moveUpLabel}" title="${moveUpLabel}">&#8593;</button><button type="button" data-move="down" aria-label="${moveDownLabel}" title="${moveDownLabel}">&#8595;</button></span></li>`
     }).join("")
-    const orderPanel = `<div class="preop-order-panel"><p class="component-detail">${localize(locale, "Switch each question on or off, mark it required, and drag it (or use the up and down buttons) to set its place. The order applies within each section of the form.", "Включете въпроса, отбележете дали е задължителен и го плъзнете на мястото му.")}</p><ol class="preop-order-list" data-preop-order-list data-order-base="1000" data-order-updated="${orderUpdatedMessage}" aria-label="${localize(locale, "Question order", "Ред на въпросите")}">${orderRows}</ol><p class="component-detail" data-preop-order-status aria-live="polite"></p><noscript><p class="component-detail">${localize(locale, "JavaScript is disabled; use the numeric Order field in each row.", "Без JavaScript: използвайте полето „Ред“.")}</p></noscript></div>`
+    const orderPanel = `<div class="preop-order-panel"><p class="component-detail">${localize(locale, "Additional questions can be switched on or off, and reordered with the arrows or by dragging. The order applies to this profile, within each section.", "Включване и изключване на допълнителните въпроси. Пренареждането става със стрелките или с плъзгане. Подредбата важи за този профил, във всеки раздел.")}</p><ol class="preop-order-list" data-preop-order-list data-order-base="1000" data-order-updated="${orderUpdatedMessage}" aria-label="${localize(locale, "Question order", "Ред на въпросите")}">${orderRows}</ol><p class="component-detail" data-preop-order-status aria-live="polite"></p><noscript><p class="component-detail">${localize(locale, "JavaScript is disabled; use the numeric Order field in each row.", "Без JavaScript: използвайте полето „Ред“.")}</p></noscript></div>`
     // Baseline questions keep their own place in the form: switches only.
     const fixedRows = fixed.map(question => {
       const key = escapeHtml(question.stableKey)
       const order = activeByKey.get(question.stableKey)?.sortOrder ?? (catalogIndex.get(question.stableKey) ?? 0)
       return `<li class="preop-fixed-row">${labelCell(question)}<span class="component-detail">${fixedNote}</span>${switches(question)}<input type="hidden" name="order_${key}" value="${order}"></li>`
     }).join("")
-    const fixedPanel = `<p class="component-detail">${localize(locale, "Each has its own control at a fixed place in the form, next to the scores it feeds.", "Тези въпроси имат фиксирано място във формата, до скора, за който служат.")}</p><ul class="preop-fixed-list">${fixedRows}</ul>`
+    const fixedPanel = `<p class="component-detail">${localize(locale, "Each has its own control at a fixed place in the form, next to the scores it feeds.", "Тези въпроси имат фиксирано място във формата, до оценката на риска, за която служат.")}</p><ul class="preop-fixed-list">${fixedRows}</ul>`
     const preview = [...asked]
       .filter(question => activeByKey.get(question.stableKey)?.enabled)
       .sort((left, right) => Number(Boolean(right.fixedInForm)) - Number(Boolean(left.fixedInForm)) || byOrder(left, right))
       .map(question => `<li>${escapeHtml(locale === "bg" ? question.labelBg : question.labelEn)}${question.fixedInForm ? ` <span class="component-detail">(${fixedNote.toLowerCase()})</span>` : ""}${activeByKey.get(question.stableKey)?.required ? ` <strong>(${localize(locale, "required", "задължителен")})</strong>` : ""}</li>`)
       .join("")
-    const previewPanel = `<details class="component"><summary class="component-name">${localize(locale, "Preview the form in use", "Как изглежда формата за лекаря")}</summary><p class="component-detail">${localize(locale, "Read-only: the profile in use now. Changes above take effect once saved.", "Показва запазения профил. Промените отгоре се виждат тук след запазване.")}</p><ol>${preview || `<li>${localize(locale, "No questions are enabled.", "Няма включени въпроси.")}</li>`}</ol></details>`
+    const previewPanel = `<details class="component"><summary class="component-name">${localize(locale, "Preview the questions section", "Преглед на секцията с въпросите")}</summary><p class="component-detail">${localize(locale, "Read-only: the profile in use. Changes above show here once saved.", "Само за четене: профилът в употреба. Промените отгоре се виждат тук след запазване.")}</p><ol>${preview || `<li>${localize(locale, "No questions are enabled.", "Няма включени въпроси.")}</li>`}</ol></details>`
     const heading = (text: string) => `<h4 class="preop-group-heading">${text}</h4>`
-    return `<section class="preop-population" id="${population.anchor}"${population.id === "ADULT" ? " data-default" : ""}><div class="facts">${textFact(localize(locale, "Profile", "Профил"), population.label)}${textFact(localize(locale, "Questions asked", "Въпроси"), String(asked.length))}</div><form method="post" action="/status/control/preop-profile#${population.anchor}"><input type="hidden" name="population" value="${population.id}">${scoreSwitches}${heading(localize(locale, "Added questions", "Допълнителни въпроси"))}${orderPanel}${heading(localize(locale, "Baseline questions (fixed place in the form)", "Основни въпроси (фиксирано място)"))}${fixedPanel}<label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save the profile for", "Запазване за")} ${population.label.toLowerCase()}</button></form>${previewPanel}</section>`
+    return `<section class="preop-population" id="${population.anchor}"${population.id === "ADULT" ? " data-default" : ""}><div class="facts">${textFact(localize(locale, "Profile", "Профил"), population.label)}${textFact(localize(locale, "Questions asked", "Въпроси"), String(asked.length))}</div><form method="post" action="/status/control/preop-profile#${population.anchor}"><input type="hidden" name="population" value="${population.id}">${scoreSwitches}${heading(localize(locale, "Added questions", "Допълнителни въпроси"))}${orderPanel}${heading(localize(locale, "Baseline questions (fixed place in the form)", "Основни въпроси (фиксирано място)"))}${fixedPanel}<label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save", "Запазване")}</button></form>${previewPanel}</section>`
   }
 
   const switcher = `<nav class="preop-switch" aria-label="${localize(locale, "Profile", "Профил")}">${populations.map(population => `<a href="#${population.anchor}" data-population="${population.id}">${population.label}</a>`).join("")}</nav>`
-  return `<div class="component preop-populations"><h3>${localize(locale, "Preoperative questions", "Предоперативни въпроси")}</h3><div class="facts">${textFact(localize(locale, "Catalog version", "Версия на каталога"), profiles?.ADULT.catalogVersion ?? null)}${textFact(localize(locale, "Catalog questions", "Брой въпроси"), String(administration.catalog.length))}</div><p>${localize(locale, "Adults and children each have their own profile. A case follows the profile of its mode, so a question can be required for children and optional for adults. The catalog itself is bundled: labels, answers and rules cannot be edited. Changes apply to every case from its next load; answers already given are kept. Required questions are checked when a clinician continues to intraop.", "Въпросите са вградени и текстът им не се променя. Тук се избира кои да се задават, дали са задължителни и в какъв ред, отделно за възрастни и деца. Промените важат от следващото отваряне на случая; вече дадените отговори се запазват. Задължителните въпроси се проверяват при продължаване към интраоперативния етап.")}</p>${switcher}${populations.map(editor).join("")}<script src="/status/preop-order.js" defer></script></div>`
+  return `<div class="component preop-populations"><h3 id="preop-questions">${localize(locale, "Preoperative questions", "Предоперативни въпроси")}</h3><div class="facts">${textFact(localize(locale, "Catalog version", "Версия на каталога"), profiles?.ADULT.catalogVersion ?? null)}${textFact(localize(locale, "Catalog questions", "Брой въпроси"), String(administration.catalog.length))}</div><p>${localize(locale, "The questions are built in and their wording cannot be changed. Questions marked as required must be answered before the intraoperative form. They are set separately for adults and children. A change applies to every case the next time it is opened; answers already given are kept, and finished cases are not changed.", "Въпросите са вградени и текстът им не се променя. Въпросите, маркирани като задължителни, се попълват преди интраоперативната бланка. Настройват се отделно за възрастни и деца. Промяната важи за всеки случай от следващото му отваряне; дадените отговори се запазват, а приключените случаи не се променят.")}</p>${switcher}${populations.map(editor).join("")}<script src="/status/preop-order.js" defer></script></div>`
 }
 
 /** One unmapped medication code's search; results null when the search failed. */
@@ -1447,8 +1417,8 @@ export function renderControlPlane(
     `<option value="${escapeHtml(grant.id)}">${escapeHtml(grant.userName)} — ${escapeHtml(grant.id)}</option>`
   ).join("") ?? ""
   const grantForm = view ? `<form method="post" action="/status/control/research/grants"><div class="form-grid">
-    <div><label for="grant-user">${localize(locale, "Eligible active account", "Профил")}</label><select id="grant-user" name="userId" required>${accountOptions}</select><p class="component-detail">${localize(locale, "Clinicians, heads of department, administrators and research-only accounts all require an explicit grant for detailed or exported research data.", "Всеки профил, включително лекарите и администраторите, има нужда от изрично разрешение за подробни или изтеглени изследователски данни.")}</p></div>
-    <div><label for="grant-institution">${localize(locale, "Institution scope", "Лечебно заведение")}</label><select id="grant-institution" name="institutionId"><option value="">${localize(locale, "Select an institution", "Изберете лечебно заведение")}</option>${institutionOptions}</select><label class="check"><input type="checkbox" name="allInstitutions" value="true"> ${localize(locale, "All institutions", "Всички лечебни заведения")}</label></div>
+    <div><label for="grant-user">${localize(locale, "Eligible active account", "Профил")}</label><select id="grant-user" name="userId" required>${accountOptions}</select><p class="component-detail">${localize(locale, "Every account, clinicians and administrators included, needs an explicit grant for detailed or exported research data.", "Всеки профил, включително лекарите и администраторите, има нужда от изрично разрешение за подробни или изтеглени изследователски данни.")}</p></div>
+    <div><label for="grant-institution">${localize(locale, "Institution scope", "Лечебно заведение")}</label><select id="grant-institution" name="institutionId"><option value="">${localize(locale, "Institution", "Лечебно заведение")}</option>${institutionOptions}</select><label class="check"><input type="checkbox" name="allInstitutions" value="true"> ${localize(locale, "All institutions", "Всички лечебни заведения")}</label></div>
     <div class="wide"><label for="grant-purpose">${localize(locale, "Specific research purpose", "Цел на изследването")}</label><textarea id="grant-purpose" name="purpose" maxlength="500" required></textarea></div>
     <div><label for="grant-expiry">${localize(locale, "Validity in days (default 90, maximum 365)", "Срок (дни; по подразбиране 90, най-много 365)")}</label><input id="grant-expiry" name="expiryDays" type="number" min="1" max="365" value="90" required></div>
     <div><label for="grant-supersedes">${localize(locale, "Replace an active grant (optional)", "Замяна на действащо разрешение (по желание)")}</label><select id="grant-supersedes" name="supersedesGrantId"><option value="">${localize(locale, "Issue a separate grant", "Издаване на отделно разрешение")}</option>${activeGrantOptions}</select></div>
@@ -1510,7 +1480,7 @@ export function renderControlPlane(
     ${textFact(localize(locale, "Multipart chunk bytes", "Размер на част при изпращане (байтове)"), central.compatibility.multipartChunkBytes === null ? null : String(central.compatibility.multipartChunkBytes))}
   </div></details>` : ""
   const transport = central ? `<form method="post" action="/status/control/central/transport"><div class="form-grid"><div><label>${localize(locale, "Central HTTPS endpoint", "HTTPS адрес на Central")}<input name="centralBaseUrl" type="url" value="${escapeHtml(central.endpoint ?? "")}" maxlength="2048" required></label></div><div><label>${localize(locale, "Hospital site code", "Код на болницата")}<input name="siteCode" value="${escapeHtml(central.siteCode ?? "")}" maxlength="32" required></label></div><div><label>${localize(locale, "Hospital site name", "Име на болницата")}<input name="siteName" maxlength="160" required></label></div><div><label>${localize(locale, "Institution", "Лечебно заведение")}<select name="institutionId" required>${institutionOptions}</select></label></div><div class="wide"><label>${localize(locale, "One-time Central enrollment token", "Еднократен токен за регистрация в Central")}<input name="token" type="password" autocomplete="off" minlength="20" maxlength="4096" required></label><p class="component-detail">${localize(locale, "The token is sent directly to the private API and is never shown on this page again.", "Токенът се използва веднъж и не се пази.")}</p></div><div class="wide"><label>${localize(locale, "Transport configuration reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label></div><div class="wide"><label>${localize(locale, "Administrator password (transport lock)", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label></div><div class="wide"><button type="submit">${localize(locale, "Configure and lock transport", "Свързване с Central")}</button></div></div></form>` : ""
-  const policy = central ? `<form method="post" action="/status/control/central/policy"><p class="component-detail">${localize(locale, "When enabled, every eligible finalized case is queued automatically. Drafts and incomplete cases remain local; clinicians do not approve cases one by one.", "Всеки приключен случай, който отговаря на условията, се изпраща автоматично. Черновите и неприключените случаи не се изпращат.")}</p><div class="checks"><label class="check"><input type="checkbox" name="enabled" value="true" ${central.policy?.enabled ? "checked" : ""}> ${localize(locale, "Approve automatic clinical delivery to Central", "Автоматично изпращане към Central")}</label><label class="check"><input type="checkbox" name="includeRedactedText" value="true" ${central.policy?.includeRedactedText !== false ? "checked" : ""}> ${localize(locale, "Include text after the BG/EN redaction policy", "Изпращане и на свободния текст (личните данни се премахват)")}</label></div><input type="hidden" name="redactionProfile" value="bg-en-v1"><label>${localize(locale, "Clinical approval reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password (separate clinical lock)", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save clinical delivery policy", "Запазване")}</button></form>` : ""
+  const policy = central ? `<form method="post" action="/status/control/central/policy"><p class="component-detail">${localize(locale, "When on, every eligible finalised case is sent automatically. Drafts and unfinished cases stay here.", "Всеки приключен случай, който отговаря на условията, се изпраща автоматично. Черновите и неприключените случаи не се изпращат.")}</p><div class="checks"><label class="check"><input type="checkbox" name="enabled" value="true" ${central.policy?.enabled ? "checked" : ""}> ${localize(locale, "Approve automatic clinical delivery to Central", "Автоматично изпращане към Central")}</label><label class="check"><input type="checkbox" name="includeRedactedText" value="true" ${central.policy?.includeRedactedText !== false ? "checked" : ""}> ${localize(locale, "Include text after the BG/EN redaction policy", "Изпращане и на свободния текст (личните данни се премахват)")}</label></div><input type="hidden" name="redactionProfile" value="bg-en-v1"><label>${localize(locale, "Clinical approval reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password (separate clinical lock)", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save clinical delivery policy", "Запазване")}</button></form>` : ""
   const batchRows = central?.batches.length ? central.batches.map(batch => {
     const retry = batch.status === "RETRY" || batch.status === "REJECTED"
       ? `<form method="post" action="/status/control/central/batches/${encodeURIComponent(batch.id)}/retry"><label>${localize(locale, "Retry reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Queue retry", "Нов опит")}</button></form>` : ""
@@ -1525,10 +1495,10 @@ export function renderControlPlane(
       ${textFact(localize(locale, "Bundled pediatric content release-reviewed", "Педиатричното съдържание е прегледано"), boolWord(pediatricMode.releaseReviewed, locale))}
       ${textFact(localize(locale, "Bundled pediatric ruleset version", "Версия на педиатричните правила"), pediatricMode.bundledRulesetVersion)}
       ${textFact(localize(locale, "Minimum client version", "Минимална версия на приложението"), pediatricMode.minimumClientVersion)}
-    </div><p>${localize(locale, "Pediatric charting is a fixed Hospital capability. Release review of bundled content, the selected database baseline, and the calculation policy are separate facts. Manual pediatric documentation remains available when calculated guidance is not ready or is turned off.", "Педиатричното документиране е винаги включено. Ръчното документиране работи и когато изчислените насоки са изключени.")}</p></div>` : ""
+    </div><p>${localize(locale, "Paediatric charting is always on. Manual documentation works when calculated guidance is off.", "Педиатричното документиране е винаги включено. Ръчното документиране работи и когато изчислените насоки са изключени.")}</p></div>` : ""
   const baselineFacts = guidance
-    ? clinicalBaselineFacts("Adult calculation guidance", "Изчислени насоки — възрастни", guidance.adultEnabled, guidance.baselines.adult, locale)
-      + clinicalBaselineFacts("Pediatric calculation guidance", "Изчислени насоки — деца", guidance.pediatricEnabled, guidance.baselines.pediatric, locale)
+    ? clinicalBaselineFacts("Adult calculation guidance", "Изчислителни насоки — възрастни", guidance.adultEnabled, guidance.baselines.adult, locale)
+      + clinicalBaselineFacts("Pediatric calculation guidance", "Изчислителни насоки — деца", guidance.pediatricEnabled, guidance.baselines.pediatric, locale)
     : ""
   // 1.11.0: the technical rules panel is gone; the questions tab explains itself.
   const preoperativePanel = ""
@@ -1553,23 +1523,22 @@ export function renderControlPlane(
     : section === "intraop/acceptance" ? renderAcceptancePage(trend, view?.intraopAutomation, locale)
     : section === "intraop/cards" ? renderCardPreviewPage(cardPreview, view?.intraopAutomation, cardQuery ?? { complication: "", patient: "adult" }, locale)
     : renderIntraopPage(view?.intraopAutomation, locale)
-  // The preop questions, summary and consent have their own page (1.6.1);
-  // the legacy skin keeps them above the guidance, where they always were.
-  const guidancePolicy = guidance ? `${pediatricModeFacts}${baselineFacts}<div class="component"><form method="post" action="/status/control/guidance"><div class="checks"><label class="check"><input type="checkbox" name="adultEnabled" value="true" ${guidance.adultEnabled ? "checked" : ""}> ${localize(locale, "Adult prospective calculation guidance policy", "Изчислени насоки — възрастни")}</label><label class="check"><input type="checkbox" name="pediatricEnabled" value="true" ${guidance.pediatricEnabled ? "checked" : ""}> ${localize(locale, "Pediatric prospective calculation guidance policy", "Изчислени насоки — деца")}</label></div><p>${localize(locale, "A policy switch cannot make a missing or changed baseline ready. Turning guidance off removes future drug, infusion and fluid suggestions. It does not alter anything already recorded or any historical case.", "Изключването спира предложенията за дози на лекарства, инфузии и течности. Вече записаното не се променя.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save guidance policy", "Запазване")}</button></form></div>` : ""
+  // The preop questions, summary and consent have their own page (1.6.1).
+  const guidancePolicy = guidance ? `${pediatricModeFacts}${baselineFacts}<div class="component"><form method="post" action="/status/control/guidance"><div class="checks"><label class="check"><input type="checkbox" name="adultEnabled" value="true" ${guidance.adultEnabled ? "checked" : ""}> ${localize(locale, "Adult prospective calculation guidance policy", "Изчислителни насоки — възрастни")}</label><label class="check"><input type="checkbox" name="pediatricEnabled" value="true" ${guidance.pediatricEnabled ? "checked" : ""}> ${localize(locale, "Pediatric prospective calculation guidance policy", "Изчислителни насоки — деца")}</label></div><p>${localize(locale, "Off stops drug, infusion and fluid dose suggestions. Nothing recorded changes.", "Изключването спира предложенията за дози на медикаменти, инфузии и течности. Вече записаното не се променя.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save guidance policy", "Запазване")}</button></form></div>` : ""
 
   // The name the anaesthesia record carries as its title (11.0): the institution's own name, changed here.
   const hospitalLogoControls = research && research.institutions.length > 0 ? `
     <div class="component" data-testid="hospital-logo-control">
-    <h3>${localize(locale, "Hospital logo on the paper documents", "Лого за печат")}</h3>
-    <p class="component-detail">${localize(locale, "A PNG, JPEG or WebP up to 1 MB, kept on this hospital's server. It prints at the top of every page of the preoperative summary, the informed consent and the anaesthesia record.", "PNG, JPEG или WebP, до 1 MB. Отпечатва се най-горе на предоперативното обобщение, съгласието и анестезиологичния протокол.")}</p>
+    <h3 id="hospital-logo">${localize(locale, "Hospital logo on the paper documents", "Лого за печат")}</h3>
+    <p class="component-detail">${localize(locale, "PNG, JPEG or WebP up to 1 MB. Printed at the top of the preoperative summary, the consent and the anaesthesia record.", "PNG, JPEG или WebP, до 1 MB. Отпечатва се най-горе на предоперативното обобщение, съгласието и анестезиологичния протокол.")}</p>
     <form method="post" action="/status/control/hospital-logo" enctype="multipart/form-data"><div class="form-grid"><div><label>${localize(locale, "Institution", "Лечебно заведение")}<select name="institutionId" required>${institutionOptions}</select></label></div><div><label>${localize(locale, "Logo file", "Файл с лого")}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" data-testid="hospital-logo-file"></label></div><div class="wide"><label class="check"><input type="checkbox" name="removeLogo" value="true"> ${localize(locale, "Remove the logo", "Премахване")}</label></div><div class="wide"><label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label></div><div class="wide"><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label></div><div class="wide"><button type="submit">${localize(locale, "Save logo", "Запазване")}</button></div></div></form>
     <p class="component-detail">${localize(locale, "Current logo", "Текущо лого")}: ${research.institutions.map(institution => `<img src="/status/hospital-logo?institutionId=${encodeURIComponent(institution.id)}" alt="${localize(locale, "no logo", "няма лого")}" class="hospital-logo-preview" data-testid="hospital-logo-preview" height="48">`).join(" ")}</p></div>` : ""
 
   const hospitalNameControls = research && research.institutions.length > 0 ? `
     <div class="component" data-testid="hospital-name-control">
-    <h3>${localize(locale, "Hospital name on the record", "Име на болницата")}</h3>
+    <h3 id="hospital-name">${localize(locale, "Hospital name on the record", "Име на болницата")}</h3>
     <div class="facts">${research.institutions.map(institution => textFact(localize(locale, "Current name", "Текущо име"), institution.name)).join("")}</div>
-    <p>${localize(locale, "The anaesthesia record is titled with this name, on screen and on paper. It is the institution's own name, so it changes wherever the institution is named.", "Заглавие на анестезиологичния протокол, на екрана и на хартия. Смяната променя името на лечебното заведение навсякъде.")}</p>
+    <p>${localize(locale, "The hospital name is used as the title of the printed anaesthesia record. Changing it changes the institution's name everywhere in the appliance.", "Името на болницата се използва като заглавие на отпечатания анестезиологичен протокол. Промяната му променя името на институцията навсякъде в системата.")}</p>
     <form method="post" action="/status/control/hospital-name"><div class="form-grid"><div><label>${localize(locale, "Institution", "Лечебно заведение")}<select name="institutionId" required>${institutionOptions}</select></label></div><div><label>${localize(locale, "New hospital name", "Ново име на болницата")}<input name="name" minlength="2" maxlength="160" required></label></div><div class="wide"><label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label></div><div class="wide"><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label></div><div class="wide"><button type="submit">${localize(locale, "Save hospital name", "Запазване")}</button></div></div></form></div>
   ` : ""
 
@@ -1580,7 +1549,7 @@ export function renderControlPlane(
       ${textFact(localize(locale, "Change reason recorded", "Причина за последната промяна"), boolWord(caseVisibility.changeReasonRecorded, locale))}
       ${dateFact(localize(locale, "Policy last changed", "Последна промяна на разрешението"), caseVisibility.changedAt, locale)}
       ${dateFact(localize(locale, "State last updated", "Последна проверка в"), caseVisibility.updatedAt, locale)}
-    </div><p>${localize(locale, "When enabled, clinical members, heads of department and administrators can read cases recorded at this hospital. A colleague's case stays read-only: the switch never grants editing, AI actions, handover, correction or other writes. Research-only accounts and other hospitals remain outside the scope. New appliances start with this policy enabled.", "Когато е включено, лекарите, началниците на отделения и администраторите могат да четат случаите в болницата. Случай на колега е само за четене. Профилите за изследвания и другите болници нямат достъп. Включено по подразбиране.")}</p>
+    </div><p>${localize(locale, "When on, clinicians, heads of department and administrators can read every case in the hospital; a colleague's case is read-only. Research accounts and other hospitals have no access. On by default.", "Когато е включено, лекарите, началниците на отделения и администраторите четат всички случаи в болницата; случай на колега е само за четене. Профилите за изследвания и другите болници нямат достъп. Включено по подразбиране.")}</p>
     <form method="post" action="/status/control/case-visibility"><div class="checks"><label class="check"><input type="checkbox" name="enabled" value="true" ${caseVisibility.enabled ? "checked" : ""}> ${localize(locale, "Allow clinical accounts to read hospital cases", "Лекарите могат да четат случаите на колегите си")}</label></div><label>${localize(locale, "Policy change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save case-reading policy", "Запазване")}</button></form></div>
   ` : ""
 
@@ -1596,7 +1565,7 @@ export function renderControlPlane(
     (options ?? []).map(model =>
       `<option value="${escapeHtml(model)}" ${model === selected ? "selected" : ""}>${escapeHtml(model)}</option>`).join("")
   const externalAiModels = externalAi?.advisorModel && externalAi.visionModel ? `
-    <div class="component"><h3>${localize(locale, "AI models", "Модели")}</h3><p class="component-detail">${localize(locale, "Mistral retires models from time to time. When the chosen model is retired, AI features stop and Status records an AI request failure with the reason model-unavailable; choose another model here. Only models this release has been checked with are offered.", "Mistral периодично спира стари модели. Ако избраният спре, функциите с ИИ спират да работят; тогава изберете друг. Показват се само модели, проверени с тази версия.")}</p><form method="post" action="/status/control/external-ai/models"><label for="external-ai-advisor-model">${localize(locale, "Pre-operative advisor", "Предоперативен съветник")}</label><select id="external-ai-advisor-model" name="advisorModel">${modelOptions(externalAi.advisorModelOptions, externalAi.advisorModel)}</select><label for="external-ai-vision-model">${localize(locale, "Reading lab reports and monitor photos", "Разчитане на лабораторни резултати и снимки на монитор")}</label><select id="external-ai-vision-model" name="visionModel">${modelOptions(externalAi.visionModelOptions, externalAi.visionModel)}</select><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save models", "Запазване")}</button></form></div>` : ""
+    <div class="component"><h3 id="ai-models">${localize(locale, "AI models", "Модели")}</h3><p class="component-detail">${localize(locale, "Mistral retires old models from time to time. When the chosen one is retired, AI features stop until another is chosen. Only models checked with this release are offered.", "Mistral периодично спира стари модели. Ако избраният спре, функциите с ИИ не работят до избор на друг. Показват се само модели, проверени с тази версия.")}</p><form method="post" action="/status/control/external-ai/models"><label for="external-ai-advisor-model">${localize(locale, "Pre-operative advisor", "Предоперативен съветник")}</label><select id="external-ai-advisor-model" name="advisorModel">${modelOptions(externalAi.advisorModelOptions, externalAi.advisorModel)}</select><label for="external-ai-vision-model">${localize(locale, "Reading lab reports and monitor photos", "Разчитане на лабораторни резултати и снимки на монитор")}</label><select id="external-ai-vision-model" name="visionModel">${modelOptions(externalAi.visionModelOptions, externalAi.visionModel)}</select><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save models", "Запазване")}</button></form></div>` : ""
   const externalAiControls = externalAi ? `
     <div class="component"><div class="facts">
       ${textFact(localize(locale, "Provider", "Доставчик"), "Mistral")}
@@ -1611,12 +1580,12 @@ export function renderControlPlane(
       ${externalAi.visionModel ? textFact(localize(locale, "Image-reading model", "Модел за разчитане на изображения"), externalAi.visionModel) : ""}
       ${externalAi.modelsChangedAt !== undefined ? dateFact(localize(locale, "Models last changed", "Последна смяна на моделите"), externalAi.modelsChangedAt, locale) : ""}
       ${dateFact(localize(locale, "State last updated", "Последна проверка в"), externalAi.updatedAt, locale)}
-    </div><p>${localize(locale, "When this policy is enabled and the provider is configured, a clinician's explicit external-AI action may send its selected clinical payload to Mistral. Saving the policy itself sends no clinical data.", "Когато е разрешено, лекарят сам решава кога да изпрати данни към Mistral. Самото разрешение не изпраща нищо.")}</p>
+    </div><p>${localize(locale, "When allowed, a clinician decides when to send data to Mistral. The setting itself sends nothing.", "Когато е разрешено, лекарят сам решава кога да изпрати данни към Mistral. Самото разрешение не изпраща нищо.")}</p>
     <form method="post" action="/status/control/external-ai/policy"><div class="checks"><label class="check"><input type="checkbox" name="externalAiEnabled" value="true" ${externalAi.externalAiEnabled ? "checked" : ""}> ${localize(locale, "Allow external-AI features for this hospital", "Разрешаване на помощта от ИИ")}</label></div><label>${localize(locale, "Policy change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save external-AI policy", "Запазване")}</button></form></div>
     ${externalAiModels}
     ${renderLabScanPanel(externalAi.labScan, locale, labScanDraft)}
-    <div class="component"><h3>${localize(locale, "Replace the Mistral credential","Нов API ключ за Mistral")}</h3><p class="component-detail">${localize(locale, "Enter a new credential. Status passes it once to the private API; neither the plaintext nor the sealed value is returned to or stored by Status.", "Ключът се пази шифрован и не се показва повече.")}</p><form method="post" action="/status/control/external-ai/credential"><label>${localize(locale, "New Mistral credential", "API ключ")}<input name="credential" type="password" autocomplete="off" minlength="1" maxlength="4096" required></label><label>${localize(locale, "Replacement reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Replace credential", "Запазване")}</button></form></div>
-    <div class="component"><h3>${localize(locale, "Remove the Mistral credential", "Премахване на API ключа за Mistral")}</h3><p>${localize(locale, "Removal immediately prevents external-AI provider access. It does not silently change the policy checkbox or any historical record.", "Помощта от ИИ спира веднага. Разрешението и старите записи остават.")}</p><form method="post" action="/status/control/external-ai/credential/remove"><label class="check"><input type="checkbox" name="confirmation" value="REMOVE-MISTRAL-CREDENTIAL" required> ${localize(locale, "I understand that this removes the stored Mistral credential", "Потвърждавам премахването")}</label><label>${localize(locale, "Removal reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit" class="danger">${localize(locale, "Remove credential", "Премахване на данните за достъп")}</button></form></div>
+    <div class="component"><h3 id="ai-key">${localize(locale, "Replace the Mistral credential","Нов API ключ за Mistral")}</h3><p class="component-detail">${localize(locale, "The key is stored encrypted and never shown again.", "Ключът се пази шифрован и не се показва повече.")}</p><form method="post" action="/status/control/external-ai/credential"><label>${localize(locale, "New Mistral credential", "API ключ")}<input name="credential" type="password" autocomplete="off" minlength="1" maxlength="4096" required></label><label>${localize(locale, "Replacement reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save", "Запазване")}</button></form></div>
+    <div class="component"><h3 id="ai-key-remove">${localize(locale, "Remove the Mistral credential", "Премахване на API ключа за Mistral")}</h3><p>${localize(locale, "AI help stops at once. The setting and earlier records stay.", "Помощта от ИИ спира веднага. Разрешението и старите записи остават.")}</p><form method="post" action="/status/control/external-ai/credential/remove"><label class="check"><input type="checkbox" name="confirmation" value="REMOVE-MISTRAL-CREDENTIAL" required> ${localize(locale, "I understand that this removes the stored Mistral credential", "Потвърждавам премахването")}</label><label>${localize(locale, "Removal reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit" class="danger">${localize(locale, "Remove key", "Премахване на ключа")}</button></form></div>
   ` : `<div class="empty">${localize(locale, "External-AI controls are unavailable.", "Настройките за ИИ не могат да се заредят.")}</div>`
 
   const patientIdentifier = view?.patientIdentifier
@@ -1627,7 +1596,7 @@ export function renderControlPlane(
       ${textFact(localize(locale, "Change reason recorded", "Причина за последната промяна"), boolWord(patientIdentifier.changeReasonRecorded, locale))}
       ${dateFact(localize(locale, "Policy last changed", "Последна промяна на разрешението"), patientIdentifier.changedAt, locale)}
       ${dateFact(localize(locale, "State last updated", "Последна проверка в"), patientIdentifier.updatedAt, locale)}
-    </div><p>${localize(locale, "ЕГН is what joins a patient's separate admissions into one person; a record number alone restarts every January and cannot do that job. Recording it is nonetheless a heavier privacy commitment than a record number, and the hospital -- not this software's vendor -- is the data controller for it. Turning this off does not remove any ЕГН already recorded; it only stops new links from being created.", "ЕГН свързва хоспитализациите на един пациент; номерът на ИЗ започва отначало всяка година и не може да го замени. ЕГН е по-чувствителен личен данни, а администратор на данните е болницата. Изключването не изтрива вече записаните ЕГН, а само спира новите свързвания.")}</p>
+    </div><p>${localize(locale, "ЕГН is what joins a patient's separate admissions into one person; a record number alone restarts every January and cannot do that job. Recording it is nonetheless a heavier privacy commitment than a record number, and the hospital -- not this software's vendor -- is the data controller for it. Turning this off does not remove any ЕГН already recorded; it only stops new links from being created.", "ЕГН свързва хоспитализациите на един пациент; номерът на ИЗ започва отначало всяка година и не може да го замени. ЕГН е по-чувствителен личен идентификатор, а администратор на данните е болницата. Изключването не изтрива вече записаните ЕГН, а само спира новите свързвания.")}</p>
     <form method="post" action="/status/control/patient-identifier"><div class="checks"><label class="check"><input type="checkbox" name="egnPermitted" value="true" ${patientIdentifier.egnPermitted ? "checked" : ""}> ${localize(locale, "Permit ЕГН linking for this hospital", "Свързване на хоспитализациите по ЕГН")}</label><label class="check"><input type="checkbox" name="admissionNumberVisible" value="true" data-testid="admission-number-visible" ${patientIdentifier.admissionNumberVisible !== false ? "checked" : ""}> ${localize(locale, "Show the full ИЗ № (and the first six digits of a known ЕГН) on the dashboard and while a case is open", "Пълен ИЗ № и първите 6 цифри на ЕГН в началния екран и при отворен случай")}</label></div><label>${localize(locale, "Policy change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save national-identifier policy", "Запазване")}</button></form></div>
   ` : `<div class="empty">${localize(locale, "National-identifier controls are unavailable.", "Настройките за ЕГН не могат да се заредят.")}</div>`
 
@@ -1636,16 +1605,16 @@ export function renderControlPlane(
     `<option value="${value}" ${ehrTransport?.transport === value ? "selected" : ""}>${localize(locale, label, labelBg)}</option>`
   const ehrTransportCapability = ehrTransport
     ? ehrTransport.capability === "ENABLED"
-      ? localize(locale, "Ready", "Работи")
+      ? localize(locale, "Ready", "В изправност")
       : ehrTransport.capability === "DISABLED_BY_DEPLOYMENT"
         ? localize(locale, "No transport chosen", "Не е избран начин на връзка")
         : localize(locale, "Credential not configured", "Не са въведени данни за достъп")
     : "—"
   const ehrTransportCredentialSection = ehrTransport && (ehrTransport.transport === "FHIR" || ehrTransport.transport === "HL7V2")
     ? `
-    <div class="component"><h3>${localize(locale, "Replace the EHR transport credential", "Нови данни за достъп до БИС")}</h3><p class="component-detail">${localize(locale, "Enter a new credential for the currently chosen transport. Status passes it once to the private API; neither the plaintext nor the sealed value is returned to or stored by Status.", "Данните се пазят шифровани и не се показват повече.")}</p><form method="post" action="/status/control/ehr-transport/credential"><label>${localize(locale, "New transport credential", "Данни за достъп")}<input name="credential" type="password" autocomplete="off" minlength="1" maxlength="4096" required></label><label>${localize(locale, "Replacement reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Replace credential", "Запазване")}</button></form></div>
-    <div class="component"><h3>${localize(locale, "Remove the EHR transport credential", "Премахване на данните за достъп до БИС")}</h3><p>${localize(locale, "Removal immediately prevents the FHIR transport from reaching its endpoint. It does not change which transport is chosen or any historical record.", "Връзката с БИС спира веднага. Вече получените данни остават.")}</p><form method="post" action="/status/control/ehr-transport/credential/remove"><label class="check"><input type="checkbox" name="confirmation" value="REMOVE-EHR-TRANSPORT-CREDENTIAL" required> ${localize(locale, "I understand that this removes the stored transport credential", "Потвърждавам премахването")}</label><label>${localize(locale, "Removal reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit" class="danger">${localize(locale, "Remove credential", "Премахване на данните за достъп")}</button></form></div>
-    ` : `<div class="empty">${localize(locale, "A watched folder needs no credential. Choose FHIR above to configure one.", "При връзка чрез папка не са нужни данни за достъп.")}</div>`
+    <div class="component"><h3 id="ehr-key">${localize(locale, "Replace the EHR transport credential", "Нови данни за достъп до БИС")}</h3><p class="component-detail">${localize(locale, "Stored encrypted and never shown again.", "Данните се пазят шифровани и не се показват повече.")}</p><form method="post" action="/status/control/ehr-transport/credential"><label>${localize(locale, "New transport credential", "Данни за достъп")}<input name="credential" type="password" autocomplete="off" minlength="1" maxlength="4096" required></label><label>${localize(locale, "Replacement reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save", "Запазване")}</button></form></div>
+    <div class="component"><h3 id="ehr-key-remove">${localize(locale, "Remove the EHR transport credential", "Премахване на данните за достъп до БИС")}</h3><p>${localize(locale, "The FHIR connection stops at once. Data already received stays.", "Връзката с БИС спира веднага. Вече получените данни остават.")}</p><form method="post" action="/status/control/ehr-transport/credential/remove"><label class="check"><input type="checkbox" name="confirmation" value="REMOVE-EHR-TRANSPORT-CREDENTIAL" required> ${localize(locale, "I understand that this removes the stored transport credential", "Потвърждавам премахването")}</label><label>${localize(locale, "Removal reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit" class="danger">${localize(locale, "Remove key", "Премахване на ключа")}</button></form></div>
+    ` : `<div class="empty">${localize(locale, "A watched folder needs no access details.", "При връзка чрез папка не са нужни данни за достъп.")}</div>`
   // ── which numbering a patient's number belongs to ─────────────────────────
   //
   // A hospital numbers the same person several ways -- admission number,
@@ -1669,10 +1638,10 @@ export function renderControlPlane(
     ? `<datalist id="ehr-numberings">${numberings.map(system => `<option value="${escapeHtml(system)}">`).join("")}</datalist>`
     : ""
   const identifierSystemsSection = ehrTransport && ehrTransport.transport === "FHIR" ? `
-    <div class="component"><h3>${localize(locale, "Which numbering a patient number belongs to", "Номерация на пациента")}</h3>
+    <div class="component"><h3 id="ehr-identifiers">${localize(locale, "Which numbering a patient number belongs to", "Номерация на пациента")}</h3>
     <p class="component-detail">${localize(locale,
-      "Until these are set, a patient found by number is accepted without being checked, and the review screen says so. Once set, a number found in the wrong numbering is refused. Use Look up a patient to see the numberings this server actually returns, or type one if the server will not answer.",
-      "Ако не са зададени, пациент се приема по номер без проверка. Ако са зададени, номер от друга номерация се отказва. Номерацията може да се открие със „Запитване към БИС“ или да се въведе ръчно.")}</p>
+      "Unset: patient numbers are accepted without a check. Set: a number from another numbering is refused. The numbering is found with “Ask the server” or typed in.",
+      "Ако не са зададени, номерът на пациента се приема без проверка. Ако са зададени, номер от друга номерация се отказва. Номерацията се открива със „Запитване към БИС“ или се въвежда ръчно.")}</p>
     <form method="post" action="/status/control/ehr-transport/discover">
       <label>${localize(locale, "Look up a record number", "Търсене по номер на ИЗ")}<input name="identifier" maxlength="64" placeholder="${localize(locale, "a real record number", "реален номер на ИЗ")}"></label>
       <label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
@@ -1696,10 +1665,10 @@ export function renderControlPlane(
   // nowhere to say where to send. That is also why the policy could report
   // itself ready with no endpoint: it was the only reachable state.
   const ehrEndpointSection = ehrTransport && ehrTransport.transport === "FHIR" ? `
-    <div class="component"><h3>${localize(locale, "Where this appliance sends", "Адрес на БИС (FHIR)")}</h3>
+    <div class="component"><h3 id="ehr-endpoint">${localize(locale, "Where this appliance sends", "Адрес на БИС (FHIR)")}</h3>
     <p class="component-detail">${localize(locale,
-      "The hospital FHIR base address and how this appliance identifies itself to it. Changing any of these clears the stored credential: a bearer token is not a client secret, and a secret issued for one authorisation server does not belong at another.",
-      "Смяната на адреса или на удостоверяването изтрива запазените данни за достъп; въведете ги отново.")}</p>
+      "Changing the address or the authentication clears the stored access details.",
+      "Смяната на адреса или на удостоверяването изтрива запазените данни за достъп.")}</p>
     <form method="post" action="/status/control/ehr-transport/endpoint">
       <label>${localize(locale, "FHIR base address", "Базов FHIR адрес")}<input name="endpoint" type="url" maxlength="2048" value="${escapeHtml(ehrTransport.endpoint ?? "")}" placeholder="https://fhir.hospital.example/r4"></label>
       <label>${localize(locale, "How this appliance authenticates", "Удостоверяване")}<select name="authMode">
@@ -1725,14 +1694,14 @@ export function renderControlPlane(
   // of them, and a sample can be checked here before it is dropped for real.
   const folderHealth = view?.ehrFolder ?? null
   const ehrFolderSection = ehrTransport && ehrTransport.transport === "FOLDER" ? `
-    <div class="component"><h3>${localize(locale, "The watched folder", "Папка на сървъра")}</h3>
+    <div class="component"><h3 id="ehr-folder">${localize(locale, "The watched folder", "Папка на сървъра")}</h3>
     ${folderHealth ? `<div class="facts">
       ${textFact(localize(locale, "Files waiting to be read", "Чакащи файлове"), String(folderHealth.waiting))}
       ${textFact(localize(locale, "Oldest waiting file", "Най-старият чакащ файл"), folderHealth.oldestWaitingSeconds === null ? localize(locale, "none", "няма") : waitingAge(folderHealth.oldestWaitingSeconds, locale))}
       ${dateFact(localize(locale, "Last file read", "Последен прочетен файл"), folderHealth.lastReadAt, locale)}
       ${textFact(localize(locale, "Last 24 hours", "Последните 24 часа"), localize(locale, `${folderHealth.last24h.imported} staged, ${folderHealth.last24h.rejected} refused`, `${folderHealth.last24h.imported} приети за преглед, ${folderHealth.last24h.rejected} отказани`))}
     </div>
-    ${folderHealth.oldestWaitingSeconds !== null && folderHealth.oldestWaitingSeconds > 600 ? `<p class="component-detail">${localize(locale, "A file has waited more than ten minutes. Files are read every minute once they have stopped changing for 30 seconds; a file that keeps waiting is still being written, or the EHR worker is not running.", "Файл чака над 10 минути: или още се записва, или прочитането не работи.")}</p>` : ""}
+    ${folderHealth.oldestWaitingSeconds !== null && folderHealth.oldestWaitingSeconds > 600 ? `<p class="component-detail">${localize(locale, "A file has waited over ten minutes: it is still being written, or reading has stopped.", "Файл чака над 10 минути: или още се записва, или прочитането не работи.")}</p>` : ""}
     ${folderHealth.recentRejections.length ? `<p>${localize(locale, "Latest refused files (each has its answer in results/):", "Последни отказани файлове (причината е в results/):")}</p><ul>${folderHealth.recentRejections.map(entry => `<li><code>${escapeHtml(entry.file)}</code> — ${escapeHtml(folderRejectReason(entry.reason, locale))} — ${escapeHtml(utcDate(Date.parse(entry.at), locale))} UTC${""}</li>`).join("")}</ul>` : ""}`
     : `<div class="empty">${localize(locale, "The folder could not be read just now.", "Папката не можа да бъде прочетена в момента.")}</div>`}
     <p class="component-detail">${localize(locale,
@@ -1740,8 +1709,8 @@ export function renderControlPlane(
       "Болничната система записва по един JSON файл на пациент в inbox/; за всеки прочетен файл в results/ се появява отговор кое е прието за преглед, кое е пропуснато и защо. Форматът е описан в ръководството за обмен чрез папка.")}</p>
     <h4>${localize(locale, "Asking the hospital system for a patient", "Заявки за данни към БИС")}</h4>
     <p class="component-detail">${localize(locale,
-      "When on, a clinician who looks up a patient nothing has arrived for causes a request file in outbox/, and the hospital system answers with an ordinary file in inbox/. Switch it on only once the hospital system's team has built that answer: a request nobody answers leaves the clinician waiting.",
-      "Когато са включени, търсене на пациент без получени данни създава заявка в outbox/, а БИС отговаря с файл в inbox/. Включете ги едва когато БИС може да отговаря, иначе лекарят ще чака напразно.")}</p>
+      "When on, looking up a patient with nothing received writes a request to outbox/, and the hospital system answers with a file in inbox/. Only useful once the hospital system answers; otherwise the clinician waits for nothing.",
+      "Когато са включени, търсене на пациент без получени данни създава заявка в outbox/, а БИС отговаря с файл в inbox/. Има смисъл едва когато БИС отговаря; иначе лекарят чака напразно.")}</p>
     <div class="facts">
       ${textFact(localize(locale, "Requests", "Заявки"), ehrTransport.folderRequestsEnabled ? localize(locale, "on", "включени") : localize(locale, "off", "изключени"))}
       ${dateFact(localize(locale, "Last changed", "Последна промяна"), ehrTransport.folderRequestsChangedAt ?? null, locale)}
@@ -1770,8 +1739,8 @@ export function renderControlPlane(
       ${dateFact(localize(locale, "Credential last changed", "Последна промяна на данните за достъп"), ehrTransport.credentialChangedAt, locale)}
       ${dateFact(localize(locale, "Transport last changed", "Последна смяна на начина на връзка"), ehrTransport.transportChangedAt, locale)}
       ${dateFact(localize(locale, "State last updated", "Последна проверка в"), ehrTransport.updatedAt, locale)}
-    </div><p>${localize(locale, "A watched folder is a filesystem path the hospital system writes into; it carries no secret and is fully configured the moment it is chosen. FHIR reaches outside the appliance and needs a sealed credential below. Proposed values from any transport are staged for a clinician to review field by field -- nothing is written into a case on arrival.", "Папка: БИС записва файлове в папка на сървъра; не са нужни данни за достъп. FHIR: сървърът се свързва с БИС и са нужни данни за достъп. При всички начини лекарят преглежда и потвърждава всяко поле; нищо не се записва автоматично.")}</p>
-    <form method="post" action="/status/control/ehr-transport/policy"><label for="ehr-transport-select">${localize(locale, "EHR import transport", "Връзка с БИС")}</label><select id="ehr-transport-select" name="transport"><option value="" ${!ehrTransport.transport ? "selected" : ""}>${localize(locale, "None (adapter disabled)", "Изключено")}</option>${ehrTransportOption("FOLDER", "Watched folder", "Папка на сървъра")}${ehrTransportOption("FHIR", "FHIR", "FHIR")}<option value="HL7V2" disabled>${localize(locale, "HL7v2 — not yet available", "HL7v2 (още не се поддържа)")}</option></select><label>${localize(locale, "Transport change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save transport policy", "Запазване")}</button></form><form method="post" action="/status/control/ehr-transport/retention"><label for="ehr-retention-days">${localize(locale, "Days staged EHR data is kept before it is deleted (1 to 14)", "Срок за съхранение на непрегледаните данни от БИС (1–14 дни)")}</label><input id="ehr-retention-days" name="days" type="number" min="1" max="14" value="${ehrTransport.stagingRetentionDays ?? 14}" required><p class="component-detail">${localize(locale, "Imports nobody reviewed, and the files the folder transport kept, are deleted by the daily retention run. They are offered to clinicians for at most 14 days, so they are never kept longer.", "След срока данните, които лекар не е прегледал, се изтриват автоматично.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save retention", "Запазване")}</button></form></div>
+    </div><p>${localize(locale, "Folder: the hospital system writes files into a folder on the server; no access details. FHIR: the server connects to the hospital system and needs access details. Either way the clinician reviews and confirms each field; nothing is written automatically.", "Папка: БИС записва файлове в папка на сървъра; не са нужни данни за достъп. FHIR: сървърът се свързва с БИС и са нужни данни за достъп. При всички начини лекарят преглежда и потвърждава всяко поле; нищо не се записва автоматично.")}</p>
+    <form method="post" action="/status/control/ehr-transport/policy"><label for="ehr-transport-select">${localize(locale, "EHR import transport", "Връзка с БИС")}</label><select id="ehr-transport-select" name="transport"><option value="" ${!ehrTransport.transport ? "selected" : ""}>${localize(locale, "None (adapter disabled)", "Изключено")}</option>${ehrTransportOption("FOLDER", "Watched folder", "Папка на сървъра")}${ehrTransportOption("FHIR", "FHIR", "FHIR")}<option value="HL7V2" disabled>${localize(locale, "HL7v2 — not yet available", "HL7v2 (още не се поддържа)")}</option></select><label>${localize(locale, "Transport change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save transport policy", "Запазване")}</button></form><form method="post" action="/status/control/ehr-transport/retention"><label for="ehr-retention-days">${localize(locale, "Days staged EHR data is kept before it is deleted (1 to 14)", "Срок за съхранение на непрегледаните данни от БИС (1–14 дни)")}</label><input id="ehr-retention-days" name="days" type="number" min="1" max="14" value="${ehrTransport.stagingRetentionDays ?? 14}" required><p class="component-detail">${localize(locale, "After this time, data no clinician reviewed is deleted automatically.", "След срока данните, които лекар не е прегледал, се изтриват автоматично.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save retention", "Запазване")}</button></form></div>
     ${ehrTransportCredentialSection}
     ${ehrEndpointSection}
     ${ehrFolderSection}
@@ -1797,7 +1766,7 @@ export function renderControlPlane(
       <input type="hidden" name="code" value="${escapeHtml(row.code)}">
       <p><strong>${escapeHtml(row.code)}</strong>${row.reportedLabel ? ` — ${escapeHtml(row.reportedLabel)}` : ""}</p>
       <p class="component-detail">${row.system ? `${escapeHtml(row.system)} · ` : ""}${escapeHtml(seenFact(row))}</p>
-      <label>${localize(locale, "Record this as", "Съпоставяне с")}<select name="test" required><option value="">${localize(locale, "Choose a test…", "Изберете изследване…")}</option>${testOptions(null)}</select></label>
+      <label>${localize(locale, "Record this as", "Съпоставяне с")}<select name="test" required><option value="">${localize(locale, "Test…", "Изследване…")}</option>${testOptions(null)}</select></label>
       <label>${localize(locale, "Unit these results arrive in, only if they arrive without one", "Мерна единица (ако резултатът идва без такава)")}<input name="assumedUnit" maxlength="64"></label>
       <button type="submit">${localize(locale, "Map this code", "Съпоставяне на кода")}</button>
     </form></div>`).join("")
@@ -1814,10 +1783,10 @@ export function renderControlPlane(
       <button type="submit" class="danger">${localize(locale, "Unmap", "Премахване на съпоставянето")}</button>
     </form></div>`).join("")
   const labCodeControls = labCodes ? `
-    <div class="component"><p>${localize(locale, "A hospital may send several codes for one test — an analyser each — and every one of them can point at the same entry here. Nothing is blocked while a code is unmapped: the result still reaches the clinician under whatever the laboratory called it, and mapping only decides where it lands. Codes already understood never appear below, so an empty first list means there is nothing left to answer.", "Един анализ може да идва с различни кодове, по един за всеки апарат; всички могат да се съпоставят с един запис в LOSPOR. Несъпоставен резултат пак стига до лекаря с името от лабораторията.")}</p></div>
-    <h3>${localize(locale, "Waiting for an answer", "Чакат съпоставяне")}</h3>
+    <div class="component"><p>${localize(locale, "One test may come with several codes, one per analyser; all can map to the same entry. An unmapped result still reaches the clinician under the laboratory's name.", "Един анализ може да идва с различни кодове, по един за всеки апарат; всички могат да се съпоставят с един запис в LOSPOR. Несъпоставен резултат пак стига до лекаря с името от лабораторията.")}</p></div>
+    <h3 class="sub">${localize(locale, "Waiting for an answer", "Чакат съпоставяне")}</h3>
     ${unmappedRows || `<div class="empty">${localize(locale, "Every code this hospital has sent is understood.", "Няма несъпоставени кодове.")}</div>`}
-    <h3>${localize(locale, "Already answered", "Съпоставени")}</h3>
+    <h3 class="sub">${localize(locale, "Already answered", "Съпоставени")}</h3>
     ${mappedRows || `<div class="empty">${localize(locale, "No local codes have been mapped yet.", "Няма съпоставени кодове.")}</div>`}
   ` : `<div class="empty">${localize(locale, "The laboratory code map is unavailable.", "Кодовете на изследванията не могат да се заредят.")}</div>`
 
@@ -1840,24 +1809,24 @@ export function renderControlPlane(
     const search = medicationSearch && medicationSearch.system === row.system && medicationSearch.code === row.code ? medicationSearch : undefined
     const found = search?.results ?? []
     const searchNote = !search || search.query.length < 2 ? ""
-      : search.results === null ? "<p class='component-detail'>" + localize(locale, "The search could not reach the hospital system. Try again.", "Търсенето не можа да се свърже с болничната система. Опитайте отново.") + "</p>"
+      : search.results === null ? "<p class='component-detail'>" + localize(locale, "The search could not reach the hospital system.", "Търсенето не можа да се свърже с болничната система.") + "</p>"
       : "<p class='component-detail'>" + escapeHtml(localize(locale, `${found.length} found for “${search.query}”`, `Намерени: ${found.length} за „${search.query}“`)) + "</p>"
     const options = medicationDrugOptions([...found, ...(row.candidates ?? [])])
     return "<div class='component' id='medication-code-" + index + "'>" +
     "<p><strong>" + escapeHtml(row.code) + "</strong>" + (row.reportedLabel ? " — " + escapeHtml(row.reportedLabel) : "") + "</p>" +
     "<p class='component-detail'>" + (row.system ? escapeHtml(row.system) + " · " : "") + escapeHtml(seenFact(row)) + "</p>" +
-    "<form method='get' action='" + (isLegacy() ? "/status/control/ehr" : "/status/control/codes") + "#medication-code-" + index + "'>" +
+    "<form method='get' action='" + "/status/control/codes" + "#medication-code-" + index + "'>" +
     "<input type='hidden' name='medicationSystem' value='" + escapeHtml(row.system) + "'>" +
     "<input type='hidden' name='medicationCode' value='" + escapeHtml(row.code) + "'>" +
-    "<label>" + localize(locale, "Search the medication list (name, INN or ATC code)", "Търсене в списъка с лекарства (име, МНН или ATC код)") +
+    "<label>" + localize(locale, "Search the medication list (name, INN or ATC code)", "Търсене в списъка с медикаменти (име, МНН или ATC код)") +
     "<input type='search' name='medicationSearch' minlength='2' maxlength='100' required value='" + escapeHtml(search?.query ?? "") + "'></label>" +
     "<button type='submit'>" + localize(locale, "Search", "Търсене") + "</button></form>" + searchNote +
     "<form method='post' action='/status/control/ehr-medication-codes/map'>" +
     "<input type='hidden' name='system' value='" + escapeHtml(row.system) + "'>" +
     "<input type='hidden' name='code' value='" + escapeHtml(row.code) + "'>" +
-    "<label>" + localize(locale, "Interpret this as the LOSPOR drug", "Лекарство в LOSPOR") + "<select name='catalogId' required><option value=''>" +
-    (options ? localize(locale, "Choose a drug…", "Изберете лекарство…") : localize(locale, "Search above to find the drug", "Потърсете лекарството по-горе")) + "</option>" + options + "</select></label>" +
-    "<button type='submit'>" + localize(locale, "Map this medication", "Съпоставяне на лекарството") + "</button></form></div>"
+    "<label>" + localize(locale, "Interpret this as the LOSPOR drug", "Медикамент в LOSPOR") + "<select name='catalogId' required><option value=''>" +
+    (options ? localize(locale, "Drug…", "Медикамент…") : localize(locale, "Search above for the drug", "Търсене на медикамента по-горе")) + "</option>" + options + "</select></label>" +
+    "<button type='submit'>" + localize(locale, "Map this medication", "Съпоставяне на медикамента") + "</button></form></div>"
   }
   const unmappedMedicationRows = (medicationCodes?.unmapped ?? []).map(unmappedMedicationRow).join("")
   const mappedMedicationRows = (medicationCodes?.mapped ?? []).map(row =>
@@ -1872,12 +1841,12 @@ export function renderControlPlane(
     "<input type='hidden' name='code' value='" + escapeHtml(row.code) + "'>" +
     "<button type='submit' class='danger'>" + localize(locale, "Unmap", "Премахване на съпоставянето") + "</button></form></div>").join("")
   const medicationCodeControls = medicationCodes
-    ? "<div class='component'><p>" + localize(locale, "Unmapped medications are still offered to clinicians in the normal import review. Mapping only adds a LOSPOR Drug proposal to future imports; it does not backfill, rewrite, or reopen accepted or frozen cases.", "Несъпоставено лекарство пак стига до лекаря при прегледа на данните от БИС. Съпоставянето важи само за бъдещи данни.") + "</p></div>" +
-      "<h3>" + localize(locale, "Waiting for an answer", "Чакат съпоставяне") + "</h3>" +
+    ? "<div class='component'><p>" + localize(locale, "An unmapped medication still reaches the clinician in the import review. Mapping applies to future data only.", "Несъпоставен медикамент пак стига до лекаря при прегледа на данните от БИС. Съпоставянето важи само за бъдещи данни.") + "</p></div>" +
+      "<h3 class=\"sub\">" + localize(locale, "Waiting for an answer", "Чакат съпоставяне") + "</h3>" +
       (unmappedMedicationRows || "<div class='empty'>" + localize(locale, "Every medication code this hospital has sent is understood.", "Няма несъпоставени кодове.") + "</div>") +
-      "<h3>" + localize(locale, "Already answered", "Съпоставени") + "</h3>" +
+      "<h3 class=\"sub\">" + localize(locale, "Already answered", "Съпоставени") + "</h3>" +
       (mappedMedicationRows || "<div class='empty'>" + localize(locale, "No local medication codes have been mapped yet.", "Няма съпоставени кодове.") + "</div>")
-    : "<div class='empty'>" + localize(locale, "The medication code map is unavailable.", "Кодовете на лекарствата не могат да се заредят.") + "</div>"
+    : "<div class='empty'>" + localize(locale, "The medication code map is unavailable.", "Кодовете на медикаментите не могат да се заредят.") + "</div>"
   // ── the PREOP vital-code map ──────────────────────────────────────────────
   const vitalCodes = view?.ehrVitalCodes
   const vitalFieldNames: Record<string, [string, string]> = {
@@ -1898,7 +1867,7 @@ export function renderControlPlane(
     "<p><strong>" + escapeHtml(row.code) + "</strong>" + (row.reportedLabel ? " — " + escapeHtml(row.reportedLabel) : "") + "</p>" +
     "<p class=\"component-detail\">" + (row.system ? escapeHtml(row.system) + " · " : "") + escapeHtml(seenFact(row)) + "</p>" +
     "<label>" + localize(locale, "Assign this code to", "Този код означава") + "<select name=\"field\" required><option value=\"\">" +
-    localize(locale, "Choose a PREOP vital…", "Изберете показател…") + "</option>" + vitalFieldOptions(null) + "</select></label>" +
+    localize(locale, "Vital sign…", "Показател…") + "</option>" + vitalFieldOptions(null) + "</select></label>" +
     "<button type=\"submit\">" + localize(locale, "Assign vital", "Съпоставяне") + "</button></form></div>").join("")
   const mappedVitalRows = (vitalCodes?.mapped ?? []).map(row =>
     "<div class=\"component\"><div class=\"facts\">" +
@@ -1911,10 +1880,10 @@ export function renderControlPlane(
     "<input type=\"hidden\" name=\"code\" value=\"" + escapeHtml(row.code) + "\">" +
     "<button type=\"submit\" class=\"danger\">" + localize(locale, "Unmap", "Премахване на съпоставянето") + "</button></form></div>").join("")
   const vitalCodeControls = vitalCodes
-    ? "<div class=\"component\"><p>" + localize(locale, "Unknown FHIR vital-sign codes are kept here until the hospital's code is assigned to one of the six PREOP vital fields. Nothing is guessed or written directly into a case; the assignment only teaches future imports where the value belongs.", "Непознат код за жизнен показател остава тук, докато не бъде съпоставен с един от шестте предоперативни показателя. Съпоставянето важи само за бъдещи данни.") + "</p></div>" +
-      "<h3>" + localize(locale, "Waiting for an answer", "Чакат съпоставяне") + "</h3>" +
+    ? "<div class=\"component\"><p>" + localize(locale, "An unknown vital-sign code waits here until mapped to one of the six preop vital signs. Mapping applies to future data only.", "Непознат код за жизнен показател остава тук, докато не бъде съпоставен с един от шестте предоперативни показателя. Съпоставянето важи само за бъдещи данни.") + "</p></div>" +
+      "<h3 class=\"sub\">" + localize(locale, "Waiting for an answer", "Чакат съпоставяне") + "</h3>" +
       (unmappedVitalRows || "<div class=\"empty\">" + localize(locale, "Every vital-sign code this hospital has sent is understood.", "Няма несъпоставени кодове.") + "</div>") +
-      "<h3>" + localize(locale, "Already answered", "Съпоставени") + "</h3>" +
+      "<h3 class=\"sub\">" + localize(locale, "Already answered", "Съпоставени") + "</h3>" +
       (mappedVitalRows || "<div class=\"empty\">" + localize(locale, "No local vital-sign codes have been assigned yet.", "Няма съпоставени кодове.") + "</div>")
     : "<div class=\"empty\">" + localize(locale, "The PREOP vital-code map is unavailable.", "Кодовете на жизнените показатели не могат да се заредят.") + "</div>"
 
@@ -1956,7 +1925,7 @@ export function renderControlPlane(
       <input type="hidden" name="system" value="${escapeHtml(row.system)}">
       <p><strong>${escapeHtml(row.system)}</strong></p>
       <p class="component-detail">${codeSystemFacts(row)}</p>
-      <label>${localize(locale, "This address is", "Този адрес е")}<select name="list" required><option value="">${localize(locale, "Choose a list…", "Изберете номенклатура…")}</option>${codeListOptions(null)}</select></label>
+      <label>${localize(locale, "This address is", "Този адрес е")}<select name="list" required><option value="">${localize(locale, "List…", "Номенклатура…")}</option>${codeListOptions(null)}</select></label>
       <button type="submit">${localize(locale, "Save", "Запазване")}</button>
     </form></div>`).join("")
   const answeredSystems = (codeSystems?.answered ?? []).map(row => `
@@ -1970,142 +1939,73 @@ export function renderControlPlane(
       <button type="submit" class="danger">${localize(locale, "Take the answer back", "Отмяна")}</button>
     </form></div>`).join("")
   const codeSystemControls = codeSystems ? `
-    <div class="component"><p>${localize(locale, "Each coded value arrives with the address of the list it belongs to, and NHIS publishes no address for its lists, so every hospital system invents its own. An address that names its list, such as …/CL013 or urn:…:ksmp, is recognised on its own. Any other address is listed below once something arrives from it; say once which list it is. Until then its codes still arrive, as the hospital labelled them.", "Всяка кодирана стойност идва с адреса на номенклатурата си. НЗИС не публикува такива адреси и всяка БИС ползва свои. Адрес като …/CL013 се разпознава автоматично; за всеки друг посочете веднъж коя номенклатура е. Дотогава кодовете пак пристигат с наименованията от БИС.")}</p>
-    <form method="post" action="/status/control/ehr-code-systems/answer"><label>${localize(locale, "Address from the hospital system's documentation", "Адрес от документацията на БИС")}<input name="system" maxlength="2048" required></label><label>${localize(locale, "This address is", "Този адрес е")}<select name="list" required><option value="">${localize(locale, "Choose a list…", "Изберете номенклатура…")}</option>${codeListOptions(null)}</select></label><button type="submit">${localize(locale, "Add address", "Добавяне на адрес")}</button></form></div>
-    <h3>${localize(locale, "Waiting for an answer", "Чакат съпоставяне")}</h3>
+    <div class="component"><p>${localize(locale, "Each coded value arrives with its list's address; NHIS publishes none, so each hospital system makes its own. An address like …/CL013 is recognised automatically; any other is named once below. Until then its codes still arrive with the hospital system's names.", "Всяка кодирана стойност идва с адреса на номенклатурата си. НЗИС не публикува такива адреси и всяка БИС ползва свои. Адрес като …/CL013 се разпознава автоматично; всеки друг се посочва веднъж по-долу. Дотогава кодовете пак пристигат с наименованията от БИС.")}</p>
+    <form method="post" action="/status/control/ehr-code-systems/answer"><label>${localize(locale, "Address from the hospital system's documentation", "Адрес от документацията на БИС")}<input name="system" maxlength="2048" required></label><label>${localize(locale, "This address is", "Този адрес е")}<select name="list" required><option value="">${localize(locale, "List…", "Номенклатура…")}</option>${codeListOptions(null)}</select></label><button type="submit">${localize(locale, "Add address", "Добавяне на адрес")}</button></form></div>
+    <h3 class="sub">${localize(locale, "Waiting for an answer", "Чакат съпоставяне")}</h3>
     ${waitingSystems || `<div class="empty">${localize(locale, "Every address this hospital has sent is understood.", "Всички адреси, изпратени от болницата, са разпознати.")}</div>`}
-    <h3>${localize(locale, "Already answered", "Съпоставени")}</h3>
+    <h3 class="sub">${localize(locale, "Already answered", "Съпоставени")}</h3>
     ${answeredSystems || `<div class="empty">${localize(locale, "No addresses have been answered yet.", "Все още няма посочени адреси.")}</div>`}
   ` : `<div class="empty">${localize(locale, "The code-list addresses are unavailable.", "Адресите на номенклатурите не могат да се заредят.")}</div>`
 
   const newPages: { slug: string; label: string; html: string }[] = [
     { slug: "history", label: localize(locale, "Change history", "История на промените"), html: renderHistoryPage(history, historyQuery ?? { page: 0, category: "", action: "" }, locale) },
-    { slug: "intraop", label: localize(locale, "SPS — Smart Prediction System", "SPS — Система за интелигентно прогнозиране"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "SPS — Smart Prediction System", "SPS — Система за интелигентно прогнозиране")}</h2><div class="card">${intraopPage}</div></section>` },
-    { slug: "postop", label: localize(locale, "Postoperative form", "Следоперативна форма"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Postoperative form", "Следоперативна форма")}</h2><div class="card">${postopPage || `<div class="empty">${localize(locale, "This API does not offer the postoperative sections yet.", "Този API още не предлага разделите на следоперативната форма.")}</div>`}</div></section>` },
+    { slug: "intraop", label: localize(locale, "Intraoperative form", "Интраоперативна бланка"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Intraoperative form", "Интраоперативна бланка")}</h2><div class="card">${intraopPage}</div></section>` },
+    { slug: "postop", label: localize(locale, "Postoperative form", "Следоперативна бланка"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Postoperative form", "Следоперативна бланка")}</h2><div class="card">${postopPage || `<div class="empty">${localize(locale, "This API does not offer the postoperative sections yet.", "Този API още не предлага разделите на следоперативната бланка.")}</div>`}</div></section>` },
     { slug: "theatres", label: localize(locale, "Operating theatres", "Операционни зали"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Operating theatres", "Операционни зали")}</h2><div class="card">${theatresPage}</div></section>` },
     { slug: "quick-login", label: localize(locale, "Quick login", "Бърз вход"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Quick login", "Бърз вход")}</h2><div class="card">${quickLoginPage}</div></section>` },
     { slug: "editing-cues", label: localize(locale, "Simultaneous entry", "Симултанно попълване"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Simultaneous entry", "Симултанно попълване")}</h2><div class="card">${editingCuesPage}</div></section>` },
     { slug: "indicators", label: localize(locale, "Unit indicators", "Индикатори на отделението"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Unit indicators", "Индикатори на отделението")}</h2><div class="card">${indicatorsPage}</div></section>` },
-    { slug: "drug-colors", label: localize(locale, "Drug colours", "Цветове на лекарствата"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Drug colours", "Цветове на лекарствата")}</h2><div class="card">${drugColorsPage}</div></section>` },
+    { slug: "drug-colors", label: localize(locale, "Drug colours", "Цветове на медикаментите"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Drug colours", "Цветове на медикаментите")}</h2><div class="card">${drugColorsPage}</div></section>` },
     // 1.11.0: the hospital's own details and colleagues' cases have pages of their own.
     { slug: "hospital", label: localize(locale, "Hospital details", "Данни за болницата"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Hospital details", "Данни за болницата")}</h2><div class="card">${hospitalNameControls}${hospitalLogoControls}</div></section>` },
     { slug: "case-access", label: localize(locale, "Colleagues' cases", "Достъп до случаите на колеги"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Colleagues' cases", "Достъп до случаите на колеги")}</h2><div class="card">${caseVisibilityControls}</div></section>` },
   ]
-  const legacySections: { slug: string; label: string; html: string }[] = [
+  const sharedSections: { slug: string; label: string; html: string }[] = [
     {
       slug: "clinical",
       label: localize(locale, "Clinical guidance", "Клинични насоки"),
-      html: `<section class="section"><h2>${localize(locale, "Prospective calculation guidance", "Изчислени насоки")}</h2><div class="card">${guidance ? `${renderPreopTabs(preopTab, locale)}${preopTabHtml}${guidancePolicy}` : ""}</div></section>`,
-    },
-    {
-      slug: "ehr",
-      label: localize(locale, "EHR integration", "Интеграция с БИС"),
-      html: `
-    <section class="section"><h2>${localize(locale, "National identifier (ЕГН) policy", "ЕГН и номер на ИЗ")}</h2><div class="card">${patientIdentifierControls}</div></section>
-    <section class="section"><h2>${localize(locale, "EHR import transport", "Връзка с БИС")}</h2><div class="card">${ehrTransportControls}</div></section>
-    <section class="section"><h2>${localize(locale, "Laboratory code map", "Кодове на изследванията")}</h2><div class="card">${labCodeControls}</div></section>
-    <section class="section"><h2>${localize(locale, "Medication code map", "Кодове на лекарствата")}</h2><div class="card">${medicationCodeControls}</div></section>
-    <section class="section"><h2>${localize(locale, "PREOP vital-code map", "Кодове на жизнените показатели")}</h2><div class="card">${vitalCodeControls}</div></section>
-    <section class="section"><h2>${localize(locale, "Code-list addresses", "Адреси на номенклатурите")}</h2><div class="card">${codeSystemControls}</div></section>`,
-    },
-    {
-      slug: "research",
-      label: localize(locale, "Research & Central", "Изследвания и Central"),
-      html: `
-    <section class="section"><h2>${localize(locale, "Research grants", "Разрешения за изследвания")}</h2><div class="card"><div class="component">${grantForm}</div>${grantRows}</div></section>
-    <section class="section"><h2>${localize(locale, "Exact OMOP approvals", "Одобряване на набори от данни (OMOP)")}</h2><div class="card">${omopRows}</div></section>
-    <section class="section"><h2>${localize(locale, "Central transport (push-only)", "Връзка с Central")}</h2><div class="card"><div class="component"><p>${localize(locale, "The link is outgoing only: Central cannot read or write this hospital's database.", "Връзката е само изходяща: Central не може да чете и да записва в базата на болницата.")}</p>${certificateFacts}${transport}</div></div></section>
-    <section class="section"><h2>${localize(locale, "Central automatic clinical delivery", "Автоматично изпращане на клинични данни към Central")}</h2><div class="card"><div class="component">${policy}</div></div></section>
-    <section class="section"><h2>${localize(locale, "Central queues, batches and signed receipts", "Изпратени пакети")}</h2><div class="card"><div class="component-detail pad">${localize(locale, "Cases awaiting accepted receipt", "Случаи, чакащи потвърждение")}: ${central?.casesAwaitingExport ?? 0} · ${localize(locale, "By state", "По състояние")}: ${escapeHtml(centralQueueSummary(central?.queuesByStatus ?? {}, locale))}</div>${batchRows}</div></section>`,
+      html: `<section class="section"><h2 id="guidance">${localize(locale, "Prospective calculation guidance", "Изчислителни насоки")}</h2><div class="card">${guidance ? `${renderPreopTabs(preopTab, locale)}${preopTabHtml}${guidancePolicy}` : ""}</div></section>`,
     },
     {
       slug: "ai",
       label: localize(locale, "External AI", "Външен ИИ"),
-      html: `<section class="section"><h2>${localize(locale, "External AI (Mistral)", "Помощ от ИИ (Mistral, ЕС)")}</h2><div class="card">${externalAiControls}</div></section>`,
+      html: `<section class="section"><h2 id="ai-policy">${localize(locale, "External AI (Mistral)", "Помощ от ИИ (Mistral, ЕС)")}</h2><div class="card">${externalAiControls}</div></section>`,
     },
     ...newPages,
   ]
-  // 1.5.4 skins give each job its own page; legacy keeps the four pages above.
-  const clinicalSection = legacySections.find(entry => entry.slug === "clinical")!
-  const aiSection = legacySections.find(entry => entry.slug === "ai")!
+  const clinicalSection = sharedSections.find(entry => entry.slug === "clinical")!
+  const aiSection = sharedSections.find(entry => entry.slug === "ai")!
   const skinSections: { slug: string; label: string; html: string }[] = [
-    { slug: "preop", label: localize(locale, "Preoperative form", "Предоперативна форма"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Preoperative form", "Предоперативна форма")}</h2>${renderPreopTabs(preopTab, locale)}<div class="card">${preopTabHtml}</div></section>` },
+    { slug: "preop", label: localize(locale, "Preoperative form", "Предоперативна бланка"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Preoperative form", "Предоперативна бланка")}</h2>${renderPreopTabs(preopTab, locale)}<div class="card">${preopTabHtml}</div></section>` },
     ...newPages,
-    { ...clinicalSection, html: `<section class="section"><h2>${localize(locale, "Prospective calculation guidance", "Изчислени насоки")}</h2><div class="card">${guidancePolicy}</div></section>` },
-    { slug: "ehr", label: localize(locale, "Hospital system", "Болнична информационна система (БИС)"), html: `<section class="section"><h2>${localize(locale, "EHR import transport", "Връзка с БИС")}</h2><div class="card">${ehrTransportControls}</div></section>` },
+    { ...clinicalSection, html: `<section class="section"><h2 id="guidance">${localize(locale, "Prospective calculation guidance", "Изчислителни насоки")}</h2><div class="card">${guidancePolicy}</div></section>` },
+    { slug: "ehr", label: localize(locale, "Hospital system", "Болнична информационна система (БИС)"), html: `<section class="section"><h2 id="ehr-transport">${localize(locale, "EHR import transport", "Връзка с БИС")}</h2><div class="card">${ehrTransportControls}</div></section>` },
     { slug: "codes", label: localize(locale, "Codes", "Кодове от БИС"), html: `
-    <section class="section"><h2>${localize(locale, "Laboratory code map", "Кодове на изследванията")}</h2><div class="card">${labCodeControls}</div></section>
-    <section class="section"><h2>${localize(locale, "Medication code map", "Кодове на лекарствата")}</h2><div class="card">${medicationCodeControls}</div></section>
-    <section class="section"><h2>${localize(locale, "PREOP vital-code map", "Кодове на жизнените показатели")}</h2><div class="card">${vitalCodeControls}</div></section>
-    <section class="section"><h2>${localize(locale, "Code-list addresses", "Адреси на номенклатурите")}</h2><div class="card">${codeSystemControls}</div></section>` },
-    { slug: "identity", label: localize(locale, "Patient identification", "Идентификация на пациента"), html: `<section class="section"><h2>${localize(locale, "National identifier (ЕГН) policy", "ЕГН и номер на ИЗ")}</h2><div class="card">${patientIdentifierControls}</div></section>` },
+    <section class="section"><h2 id="codes-labs">${localize(locale, "Laboratory code map", "Кодове на изследванията")}</h2><div class="card">${labCodeControls}</div></section>
+    <section class="section"><h2 id="codes-medications">${localize(locale, "Medication code map", "Кодове на медикаментите")}</h2><div class="card">${medicationCodeControls}</div></section>
+    <section class="section"><h2 id="codes-vitals">${localize(locale, "PREOP vital-code map", "Кодове на жизнените показатели")}</h2><div class="card">${vitalCodeControls}</div></section>
+    <section class="section"><h2 id="codes-lists">${localize(locale, "Code-list addresses", "Адреси на номенклатурите")}</h2><div class="card">${codeSystemControls}</div></section>` },
+    { slug: "identity", label: localize(locale, "Patient identification", "Идентификация на пациента"), html: `<section class="section"><h2 id="patient-identifier">${localize(locale, "National identifier (ЕГН) policy", "ЕГН и номер на ИЗ")}</h2><div class="card">${patientIdentifierControls}</div></section>` },
     { slug: "research", label: localize(locale, "Research access", "Достъп за изследвания"), html: `
-    <section class="section"><h2>${localize(locale, "Research grants", "Разрешения за изследвания")}</h2><div class="card"><div class="component">${grantForm}</div>${grantRows}</div></section>
-    <section class="section"><h2>${localize(locale, "Exact OMOP approvals", "Одобряване на набори от данни (OMOP)")}</h2><div class="card">${omopRows}</div></section>` },
+    <section class="section"><h2 id="research-grants">${localize(locale, "Research grants", "Разрешения за изследвания")}</h2><div class="card"><div class="component">${grantForm}</div>${grantRows}</div></section>
+    <section class="section"><h2 id="research-omop">${localize(locale, "Exact OMOP approvals", "Одобряване на набори от данни (OMOP)")}</h2><div class="card">${omopRows}</div></section>` },
     { slug: "central", label: "LOSPOR Central", html: `
-    <section class="section"><h2>${localize(locale, "Central transport (push-only)", "Връзка с Central")}</h2><div class="card"><div class="component"><p>${localize(locale, "The link is outgoing only: Central cannot read or write this hospital's database.", "Връзката е само изходяща: Central не може да чете и да записва в базата на болницата.")}</p>${certificateFacts}${transport}</div></div></section>
-    <section class="section"><h2>${localize(locale, "Central automatic clinical delivery", "Автоматично изпращане на клинични данни към Central")}</h2><div class="card"><div class="component">${policy}</div></div></section>
-    <section class="section"><h2>${localize(locale, "Central queues, batches and signed receipts", "Изпратени пакети")}</h2><div class="card"><div class="component-detail pad">${localize(locale, "Cases awaiting accepted receipt", "Случаи, чакащи потвърждение")}: ${central?.casesAwaitingExport ?? 0} · ${localize(locale, "By state", "По състояние")}: ${escapeHtml(centralQueueSummary(central?.queuesByStatus ?? {}, locale))}</div>${batchRows}</div></section>` },
+    <section class="section"><h2 id="central-transport">${localize(locale, "Central transport (push-only)", "Връзка с Central")}</h2><div class="card"><div class="component"><p>${localize(locale, "The link is outgoing only: Central cannot read or write this hospital's database.", "Връзката е само изходяща: Central не може да чете и да записва в базата на болницата.")}</p>${certificateFacts}${transport}</div></div></section>
+    <section class="section"><h2 id="central-policy">${localize(locale, "Central automatic clinical delivery", "Автоматично изпращане на клинични данни към Central")}</h2><div class="card"><div class="component">${policy}</div></div></section>
+    <section class="section"><h2 id="central-batches">${localize(locale, "Central queues, batches and signed receipts", "Изпратени пакети")}</h2><div class="card"><div class="component-detail pad">${localize(locale, "Cases awaiting accepted receipt", "Случаи, чакащи потвърждение")}: ${central?.casesAwaitingExport ?? 0} · ${localize(locale, "By state", "По състояние")}: ${escapeHtml(centralQueueSummary(central?.queuesByStatus ?? {}, locale))}</div>${batchRows}</div></section>` },
     aiSection,
   ]
-  const sections = isLegacy() ? legacySections : skinSections
+  const sections = skinSections
   // A preop tab (preop/questions, ...) is shown on the preop page.
   const baseSection = section?.startsWith("preop/") ? "preop" : section?.startsWith("intraop/") ? "intraop" : section?.startsWith("quick-login/") ? "quick-login" : section
-  const requested = isLegacy() ? LEGACY_CONTROL_SECTION[baseSection ?? ""] ?? baseSection : baseSection
+  const requested = baseSection
   const active = sections.find(entry => entry.slug === requested) ?? sections[0]
-  // The modern skins already render the active group's pages in their own
-  // navigation (the maphub chips, sidebar, index or console menu). Rendering
-  // this old control-plane subnav as well duplicates every clinical page and,
-  // on a phone, makes the modern page look as if Legacy had been opened.
-  // Legacy has no skin navigation, so it keeps the complete control surface
-  // here, including the pages added after the original four sections.
-  const subnav = isLegacy()
-    ? `<nav class="statusnav subnav control-subnav" aria-label="${escapeHtml(localize(locale, "Hospital control sections", "Раздели на управлението"))}">${
-      sections.map(entry => `<a href="/status/control/${entry.slug}"${entry.slug === active.slug ? ' aria-current="page"' : ""}>${escapeHtml(entry.label)}</a>`).join("")
-    }</nav>`
-    : ""
 
   return page(
     localize(locale, "Hospital controls", "Управление на болничната система"),
-    `<div class="shell">${statusHeader("/status/control", locale, audience, localize(locale, "EHR integration, research, Central and external AI", "БИС, изследвания, Central и външен ИИ"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}${notice ? `<div class="notice" role="status">${escapeHtml(notice)}</div>` : ""}<div class="banner warn" role="status"><span class="dot" aria-hidden="true">!</span><strong>${localize(locale, "This Status login grants no clinical or research data access. It only performs the explicit control shown in each form.", "Status не дава достъп до клинични и изследователски данни.")}</strong></div>${subnav}${active.html}
-    </main><footer class="foot">${localize(locale, "No enrollment token, password, AI credential, sealed credential value, certificate contents or clinical record is stored or displayed by this page.", "Тази страница не показва пароли, ключове, сертификати и клинични данни.")}</footer></div>`,
+    `<div class="shell">${statusHeader("/status/control", locale, audience, localize(locale, "EHR integration, research, Central and external AI", "БИС, изследвания, Central и външен ИИ"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}${notice ? `<div class="notice" role="status">${escapeHtml(notice)}</div>` : ""}${active.html}
+    </main><footer class="foot">${localize(locale, "This page shows no passwords, keys, certificates or clinical data.", "Тази страница не показва пароли, ключове, сертификати и клинични данни.")}</footer></div>`,
     locale,
-  )
-}
-
-const ATTENTION_LEVEL: Record<AttentionLevel, { tone: string; en: string; bg: string }> = {
-  now: { tone: "critical", en: "Now", bg: "Сега" },
-  today: { tone: "warning", en: "Today", bg: "Днес" },
-  soon: { tone: "info", en: "Soon", bg: "Скоро" },
-  note: { tone: "info", en: "For information", bg: "За сведение" },
-}
-
-function attentionSection(items: readonly AttentionItem[] | undefined, locale: StatusLocale): string {
-  if (items === undefined) return ""
-  const body = items.length
-    ? `<ol class="timeline">${items.map(item => {
-      const level = ATTENTION_LEVEL[item.level]
-      return `<li><span class="pill ${level.tone}">${escapeHtml(localize(locale, level.en, level.bg))}</span><strong> ${escapeHtml(localize(locale, item.en, item.bg))}</strong><div><a href="${escapeHtml(item.href)}">${escapeHtml(localize(locale, item.actionEn, item.actionBg))}</a></div></li>`
-    }).join("")}</ol>`
-    : `<div class="empty">${localize(locale, "Nothing needs attention. Routine care is on track.", "Нищо не изисква внимание. Текущата поддръжка е наред.")}</div>`
-  return `<section class="section" aria-labelledby="attention-title"><h2 id="attention-title">${localize(locale, "Needs attention today", "Изисква внимание днес")}</h2><div class="card">${body}</div></section>`
-}
-
-export function renderDashboard(
-  data: DashboardData,
-  locale: StatusLocale = "bg",
-  audience: StatusNavAudience = "password",
-  attention?: readonly AttentionItem[],
-): string {
-  const state = banner(data.components, locale)
-  const checked = data.lastCheckedAt
-    ? utcDate(data.lastCheckedAt, locale)
-    : localize(locale, "not yet", "още няма проверка")
-  return page(
-    localize(locale, "Hospital appliance status", "Състояние на инсталацията"),
-    `<div class="shell">${statusHeader("/status/", locale, audience, localize(locale, "Independent appliance status", "Състояние на системата (отделна страница)"))}<main><div class="banner ${state.className}" role="status"><span class="dot" aria-hidden="true">${state.symbol}</span><strong>${escapeHtml(state.text)}</strong></div>${attentionSection(attention, locale)}${group(data, "clinical", localize(locale, "Clinical access", "Клиничен достъп"), locale)}${group(data, "research", localize(locale, "Research and data transfer", "Изследвания и изпращане на данни"), locale)}${group(data, "safety", localize(locale, "Safety and maintenance", "Безопасност и поддръжка"), locale)}<section class="section" aria-labelledby="appliance-title"><h2 id="appliance-title">${localize(locale, "Appliance details", "Данни за системата")}</h2><div class="card">${applianceFacts(data, locale)}</div></section><section class="section" aria-labelledby="incidents-title"><h2 id="incidents-title">${localize(locale, "Incident history", "Инциденти")}</h2><div class="card">${data.incidents.length ? `<ol class="timeline">${data.incidents.map(item => incidentItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No incidents have been recorded.", "Няма записани инциденти.")}</div>`}</div></section><section class="section" aria-labelledby="events-title"><h2 id="events-title">${localize(locale, "Recent operational events", "Последни събития")}</h2><div class="card">${data.events.length ? `<ol class="timeline">${data.events.map(item => eventItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No operational events require attention.", "Няма събития, които изискват внимание.")}</div>`}</div></section></main><footer class="foot">${localize(locale, `Last checked: ${checked} UTC. This monitor contains operational information only, not clinical records. It cannot report loss of power, Docker, the physical server or the hospital network.`, `Последна проверка: ${checked} UTC. Тази страница показва само работна информация, не клинични записи. Тя не може да отчете спиране на тока, на Docker, на физическия сървър или на болничната мрежа.`)}</footer></div>`,
-    locale,
-    true,
   )
 }
 
@@ -2136,8 +2036,40 @@ export type ReleaseView = {
    * release page knew about it, which renders as before.
    */
   server?: ServerStepView
+  /** What automatic updating is doing or waiting for (1.23.0); absent when the agent has not said. */
+  autoUpdate?: AutoUpdateSignal
   notice?: string
   error?: string
+}
+
+/** One sentence for the automatic-update state, impersonal, with the release named where there is one. */
+export function autoUpdateMessage(signal: AutoUpdateSignal, locale: StatusLocale): string {
+  const v = signal.version ?? ""
+  if (signal.policy !== "automatic") {
+    return localize(locale, "Off. Each new release is downloaded and applied from this page.", "Изключено. Всяка нова версия се изтегля и прилага от тази страница.")
+  }
+  switch (signal.state) {
+    case "current": return localize(locale, "On. The newest release is installed.", "Включено. Инсталирана е най-новата версия.")
+    case "busy": return localize(locale, "On. Waits for the operation under way to finish.", "Включено. Изчаква текущата операция да завърши.")
+    case "needs-person": return localize(locale, "On, but paused: the last update needs a technician's check.", "Включено, но спряно: последното обновяване изисква проверка от техник.")
+    case "failed": return localize(locale, "On, but paused after a failed step. The result above is checked first.", "Включено, но спряно след неуспешна стъпка. Първо се проверява резултатът по-горе.")
+    case "waiting-for-person": return localize(locale,
+      `On. Going back from ${v} needs a database restore, so it is not installed automatically. It is applied from this page.`,
+      `Включено. Връщането от ${v} изисква възстановяване на базата, затова тя не се инсталира автоматично. Прилага се от тази страница.`)
+    case "already-tried": return localize(locale,
+      `On. The automatic attempt for ${v} did not succeed and is not repeated. The result above is checked first.`,
+      `Включено. Автоматичният опит за ${v} не успя и не се повтаря. Първо се проверява резултатът по-горе.`)
+    case "download": return localize(locale, `On. ${v} is being downloaded and verified.`, `Включено. Версия ${v} се изтегля и проверява.`)
+    case "install": return localize(locale, `On. ${v} is being installed.`, `Включено. Версия ${v} се инсталира.`)
+    case "waiting-for-window": return localize(locale, `On. ${v} waits for the update window.`, `Включено. Версия ${v} изчаква прозореца за обновявания.`)
+    case "waiting-for-case": return localize(locale,
+      `On. ${v} waits: a case is in progress. It is installed in the update window once no case is running.`,
+      `Включено. Версия ${v} изчаква: има случай в ход. Инсталира се в прозореца за обновявания, когато няма случай в ход.`)
+    case "case-check-failed": return localize(locale,
+      `On. ${v} waits: whether a case is in progress could not be checked.`,
+      `Включено. Версия ${v} изчаква: не може да се провери дали има случай в ход.`)
+    case "off": return localize(locale, "Off. Each new release is downloaded and applied from this page.", "Изключено. Всяка нова версия се изтегля и прилага от тази страница.")
+  }
 }
 
 export type ServerStepView = {
@@ -2178,7 +2110,7 @@ function dossierCard(dossier: ReleaseDossier, title: string, locale: StatusLocal
   ].join("")
   const verdict = verdictGood
     ? localize(locale, `Verified against the signed release. No critical vulnerabilities${expiries.length ? `; the first accepted exception expires ${expiries[0]}` : ""}.`, `Проверено спрямо подписаното издание. Няма критични уязвимости${expiries.length ? `; първото прието изключение изтича на ${expiries[0]}` : ""}.`)
-    : localize(locale, "Verified against the signed release, but it reports critical vulnerabilities. Ask LOSPOR support before applying.", "Проверено спрямо подписаното издание, но отчита критични уязвимости. Попитайте поддръжката на LOSPOR, преди да го приложите.")
+    : localize(locale, "Verified against the signed release, but it reports critical vulnerabilities. LOSPOR support is asked before applying.", "Проверено спрямо подписаното издание, но отчита критични уязвимости. Преди прилагане се пита поддръжката на LOSPOR.")
   return `<div class="component"><div class="component-name">${escapeHtml(title)}</div><div class="component-detail">${escapeHtml(verdict)} <a href="${escapeHtml(dossier.build.runUrl)}" rel="noreferrer">${localize(locale, "Build record on GitHub", "Запис за изграждането в GitHub")}</a></div><div class="facts">${facts}</div></div>`
 }
 
@@ -2220,12 +2152,12 @@ function serverStep(server: ServerStepView, agentHealthy: boolean, locale: Statu
       outage: ["Yes when Docker is updated: every clinical service restarts, usually for a few minutes.", "Да, ако се обновява Docker: всички клинични услуги се рестартират, обикновено за няколко минути."],
       backup: ["Yes, a verified backup is taken first; if it fails, nothing is installed.", "Да, първо се прави проверено резервно копие; ако то не успее, нищо не се инсталира."],
       boundary: ["Installed packages are not removed again.", "Инсталираните пакети не се премахват."],
-      verification: ["The services start again and the system is checked. A failure is shown here; do not apply a LOSPOR update then.", "Услугите тръгват отново и системата се проверява. Неуспех се показва тук; тогава не прилагайте обновяване на LOSPOR."],
-    }, locale)}<form method="post" action="/status/maintenance/actions"><input type="hidden" name="action" value="os-upgrade">${passwordConfirm("os-upgrade-password", locale)}<button type="submit">${localize(locale, "Update the server", "Обновяване на сървъра")}</button></form>`
+      verification: ["The services start again and the system is checked. A failure shows here and blocks a LOSPOR update.", "Услугите тръгват отново и системата се проверява. Неуспех се показва тук и спира обновяването на LOSPOR."],
+    }, locale)}<form method="post" action="/status/maintenance/actions?from=release"><input type="hidden" name="action" value="os-upgrade">${passwordConfirm("os-upgrade-password", locale)}<button type="submit">${localize(locale, "Update the server", "Обновяване на сървъра")}</button></form>`
   } else {
-    action = `<p>${localize(locale, "Nothing is waiting. Check again before a LOSPOR update.", "Няма чакащи обновявания. Проверете отново преди обновяване на LOSPOR.")}</p>`
+    action = `<p>${localize(locale, "Nothing is waiting.", "Няма чакащи обновявания.")}</p>`
   }
-  return `<div class="component">${title}<div class="component-detail">${localize(locale, "Do this before the LOSPOR update: backup, Ubuntu with its security fixes and Docker, the services back, a health check.", "Направете го преди обновяването на LOSPOR: резервно копие, Ubuntu с поправките за сигурност и Docker, пускане на услугите и проверка.")}</div>${facts}${last}${restart}${action}</div>`
+  return `<div class="component">${title}<div class="component-detail">${localize(locale, "Before the LOSPOR update: backup, Ubuntu with its security fixes and Docker, services back up, health check.", "Преди обновяването на LOSPOR: резервно копие, Ubuntu с поправките за сигурност и Docker, пускане на услугите и проверка.")}</div>${facts}${last}${restart}${action}</div>`
 }
 
 function dossierSection(view: ReleaseView, locale: StatusLocale): string {
@@ -2269,10 +2201,16 @@ export function renderRelease(view: ReleaseView, locale: StatusLocale = "bg", au
         view.scheduledFor ? ` ${localize(locale, "Scheduled for", "Насрочено за")} ${escapeHtml(view.scheduledFor)} UTC.` : ""
       }</div></div>`
     : view.agentMode === "failed"
-      ? `<div class="component"><div class="component-name">${localize(locale, "Update agent", "Услуга за поддръжка на сървъра")}</div><div class="component-detail">${localize(locale, "The update agent is configured but its heartbeat is stale. Preparation and Apply are unavailable until the host service is repaired.", "Услугата за поддръжка на сървъра не отговаря. Подготовката и прилагането са спрени, докато ИТ отделът не я поправи.")}</div></div>`
+      ? `<div class="component"><div class="component-name">${localize(locale, "Update agent", "Услуга за поддръжка на сървъра")}</div><div class="component-detail">${localize(locale, "The server maintenance service is not answering. Preparing and applying are stopped until it is repaired.", "Услугата за поддръжка на сървъра не отговаря. Подготовката и прилагането са спрени до поправката ѝ.")}</div></div>`
       : view.agentMode === "console-only"
         ? `<div class="component"><div class="component-name">${localize(locale, "Update agent", "Услуга за поддръжка на сървъра")}</div><div class="component-detail">${localize(locale, "This appliance is intentionally console-only. Updates are prepared and applied from the server console.", "Тази инсталация се обновява само от конзолата на сървъра.")}</div></div>`
-        : `<div class="component"><div class="component-name">${localize(locale, "Update agent", "Услуга за поддръжка на сървъра")}</div><div class="component-detail">${localize(locale, "Update mode has not been selected. Hospital IT must install the host agent or explicitly choose console-only updates.", "Не е избран начин на обновяване. ИТ отделът трябва да инсталира услугата за поддръжка или да избере обновяване само от конзолата.")}</div></div>`
+        : `<div class="component"><div class="component-name">${localize(locale, "Update agent", "Услуга за поддръжка на сървъра")}</div><div class="component-detail">${localize(locale, "No update mode chosen: the host agent or console-only updates are set at the server.", "Не е избран начин на обновяване: услугата за поддръжка или обновяване само от конзолата се задават на сървъра.")}</div></div>`
+
+  // Automatic updates (1.23.0): shown only while the agent is healthy, since
+  // the line describes what the agent will do.
+  const automatic = view.agentMode === "healthy" && view.autoUpdate
+    ? `<div class="component"><div class="component-name">${localize(locale, "Automatic updates", "Автоматично обновяване")}</div><div class="component-detail">${escapeHtml(autoUpdateMessage(view.autoUpdate, locale))}</div></div>`
+    : ""
 
   let action: string
   if (busy) {
@@ -2280,15 +2218,15 @@ export function renderRelease(view: ReleaseView, locale: StatusLocale = "bg", au
     // broken page rather than as a considered refusal.
     action = `<p>${localize(locale, "An update is already under way. This page will follow it.", "Тече обновяване. Страницата показва напредъка.")}</p>`
   } else if (view.agentMode !== "healthy") {
-    action = `<p>${localize(locale, "Browser update controls are unavailable because there is no healthy host update agent. No request can be submitted from this page.", "Обновяване от браузъра не е възможно: услугата за поддръжка на сървъра не работи.")}</p>`
+    action = `<p>${localize(locale, "Updating from the browser is not possible: the server maintenance service is not running.", "Обновяване от браузъра не е възможно: услугата за поддръжка на сървъра не работи.")}</p>`
   } else if (!view.mayApply) {
     // A recovery session is break-glass for a lost password. It blocks nothing
     // legitimate: anyone who can issue a recovery token has console access.
-    action = `<p>${localize(locale, "You signed in with a recovery token. Recovery sessions can download an update but cannot apply one, because applying restarts the clinical services. Sign in with the administrator password to apply it.", "Със сесия за възстановяване можете да изтеглите обновяването, но не и да го приложите. Влезте с администраторската парола.")}</p>`
+    action = `<p>${localize(locale, "A recovery session can download an update but not apply it; applying needs the administrator password.", "Сесия за възстановяване може да изтегли обновяването, но не и да го приложи; прилагането изисква администраторската парола.")}</p>`
   } else if (readyToApply) {
     action = `<form method="post" action="/status/actions/apply"><input type="hidden" name="targetLockSha256" value="${escapeHtml(view.fetchedLockSha256!)}"><p>${escapeHtml(view.windowDescription)}</p><button type="submit">${localize(locale, "Apply", "Прилагане на")} ${escapeHtml(view.fetchedVersion!)}</button></form>`
   } else if (view.mayPrepare && view.latestVersion && view.latestVersion !== view.installedVersion) {
-    action = `<form method="post" action="/status/actions/fetch"><p>${localize(locale, "The release has not been downloaded yet. Downloading changes nothing that is running; it can be applied afterwards.", "Версията още не е изтеглена. Изтеглянето не засяга работата; прилагането е отделна стъпка.")}</p><button type="submit">${localize(locale, "Download and verify", "Изтегляне и проверка на")} ${escapeHtml(view.latestVersion)}</button></form>`
+    action = `<form method="post" action="/status/actions/fetch"><p>${localize(locale, "Not downloaded yet. Downloading changes nothing running; applying is a separate step.", "Версията още не е изтеглена. Изтеглянето не засяга работата; прилагането е отделна стъпка.")}</p><button type="submit">${localize(locale, "Download and verify", "Изтегляне и проверка на")} ${escapeHtml(view.latestVersion)}</button></form>`
   } else {
     action = `<p>${localize(locale, "This appliance is running the newest release it knows about. Nothing to do.", "Инсталирана е най-новата версия.")}</p>`
   }
@@ -2309,7 +2247,7 @@ export function renderRelease(view: ReleaseView, locale: StatusLocale = "bg", au
 
   return page(
     localize(locale, "Hospital appliance release", "Версия на инсталацията"),
-    `<div class="shell">${statusHeader("/status/release", locale, audience, localize(locale, "Appliance release", "Версия на инсталацията"))}<main>${notice}${error}<section class="section" aria-labelledby="release-title"><h2 id="release-title">${localize(locale, "This appliance", "Тази инсталация")}</h2><div class="card"><div class="facts">${facts}</div>${agent}</div></section>${dossierSection(view, locale)}<section class="section" aria-labelledby="action-title"><h2 id="action-title">${localize(locale, "Updating", "Обновяване")}</h2><div class="card">${steps}</div></section></main><footer class="foot">${localize(locale, "Applying an update restarts the clinical services and can change the database. It is deliberately a separate step from downloading one.", "Прилагането рестартира клиничните услуги и може да промени базата данни, затова е отделна стъпка.")}</footer></div>`,
+    `<div class="shell">${statusHeader("/status/release", locale, audience, localize(locale, "Appliance release", "Версия на инсталацията"))}<main>${notice}${error}<section class="section" aria-labelledby="release-title"><h2 id="release-title">${localize(locale, "This appliance", "Тази инсталация")}</h2><div class="card"><div class="facts">${facts}</div>${agent}${automatic}</div></section>${dossierSection(view, locale)}<section class="section" aria-labelledby="action-title"><h2 id="action-title">${localize(locale, "Updating", "Обновяване")}</h2><div class="card">${steps}</div></section></main><footer class="foot">${localize(locale, "Applying restarts the clinical services and can change the database, so it is a separate step.", "Прилагането рестартира клиничните услуги и може да промени базата данни, затова е отделна стъпка.")}</footer></div>`,
     locale,
     // Reloaded every fifteen seconds only while something is running and this page follows it. Otherwise the page holds the
     // administrator-password form of "Update the server", and a reload would empty a password half typed (1.18.2).
@@ -2342,17 +2280,17 @@ function terminologyResult(code: string, locale: StatusLocale): string {
     TERMINOLOGY_RESUME_COMPLETED: ["The resumed terminology generation was activated and passed the go-live gate.", "Възобновената версия на терминологията е активирана и премина проверката преди пускане в работа."],
     TERMINOLOGY_ROLLBACK_COMPLETED: ["The retained generation was restored and passed the go-live gate.", "Запазената версия е възстановена и премина проверката преди пускане в работа."],
     TERMINOLOGY_FINALIZE_COMPLETED: ["The rollback generation was permanently removed after the active generation passed readiness.", "Версията за връщане е изтрита окончателно, след като активната версия премина проверката за готовност."],
-    TERMINOLOGY_IMPORT_FAILED: ["The import did not complete. The live generation was retained; review the host log before resuming.", "Импортът не завърши. Действащата версия е запазена; прегледайте журнала на сървъра, преди да го възобновите."],
+    TERMINOLOGY_IMPORT_FAILED: ["The import did not complete. The live version was kept; the server log is checked before resuming.", "Импортът не завърши. Действащата версия е запазена; журналът на сървъра се проверява преди възобновяване."],
     TERMINOLOGY_RESUME_FAILED: ["The resumed import did not complete. The live generation was retained.", "Възобновеният импорт не завърши. Действащата версия е запазена."],
-    TERMINOLOGY_ROLLBACK_FAILED: ["Rollback did not complete safely. Keep clinical access closed and review the host.", "Връщането не завърши безопасно. Оставете клиничния достъп затворен и проверете сървъра."],
-    TERMINOLOGY_FINALIZE_FAILED: ["Finalization did not complete safely. Review the host before another operation.", "Финализирането не завърши безопасно. Проверете сървъра преди следваща операция."],
-    TERMINOLOGY_MAINTENANCE_BUSY: ["A backup or release operation is using the shared maintenance lock. Try again after it finishes.", "Резервно копиране или обновяване използва общото заключване за поддръжка. Опитайте отново, когато приключи."],
+    TERMINOLOGY_ROLLBACK_FAILED: ["Rollback did not complete safely. Clinical access stays closed until the server is checked.", "Връщането не завърши безопасно. Клиничният достъп остава затворен до проверка на сървъра."],
+    TERMINOLOGY_FINALIZE_FAILED: ["Finalisation did not complete safely. The server is checked before another operation.", "Финализирането не завърши безопасно. Сървърът се проверява преди следваща операция."],
+    TERMINOLOGY_MAINTENANCE_BUSY: ["A backup or release operation holds the maintenance lock. Available again when it finishes.", "Резервно копиране или обновяване държи заключването за поддръжка. Достъпно отново, когато приключи."],
     TERMINOLOGY_REQUEST_MALFORMED: ["The host refused an invalid terminology request.", "Сървърът отказа невалидна заявка за терминология."],
     TERMINOLOGY_REQUEST_UNSAFE: ["The host refused an unsafe terminology request file.", "Сървърът отказа небезопасен файл със заявка за терминология."],
     TERMINOLOGY_REQUEST_EXPIRED: ["The terminology request expired before it could be processed.", "Заявката за терминология изтече, преди да бъде обработена."],
     TERMINOLOGY_REQUEST_REPLAYED: ["The host refused a terminology request that was already completed.", "Сървърът отказа заявка за терминология, която вече е приключила."],
     TERMINOLOGY_INFLIGHT_CONFLICT: ["Another terminology operation needs host review.", "Друга операция с терминология изисква проверка на сървъра."],
-    TERMINOLOGY_AMBIGUOUS_OPERATION: ["The host restarted during a terminology mutation. It will not guess or retry; Hospital IT must review it from the console.", "Сървърът се рестартира по време на промяна на терминологията. Операцията няма да бъде повторена наслуки; ИТ отделът трябва да я провери от конзолата."],
+    TERMINOLOGY_AMBIGUOUS_OPERATION: ["The server restarted during a terminology change. It is not retried automatically; it is checked from the console.", "Сървърът се рестартира по време на промяна на терминологията. Операцията не се повтаря автоматично; проверява се от конзолата."],
     TERMINOLOGY_STATE_INVALID: ["The host terminology state is invalid and requires console review.", "Състоянието на терминологията на сървъра е невалидно и изисква проверка от конзолата."],
   }
   const message = messages[code]
@@ -2375,7 +2313,7 @@ function terminologyActionForm(
   const offered = packages.length
     ? `<datalist id="${prefix}-packages">${packages.map(name => `<option value="${escapeHtml(name)}"></option>`).join("")}</datalist><p class="component-detail">${localize(locale, "Found on the server:", "Намерени на сървъра:")} ${packages.map(name => `<code>${escapeHtml(name)}</code>`).join(", ")}</p>`
     : `<p class="component-detail">${localize(locale, "No package folder with a manifest.json was found under reference-data yet.", "В reference-data още няма папка на пакет с manifest.json.")}</p>`
-  return `<form method="post" action="/status/terminology/actions"><input type="hidden" name="action" value="${action}"><label for="${prefix}-package">${localize(locale, "Package directory label", "Име на папката на пакета")}</label><input id="${prefix}-package" name="packageDirectory" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,79}" autocomplete="off"${packages.length ? ` list="${prefix}-packages"` : ""} required><p class="component-detail">${localize(locale, "Enter one direct folder name already placed by Hospital IT under reference-data. Paths, URLs and shell commands are not accepted.", "Въведете името на една папка, която ИТ отделът вече е поставил направо в reference-data. Пътища, URL адреси и команди не се приемат.")}</p>${offered}<label class="check"><input type="checkbox" name="confirmation" value="STOP-CLINICAL-SERVICES" required><span>${localize(locale, "I understand this temporarily stops the clinical apps while an isolated generation is built and checked.", "Разбирам, че това временно спира клиничните приложения, докато се изгради и провери отделна версия на терминологията.")}</span></label><label for="${prefix}-password">${localize(locale, "Confirm with administrator password", "Потвърдете с администраторската парола")}</label><input id="${prefix}-password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit">${resume ? localize(locale, "Resume this exact import", "Възобновяване на същия импорт") : localize(locale, "Verify, stage and activate", "Проверка, подготовка и активиране")}</button></form>`
+  return `<form method="post" action="/status/terminology/actions"><input type="hidden" name="action" value="${action}"><label for="${prefix}-package">${localize(locale, "Package directory label", "Име на папката на пакета")}</label><input id="${prefix}-package" name="packageDirectory" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,79}" autocomplete="off"${packages.length ? ` list="${prefix}-packages"` : ""} required><p class="component-detail">${localize(locale, "The name of one folder already placed under reference-data. No paths, URLs or commands.", "Името на една папка, вече поставена направо в reference-data. Без пътища, URL адреси и команди.")}</p>${offered}<label class="check"><input type="checkbox" name="confirmation" value="STOP-CLINICAL-SERVICES" required><span>${localize(locale, "I understand this temporarily stops the clinical apps while an isolated generation is built and checked.", "Разбирам, че това временно спира клиничните приложения, докато се изгради и провери отделна версия на терминологията.")}</span></label><label for="${prefix}-password">${localize(locale, "Administrator password", "Администраторска парола")}</label><input id="${prefix}-password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit">${resume ? localize(locale, "Resume this exact import", "Възобновяване на същия импорт") : localize(locale, "Verify, stage and activate", "Проверка, подготовка и активиране")}</button></form>`
 }
 
 export function renderTerminology(view: TerminologyView, locale: StatusLocale = "bg", audience: StatusNavAudience = "password"): string {
@@ -2388,7 +2326,7 @@ export function renderTerminology(view: TerminologyView, locale: StatusLocale = 
     releaseFact(localize(locale, "Activated (UTC)", "Активирано (UTC)"), state.activatedAt!),
     releaseFact(localize(locale, "Manifest SHA-256", "SHA-256 на манифеста"), state.manifestSha256!),
     releaseFact(localize(locale, "Rollback generation", "Предишна версия"), state.rollbackAvailable ? localize(locale, "retained", "запазена") : localize(locale, "none", "няма")),
-  ].join("")}</div>` : `<div class="empty">${localize(locale, "No terminology package is imported. The codes bundled with this release are in use: ICD-10 with Bulgarian names, procedures, the drug list, English diagnosis synonyms and their research numbers. A package is optional.", "Няма зареден пакет. Използват се номенклатурите, вградени в LOSPOR: МКБ-10, процедури, лекарства, изследвания. Пакетът не е задължителен.")}</div>`
+  ].join("")}</div>` : `<div class="empty">${localize(locale, "No package imported. The vocabularies bundled with LOSPOR are in use: ICD-10, procedures, drugs, laboratory tests. A package is optional.", "Няма зареден пакет. Използват се номенклатурите, вградени в LOSPOR: МКБ-10, процедури, медикаменти, изследвания. Пакетът не е задължителен.")}</div>`
   const pendingLabel = state?.pendingPhase ? ({
     verified: localize(locale, "manifest verified", "манифестът е проверен"),
     staged: localize(locale, "isolated database staged", "изолираната база е подготвена"),
@@ -2397,32 +2335,32 @@ export function renderTerminology(view: TerminologyView, locale: StatusLocale = 
     activating: localize(locale, "activation interrupted", "активирането е прекъснато"),
   } as const)[state.pendingPhase] : null
   const pending = state?.pendingPhase
-    ? `<div class="component"><div class="component-name">${localize(locale, "Unfinished staged generation", "Незавършено зареждане")}</div><div class="component-detail">${localize(locale, "Recorded phase", "Етап")}: ${escapeHtml(pendingLabel!)}. ${localize(locale, "Resume only with the same package directory.", "Възобновете само със същата папка на пакета.")}</div></div>`
+    ? `<div class="component"><div class="component-name">${localize(locale, "Unfinished staged generation", "Незавършено зареждане")}</div><div class="component-detail">${localize(locale, "Recorded phase", "Етап")}: ${escapeHtml(pendingLabel!)}. ${localize(locale, "Resume only with the same package folder.", "Възобновяване само със същата папка на пакета.")}</div></div>`
     : ""
   let agent: string
   if (view.agentMode === "healthy" && state) {
     agent = `<div class="component"><div class="component-name">${localize(locale, "Terminology host workflow", "Работа с терминологията на сървъра")}</div><div class="component-detail">${escapeHtml(terminologyResult(state.resultCode, locale))}</div></div>`
   } else if (view.agentMode === "console-only") {
-    agent = `<div class="component"><div class="component-name">${localize(locale, "Console-only management", "Управление само от конзолата")}</div><div class="component-detail">${localize(locale, "Browser terminology requests are intentionally disabled. The supported terminology scripts remain available to Hospital IT on the server.", "Управлява се от ИТ отдела от конзолата на сървъра.")}</div></div>`
+    agent = `<div class="component"><div class="component-name">${localize(locale, "Console-only management", "Управление само от конзолата")}</div><div class="component-detail">${localize(locale, "Managed from the server console.", "Управлява се от конзолата на сървъра.")}</div></div>`
   } else {
-    agent = `<div class="component"><div class="component-name">${localize(locale, "Terminology host workflow", "Работа с терминологията на сървъра")}</div><div class="component-detail">${localize(locale, "No fresh, valid host projection is available. Browser operations are disabled rather than assuming the host is ready.", "Няма актуални данни от сървъра, затова действията са изключени.")}</div></div>`
+    agent = `<div class="component"><div class="component-name">${localize(locale, "Terminology host workflow", "Работа с терминологията на сървъра")}</div><div class="component-detail">${localize(locale, "No current data from the server, so actions are off.", "Няма актуални данни от сървъра, затова действията са изключени.")}</div></div>`
   }
 
   let actions: string
   if (!view.mayManage) {
     const detail = view.recoverySession
-      ? localize(locale, "A console-recovery session can inspect this page but cannot change terminology. Sign in with the administrator password and MFA.", "Сесията за възстановяване може само да преглежда. За промени влезте с администраторската парола.")
+      ? localize(locale, "A recovery session can only view. Changes need the administrator password.", "Сесията за възстановяване може само да преглежда. Промените изискват администраторската парола.")
       : state?.phase === "needs-operator"
-        ? localize(locale, "The host has stopped after an ambiguous or invalid state. It will not retry from the browser; Hospital IT must review the console first.", "Операцията спря с грешка. ИТ отделът трябва да провери конзолата.")
+        ? localize(locale, "The operation stopped with an error and is checked from the console.", "Операцията спря с грешка и се проверява от конзолата.")
         : state && ["accepted", "working"].includes(state.phase)
-          ? localize(locale, "A terminology operation is already running. This page is read-only until it finishes.", "Тече операция. Изчакайте да приключи.")
+          ? localize(locale, "A terminology operation is running. Read-only until it finishes.", "Тече операция с терминологията. Само за четене, докато не приключи.")
           : localize(locale, "Browser terminology operations require a healthy host agent.", "Нужна е работеща услуга за поддръжка на сървъра.")
     actions = `<div class="empty">${detail}</div>`
   } else {
-    const resume = state?.pendingPhase ? `<div class="component"><h3>${localize(locale, "Resume an unfinished import", "Възобновяване на незавършен импорт")}</h3>${terminologyActionForm("resume", locale, view.packages)}</div>` : ""
-    const rollback = state?.rollbackAvailable ? `<div class="component"><h3>${localize(locale, "Restore the retained generation", "Възстановяване на запазената версия")}</h3><p>${localize(locale, "Rollback switches the live database generation and temporarily stops the clinical apps. The currently rejected generation is retained for technical review.", "Връщането временно спира клиничните приложения. Текущата версия се запазва за проверка.")}</p><form method="post" action="/status/terminology/actions"><input type="hidden" name="action" value="rollback"><label class="check"><input type="checkbox" name="confirmation" value="ROLLBACK-TERMINOLOGY" required><span>${localize(locale, "I intend to restore the retained terminology generation.", "Искам да възстановя запазената версия на терминологията.")}</span></label><label for="term-rollback-password">${localize(locale, "Confirm with administrator password", "Потвърдете с администраторската парола")}</label><input id="term-rollback-password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit" class="danger">${localize(locale, "Rollback terminology", "Връщане на терминологията")}</button></form></div>` : ""
-    const finalize = state?.rollbackAvailable ? `<div class="component"><h3>${localize(locale, "Permanently remove the rollback generation", "Окончателно изтриване на версията за връщане")}</h3><p><strong>${localize(locale, "This cannot be undone.", "Това не може да бъде отменено.")}</strong> ${localize(locale, "Finalize only after the active generation has been clinically accepted. The host checks readiness again before deleting the retained database generation.", "Направете го само след като новата версия е одобрена клинично.")}</p><form method="post" action="/status/terminology/actions"><input type="hidden" name="action" value="finalize"><label class="check"><input type="checkbox" name="confirmation" value="DELETE-ROLLBACK-GENERATION" required><span>${localize(locale, "I intend to permanently remove the only retained rollback generation.", "Искам окончателно да изтрия единствената запазена версия за връщане.")}</span></label><label for="term-finalize-password">${localize(locale, "Confirm with administrator password", "Потвърдете с администраторската парола")}</label><input id="term-finalize-password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit" class="danger">${localize(locale, "Permanently finalize", "Окончателно приключване")}</button></form></div>` : ""
-    const importAction = state?.pendingPhase ? "" : `<div class="component"><h3>${localize(locale, "Import an approved package", "Импорт на одобрен пакет")}</h3><p>${localize(locale, "Hospital IT must obtain and place licensed source files. Status never uploads, downloads or displays them. The host verifies the exact manifest and every SHA-256 before activation.", "ИТ отделът поставя лицензираните файлове на сървъра. Преди активиране сървърът проверява целостта им.")}</p>${terminologyActionForm("import", locale, view.packages)}</div>`
+    const resume = state?.pendingPhase ? `<div class="component"><h3 id="term-resume">${localize(locale, "Resume an unfinished import", "Възобновяване на незавършен импорт")}</h3>${terminologyActionForm("resume", locale, view.packages)}</div>` : ""
+    const rollback = state?.rollbackAvailable ? `<div class="component"><h3 id="term-restore">${localize(locale, "Restore the retained generation", "Възстановяване на запазената версия")}</h3><p>${localize(locale, "Rolling back stops the clinical apps for a while. The current version is kept for review.", "Връщането временно спира клиничните приложения. Текущата версия се запазва за проверка.")}</p><form method="post" action="/status/terminology/actions"><input type="hidden" name="action" value="rollback"><label class="check"><input type="checkbox" name="confirmation" value="ROLLBACK-TERMINOLOGY" required><span>${localize(locale, "I intend to restore the retained terminology generation.", "Искам да възстановя запазената версия на терминологията.")}</span></label><label for="term-rollback-password">${localize(locale, "Administrator password", "Администраторска парола")}</label><input id="term-rollback-password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit" class="danger">${localize(locale, "Rollback terminology", "Връщане на терминологията")}</button></form></div>` : ""
+    const finalize = state?.rollbackAvailable ? `<div class="component"><h3 id="term-remove">${localize(locale, "Permanently remove the rollback generation", "Окончателно изтриване на версията за връщане")}</h3><p><strong>${localize(locale, "This cannot be undone.", "Това не може да бъде отменено.")}</strong> ${localize(locale, "Only after the new version is clinically accepted.", "Само след като новата версия е одобрена клинично.")}</p><form method="post" action="/status/terminology/actions"><input type="hidden" name="action" value="finalize"><label class="check"><input type="checkbox" name="confirmation" value="DELETE-ROLLBACK-GENERATION" required><span>${localize(locale, "I intend to permanently remove the only retained rollback generation.", "Искам окончателно да изтрия единствената запазена версия за връщане.")}</span></label><label for="term-finalize-password">${localize(locale, "Administrator password", "Администраторска парола")}</label><input id="term-finalize-password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit" class="danger">${localize(locale, "Permanently finalize", "Окончателно приключване")}</button></form></div>` : ""
+    const importAction = state?.pendingPhase ? "" : `<div class="component"><h3 id="term-import">${localize(locale, "Import an approved package", "Импорт на одобрен пакет")}</h3><p>${localize(locale, "The licensed files are placed on the server at the console. The server checks their integrity before activation.", "Лицензираните файлове се поставят на сървъра от конзолата. Преди активиране сървърът проверява целостта им.")}</p>${terminologyActionForm("import", locale, view.packages)}</div>`
     actions = `${importAction}${resume}${rollback}${finalize}`
   }
   return page(
@@ -2496,7 +2434,7 @@ function goLiveSignoffRow(item: GoLiveSignoffView, view: GoLivePageView, locale:
     ? ` ${localize(locale, "Valid for 92 days.", "Валидно 92 дни.")}`
     : ""
   const form = view.mayManage
-    ? `<details class="admin-action"><summary>${item.signoff ? localize(locale, "Sign again or withdraw", "Потвърдете отново или оттеглете") : localize(locale, "Sign off", "Потвърдете")}</summary><form method="post" action="/status/go-live/signoff"><input type="hidden" name="item" value="${item.id}"><label for="note-${item.id}">${localize(locale, "What was checked, by whom", "Какво е проверено и от кого")}</label><input id="note-${item.id}" name="note" maxlength="300" minlength="3" required><label for="password-${item.id}">${localize(locale, "Confirm with administrator password", "Потвърдете с администраторската парола")}</label><input id="password-${item.id}" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit" name="action" value="sign">${localize(locale, "Record sign-off", "Запишете потвърждението")}</button>${item.signoff ? `<button type="submit" name="action" value="withdraw" class="danger" formnovalidate>${localize(locale, "Withdraw", "Оттеглете")}</button>` : ""}</form></details>`
+    ? `<details class="admin-action"><summary>${item.signoff ? localize(locale, "Sign again or withdraw", "Ново потвърждение или оттегляне") : localize(locale, "Sign off", "Потвърждаване")}</summary><form method="post" action="/status/go-live/signoff"><input type="hidden" name="item" value="${item.id}"><label for="note-${item.id}">${localize(locale, "What was checked, by whom", "Какво е проверено и от кого")}</label><input id="note-${item.id}" name="note" maxlength="300" minlength="3" required><label for="password-${item.id}">${localize(locale, "Administrator password", "Администраторска парола")}</label><input id="password-${item.id}" name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="submit" name="action" value="sign">${localize(locale, "Record sign-off", "Записване на потвърждението")}</button>${item.signoff ? `<button type="submit" name="action" value="withdraw" class="danger" formnovalidate>${localize(locale, "Withdraw", "Оттегляне")}</button>` : ""}</form></details>`
     : ""
   const kindLabel = `<div class="component-detail">${localize(locale, "Confirmed by a person", "Потвърждава се ръчно")}</div>`
   return `<div class="component"><div class="component-head"><div><div class="component-name">${label}</div>${kindLabel}${step ? goLiveStepGuide(step, locale) : ""}<div class="component-detail">${detail}.${validity}</div></div>${goLiveMark(item.satisfied, locale)}</div>${form}</div>`
@@ -2510,12 +2448,12 @@ export function renderGoLive(view: GoLivePageView, locale: StatusLocale = "bg", 
     ? `<div class="empty">${localize(locale, "A console-recovery session can view this checklist but cannot record sign-offs.", "Сесията за възстановяване може само да преглежда.")}</div>`
     : ""
   const progress = `<p class="component-detail">${escapeHtml(localize(locale,
-    `${view.progress.done} of ${view.progress.total} steps done. Leave at any time: this page picks up from what the appliance reports now.`,
-    `Изпълнени са ${view.progress.done} от ${view.progress.total} стъпки. Може да прекъснете по всяко време; страницата продължава от текущото състояние.`))}</p>`
+    `${view.progress.done} of ${view.progress.total} steps done. The page always reflects the current state.`,
+    `Изпълнени са ${view.progress.done} от ${view.progress.total} стъпки. Страницата винаги показва текущото състояние.`))}</p>`
   // Only while go-live is simply not finished. During maintenance or recovery
   // the banner already says what comes first, and a "next step" would compete.
   const next = view.state === "GO_LIVE_BLOCKED" && view.nextStep
-    ? `<section class="section" aria-labelledby="golive-next"><h2 id="golive-next">${localize(locale, "Next step", "Следваща стъпка")}</h2><div class="card"><div class="component"><div class="component-name">${escapeHtml(localize(locale, view.nextStep.en, view.nextStep.bg))}</div>${goLiveStepGuide(view.nextStep, locale)}${view.nextStep.kind === "signoff" ? `<div class="component-detail">${localize(locale, "Record it below once it is done.", "Потвърдете тук, когато е готово.")}</div>` : ""}</div></div></section>`
+    ? `<section class="section" aria-labelledby="golive-next"><h2 id="golive-next">${localize(locale, "Next step", "Следваща стъпка")}</h2><div class="card"><div class="component"><div class="component-name">${escapeHtml(localize(locale, view.nextStep.en, view.nextStep.bg))}</div>${goLiveStepGuide(view.nextStep, locale)}${view.nextStep.kind === "signoff" ? `<div class="component-detail">${localize(locale, "Signed off here once done.", "Потвърждава се тук, когато е готово.")}</div>` : ""}</div></div></section>`
     : ""
   const stepById = new Map(view.steps.map(step => [step.id, step]))
   const checkById = new Map(view.checks.map(check => [check.id, check]))
@@ -2544,7 +2482,7 @@ export function renderGoLive(view: GoLivePageView, locale: StatusLocale = "bg", 
     : ""
   return page(
     localize(locale, "Clinical go-live readiness", "Готовност за пускане в клинична работа"),
-    `<div class="shell">${statusHeader("/status/go-live", locale, audience, localize(locale, "Installed is not the same as ready", "Инсталирано не значи готово"))}<main><div class="banner ${banner.tone}" role="status"><strong>${escapeHtml(locale === "bg" ? banner.bg : banner.en)}</strong></div>${progress}${notice}${error}${next}${stages}${other}</main><footer class="foot">${localize(locale, "The verdict is recomputed from current observations on every view. Sign-offs record only a short note and a pseudonymous operator reference.", "Проверките се правят наново при всяко отваряне. Потвържденията пазят кратка бележка и кой ги е направил.")}</footer></div>`,
+    `<div class="shell">${statusHeader("/status/go-live", locale, audience, localize(locale, "Installed is not the same as ready", "Инсталирано не значи готово"))}<main><div class="banner ${banner.tone}" role="status"><strong>${escapeHtml(locale === "bg" ? banner.bg : banner.en)}</strong></div>${progress}${notice}${error}${next}${stages}${other}</main><footer class="foot">${localize(locale, "The checks run again on every opening. Sign-offs keep a short note and who made them.", "Проверките се правят наново при всяко отваряне. Потвържденията пазят кратка бележка и кой ги е направил.")}</footer></div>`,
     locale,
   )
 }
@@ -2562,7 +2500,7 @@ export function renderApplyConfirm(
   // and this is the one page that must be read.
   return page(
     localize(locale, "Apply this update?", "Да се приложи ли обновяването?"),
-    `<div class="shell"><header class="top"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${localize(locale, "Confirm update", "Потвърждаване на обновяването")}</div></div></header><main><section class="section" aria-labelledby="confirm-title"><h2 id="confirm-title">${localize(locale, "Apply", "Прилагане на")} ${escapeHtml(version)}?</h2><div class="card"><div class="component"><p><strong>${localize(locale, "This restarts the clinical services.", "Това рестартира клиничните услуги.")}</strong> ${localize(locale, "Clinicians will not be able to open or save a case while it happens, and this page will stop responding for a few minutes. It comes back on its own.", "Докато трае (няколко минути), лекарите не могат да отварят и запазват случаи, а тази страница не отговаря. След това се връща сама.")}</p><p>${localize(locale, "The update may also change the database in ways that cannot be undone. A backup is taken first, automatically, before anything is altered.", "Обновяването може да промени базата данни необратимо. Преди това автоматично се прави резервно копие.")}</p>${rollbackPolicy === "backup-required" ? `<div class="banner warn" role="alert"><strong>${localize(locale, "This release has no proved old-app/new-schema service rollback. If activation fails after migration starts, recovery uses the verified pre-update backup and requires a technician.", "За тази версия няма връщане без възстановяване на базата. Ако прилагането се провали по средата, възстановяването става от резервното копие отпреди обновяването и изисква техник.")}</strong></div>` : ""}<p>${escapeHtml(windowDescription)}</p></div><div class="component"><form method="post" action="/status/actions/apply/confirm"><input type="hidden" name="targetLockSha256" value="${escapeHtml(targetLockSha256)}"><input type="hidden" name="confirmation" value="${escapeHtml(confirmation)}"><input type="hidden" name="window" value="scheduled"><button type="submit">${localize(locale, "Yes, apply it", "Да, приложете го")}</button></form><form method="post" action="/status/actions/apply/confirm"><input type="hidden" name="targetLockSha256" value="${escapeHtml(targetLockSha256)}"><input type="hidden" name="confirmation" value="${escapeHtml(confirmation)}"><input type="hidden" name="window" value="override"><p class="component-detail">${localize(locale, "Or, if this cannot wait:", "Ако не може да чака:")}</p><button type="submit" class="danger">${localize(locale, "Apply immediately, outside the maintenance window", "Прилагане веднага, извън прозореца за поддръжка")}</button></form><p><a href="/status/release">${localize(locale, "No, go back", "Не, назад")}</a></p></div></div></section></main></div>`,
+    `<div class="shell"><header class="top"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${localize(locale, "Confirm update", "Потвърждаване на обновяването")}</div></div></header><main><section class="section" aria-labelledby="confirm-title"><h2 id="confirm-title">${localize(locale, "Apply", "Прилагане на")} ${escapeHtml(version)}?</h2><div class="card"><div class="component"><p><strong>${localize(locale, "This restarts the clinical services.", "Това рестартира клиничните услуги.")}</strong> ${localize(locale, "For a few minutes cases cannot be opened or saved, and this page does not respond. It comes back by itself.", "Няколко минути случаите не могат да се отварят и запазват, а тази страница не отговаря. След това се връща сама.")}</p><p>${localize(locale, "The update may change the database irreversibly. A backup is taken automatically first.", "Обновяването може да промени базата данни необратимо. Преди това автоматично се прави резервно копие.")}</p>${rollbackPolicy === "backup-required" ? `<div class="banner warn" role="alert"><strong>${localize(locale, "This release has no rollback without a database restore. If applying fails part way, recovery is from the pre-update backup and needs a technician.", "За тази версия няма връщане без възстановяване на базата. Ако прилагането се провали по средата, възстановяването е от резервното копие отпреди обновяването и изисква техник.")}</strong></div>` : ""}<p>${escapeHtml(windowDescription)}</p></div><div class="component"><form method="post" action="/status/actions/apply/confirm"><input type="hidden" name="targetLockSha256" value="${escapeHtml(targetLockSha256)}"><input type="hidden" name="confirmation" value="${escapeHtml(confirmation)}"><input type="hidden" name="window" value="scheduled"><button type="submit">${localize(locale, "Yes, apply", "Да, прилагане")}</button></form><form method="post" action="/status/actions/apply/confirm"><input type="hidden" name="targetLockSha256" value="${escapeHtml(targetLockSha256)}"><input type="hidden" name="confirmation" value="${escapeHtml(confirmation)}"><input type="hidden" name="window" value="override"><p class="component-detail">${localize(locale, "Or, if this cannot wait:", "Ако не може да чака:")}</p><button type="submit" class="danger">${localize(locale, "Apply immediately, outside the maintenance window", "Прилагане веднага, извън прозореца за поддръжка")}</button></form><p><a href="/status/release">${localize(locale, "No, go back", "Не, назад")}</a></p></div></div></section></main></div>`,
     locale,
   )
 }
@@ -2592,10 +2530,10 @@ const MAINTENANCE_RESULTS: Record<string, { en: string; bg: string }> = {
   MAINTENANCE_AGENT_READY: { en: "Ready.", bg: "Готово." },
   MAINTENANCE_RUNNING: { en: "Working on the last request.", bg: "Изпълнява се последната заявка." },
   MAINTENANCE_BACKUP_COMPLETED: { en: "The last backup completed and was verified.", bg: "Последното резервно копие завърши и беше проверено." },
-  MAINTENANCE_BACKUP_FAILED: { en: "The last backup failed. Check Backup on the overview.", bg: "Последното резервно копие не успя. Проверете „Резервно копие“ в прегледа." },
+  MAINTENANCE_BACKUP_FAILED: { en: "The last backup failed.", bg: "Последното резервно копие не успя." },
   MAINTENANCE_DRILL_PASSED: { en: "The last restore drill passed.", bg: "Последното пробно възстановяване е успешно." },
-  MAINTENANCE_DRILL_FAILED: { en: "The last restore drill failed: that backup could not be restored. Take a new backup and ask Hospital IT to review the console.", bg: "Последното пробно възстановяване не успя: резервното копие не можа да бъде възстановено. Направете ново резервно копие и помолете ИТ отдела да провери конзолата." },
-  MAINTENANCE_DRILL_NO_BACKUP: { en: "There was no backup to drill. Take a backup first.", bg: "Нямаше резервно копие за проверка. Първо направете резервно копие." },
+  MAINTENANCE_DRILL_FAILED: { en: "The last restore drill failed: that backup could not be restored. A new backup and a console check are needed.", bg: "Последното пробно възстановяване не успя: резервното копие не можа да бъде възстановено. Нужни са ново резервно копие и проверка от конзолата." },
+  MAINTENANCE_DRILL_NO_BACKUP: { en: "There was no backup to drill.", bg: "Нямаше резервно копие за проверка." },
   MAINTENANCE_CONFIG_APPLIED: { en: "The settings change was applied and the health check passed.", bg: "Промяната на настройките е приложена и проверката на системата е успешна." },
   MAINTENANCE_CONFIG_ROLLED_BACK: { en: "The settings change made the appliance unhealthy, so the previous settings were restored.", bg: "Промяната на настройките наруши работата на системата, затова предишните настройки бяха върнати." },
   MAINTENANCE_CONFIG_REFUSED: { en: "The host refused the settings change. Nothing was changed.", bg: "Сървърът отказа промяната на настройките. Нищо не е променено." },
@@ -2604,19 +2542,19 @@ const MAINTENANCE_RESULTS: Record<string, { en: string; bg: string }> = {
   MAINTENANCE_CONFIG_PROPOSAL_MISMATCH: { en: "The proposal on the host was not the one confirmed. Nothing was changed.", bg: "Предложението на сървъра не е това, което беше потвърдено. Нищо не е променено." },
   MAINTENANCE_CONFIG_PROPOSAL_UNSAFE: { en: "The proposal file on the host was unsafe. Nothing was changed.", bg: "Файлът с предложението на сървъра беше небезопасен. Нищо не е променено." },
   MAINTENANCE_CONFIG_RECOVERY_REQUIRED: { en: "RECOVERY REQUIRED: the previous settings could not be brought back healthy. Hospital IT must use the console.", bg: "НУЖНО Е ВЪЗСТАНОВЯВАНЕ: предишните настройки не можаха да бъдат върнати в работещо състояние. ИТ отделът трябва да използва конзолата." },
-  MAINTENANCE_CONFIG_INTERRUPTED: { en: "A settings change was interrupted part way. Hospital IT must check the console before anything else is changed.", bg: "Промяна на настройките беше прекъсната по средата. ИТ отделът трябва да провери конзолата, преди да се променя каквото и да е друго." },
+  MAINTENANCE_CONFIG_INTERRUPTED: { en: "A settings change was interrupted part way. The console is checked before anything else changes.", bg: "Промяна на настройките беше прекъсната по средата. Преди всяка друга промяна се проверява конзолата." },
   MAINTENANCE_INTERRUPTED: { en: "The last operation was interrupted. It changed nothing clinical and can be requested again.", bg: "Последната операция беше прекъсната. Тя не е променила нищо клинично и може да бъде заявена отново." },
-  MAINTENANCE_BUSY: { en: "Another maintenance operation was running. Nothing was changed; try again when it finishes.", bg: "Изпълняваше се друга операция по поддръжка. Нищо не е променено; опитайте отново, когато приключи." },
-  MAINTENANCE_REQUEST_EXPIRED: { en: "The request waited too long and was not run. Request it again.", bg: "Заявката чака твърде дълго и не беше изпълнена. Заявете я отново." },
+  MAINTENANCE_BUSY: { en: "Another maintenance operation was running. Nothing was changed.", bg: "Изпълняваше се друга операция по поддръжка. Нищо не е променено." },
+  MAINTENANCE_REQUEST_EXPIRED: { en: "The request waited too long and was not run.", bg: "Заявката чака твърде дълго и не беше изпълнена." },
   MAINTENANCE_REQUEST_REPLAYED: { en: "A request that had already run was refused.", bg: "Заявка, която вече е била изпълнена, беше отказана." },
-  MAINTENANCE_OFFHOST_CONFIGURED: { en: "The off-host destination was saved. Test the connection next.", bg: "Мястото за копия извън сървъра е запазено. Сега проверете връзката." },
-  MAINTENANCE_OFFHOST_CONFIG_REFUSED: { en: "The host refused the off-host destination. For a share, check that it is mounted; for SFTP, that the server answers.", bg: "Сървърът отказа мястото за копия извън сървъра. При споделена папка проверете дали е монтирана, а при SFTP — дали сървърът отговаря." },
+  MAINTENANCE_OFFHOST_CONFIGURED: { en: "Off-host destination saved. Next: the connection test.", bg: "Мястото за копия извън сървъра е запазено. Следва проверка на връзката." },
+  MAINTENANCE_OFFHOST_CONFIG_REFUSED: { en: "The server refused the off-host destination: the share is not mounted, or the SFTP server does not answer.", bg: "Сървърът отказа мястото за копия извън сървъра: споделената папка не е монтирана или SFTP сървърът не отговаря." },
   MAINTENANCE_OFFHOST_TEST_PASSED: { en: "The connection test passed: a test file was stored, read back unchanged and deleted.", bg: "Проверката на връзката е успешна: пробен файл беше записан, прочетен без промени и изтрит." },
-  MAINTENANCE_OFFHOST_TEST_FAILED: { en: "The connection test failed. For SFTP, check that the public key below is installed for the user.", bg: "Проверката на връзката не успя. При SFTP проверете дали публичният ключ по-долу е добавен за потребителя." },
+  MAINTENANCE_OFFHOST_TEST_FAILED: { en: "The connection test failed. For SFTP: is the public key below installed for the user?", bg: "Проверката на връзката не успя. При SFTP: добавен ли е публичният ключ по-долу за потребителя?" },
   MAINTENANCE_OFFHOST_DRILL_PASSED: { en: "The off-host drill passed: the newest copy was fetched, authenticated, decrypted and restored into a temporary database.", bg: "Проверката на копието извън сървъра е успешна: най-новото копие беше изтеглено, удостоверено, дешифрирано и възстановено във временна база данни." },
-  MAINTENANCE_OFFHOST_DISABLED: { en: "Off-host copies are turned off. Copies already made stay at the destination, and the keys to read them are kept.", bg: "Копията извън сървъра са изключени. Вече направените копия остават на мястото, а ключовете за четенето им се пазят." },
-  MAINTENANCE_OFFHOST_DISABLE_FAILED: { en: "Off-host copies could not be turned off. Hospital IT should run sudo losporctl backup offhost disable at the console.", bg: "Копията извън сървъра не можаха да бъдат изключени. ИТ отделът трябва да изпълни sudo losporctl backup offhost disable в конзолата." },
-  MAINTENANCE_OFFHOST_CUSTOM_HOOK: { en: "Refused: this appliance already has its own off-host copy script. Use one or the other; Hospital IT must remove that script first.", bg: "Отказано: системата вече има собствен скрипт за копиране извън сървъра. Използвайте само единия начин; ИТ отделът трябва първо да премахне скрипта." },
+  MAINTENANCE_OFFHOST_DISABLED: { en: "Off-host copies are off. Copies already made stay at the destination, with their keys.", bg: "Копията извън сървъра са изключени. Вече направените остават на мястото си, ключовете за тях също." },
+  MAINTENANCE_OFFHOST_DISABLE_FAILED: { en: "Off-host copies could not be turned off. Console: sudo losporctl backup offhost disable", bg: "Копията извън сървъра не можаха да бъдат изключени. Конзола: sudo losporctl backup offhost disable" },
+  MAINTENANCE_OFFHOST_CUSTOM_HOOK: { en: "Refused: this server already has its own off-host copy script. Only one method at a time; the script is removed first.", bg: "Отказано: сървърът вече има собствен скрипт за копиране извън сървъра. Само един начин наведнъж; първо се премахва скриптът." },
   MAINTENANCE_OFFHOST_DRILL_FAILED: { en: "The off-host drill failed. Hospital IT should review .data/offhost on the console.", bg: "Проверката на копието извън сървъра не успя. ИТ отделът трябва да прегледа .data/offhost в конзолата." },
   MAINTENANCE_ADVANCED_APPLIED: { en: "The advanced settings were applied and the health check passed.", bg: "Разширените настройки са приложени и проверката на системата е успешна." },
   MAINTENANCE_ADVANCED_INVALID: { en: "The host found an advanced value outside its limits. Nothing was changed.", bg: "Сървърът откри разширена стойност извън допустимите граници. Нищо не е променено." },
@@ -2624,23 +2562,23 @@ const MAINTENANCE_RESULTS: Record<string, { en: string; bg: string }> = {
   MAINTENANCE_OS_CHECKED: { en: "Ubuntu's package lists are current. The count of waiting updates refreshes within a minute.", bg: "Проверката приключи. Броят на чакащите обновявания се опреснява до минута." },
   MAINTENANCE_OS_CHECK_FAILED: { en: "Ubuntu's package sources could not be reached. Hospital IT can see why in .data/host-os/last-check.log.", bg: "Източниците на обновявания на Ubuntu не са достъпни. ИТ отделът може да види причината в .data/host-os/last-check.log." },
   MAINTENANCE_OS_UPGRADED: { en: "The server is up to date (Ubuntu, security fixes and Docker) and the health check passed.", bg: "Сървърът е обновен (Ubuntu, поправките за сигурност и Docker) и проверката на системата е успешна." },
-  MAINTENANCE_OS_UPGRADE_FAILED: { en: "Updating the server or the health check afterwards failed. Do not apply a LOSPOR update; Hospital IT runs: sudo losporctl check", bg: "Обновяването на сървъра или проверката след него не успя. Не прилагайте обновяване на LOSPOR; ИТ отделът да изпълни: sudo losporctl check" },
+  MAINTENANCE_OS_UPGRADE_FAILED: { en: "Updating the server or the health check afterwards failed; no LOSPOR update until it passes. Console: sudo losporctl check", bg: "Обновяването на сървъра или проверката след него не успя; без обновяване на LOSPOR, докато не мине. Конзола: sudo losporctl check" },
   MAINTENANCE_OS_UPDATE_FAILED: { en: "Installing Ubuntu security updates failed. Hospital IT can see why in .data/host-os/last-security-update.log.", bg: "Инсталирането на обновяванията за сигурност на Ubuntu не успя. ИТ отделът може да види причината в .data/host-os/last-security-update.log." },
   MAINTENANCE_OS_REBOOT_STARTED: { en: "A backup was taken and the server restart was started. Clinical services return on their own in a few minutes.", bg: "Направено е резервно копие и сървърът се рестартира. Клиничните услуги ще се върнат сами след няколко минути." },
   MAINTENANCE_OS_REBOOT_SCHEDULED_STARTED: { en: "Ubuntu needed a restart: a backup was taken and the server restarted itself in the update window.", bg: "Ubuntu изискваше рестартиране: направено е резервно копие и сървърът се рестартира сам в прозореца за обновявания." },
-  MAINTENANCE_ROTATION_COMMITTED: { en: "The credentials were rotated and every new one verified. Everyone signs in again. Escrow the installation secrets again now.", bg: "Данните за достъп са сменени и всяка нова стойност е проверена. Всички трябва да влязат отново. Сега запишете отново ключовете и паролите на инсталацията на сигурно място." },
+  MAINTENANCE_ROTATION_COMMITTED: { en: "The credentials were rotated and each new one verified. Everyone signs in again. A new escrow copy of the installation secrets is due now.", bg: "Данните за достъп са сменени и всяка нова стойност е проверена. Всички влизат отново. Нужно е ново копие на ключовете и паролите на инсталацията." },
   MAINTENANCE_ROTATION_ROLLED_BACK: { en: "The rotation did not verify, so the previous credentials were restored. Nothing changed for users.", bg: "Смяната не премина проверката, затова предишните данни за достъп са върнати. За потребителите нищо не се промени." },
-  MAINTENANCE_ROTATION_REFUSED: { en: "The rotation could not be prepared. Nothing was changed. Hospital IT can see why with: sudo losporctl secrets state", bg: "Смяната не можа да бъде подготвена. Нищо не е променено. ИТ отделът може да види причината с: sudo losporctl secrets state" },
-  MAINTENANCE_ROTATION_ALREADY_PENDING: { en: "A rotation is already pending from the console. Hospital IT must commit or roll it back there: sudo losporctl secrets state", bg: "Вече има започната смяна от конзолата. ИТ отделът трябва да я довърши или отмени там: sudo losporctl secrets state" },
-  MAINTENANCE_ROTATION_RECOVERY_REQUIRED: { en: "RECOVERY REQUIRED: the rotation stopped with credentials still pending. Hospital IT must run sudo losporctl secrets state at the console.", bg: "НУЖНО Е ВЪЗСТАНОВЯВАНЕ: смяната спря, преди новите данни за достъп да бъдат приложени. ИТ отделът трябва да изпълни sudo losporctl secrets state в конзолата." },
-  MAINTENANCE_ROTATION_INTERRUPTED: { en: "A credential rotation was interrupted part way. Hospital IT must run sudo losporctl secrets state at the console before anything else.", bg: "Смяна на данните за достъп беше прекъсната по средата. ИТ отделът трябва да изпълни sudo losporctl secrets state в конзолата, преди каквото и да е друго." },
-  MAINTENANCE_SUPPORT_BUNDLE_CREATED: { en: "A support bundle was written. Download it below.", bg: "Пакетът за поддръжка е създаден. Изтеглете го по-долу." },
-  MAINTENANCE_SUPPORT_BUNDLE_FAILED: { en: "The support bundle could not be written. Hospital IT can run sudo losporctl support-bundle create at the console.", bg: "Пакетът за поддръжка не можа да бъде създаден. ИТ отделът може да изпълни sudo losporctl support-bundle create в конзолата." },
-  MAINTENANCE_ESCROW_READY: { en: "The escrow copy is ready. Download it below within 30 minutes.", bg: "Копието на ключовете и паролите е готово. Изтеглете го по-долу в рамките на 30 минути." },
+  MAINTENANCE_ROTATION_REFUSED: { en: "The rotation could not be prepared. Nothing was changed. Reason: sudo losporctl secrets state", bg: "Смяната не можа да бъде подготвена. Нищо не е променено. Причина: sudo losporctl secrets state" },
+  MAINTENANCE_ROTATION_ALREADY_PENDING: { en: "A rotation started at the console is still pending and is finished or undone there: sudo losporctl secrets state", bg: "Има започната смяна от конзолата; довършва се или се отменя там: sudo losporctl secrets state" },
+  MAINTENANCE_ROTATION_RECOVERY_REQUIRED: { en: "RECOVERY REQUIRED: the rotation stopped with credentials still pending. Console: sudo losporctl secrets state", bg: "НУЖНО Е ВЪЗСТАНОВЯВАНЕ: смяната спря, преди новите данни за достъп да бъдат приложени. Конзола: sudo losporctl secrets state" },
+  MAINTENANCE_ROTATION_INTERRUPTED: { en: "A credential rotation was interrupted part way. Before anything else, console: sudo losporctl secrets state", bg: "Смяна на данните за достъп беше прекъсната по средата. Преди всичко друго, конзола: sudo losporctl secrets state" },
+  MAINTENANCE_SUPPORT_BUNDLE_CREATED: { en: "Support bundle written; download below.", bg: "Пакетът за поддръжка е създаден; изтегля се по-долу." },
+  MAINTENANCE_SUPPORT_BUNDLE_FAILED: { en: "The support bundle could not be written. Console: sudo losporctl support-bundle create", bg: "Пакетът за поддръжка не можа да бъде създаден. Конзола: sudo losporctl support-bundle create" },
+  MAINTENANCE_ESCROW_READY: { en: "The escrow copy is ready; download below within 30 minutes.", bg: "Копието на ключовете и паролите е готово; изтегля се по-долу до 30 минути." },
   MAINTENANCE_ESCROW_RECORDED: { en: "The escrow copy was downloaded, and Go-live now counts the secrets as escrowed.", bg: "Копието на ключовете и паролите е изтеглено и „Пускане в работа“ вече отчита ключовете и паролите като съхранени." },
-  MAINTENANCE_ESCROW_FAILED: { en: "The escrow copy could not be written, or did not open to the secrets in use. Nothing was recorded. Hospital IT can run sudo losporctl secrets escrow /media/usb at the console.", bg: "Копието на ключовете и паролите не можа да бъде записано или не отваря текущите ключове и пароли. Нищо не е отбелязано. ИТ отделът може да изпълни sudo losporctl secrets escrow /media/usb в конзолата." },
+  MAINTENANCE_ESCROW_FAILED: { en: "The escrow copy could not be written, or did not match the secrets in use. Nothing was recorded. Console: sudo losporctl secrets escrow /media/usb", bg: "Копието на ключовете и паролите не можа да бъде записано или не съвпада с текущите ключове и пароли. Нищо не е отбелязано. Конзола: sudo losporctl secrets escrow /media/usb" },
   MAINTENANCE_ESCROW_DAILY_LIMIT: { en: "Three escrow copies were already made in the last 24 hours, so no new one was written.", bg: "През последните 24 часа вече са направени три копия на ключовете и паролите, затова не е създадено ново." },
-  MAINTENANCE_ESCROW_NOT_OFFERED: { en: "The downloaded escrow copy was no longer the one on offer, so nothing was recorded. Create a new copy.", bg: "Изтегленото копие на ключовете и паролите вече не е актуалното, затова нищо не е отбелязано. Създайте ново копие." },
+  MAINTENANCE_ESCROW_NOT_OFFERED: { en: "The downloaded escrow copy was no longer the one on offer, so nothing was recorded. A new copy is needed.", bg: "Изтегленото копие на ключовете и паролите вече не е актуалното, затова нищо не е отбелязано. Нужно е ново копие." },
   MAINTENANCE_OS_REBOOT_BACKUP_FAILED: { en: "The backup taken before the restart failed, so the server was not restarted.", bg: "Резервното копие преди рестартирането не успя, затова сървърът не беше рестартиран." },
 }
 
@@ -2660,18 +2598,20 @@ type ActionFacts = {
 function actionFacts(facts: ActionFacts, locale: StatusLocale): string {
   const row = (en: string, bg: string, value: [string, string]) =>
     `<div class="fact"><b>${localize(locale, en, bg)}</b>${escapeHtml(localize(locale, value[0], value[1]))}</div>`
-  return `<div class="facts">${[
+  const rows = [
     row("Needs", "Нужно е", facts.prerequisites),
     row("Service interruption", "Прекъсване на работата", facts.outage),
     row("Backup first", "Резервно копие преди това", facts.backup),
     row("Maintenance lock", "Заключване за поддръжка", ["Shared with backups, updates and terminology: one operation at a time.", "Общо за резервните копия, обновяванията и терминологията: само по една операция наведнъж."]),
     row("Cannot be undone", "Не може да се отмени", facts.boundary),
     row("Checked afterwards", "Проверява се след това", facts.verification),
-  ].join("")}</div>`
+  ].join("")
+  // Folded away: these facts matter once, before the first use.
+  return `<details class="action-facts"><summary>${localize(locale, "What happens", "Какво се случва")}</summary><div class="facts">${rows}</div></details>`
 }
 
 function passwordConfirm(id: string, locale: StatusLocale): string {
-  return `<label for="${id}">${localize(locale, "Confirm with administrator password", "Потвърдете с администраторската парола")}</label><input id="${id}" name="password" type="password" autocomplete="current-password" maxlength="256" required>`
+  return `<label for="${id}">${localize(locale, "Administrator password", "Администраторска парола")}</label><input id="${id}" name="password" type="password" autocomplete="current-password" maxlength="256" required>`
 }
 
 /**
@@ -2706,17 +2646,77 @@ export const TIME_ZONES: readonly string[] = Object.freeze(
   ])].sort(),
 )
 
+/**
+ * The hospital time zone as a drop-down: blank ("not set", which means
+ * Europe/Sofia) first, then Europe/Sofia, then every zone by region.
+ *
+ * A select, so a mistyped zone can no longer be saved. A zone already held
+ * that this list does not offer (an older alias the host still knows) is kept
+ * as its own option and stays selected, so opening and saving the page never
+ * changes it; the server accepts that one value too (see app.ts).
+ */
+export function timeZoneSelect(id: string, name: string, value: string, locale: StatusLocale): string {
+  const option = (zone: string, label = zone) => `<option value="${escapeHtml(zone)}"${zone === value ? " selected" : ""}>${escapeHtml(label)}</option>`
+  const groups = new Map<string, string[]>()
+  for (const zone of TIME_ZONES) {
+    const region = zone.split("/")[0]!
+    groups.set(region, [...(groups.get(region) ?? []), zone])
+  }
+  const regions = [...groups.keys()].sort((left, right) => left === "Europe" ? -1 : right === "Europe" ? 1 : left.localeCompare(right))
+  const held = value !== "" && !TIME_ZONES.includes(value)
+    ? option(value, `${value} (${localize(locale, "current", "текуща")})`)
+    : ""
+  return `<select id="${id}" name="${name}">`
+    + option("", localize(locale, "Not set (Europe/Sofia)", "Не е зададена (Europe/Sofia)"))
+    + held
+    + `<option value="Europe/Sofia"${value === "Europe/Sofia" ? " selected" : ""}>Europe/Sofia</option>`
+    + regions.map(region => `<optgroup label="${escapeHtml(region)}">${groups.get(region)!.map(zone => `<option value="${escapeHtml(zone)}">${escapeHtml(zone)}</option>`).join("")}</optgroup>`).join("")
+    + `</select>`
+}
+
 /** Which maintenance sections share a page under the 1.5.4 skins. */
 const SKIN_MAINTENANCE_PAGES: Record<string, readonly string[]> = {
   backups: ["backups", "offhost"], offhost: ["backups", "offhost"],
   escrow: ["escrow", "rotation"], rotation: ["escrow", "rotation"],
-  support: ["support", "settings", "advanced"], settings: ["support", "settings", "advanced"], advanced: ["support", "settings", "advanced"],
+  support: ["settings", "advanced", "support"], settings: ["settings", "advanced", "support"], advanced: ["settings", "advanced", "support"],
   clock: ["clock"],
 }
 
 export const MAINTENANCE_SECTIONS = [
   "backups", "offhost", "host-os", "escrow", "support", "rotation", "settings", "advanced", "clock",
 ] as const
+
+/** The maintenance section an address belongs to: /status/maintenance/escrow and /status/maintenance/settings/preview both name theirs. */
+export function maintenanceSectionOf(path: string): (typeof MAINTENANCE_SECTIONS)[number] | undefined {
+  const slug = /^\/status\/maintenance\/([a-z-]+)/.exec(path)?.[1]
+  return (MAINTENANCE_SECTIONS as readonly string[]).includes(slug ?? "") ? slug as (typeof MAINTENANCE_SECTIONS)[number] : undefined
+}
+
+/** Where "No, go back" on a confirmation returns: the page the change was started on. */
+function backHref(section: "maintenance-settings" | "maintenance-advanced"): string {
+  const slug = maintenanceSectionOf(ui().path)
+  return slug === "clock" ? "/status/maintenance/clock" : `/status/maintenance/support#${section}`
+}
+
+/** Carries the page a change was started on through its confirmation, so the operator returns there. */
+function returnQuery(): string {
+  const slug = maintenanceSectionOf(ui().path)
+  return slug && slug !== "settings" && slug !== "advanced" ? `?from=${slug}` : ""
+}
+
+/** The section each maintenance request's button is on, where the operator returns after asking. */
+export const MAINTENANCE_ACTION_SECTION = {
+  backup: "backups",
+  drill: "backups",
+  "offhost-test": "offhost",
+  "offhost-drill": "offhost",
+  "offhost-disable": "offhost",
+  "os-update": "host-os",
+  "os-upgrade": "host-os",
+  "os-reboot": "host-os",
+  "support-bundle": "support",
+  "rotate-credentials": "rotation",
+} as const satisfies Record<string, (typeof MAINTENANCE_SECTIONS)[number]>
 
 export function renderMaintenance(view: MaintenanceView, locale: StatusLocale = "bg", audience: StatusNavAudience = "password", section?: string): string {
   const notice = view.notice ? `<div class="notice" role="status">${escapeHtml(view.notice)}</div>` : ""
@@ -2728,19 +2728,19 @@ export function renderMaintenance(view: MaintenanceView, locale: StatusLocale = 
   if (view.agentMode === "console-only") {
     current = localize(locale, "Browser maintenance is intentionally disabled on this appliance. Hospital IT uses losporctl at the console.", "Тази инсталация се поддържа само от конзолата на сървъра.")
   } else if (view.agentMode !== "healthy" || !state) {
-    current = localize(locale, "No fresh report from the host maintenance agent. Browser maintenance is disabled rather than assuming the host is ready.", "Услугата за поддръжка на сървъра не отговаря, затова действията от тази страница са изключени.")
+    current = localize(locale, "The server maintenance service is not answering, so actions on this page are off.", "Услугата за поддръжка на сървъра не отговаря, затова действията от тази страница са изключени.")
   } else {
     current = maintenanceResult(state.resultCode, locale)
   }
   const disabledReason = view.recoverySession
-    ? localize(locale, "A console-recovery session can view this page but cannot request maintenance.", "Сесията за възстановяване може само да преглежда. За действия влезте с администраторската парола.")
+    ? localize(locale, "A console-recovery session can view this page but cannot request maintenance.", "Сесията за възстановяване може само да преглежда. Действията изискват администраторската парола.")
     : blocked
       ? localize(locale, "The host stopped and needs Hospital IT at the console before anything else is requested.", "Операцията спря с грешка. ИТ отделът трябва да провери конзолата.")
       : busy
-        ? localize(locale, "A maintenance operation is running. This page is read-only until it finishes.", "Тече операция. Изчакайте да приключи.")
+        ? localize(locale, "A maintenance operation is running. Read-only until it finishes.", "Тече операция по поддръжка. Само за четене, докато не приключи.")
         : localize(locale, "Browser maintenance needs a healthy host agent.", "Нужна е работеща услуга за поддръжка на сървъра.")
   const actionForm = (action: "backup" | "drill" | "offhost-test" | "offhost-drill" | "offhost-disable" | "os-update" | "os-reboot" | "support-bundle", label: string, danger = false) => view.mayManage
-    ? `<form method="post" action="/status/maintenance/actions"><input type="hidden" name="action" value="${action}">${passwordConfirm(`${action}-password`, locale)}<button type="submit"${danger ? ' class="danger"' : ""}>${escapeHtml(label)}</button></form>`
+    ? `<form method="post" action="/status/maintenance/actions?from=${MAINTENANCE_ACTION_SECTION[action]}"><input type="hidden" name="action" value="${action}">${passwordConfirm(`${action}-password`, locale)}<button type="submit"${danger ? ' class="danger"' : ""}>${escapeHtml(label)}</button></form>`
     : `<p class="component-detail">${escapeHtml(disabledReason)}</p>`
 
   const backupCard = `<div class="component"><div class="component-name">${localize(locale, "Back up now", "Резервно копие сега")}</div>${actionFacts({
@@ -2748,18 +2748,18 @@ export function renderMaintenance(view: MaintenanceView, locale: StatusLocale = 
     outage: ["None.", "Няма."],
     backup: ["This is the backup.", "Това е резервното копие."],
     boundary: ["Nothing.", "Нищо."],
-    verification: ["The backup is checksum-verified before it counts; see Backup on the overview.", "Резервното копие се проверява с контролна сума, преди да се зачете; вижте „Резервно копие“ в прегледа."],
+    verification: ["The backup is checksum-verified before it counts.", "Резервното копие се проверява с контролна сума, преди да се зачете."],
   }, locale)}${actionForm("backup", localize(locale, "Back up now", "Резервно копие сега"))}</div>`
 
   const drills = state?.drills.length
     ? `<ol class="timeline">${[...state.drills].reverse().map(drill => `<li><time>${escapeHtml(drill.completedAt)}</time><strong>${drill.result === "passed" ? localize(locale, "Passed", "Успешно") : localize(locale, "Failed", "Неуспешно")}</strong> <span class="mono">${escapeHtml(drill.backup)}</span></li>`).join("")}</ol>`
     : `<div class="empty">${localize(locale, "No restore drill has been run from Status yet.", "Още няма пробно възстановяване.")}</div>`
-  const drillCard = `<div class="component"><div class="component-name">${localize(locale, "Restore drill", "Пробно възстановяване")}</div><div class="component-detail">${localize(locale, "Proves the newest backup can be restored: it is restored into a separate temporary database, migrated and validated, then the copy is removed. The live database is not touched.", "Проверява, че последното резервно копие може да се възстанови: възстановява го във временна база, проверява го и я изтрива. Работещата база не се засяга.")}</div>${actionFacts({
+  const drillCard = `<div class="component"><div class="component-name">${localize(locale, "Restore drill", "Пробно възстановяване")}</div><div class="component-detail">${localize(locale, "Proves the newest backup can be restored: restored into a temporary database, checked, then deleted. The live database is not touched.", "Проверява, че последното резервно копие може да се възстанови: възстановява го във временна база, проверява го и я изтрива. Работещата база не се засяга.")}</div>${actionFacts({
     prerequisites: ["At least one backup.", "Поне едно резервно копие."],
     outage: ["None. The server is busier for a minute or two.", "Няма. Сървърът е по-натоварен за минута-две."],
     backup: ["No.", "Не."],
     boundary: ["Nothing. The temporary copy is removed.", "Нищо. Временното копие се премахва."],
-    verification: ["The result is kept below. Record a passed drill on the Go-live page.", "Резултатът остава по-долу. Отбележете успешната проверка на страницата „Пускане в работа“."],
+    verification: ["The result is kept below; a passed drill is recorded on Go-live.", "Резултатът остава по-долу; успешната проверка се отбелязва в „Пускане в работа“."],
   }, locale)}${actionForm("drill", localize(locale, "Run a restore drill", "Пробно възстановяване"))}${drills}</div>`
 
   // One page per concern, reached by its own address.
@@ -2790,24 +2790,20 @@ export function renderMaintenance(view: MaintenanceView, locale: StatusLocale = 
     { slug: "clock", label: localize(locale, "Clock", "Часовник"), html: clockSection(view, disabledReason, locale) },
   ]
   const active = sections.find(entry => entry.slug === section) ?? sections[0]
-  const subnav = `<nav class="statusnav subnav" aria-label="${escapeHtml(localize(locale, "Maintenance sections", "Раздели на поддръжката"))}">${
-    sections.map(entry => `<a href="/status/maintenance/${entry.slug}"${entry.slug === active.slug ? ' aria-current="page"' : ""}>${escapeHtml(entry.label)}</a>`).join("")
-  }</nav>`
 
-  // 1.5.4 skins put related sections on one page (each still has its own
-  // route, so every form returns where it was).
-  const skinPage = isLegacy() ? [active] : (SKIN_MAINTENANCE_PAGES[active.slug] ?? [active.slug])
+  // Related sections share one page (each still has its own route, so every
+  // form returns where it was).
+  const skinPage = (SKIN_MAINTENANCE_PAGES[active.slug] ?? [active.slug])
     .map(slug => sections.find(entry => entry.slug === slug))
     .filter((entry): entry is (typeof sections)[number] => Boolean(entry))
-  // The agent's state stays on every section under the legacy skin: it is one
-  // line, and it is the reason a form below it may be disabled. The skins show
-  // it on the Server page, and on any page whose forms it is disabling.
-  const showAgent = isLegacy() || active.slug === "host-os" || Boolean(disabledReason)
+  // The agent's state shows on the Server page, and on any page whose forms
+  // it is disabling.
+  const showAgent = active.slug === "host-os" || !view.mayManage
   const agent = `<section class="section" aria-labelledby="maintenance-now"><h2 id="maintenance-now">${localize(locale, "Host maintenance agent", "Услуга за поддръжка на сървъра")}</h2><div class="card"><div class="component"><div class="component-detail">${escapeHtml(current)}</div></div></div></section>`
 
   return page(
     localize(locale, "Appliance maintenance", "Поддръжка на системата"),
-    `<div class="shell">${statusHeader("/status/maintenance", locale, audience, localize(locale, "Backups, drills and site settings", "Резервни копия, проверки и настройки"))}<main>${notice}${error}${subnav}${showAgent ? agent : ""}${skinPage.map(entry => entry.html).join("")}</main><footer class="foot">${localize(locale, "Status only leaves a request. The host agent checks every request again and does the work; in-place restore and recovery stay at the console.", "Status само подава заявката; услугата за поддръжка я проверява и изпълнява. Възстановяване върху работещата база се прави само от конзолата.")}</footer></div>`,
+    `<div class="shell">${statusHeader("/status/maintenance", locale, audience, localize(locale, "Backups, drills and site settings", "Резервни копия, проверки и настройки"))}<main>${notice}${error}${showAgent && active.slug !== "host-os" ? agent : ""}${skinPage.map(entry => entry.html).join("")}${active.slug === "host-os" ? agent : ""}</main><footer class="foot">${localize(locale, "Status only leaves a request. The host agent checks every request again and does the work; in-place restore and recovery stay at the console.", "Status само подава заявката; услугата за поддръжка я проверява и изпълнява. Възстановяване върху работещата база се прави само от конзолата.")}</footer></div>`,
     locale,
   )
 }
@@ -2845,7 +2841,7 @@ function offhostSection(
     prerequisites: ["A share Hospital IT has mounted under /mnt, /media or /srv, or an SFTP account that accepts the key below.", "Споделена папка, монтирана от ИТ отдела в /mnt, /media или /srv, или SFTP акаунт, който приема ключа по-долу."],
     outage: ["None.", "Няма."],
     backup: ["Copies are made from verified backups only.", "Копират се само проверени резервни копия."],
-    boundary: ["Nothing here. Keep the encryption key escrowed: without it no copy can be read.", "Нищо тук. Пазете ключа за шифроване на сигурно място: без него никое копие не може да се прочете."],
+    boundary: ["Nothing here. Without the encryption key no copy can be read, so it is kept escrowed.", "Нищо тук. Без ключа за шифроване никое копие не може да се прочете, затова той се пази на сигурно място."],
     verification: ["Every copy is read back and compared before it counts; a drill restores one.", "Всяко копие се прочита обратно и се сравнява, преди да се зачете; проверката възстановява едно от тях."],
   }, locale)
   let current: string
@@ -2856,7 +2852,7 @@ function offhostSection(
       ? localize(locale, `Share mounted at ${destination.path}`, `Споделена папка в ${destination.path}`)
       : `sftp://${destination.user}@${destination.host}:${destination.port}/${destination.directory}`
     const identities = destination.type === "sftp"
-      ? `<div class="component"><div class="component-name">${localize(locale, `Install this public key for ${destination.user} on the SFTP server`, `Инсталирайте този публичен ключ за ${destination.user} на SFTP сървъра`)}</div><div class="component-detail mono">${escapeHtml(offhost?.sshPublicKey ?? "")}</div><div class="component-name">${localize(locale, "Server host keys pinned at setup — confirm them with the server's administrator", "Ключове на SFTP сървъра (потвърдете ги с администратора му)")}</div><div class="component-detail mono">${(offhost?.hostKeyFingerprints ?? []).map(escapeHtml).join("<br>")}</div></div>`
+      ? `<div class="component"><div class="component-name">${localize(locale, `Public key for ${destination.user} on the SFTP server`, `Публичен ключ за ${destination.user} на SFTP сървъра`)}</div><div class="component-detail mono">${escapeHtml(offhost?.sshPublicKey ?? "")}</div><div class="component-name">${localize(locale, "Server host keys pinned at setup — to confirm with the server's administrator", "Ключове на SFTP сървъра, запомнени при настройката (за потвърждение с администратора му)")}</div><div class="component-detail mono">${(offhost?.hostKeyFingerprints ?? []).map(escapeHtml).join("<br>")}</div></div>`
       : ""
     const drills = offhost?.drills.length
       ? `<ol class="timeline">${[...offhost.drills].reverse().map(drill => `<li><time>${escapeHtml(drill.completedAt)}</time><strong>${drill.result === "passed" ? localize(locale, "Passed", "Успешно") : localize(locale, "Failed", "Неуспешно")}</strong> <span class="mono">${escapeHtml(drill.backup)}</span></li>`).join("")}</ol>`
@@ -2867,10 +2863,10 @@ function offhostSection(
       releaseFact(localize(locale, "Last connection test", "Последна проверка на връзката"), offhostResult(offhost?.lastTest, locale)),
       releaseFact(localize(locale, "Last drill from off-host", "Последно пробно възстановяване от копие извън сървъра"), offhostResult(offhost?.lastDrill, locale)),
       releaseFact(localize(locale, "Encryption key fingerprint", "Отпечатък на ключа за шифроване"), offhost?.encryptionKeyFingerprint ?? "-"),
-    ].join("")}</div>${identities}${actionForm("offhost-test", localize(locale, "Test the connection", "Проверка на връзката"))}${actionForm("offhost-drill", localize(locale, "Drill from the newest off-host copy", "Пробно възстановяване от копие извън сървъра"))}${drills}<details class="admin-action"><summary>${localize(locale, "Turn off off-host copies", "Изключване на копията извън сървъра")}</summary><p class="component-detail">${localize(locale, "New backups stop being copied elsewhere, and Status warns until copies are set up again. Copies already made stay at the destination and the keys to read them are kept.", "Новите резервни копия няма да се копират извън сървъра. Вече направените остават, ключовете за тях също.")}</p>${actionForm("offhost-disable", localize(locale, "Turn off", "Изключване"))}</details>`
+    ].join("")}</div>${identities}${actionForm("offhost-test", localize(locale, "Test the connection", "Проверка на връзката"))}${actionForm("offhost-drill", localize(locale, "Drill from the newest off-host copy", "Пробно възстановяване от копие извън сървъра"))}${drills}<details class="admin-action"><summary>${localize(locale, "Turn off off-host copies", "Изключване на копията извън сървъра")}</summary><p class="component-detail">${localize(locale, "New backups stop being copied elsewhere, and Status warns until copies are set up again. Copies already made stay, with their keys.", "Новите резервни копия спират да се копират извън сървъра и Status предупреждава, докато копирането не се настрои отново. Вече направените остават, ключовете за тях също.")}</p>${actionForm("offhost-disable", localize(locale, "Turn off", "Изключване"))}</details>`
   }
   const setup = view.mayManage
-    ? `<details class="admin-action"${destination ? "" : " open"}><summary>${destination ? localize(locale, "Change the destination", "Смяна на мястото за копиране") : localize(locale, "Set up off-host copies", "Настройване на копиране извън сървъра")}</summary><form method="post" action="/status/maintenance/offhost"><fieldset><legend>${localize(locale, "Mounted network share (SMB or NFS)", "Монтирана мрежова папка (SMB или NFS)")}</legend><label class="check"><input type="radio" name="type" value="mount" required><span>${localize(locale, "Use a share Hospital IT has already mounted", "Използване на папка, вече монтирана от ИТ отдела")}</span></label><label for="offhost-path">${localize(locale, "Mount path", "Път на монтиране")}</label><input id="offhost-path" name="path" placeholder="/mnt/lospor-backups" maxlength="200" autocomplete="off"></fieldset><fieldset><legend>SFTP</legend><label class="check"><input type="radio" name="type" value="sftp"><span>${localize(locale, "Use an SFTP server (key authentication only)", "Използване на SFTP сървър (само с ключ)")}</span></label><div class="form-grid"><div><label for="offhost-host">${localize(locale, "Server", "Сървър")}</label><input id="offhost-host" name="host" maxlength="253" autocomplete="off"></div><div><label for="offhost-port">${localize(locale, "Port", "Порт")}</label><input id="offhost-port" name="port" value="22" inputmode="numeric" maxlength="5"></div><div><label for="offhost-user">${localize(locale, "User", "Потребител")}</label><input id="offhost-user" name="user" maxlength="32" autocomplete="off"></div><div><label for="offhost-directory">${localize(locale, "Directory", "Директория")}</label><input id="offhost-directory" name="directory" value="lospor-backups" maxlength="200" autocomplete="off"></div></div></fieldset>${passwordConfirm("offhost-password", locale)}<button type="submit">${localize(locale, "Save the destination", "Запазване")}</button></form></details>`
+    ? `<details class="admin-action"${destination ? "" : " open"}><summary>${destination ? localize(locale, "Change the destination", "Смяна на мястото за копиране") : localize(locale, "Set up off-host copies", "Настройване на копиране извън сървъра")}</summary><form method="post" action="/status/maintenance/offhost"><fieldset><legend>${localize(locale, "Mounted network share (SMB or NFS)", "Монтирана мрежова папка (SMB или NFS)")}</legend><label class="check"><input type="radio" name="type" value="mount" required><span>${localize(locale, "A share already mounted on the server", "Папка, вече монтирана на сървъра")}</span></label><label for="offhost-path">${localize(locale, "Mount path", "Път на монтиране")}</label><input id="offhost-path" name="path" placeholder="/mnt/lospor-backups" maxlength="200" autocomplete="off"></fieldset><fieldset><legend>SFTP</legend><label class="check"><input type="radio" name="type" value="sftp"><span>${localize(locale, "An SFTP server (key authentication only)", "SFTP сървър (само с ключ)")}</span></label><div class="form-grid"><div><label for="offhost-host">${localize(locale, "Server", "Сървър")}</label><input id="offhost-host" name="host" maxlength="253" autocomplete="off"></div><div><label for="offhost-port">${localize(locale, "Port", "Порт")}</label><input id="offhost-port" name="port" value="22" inputmode="numeric" maxlength="5"></div><div><label for="offhost-user">${localize(locale, "User", "Потребител")}</label><input id="offhost-user" name="user" maxlength="32" autocomplete="off"></div><div><label for="offhost-directory">${localize(locale, "Directory", "Директория")}</label><input id="offhost-directory" name="directory" value="lospor-backups" maxlength="200" autocomplete="off"></div></div></fieldset>${passwordConfirm("offhost-password", locale)}<button type="submit">${localize(locale, "Save the destination", "Запазване")}</button></form></details>`
     : `<p class="component-detail">${escapeHtml(disabledReason)}</p>`
   return `<section class="section" aria-labelledby="maintenance-offhost"><h2 id="maintenance-offhost">${localize(locale, "Copies kept elsewhere", "Копия извън сървъра")}</h2><div class="card"><div class="component"><div class="component-detail">${localize(locale, "Each verified backup is encrypted on this server, copied to the destination, read back and compared. Only then does it count as kept elsewhere.", "Всяко резервно копие се шифрова, копира, прочита обратно и сравнява. Едва тогава се смята за запазено извън сървъра.")}</div>${facts}${current}${setup}</div></div></section>`
 }
@@ -2923,7 +2919,7 @@ function hostOsSection(
     ...(os.lastOperation ? [releaseFact(localize(locale, "Last LOSPOR operation", "Последно действие от Status"), `${hostOsWord(os.lastOperation.action, locale)}: ${hostOsWord(os.lastOperation.result, locale)} · ${at(os.lastOperation.at)}`)] : []),
   ].join("")}</div>`
   const docker = os.dockerUpdates
-    ? `<div class="banner warn" role="status"><strong>${localize(locale, "Docker has updates. Installing them restarts every clinical service: install them from Updates, step 1 (or at the console: sudo losporctl host upgrade).", "Има обновявания за Docker. Те рестартират всички клинични услуги: инсталирайте ги от „Обновявания“, стъпка 1 (или от конзолата: sudo losporctl host upgrade).")}</strong> <a href="/status/release#server-step">${localize(locale, "Open Updates", "Към „Обновявания“")}</a></div>`
+    ? `<div class="banner warn" role="status"><strong>${localize(locale, "Docker has updates; they restart every clinical service. Installed from Updates, step 1 (console: sudo losporctl host upgrade).", "Има обновявания за Docker; те рестартират всички клинични услуги. Инсталират се от „Обновявания“, стъпка 1 (конзола: sudo losporctl host upgrade).")}</strong> <a href="/status/release#server-step">${localize(locale, "Updates", "Обновявания")}</a></div>`
     : ""
   const update = `<div class="component"><div class="component-name">${localize(locale, "Install security updates now", "Инсталиране на обновяванията за сигурност сега")}</div><div class="component-detail">${localize(locale, "The same security updates Ubuntu installs by itself every night, now. Docker is not updated here.", "Инсталира веднага обновяванията за сигурност, които Ubuntu иначе инсталира през нощта. Docker не се обновява оттук.")}</div>${actionFacts({
     prerequisites: ["A healthy host agent and a reachable Ubuntu mirror.", "Работеща услуга за поддръжка и достъпно огледало на Ubuntu."],
@@ -2932,7 +2928,7 @@ function hostOsSection(
     boundary: ["Installed packages are not removed again.", "Инсталираните пакети не се премахват."],
     verification: ["The result and whether a restart is needed are shown here.", "Резултатът и дали е нужно рестартиране се показват тук."],
   }, locale)}${actionForm("os-update", localize(locale, "Install security updates now", "Инсталиране на обновяванията сега"))}</div>`
-  const restart = `<div class="component"><div class="component-name">${localize(locale, "Restart the server", "Рестартиране на сървъра")}</div><div class="component-detail">${os.rebootRequired ? localize(locale, "Ubuntu needs a restart to finish installing updates.", "Ubuntu трябва да се рестартира, за да завърши обновяванията.") : localize(locale, "Ubuntu does not need a restart right now.", "Не е нужно рестартиране.")} ${os.rebootPolicy === "window" ? localize(locale, "With the automatic policy the appliance restarts itself in the update window when needed.", "Сървърът се рестартира сам в прозореца за обновявания, когато е нужно.") : localize(locale, "To have the appliance do it in the update window, choose “Inside the update window” for the restart in Site settings.", "За автоматично рестартиране изберете „Автоматично, в прозореца за обновявания“ в „Настройки на инсталацията“.")}</div>${actionFacts({
+  const restart = `<div class="component"><div class="component-name">${localize(locale, "Restart the server", "Рестартиране на сървъра")}</div><div class="component-detail">${os.rebootRequired ? localize(locale, "Ubuntu needs a restart to finish installing updates.", "Ubuntu трябва да се рестартира, за да завърши обновяванията.") : localize(locale, "Ubuntu does not need a restart right now.", "Не е нужно рестартиране.")} ${os.rebootPolicy === "window" ? localize(locale, "With the automatic policy the appliance restarts itself in the update window when needed.", "Сървърът се рестартира сам в прозореца за обновявания, когато е нужно.") : localize(locale, "Automatic restart in the update window: “Inside the update window” in Installation settings.", "Автоматично рестартиране в прозореца за обновявания: „Автоматично, в прозореца за обновявания“ в „Настройки на инсталацията“.")}</div>${actionFacts({
     prerequisites: ["A healthy host agent and a successful backup.", "Работеща услуга за поддръжка и успешно резервно копие."],
     outage: ["Yes: clinicians cannot use LOSPOR for a few minutes, and Status goes away until the server is back.", "Да: лекарите не могат да използват LOSPOR няколко минути, а Status е недостъпен, докато сървърът не се върне."],
     backup: ["Yes, a verified backup is taken first; if it fails, the server is not restarted.", "Да, първо се прави проверено резервно копие; ако то не успее, сървърът не се рестартира."],
@@ -2944,14 +2940,14 @@ function hostOsSection(
 
 function rotationSection(view: MaintenanceView, disabledReason: string, locale: StatusLocale): string {
   const form = view.mayManage
-    ? `<form method="post" action="/status/maintenance/actions"><input type="hidden" name="action" value="rotate-credentials"><label class="check"><input type="checkbox" name="confirmation" value="ROTATE-CREDENTIALS" required> ${localize(locale, "I understand that everyone using LOSPOR signs in again, and that the installation secrets must be escrowed again afterwards", "Разбирам, че всички потребители ще трябва да влязат отново и че след това трябва да се направи ново копие на ключовете и паролите")}</label>${passwordConfirm("rotate-credentials-password", locale)}<button type="submit" class="danger">${localize(locale, "Rotate the credentials", "Смяна на вътрешните пароли")}</button></form>`
+    ? `<form method="post" action="/status/maintenance/actions?from=rotation"><input type="hidden" name="action" value="rotate-credentials"><label class="check"><input type="checkbox" name="confirmation" value="ROTATE-CREDENTIALS" required> ${localize(locale, "Everyone signs in again, and a new escrow copy of the installation secrets is needed afterwards", "Всички потребители влизат отново и след това е нужно ново копие на ключовете и паролите")}</label>${passwordConfirm("rotate-credentials-password", locale)}<button type="submit" class="danger">${localize(locale, "Rotate the credentials", "Смяна на вътрешните пароли")}</button></form>`
     : `<p class="component-detail">${escapeHtml(disabledReason)}</p>`
-  return `<section class="section" aria-labelledby="maintenance-rotation"><h2 id="maintenance-rotation">${localize(locale, "Credential rotation", "Смяна на вътрешните пароли")}</h2><div class="card"><div class="component"><div class="component-detail">${localize(locale, "Replaces the passwords and keys the appliance's own services use to talk to each other: the sign-in session key, the worker tokens, the Status tokens and both database passwords. Patient-identity and encryption keys are never rotated here, because changing them would make stored data unreadable.", "Сменя паролите и ключовете, с които услугите на инсталацията се свързват помежду си. Ключовете за самоличност и шифроване на данните не се сменят оттук, защото старите записи ще станат нечетими.")}</div>${actionFacts({
+  return `<section class="section" aria-labelledby="maintenance-rotation"><h2 id="maintenance-rotation">${localize(locale, "Credential rotation", "Смяна на вътрешните пароли")}</h2><div class="card"><div class="component"><div class="component-detail">${localize(locale, "Replaces the passwords and keys the installation's own services use with each other. Patient-identity and encryption keys are never rotated here: stored data would become unreadable.", "Сменя паролите и ключовете, с които услугите на инсталацията се свързват помежду си. Ключовете за самоличност и шифроване на данните не се сменят оттук: записаните данни ще станат нечетими.")}</div>${actionFacts({
     prerequisites: ["A healthy host agent and no rotation already pending.", "Работеща услуга за поддръжка и няма започната смяна."],
-    outage: ["Services restart for a few minutes, and everyone using the web app, phone app and printouts signs in again. Status sign-in is not affected.", "Услугите се рестартират за няколко минути и всички потребители на уеб приложението, мобилното приложение и разпечатките трябва да влязат отново. Входът в Status не се засяга."],
+    outage: ["Services restart for a few minutes, and everyone on the web app, phone app and printouts signs in again. Status sign-in is not affected.", "Услугите се рестартират за няколко минути и всички потребители на уеб приложението, мобилното приложение и разпечатките влизат отново. Входът в Status не се засяга."],
     backup: ["Not needed: patient data is not touched.", "Не е нужно: данните за пациентите не се засягат."],
     boundary: ["Old credentials stop working. If anything fails, the previous credentials are restored automatically.", "Старите данни за достъп спират да работят. Ако нещо се провали, предишните данни се връщат автоматично."],
-    verification: ["Every new credential is checked, and every old one proven refused. Then escrow the installation secrets again.", "Всяка нова стойност се проверява, а за всяка стара се проверява, че вече е отказана. След това запишете отново ключовете и паролите на инсталацията на сигурно място."],
+    verification: ["Each new credential is checked, and each old one proven refused. A new escrow copy follows.", "Всяка нова стойност се проверява, а за всяка стара — че вече е отказана. След това е нужно ново копие на ключовете и паролите."],
   }, locale)}${form}</div></div></section>`
 }
 
@@ -2968,19 +2964,19 @@ function escrowSection(view: MaintenanceView, disabledReason: string, locale: St
   const current = !offer
     ? ""
     : escrow.mine
-      ? `<p><a href="/status/maintenance/escrow/download"><strong>${localize(locale, "Download the escrow copy", "Изтегляне на копието")}</strong></a></p><p class="component-detail">${escapeHtml(localize(locale, `Save it to a USB stick, not to this computer. Offered until ${until} UTC, and removed from the server once downloaded.`, `Запишете го на USB памет, не на този компютър. Достъпно е до ${until} UTC и се изтрива след изтегляне.`))}</p>`
-      : `<p class="component-detail">${escapeHtml(localize(locale, `A copy made by another administrator is waiting until ${until} UTC. Only they saw its password, so only they can download it.`, `Копие, направено от друг администратор, чака до ${until} UTC. Може да го изтегли само той.`))}</p>`
+      ? `<p><a href="/status/maintenance/escrow/download"><strong>${localize(locale, "Download the escrow copy", "Изтегляне на копието")}</strong></a></p><p class="component-detail">${escapeHtml(localize(locale, `For a USB stick, not this computer. Available until ${until} UTC and deleted from the server once downloaded.`, `За USB памет, не за този компютър. Достъпно до ${until} UTC и се изтрива от сървъра след изтегляне.`))}</p>`
+      : `<p class="component-detail">${escapeHtml(localize(locale, `A copy made by another administrator is waiting until ${until} UTC. Only that administrator can download it.`, `Копие, направено от друг администратор, чака до ${until} UTC. Може да го изтегли само този администратор.`))}</p>`
   const form = !view.mayManage
     ? `<p class="component-detail">${escapeHtml(disabledReason)}</p>`
     : escrow.statusOpenToAllPrivate
-      ? `<p class="component-detail">${localize(locale, "Set the Status network list under Site settings first. The escrow copy is offered only when Status opens from the IT management networks alone. At the console instead: sudo losporctl secrets escrow /media/usb", "Първо ограничете Status до мрежите за ИТ управление („Настройки на инсталацията“). Или от конзолата: sudo losporctl secrets escrow /media/usb")}</p>`
-      : `<form method="post" action="/status/maintenance/escrow">${passwordConfirm("escrow-password", locale)}<label for="escrow-code">${localize(locale, "Code from your authenticator app", "Код от приложението за удостоверяване")}</label><input id="escrow-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required><button type="submit">${localize(locale, "Create the escrow copy", "Създаване на копие")}</button></form>`
-  return `<section class="section" aria-labelledby="maintenance-escrow"><h2 id="maintenance-escrow">${localize(locale, "Secrets escrow", "Копие на ключовете и паролите")}</h2><div class="card"><div class="component"><div class="component-detail">${localize(locale, "Backups hold only fingerprints of the secrets. If this server is lost and its secrets exist nowhere else, every stored patient identity is unreadable for good. This writes site.env, .env, advanced.env and secrets/ into one locked file that you download to a USB stick on your own computer. Its password is shown once, when you create it: keep the password in the hospital's password vault and the USB stick somewhere else. Either one alone opens nothing.", "Резервните копия не съдържат ключовете и паролите на инсталацията. Ако сървърът бъде загубен и те не са запазени другаде, данните за самоличност на пациентите стават нечетими завинаги. Тук те се записват в един заключен файл за USB памет. Паролата му се показва само веднъж: пазете я в хранилището за пароли на болницата, а USB паметта на друго място.")}</div>${actionFacts({
-    prerequisites: ["Status limited to the IT management networks, your password and a code from your authenticator app.", "Status да е достъпен само от мрежите за ИТ управление, вашата парола и код от приложението за удостоверяване."],
+      ? `<p class="component-detail">${localize(locale, "Available only when Status opens from the IT management networks alone (Installation settings). Console: sudo losporctl secrets escrow /media/usb", "Достъпно само когато Status се отваря единствено от мрежите за ИТ управление („Настройки на инсталацията“). Конзола: sudo losporctl secrets escrow /media/usb")}</p>`
+      : `<form method="post" action="/status/maintenance/escrow">${passwordConfirm("escrow-password", locale)}<label for="escrow-code">${localize(locale, "Authenticator app code", "Код от приложението за удостоверяване")}</label><input id="escrow-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required><button type="submit">${localize(locale, "Create the escrow copy", "Създаване на копие")}</button></form>`
+  return `<section class="section" aria-labelledby="maintenance-escrow"><h2 id="maintenance-escrow">${localize(locale, "Secrets escrow", "Копие на ключовете и паролите")}</h2><div class="card"><div class="component"><div class="component-detail">${localize(locale, "Backups hold only fingerprints of the secrets. If this server is lost and its secrets exist nowhere else, every stored patient identity is unreadable for good. This writes them into one locked file for a USB stick. Its password is shown once: the password belongs in the hospital's password vault, the USB stick somewhere else.", "Резервните копия не съдържат ключовете и паролите на инсталацията. Ако сървърът бъде загубен и те не са запазени другаде, данните за самоличност на пациентите стават нечетими завинаги. Тук те се записват в един заключен файл за USB памет. Паролата му се показва само веднъж: пази се в хранилището за пароли на болницата, а USB паметта — на друго място.")}</div>${actionFacts({
+    prerequisites: ["Status limited to the IT management networks, the administrator password and an authenticator code.", "Status достъпен само от мрежите за ИТ управление, администраторската парола и код от приложението за удостоверяване."],
     outage: ["None.", "Няма."],
     backup: ["No.", "Не."],
     boundary: ["Whoever holds the file and its password can read every secret of this installation. At most three copies a day; every one is logged and shown on the overview.", "Който има файла и паролата му, може да прочете всички ключове и пароли на тази инсталация. Най-много три копия на ден; всяко се записва в журнала и се показва в прегледа."],
-    verification: ["The server decrypts the copy and requires it to match the secrets in use before offering it. Go-live counts the secrets as escrowed once it is downloaded.", "Сървърът дешифрира копието и проверява, че съвпада с използваните ключове и пароли, преди да го предложи. „Пускане в работа“ отчита ключовете и паролите като съхранени, след като копието бъде изтеглено."],
+    verification: ["The server checks the copy against the secrets in use before offering it. Go-live counts the secrets as escrowed once it is downloaded.", "Сървърът проверява, че копието съвпада с използваните ключове и пароли, преди да го предложи. „Пускане в работа“ ги отчита като съхранени след изтеглянето."],
   }, locale)}${current}${form}</div></div></section>`
 }
 
@@ -2988,7 +2984,7 @@ function escrowSection(view: MaintenanceView, disabledReason: string, locale: St
 export function renderEscrowPassphrase(passphrase: string, locale: StatusLocale = "bg", audience: StatusNavAudience = "password"): string {
   return page(
     localize(locale, "Escrow copy password", "Парола на копието"),
-    `<div class="shell">${statusHeader("/status/maintenance", locale, audience, localize(locale, "Secrets escrow", "Копие на ключовете и паролите"))}<main><section class="section secret-card" aria-labelledby="escrow-passphrase"><h2 id="escrow-passphrase">${localize(locale, "Write down this password now", "Запишете тази парола сега")}</h2><p>${localize(locale, "It opens the escrow copy. It is shown only this once and cannot be shown again. Store it in the hospital's password vault, never on the USB stick with the file.", "Показва се само сега. Пазете я в хранилището за пароли на болницата, никога на USB паметта с файла.")}</p><p class="secret">${escapeHtml(passphrase)}</p><p>${localize(locale, "The server is writing the copy now, which takes about a minute. Then download it from Maintenance within 30 minutes.", "Копието се записва (около минута). След това го изтеглете оттук в рамките на 30 минути.")}</p><p><a href="/status/maintenance#maintenance-escrow"><strong>${localize(locale, "I have written it down: go to the download", "Записах я, към изтеглянето")}</strong></a></p></section></main></div>`,
+    `<div class="shell">${statusHeader("/status/maintenance", locale, audience, localize(locale, "Secrets escrow", "Копие на ключовете и паролите"))}<main><section class="section secret-card" aria-labelledby="escrow-passphrase"><h2 id="escrow-passphrase">${localize(locale, "Escrow password", "Парола на копието")}</h2><p>${localize(locale, "Shown only now. It belongs in the hospital's password vault, never on the USB stick with the file.", "Показва се само сега. Пази се в хранилището за пароли на болницата, никога на USB паметта с файла.")}</p><p class="secret">${escapeHtml(passphrase)}</p><p>${localize(locale, "The copy is being written (about a minute), then available here for 30 minutes.", "Копието се записва (около минута), след това е достъпно тук 30 минути.")}</p><p><a href="/status/maintenance/escrow"><strong>${localize(locale, "I have written it down: go to the download", "Записах я, към изтеглянето")}</strong></a></p></section></main></div>`,
     locale,
   )
 }
@@ -3002,7 +2998,7 @@ function supportBundleSection(
   const current = bundle
     ? `<div class="facts">${releaseFact(localize(locale, "Last bundle written", "Последен пакет"), `${bundle.createdAt} · ${bundle.release}`)}</div><p><a href="/status/maintenance/support-bundle">${localize(locale, "Download the support bundle", "Изтегляне на пакета")}</a></p>`
     : `<div class="empty">${localize(locale, "No support bundle has been written yet.", "Още няма пакет за поддръжка.")}</div>`
-  return `<section class="section" aria-labelledby="maintenance-support"><h2 id="maintenance-support">${localize(locale, "Support bundle", "Пакет за поддръжка")}</h2><div class="card"><div class="component"><div class="component-detail">${localize(locale, "A file for LOSPOR support with versions, states, times and check results only: no patients, cases, accounts, names, addresses or secrets. Read it before you send it.", "Файл за екипа по поддръжка: версии, състояния и резултати от проверки, без пациентски данни, имена, ключове и пароли. Прегледайте го, преди да го изпратите.")}</div>${actionFacts({
+  return `<section class="section" aria-labelledby="maintenance-support"><h2 id="maintenance-support">${localize(locale, "Support bundle", "Пакет за поддръжка")}</h2><div class="card"><div class="component"><div class="component-detail">${localize(locale, "A file for LOSPOR support: versions, states, times and check results only; no patients, cases, accounts, names, addresses or secrets.", "Файл за екипа по поддръжка: версии, състояния и резултати от проверки, без пациентски данни, имена, ключове и пароли.")}</div>${actionFacts({
     prerequisites: ["A healthy host agent.", "Работеща услуга за поддръжка."],
     outage: ["None. The full health check runs, so the server is busier for a minute.", "Няма. Изпълнява се пълната проверка, затова сървърът е по-натоварен около минута."],
     backup: ["No.", "Не."],
@@ -3045,7 +3041,7 @@ function advancedSection(view: MaintenanceView, disabledReason: string, locale: 
   const form = view.mayManage
     ? `<form method="post" action="/status/maintenance/advanced/preview"><div class="form-grid">${rows}</div><button type="submit">${localize(locale, "Review the change", "Преглед на промяната")}</button></form><form method="post" action="/status/maintenance/advanced/preview"><input type="hidden" name="reset" value="all"><button type="submit">${localize(locale, "Return every value to its default", "Връщане на всички стойности по подразбиране")}</button></form>`
     : `<div class="form-grid">${rows}</div><p class="component-detail">${escapeHtml(disabledReason)}</p>`
-  return `<section class="section" aria-labelledby="maintenance-advanced"><h2 id="maintenance-advanced">${localize(locale, "Advanced settings", "Разширени настройки")}</h2><div class="card"><details class="component"${overridden > 0 ? " open" : ""}><summary class="component-name">${overridden > 0 ? localize(locale, `${overridden} value(s) differ from the defaults`, `Различни от стойностите по подразбиране: ${overridden}`) : localize(locale, "Every value is the release default", "Всички стойности са по подразбиране")}</summary><p class="component-detail">${localize(locale, "Defaults suit most hospitals. Change these only for a reason you can write down: each value can only be set within limits that keep backups and safety policies intact. Console: sudo losporctl config advanced", "Стойностите по подразбиране са подходящи за повечето болници. Променяйте ги само с причина; границите пазят резервните копия и безопасността. Конзола: sudo losporctl config advanced")}</p>${facts}${form}</details></div></section>`
+  return `<section class="section" aria-labelledby="maintenance-advanced"><h2 id="maintenance-advanced">${localize(locale, "Advanced settings", "Разширени настройки")}</h2><div class="card"><details class="component"${overridden > 0 ? " open" : ""}><summary class="component-name">${overridden > 0 ? localize(locale, `${overridden} value(s) differ from the defaults`, `Различни от стойностите по подразбиране: ${overridden}`) : localize(locale, "Every value is the release default", "Всички стойности са по подразбиране")}</summary><p class="component-detail">${localize(locale, "The defaults suit most hospitals. Each value stays within limits that keep backups and safety intact. Console: sudo losporctl config advanced", "Стойностите по подразбиране са подходящи за повечето болници. Границите пазят резервните копия и безопасността. Конзола: sudo losporctl config advanced")}</p>${facts}${form}</details></div></section>`
 }
 
 export function renderAdvancedConfirm(
@@ -3066,7 +3062,7 @@ export function renderAdvancedConfirm(
     .map(([key, value]) => `<input type="hidden" name="${escapeHtml(key)}" value="${escapeHtml(value)}">`).join("")
   return page(
     localize(locale, "Apply these advanced settings?", "Да се приложат ли тези разширени настройки?"),
-    `<div class="shell"><header class="top"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${localize(locale, "Confirm advanced settings", "Потвърждаване на разширените настройки")}</div></div></header><main><section class="section" aria-labelledby="advanced-confirm"><h2 id="advanced-confirm">${localize(locale, "These values will change", "Тези стойности ще се променят")}</h2><div class="card">${rows}<div class="component"><p>${localize(locale, "Only the services these values belong to restart, usually for under a minute. The health check runs afterwards, and if it fails the previous values are restored automatically.", "Засегнатите услуги се рестартират (обикновено под минута). Ако проверката след това не успее, предишните стойности се връщат автоматично.")}</p><form method="post" action="/status/maintenance/advanced/apply">${hidden}<input type="hidden" name="proposalSha256" value="${proposal.sha256}"><input type="hidden" name="confirmation" value="${escapeHtml(confirmation)}">${passwordConfirm("advanced-password", locale)}<button type="submit">${localize(locale, "Apply these values", "Прилагане")}</button></form><p><a href="/status/maintenance">${localize(locale, "No, go back", "Не, назад")}</a></p></div></div></section></main></div>`,
+    `<div class="shell"><header class="top"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${localize(locale, "Confirm advanced settings", "Потвърждаване на разширените настройки")}</div></div></header><main><section class="section" aria-labelledby="advanced-confirm"><h2 id="advanced-confirm">${localize(locale, "These values will change", "Тези стойности ще се променят")}</h2><div class="card">${rows}<div class="component"><p>${localize(locale, "Only the affected services restart, usually for under a minute. If the health check afterwards fails, the previous values return automatically.", "Засегнатите услуги се рестартират (обикновено под минута). Ако проверката след това не успее, предишните стойности се връщат автоматично.")}</p><form method="post" action="/status/maintenance/advanced/apply${returnQuery()}">${hidden}<input type="hidden" name="proposalSha256" value="${proposal.sha256}"><input type="hidden" name="confirmation" value="${escapeHtml(confirmation)}">${passwordConfirm("advanced-password", locale)}<button type="submit">${localize(locale, "Apply these values", "Прилагане")}</button></form><p><a href="${backHref("maintenance-advanced")}">${localize(locale, "No, go back", "Не, назад")}</a></p></div></div></section></main></div>`,
     locale,
   )
 }
@@ -3094,9 +3090,8 @@ function clockSection(view: MaintenanceView, disabledReason: string, locale: Sta
     zoneControl = `<div class="facts"><div class="fact"><b>${localize(locale, "Hospital time zone", "Часова зона на болницата")}</b>${escapeHtml(zoneText)}</div></div><p class="component-detail">${escapeHtml(disabledReason)}</p>`
   } else {
     const id = `setting-${CLOCK_ZONE_KEY}`
-    zoneControl = `<form method="post" action="/status/maintenance/settings/preview"><label for="${id}">${localize(locale, "Hospital time zone", "Часова зона на болницата")}</label>`
-      + `<input id="${id}" name="${CLOCK_ZONE_KEY}" list="${id}-zones" value="${escapeHtml(zone)}" maxlength="64" autocomplete="off" placeholder="Europe/Sofia">`
-      + `<datalist id="${id}-zones">${TIME_ZONES.map(candidate => `<option value="${escapeHtml(candidate)}"></option>`).join("")}</datalist>`
+    zoneControl = `<form method="post" action="/status/maintenance/settings/preview?from=clock"><label for="${id}">${localize(locale, "Hospital time zone", "Часова зона на болницата")}</label>`
+      + timeZoneSelect(id, CLOCK_ZONE_KEY, zone, locale)
       + `<button type="submit">${localize(locale, "Review the change", "Преглед на промяната")}</button></form>`
   }
 
@@ -3113,8 +3108,8 @@ function clockSection(view: MaintenanceView, disabledReason: string, locale: Sta
   const lastSync = clock?.lastSyncAt ? `${new Date(clock.lastSyncAt).toLocaleString(locale === "bg" ? "bg-BG" : "en-GB", { timeZone: zone || "Europe/Sofia" })}` : "—"
   const advice = clock && (clock.synchronized === "no" || clock.source === "none")
     ? `<p class="component-detail">${localize(locale,
-      "Under Hyper-V the server takes its time from the host: check on the host that it keeps its own time (w32tm /query /status). Elsewhere it needs a time server on UDP port 123. At the console: sudo chronyc sources.",
-      "Под Hyper-V сървърът взема часа от хоста: проверете на хоста, че часът му е верен (w32tm /query /status). Иначе е нужен сървър за време на UDP порт 123. От конзолата: sudo chronyc sources.")}</p>`
+      "Under Hyper-V the server takes its time from the host (host check: w32tm /query /status). Elsewhere it needs a time server on UDP port 123. Console: sudo chronyc sources.",
+      "Под Hyper-V сървърът взема часа от хоста (проверка на хоста: w32tm /query /status). Иначе е нужен сървър за време на UDP порт 123. Конзола: sudo chronyc sources.")}</p>`
     : ""
   // Filled in by /status/clock.js (Status sends script-src 'self'): this browser's clock against the server's, which
   // catches a host whose own time or zone is wrong while it still reports itself as synchronized.
@@ -3122,7 +3117,7 @@ function clockSection(view: MaintenanceView, disabledReason: string, locale: Sta
     data-same="${escapeHtml(localize(locale, "This computer's clock agrees with the server's.", "Часовникът на този компютър съвпада със сървъра."))}"
     data-ahead="${escapeHtml(localize(locale, "This computer's clock is {s} s ahead of the server's.", "Часовникът на този компютър избързва с {s} s спрямо сървъра."))}"
     data-behind="${escapeHtml(localize(locale, "This computer's clock is {s} s behind the server's.", "Часовникът на този компютър изостава с {s} s спрямо сървъра."))}"
-    data-warn="${escapeHtml(localize(locale, "More than two minutes: check the time of the host and of this computer.", "Повече от две минути: проверете часа на хоста и на този компютър."))}"></p>`
+    data-warn="${escapeHtml(localize(locale, "More than two minutes: the host or this computer has the wrong time.", "Повече от две минути: часът на хоста или на този компютър е грешен."))}"></p>`
   const clockCard = `<div class="component"><div class="component-name">${localize(locale, "How the server keeps its time", "Как сървърът взема часа")}</div>`
     + `<div class="facts"><div class="fact"><b>${localize(locale, "Source", "Източник")}</b>${escapeHtml(source)}</div>`
     + `<div class="fact"><b>${localize(locale, "State", "Състояние")}</b>${synced}</div>`
@@ -3166,12 +3161,12 @@ function settingsSection(view: MaintenanceView, disabledReason: string, locale: 
   }, locale)
   const networks = networkListsState(view.settings)
   const networkNotes = [
-    networks?.statusOpenToAllPrivate ? localize(locale, "Status can be opened from every internal hospital network, as installed. Enter the IT management networks below; the computer you are using must be in the list.", "По подразбиране Status се отваря от всяка вътрешна мрежа на болницата. Ограничете го до мрежите за ИТ управление; компютърът, от който работите, трябва да е в списъка.") : "",
-    networks?.researchClosed ? localize(locale, `The Research website is closed (${RESEARCH_CLOSED}), as installed. Enter the Research or VPN networks below to open it.`, `Сайтът за изследвания е затворен по подразбиране. Въведете мрежите за изследвания или VPN, за да го отворите.`) : "",
+    networks?.statusOpenToAllPrivate ? localize(locale, "Status opens from every internal hospital network until the IT management networks are set. The computer in use must be in the list.", "Status се отваря от всяка вътрешна мрежа на болницата, докато не се зададат мрежите за ИТ управление. Използваният компютър трябва да е в списъка.") : "",
+    networks?.researchClosed ? localize(locale, `The Research website is closed (${RESEARCH_CLOSED}) until Research or VPN networks are set.`, `Сайтът за изследвания е затворен, докато не се зададат мрежи за изследвания или VPN.`) : "",
   ].filter(Boolean).map(note => `<p class="component-detail"><b>${escapeHtml(note)}</b></p>`).join("")
   let form: string
   if (unrepresentable) {
-    form = `<p class="component-detail">${localize(locale, "A setting on the host cannot be shown here exactly, so settings are changed at the console: sudo losporctl config plan.", "Една от настройките не може да се покаже тук, затова промените се правят от конзолата: sudo losporctl config plan.")}</p>`
+    form = `<p class="component-detail">${localize(locale, "A setting on the server cannot be shown here exactly, so changes are made at the console: sudo losporctl config plan.", "Една от настройките не може да се покаже тук точно, затова промените се правят от конзолата: sudo losporctl config plan.")}</p>`
   } else if (!view.mayManage) {
     // Read-only, not invisible. Replacing the whole form with the reason meant
     // that the moment a session could not change the settings it could not see
@@ -3213,7 +3208,7 @@ function settingsSection(view: MaintenanceView, disabledReason: string, locale: 
       // keeps the choice with the operator; submitting it fails validation and
       // says so, which is honest, where a silent default would not be.
       const placeholder = (choices: readonly string[]) => choices.includes(value) ? ""
-        : `<option value="" disabled selected>${escapeHtml(localize(locale, "Choose one", "Изберете"))}</option>`
+        : `<option value="" disabled selected>${escapeHtml(localize(locale, "Choose", "Избор"))}</option>`
       const select = (body: string) => `<select id="${id}" name="${setting.key}">${body}</select>`
       let control: string
       switch (setting.kind) {
@@ -3231,19 +3226,18 @@ function settingsSection(view: MaintenanceView, disabledReason: string, locale: 
             + option("manual", localize(locale, "By hand", "Ръчно"))
             + option("window", localize(locale, "Automatically, in the update window", "Автоматично, в прозореца за обновявания")))
           break
+        case "update-policy":
+          // Blank is manual, as on the host, so it reads as manual here.
+          control = select(option(value === "" ? "" : "manual", localize(locale, "By hand, from this page", "Ръчно, от тази страница"))
+            + option("automatic", localize(locale, "Automatically, in the update window", "Автоматично, в прозореца за обновявания")))
+          break
         case "time":
           control = `<input id="${id}" name="${setting.key}" type="time" value="${escapeHtml(value)}" autocomplete="off">`
           break
         case "timezone":
-          // A list rather than a select: 418 zones is too many to scroll, and a
-          // datalist gives the browser's own type-to-search over all of them
-          // while staying an <input>. That matters for what is already here --
-          // blank stays a valid answer, and a zone the host holds that this
-          // list does not offer is still typeable rather than silently replaced.
-          // Every offered zone already satisfies the validation this field has
-          // always had, so nothing about what is accepted changes.
-          control = `<input id="${id}" name="${setting.key}" list="${id}-zones" value="${escapeHtml(value)}" maxlength="64" autocomplete="off" placeholder="Europe/Sofia">`
-            + `<datalist id="${id}-zones">${TIME_ZONES.map(zone => `<option value="${escapeHtml(zone)}"></option>`).join("")}</datalist>`
+          // A drop-down: a typed zone could be saved with a typo. Blank, a zone
+          // the host already holds and every listed zone stay choosable.
+          control = timeZoneSelect(id, setting.key, value, locale)
           break
         default:
           control = `<input id="${id}" name="${setting.key}" value="${escapeHtml(value)}" maxlength="300" autocomplete="off">`
@@ -3268,11 +3262,11 @@ export function renderSettingsConfirm(
   const hidden = EDITABLE_SETTINGS.filter(setting => submitted[setting.key] !== undefined)
     .map(setting => `<input type="hidden" name="${setting.key}" value="${escapeHtml(submitted[setting.key]!)}">`).join("")
   const networks = proposal.changes.some(change => change.key.endsWith("_CIDRS"))
-    ? `<div class="banner warn" role="alert"><strong>${localize(locale, "Network lists decide who can open the site. The computer you are using now stays allowed, but check every other computer that needs access.", "Мрежите определят кой може да отваря сайта. Този компютър остава разрешен; проверете дали всички други, които трябва да имат достъп, са в списъка.")}</strong></div>`
+    ? `<div class="banner warn" role="alert"><strong>${localize(locale, "Network lists decide who can open the site. The computer in use stays allowed; every other computer that needs access must be in the list.", "Мрежите определят кой може да отваря сайта. Използваният компютър остава разрешен; всеки друг, който има нужда от достъп, трябва да е в списъка.")}</strong></div>`
     : ""
   return page(
     localize(locale, "Apply these settings?", "Да се приложат ли тези настройки?"),
-    `<div class="shell"><header class="top"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${localize(locale, "Confirm settings change", "Потвърждаване на промяната")}</div></div></header><main><section class="section" aria-labelledby="settings-confirm"><h2 id="settings-confirm">${localize(locale, "These settings will change", "Тези настройки ще се променят")}</h2><div class="card">${rows}<div class="component">${networks}<p>${localize(locale, "Services whose settings change restart, usually for under a minute. The health check runs afterwards, and if it fails the previous settings are restored automatically.", "Засегнатите услуги се рестартират (обикновено под минута). Ако проверката след това не успее, предишните настройки се връщат автоматично.")}</p><form method="post" action="/status/maintenance/settings/apply">${hidden}<input type="hidden" name="proposalSha256" value="${proposal.sha256}"><input type="hidden" name="confirmation" value="${escapeHtml(confirmation)}">${passwordConfirm("settings-password", locale)}<button type="submit">${localize(locale, "Apply these settings", "Прилагане")}</button></form><p><a href="/status/maintenance">${localize(locale, "No, go back", "Не, назад")}</a></p></div></div></section></main></div>`,
+    `<div class="shell"><header class="top"><div><div class="brand">LOSPOR Hospital</div><div class="subbrand">${localize(locale, "Confirm settings change", "Потвърждаване на промяната")}</div></div></header><main><section class="section" aria-labelledby="settings-confirm"><h2 id="settings-confirm">${localize(locale, "These settings will change", "Тези настройки ще се променят")}</h2><div class="card">${rows}<div class="component">${networks}<p>${localize(locale, "Only the affected services restart, usually for under a minute. If the health check afterwards fails, the previous settings return automatically.", "Засегнатите услуги се рестартират (обикновено под минута). Ако проверката след това не успее, предишните настройки се връщат автоматично.")}</p><form method="post" action="/status/maintenance/settings/apply${returnQuery()}">${hidden}<input type="hidden" name="proposalSha256" value="${proposal.sha256}"><input type="hidden" name="confirmation" value="${escapeHtml(confirmation)}">${passwordConfirm("settings-password", locale)}<button type="submit">${localize(locale, "Apply these settings", "Прилагане")}</button></form><p><a href="${backHref("maintenance-settings")}">${localize(locale, "No, go back", "Не, назад")}</a></p></div></div></section></main></div>`,
     locale,
   )
 }
@@ -3304,12 +3298,10 @@ export function renderOverview(
   const state = banner(data.components, locale)
   const checked = data.lastCheckedAt ? utcDate(data.lastCheckedAt, locale) : localize(locale, "not yet", "още няма проверка")
   const today = attention.filter(item => item.level === "now" || item.level === "today").length
-  const todo = `<section class="card pad"><div class="sec-head"><h2>${localize(locale, "To do", "Задачи")}</h2></div>${todoList(attention, locale)}</section>`
+  const todo = `<section class="card pad"><div class="sec-head"><h2 id="dash-todo">${localize(locale, "To do", "Задачи")}</h2></div>${todoList(attention, locale)}</section>`
   const map = `<section class="card pad">${overviewMap(data, attention, locale, now)}</section>`
   const side = `${usageCard(data, locale)}${goLiveCard(goLive, locale)}`
-  const body = ui().skin === "inbox"
-    ? `${todo}<div class="overview">${map}<div class="stack">${side}</div></div>`
-    : `<div class="overview">${map}<div class="stack">${todo}${side}</div></div>`
+  const body = `<div class="overview">${map}<div class="stack">${todo}${side}</div></div>`
   return page(
     localize(locale, "Hospital appliance status", "Състояние на инсталацията"),
     `<div class="shell">${statusHeader("/status/", locale, audience, "")}<main>${verdictCard(state.className, state.text, today, checked, locale)}${body}</main><footer class="foot">${localize(locale, "Operational information only, no clinical record. Counts are totals; no person, patient or case is shown.", "Само работна информация, без клинични записи. Показват се само общи бройки: никой човек, пациент или случай.")}</footer></div>`,
@@ -3319,7 +3311,7 @@ export function renderOverview(
 }
 
 /** How each part has worked, over 24 hours, 7 days or 90 days, and what happened. */
-export function renderServices(data: DashboardData, window: ServiceWindow, locale: StatusLocale, audience: StatusNavAudience): string {
+export function renderServices(data: DashboardData, window: ServiceWindow, locale: StatusLocale, audience: StatusNavAudience, start?: { now: number; zone: string }): string {
   const fallback = localize(locale, "Operational state recorded by the appliance monitor.", "Работно състояние според наблюдението на сървъра.")
   const checks = data.components.length
     ? `<ul class="rows">${data.components.map(component => `<li class="component"><div class="component-head"><div><div class="component-name">${escapeHtml(componentLabel(component, locale))}</div><div class="component-detail">${escapeHtml(codeMessage(component.code, locale, fallback))}</div></div><div class="state ${component.status}">${statusLabel(component.status, locale)}</div></div></li>`).join("")}</ul>`
@@ -3327,12 +3319,12 @@ export function renderServices(data: DashboardData, window: ServiceWindow, local
   return page(
     localize(locale, "Services and events", "Състояние"),
     `<div class="shell">${statusHeader("/status/", locale, audience, "")}<main>
-      <section class="section"><div class="sec-head"><h2>${localize(locale, "Availability", "Достъпност")}</h2>${rangeSwitch(window.range, "/status/services", locale)}</div><div class="card pad">${availabilityStrips(windowRows(data, window, locale), window.range, locale)}</div></section>
-      <section class="section"><h2>${localize(locale, "Checks", "Проверки")}</h2><div class="card">${checks}</div></section>
-      <section class="section"><h2>${localize(locale, "Incident history", "Инциденти")}</h2><div class="card">${data.incidents.length ? `<ol class="timeline">${data.incidents.map(item => incidentItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No incidents have been recorded.", "Няма записани инциденти.")}</div>`}</div></section>
-      <section class="section"><h2>${localize(locale, "Recent operational events", "Последни събития")}</h2><div class="card">${data.events.length ? `<ol class="timeline">${data.events.map(item => eventItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No operational events require attention.", "Няма събития, които изискват внимание.")}</div>`}</div></section>
-      <section class="section"><h2>${localize(locale, "Appliance details", "Данни за системата")}</h2><div class="card">${applianceFacts(data, locale)}</div></section>
-    </main><footer class="foot">${localize(locale, "This monitor cannot report loss of power, Docker, the physical server or the hospital network.", "Ако токът, сървърът или болничната мрежа спрат, тази страница не се отваря и не може да го отчете.")}</footer></div>`,
+      <section class="section"><div class="sec-head"><h2 id="svc-availability">${localize(locale, "Uptime", "Ъптайм")}</h2>${rangeSwitch(window.range, "/status/services", locale)}</div><div class="card pad">${availabilityStrips(windowRows(data, window, locale), window.range, locale, start)}</div></section>
+      <section class="section"><h2 id="svc-checks">${localize(locale, "Checks", "Проверки")}</h2><div class="card">${checks}</div></section>
+      <section class="section"><h2 id="svc-incidents">${localize(locale, "Incident history", "Инциденти")}</h2><div class="card">${data.incidents.length ? `<ol class="timeline">${data.incidents.map(item => incidentItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No incidents have been recorded.", "Няма записани инциденти.")}</div>`}</div></section>
+      <section class="section"><h2 id="svc-events">${localize(locale, "Recent operational events", "Последни събития")}</h2><div class="card">${data.events.length ? `<ol class="timeline">${data.events.map(item => eventItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No operational events require attention.", "Няма събития, които изискват внимание.")}</div>`}</div></section>
+      <section class="section"><h2 id="svc-details">${localize(locale, "Appliance details", "Данни за системата")}</h2><div class="card">${applianceFacts(data, locale)}</div></section>
+    </main><footer class="foot">${localize(locale, "This monitor cannot report loss of power, Docker, the physical server or the hospital network.", "Ако токът, сървърът, Docker или болничната мрежа спрат, тази страница не го отчита.")}</footer></div>`,
     locale,
     true,
   )
@@ -3347,11 +3339,20 @@ export function renderConfigure(locale: StatusLocale, audience: StatusNavAudienc
   )
 }
 
+/** Search across pages, sections and settings. */
+export function renderSearch(locale: StatusLocale, audience: StatusNavAudience, query: string, hits: readonly SearchHit[]): string {
+  return page(
+    localize(locale, "Search", "Търсене"),
+    `<div class="shell">${statusHeader("/status/", locale, audience, localize(locale, "Search", "Търсене"))}<main>${searchBody(query, hits, locale)}</main></div>`,
+    locale,
+  )
+}
+
 /** Skin, theme and language, kept in this browser. */
-export function renderPreferences(locale: StatusLocale, audience: StatusNavAudience, saved = false): string {
+export function renderPreferences(locale: StatusLocale, audience: StatusNavAudience, saved = false, name: { value: string; notice?: "saved" | "invalid" } | null = null): string {
   return page(
     localize(locale, "Display settings", "Настройки на изгледа"),
-    `<div class="shell">${statusHeader("/status/", locale, audience, localize(locale, "Display settings", "Настройки на изгледа"))}<main>${preferencesBody(locale, saved)}</main></div>`,
+    `<div class="shell">${statusHeader("/status/", locale, audience, localize(locale, "Display settings", "Настройки на изгледа"))}<main>${preferencesBody(locale, saved, name)}</main></div>`,
     locale,
   )
 }

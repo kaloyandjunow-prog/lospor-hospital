@@ -114,6 +114,10 @@ case "$(value HOSPITAL_HOST_REBOOT_POLICY)" in
   ''|manual|window) ;;
   *) problem "HOSPITAL_HOST_REBOOT_POLICY must be manual or window" "HOSPITAL_HOST_REBOOT_POLICY трябва да бъде manual или window" ;;
 esac
+case "$(value HOSPITAL_UPDATE_POLICY)" in
+  ''|manual|automatic) ;;
+  *) problem "HOSPITAL_UPDATE_POLICY must be manual or automatic" "HOSPITAL_UPDATE_POLICY трябва да бъде manual или automatic" ;;
+esac
 timezone="$(value HOSPITAL_UPDATE_TIMEZONE)"
 [ -z "$timezone" ] || { printf '%s\n' "$timezone" | grep -Eq '^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$' && [ -f "/usr/share/zoneinfo/$timezone" ]; } \
   || problem "HOSPITAL_UPDATE_TIMEZONE is not a known time zone" "HOSPITAL_UPDATE_TIMEZONE не е позната часова зона"

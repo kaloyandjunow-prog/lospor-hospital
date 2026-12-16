@@ -62,8 +62,8 @@ function vitalsSwitches(sections: PreopSectionsView, config: PreopSectionConfigV
     `<label class="check"><input type="checkbox" name="vitals_${entry.key}" value="true" ${current[entry.key] ? "checked" : ""} data-testid="vitals-${entry.key}-${population.id}"> ${label(entry, locale)}</label>`
   const [section, ...readings] = switches
   return `<fieldset class="checks" data-testid="vitals-${population.id}"><legend>${localize(locale, "Vital signs before the operation", "Жизнени показатели преди операцията")}</legend><p class="component-detail">${localize(locale,
-    "Ticked: must be filled in, or marked as impossible to measure, before the case can go on to the operation and be closed. Not ticked: can be left empty. The fields are shown either way.",
-    "Отметнато: трябва да се попълни или да се отбележи, че не може да се измери, преди случаят да продължи към операцията и да бъде приключен. Неотметнато: може да остане празно. Полетата се показват и в двата случая.")}</p>${section ? box(section) : ""}<p class="component-detail">${localize(locale,
+    "Ticked: required before intraop or closing the case (or marked as not measurable). Not ticked: optional.",
+    "Отметнато: задължително преди интраоперативната бланка или приключване на случая (или отбелязано като неизмеримо). Неотметнато: по желание.")}</p>${section ? box(section) : ""}<p class="component-detail">${localize(locale,
     "When vital signs are required, which of them:",
     "Ако жизнените показатели са задължителни, кои от тях:")}</p>${readings.map(box).join("")}</fieldset>`
 }
@@ -73,8 +73,8 @@ function medicationsSwitch(sections: PreopSectionsView, config: PreopSectionConf
   const entry = sections.medicationsFreeText
   if (!entry) return ""
   return `<fieldset class="checks" data-testid="medications-free-text-${population.id}"><legend>${localize(locale, "Current medications", "Хронични медикаменти")}</legend><label class="check"><input type="checkbox" name="medications_free_text" value="true" ${config.medicationsFreeText === true ? "checked" : ""} data-testid="medications-free-text-box-${population.id}"> ${label(entry, locale)}</label><p class="component-detail">${localize(locale,
-    "A medication typed this way has no code: research receives it as written text, and the allergy check compares it by name only.",
-    "Така въведеното лекарство няма код: към изследванията отива като написан текст, а проверката за алергии го сравнява само по име.")}</p></fieldset>`
+    "A medication typed in has no code: research receives it as text, and the allergy check compares it by name only.",
+    "Въведеният така медикамент няма код: към изследванията отива като текст, а проверката за алергии го сравнява само по име.")}</p></fieldset>`
 }
 
 /** Whether a diagnosis or comorbidity can be typed when it is not in the ICD-10 list (1.15); off by default. */
@@ -82,8 +82,8 @@ function diagnosesSwitch(sections: PreopSectionsView, config: PreopSectionConfig
   const entry = sections.diagnosesFreeText
   if (!entry) return ""
   return `<fieldset class="checks" data-testid="diagnoses-free-text-${population.id}"><legend>${localize(locale, "Diagnoses and comorbidities", "Диагнози и придружаващи заболявания")}</legend><label class="check"><input type="checkbox" name="diagnoses_free_text" value="true" ${config.diagnosesFreeText === true ? "checked" : ""} data-testid="diagnoses-free-text-box-${population.id}"> ${label(entry, locale)}</label><p class="component-detail">${localize(locale,
-    "A diagnosis typed this way has no ICD-10 code: a comma makes each part its own entry, and research receives it as written text (concept 0).",
-    "Така въведената диагноза няма МКБ-10 код: запетая отделя всяка част като отделен запис, а към изследванията отива като написан текст (concept 0).")}</p></fieldset>`
+    "A diagnosis typed in has no ICD-10 code: a comma splits it into entries, and research receives it as text (concept 0).",
+    "Въведената така диагноза няма МКБ-10 код: запетая я разделя на отделни записи, а към изследванията отива като текст (concept 0).")}</p></fieldset>`
 }
 
 /**
@@ -97,16 +97,16 @@ function fastingHours(sections: PreopSectionsView, config: PreopSectionConfigVie
   const guideline = escapeHtml(fasting.guideline)
   const rows = fasting.categories.map(category => `<label>${label(category, locale)} (h)<input name="fasting_${escapeHtml(category.key)}" inputmode="decimal" maxlength="4" value="${own[category.key] ?? ""}" placeholder="${category.guidelineHours}" data-testid="fasting-${escapeHtml(category.key)}-${population.id}"></label>`).join("")
   return `<fieldset data-testid="fasting-hours-${population.id}"><legend>${localize(locale, "Nil by mouth: minimum hours before surgery", "Гладуване: минимални часове преди операцията")}</legend><p class="component-detail">${localize(locale,
-    `Empty: the guideline (${guideline}), shown in grey. A number of the hospital's own, 0 to 24 in whole or half hours, replaces it in the form's button and on the printout, which then names the hospital's own times.`,
-    `Празно: по препоръките (${guideline}), показани в сиво. Число на болницата, от 0 до 24 в цели или половин часове, ги заменя в бутона на формата и в разпечатката, където се посочват като часове на болницата.`)}</p>${rows}</fieldset>`
+    `Empty: the guideline (${guideline}), shown in grey. A hospital value, 0 to 24 in whole or half hours, replaces it on the form and the printout, named as the hospital's times.`,
+    `Празно: по препоръките (${guideline}), показани в сиво. Стойност на болницата, от 0 до 24 в цели или половин часове, ги заменя във формата и в разпечатката като часове на болницата.`)}</p>${rows}</fieldset>`
 }
 
 /** Preoperative form · Sections. */
 export function renderPreopSectionsEditor(sections: PreopSectionsView | undefined, locale: StatusLocale): string {
   if (!sections) return ""
-  return `<div class="component preop-populations" id="preop-sections"><h3>${localize(locale, "Sections of the preoperative form", "Раздели на предоперативната форма")}</h3><p>${localize(locale,
-    "A section switched off is not shown and its questions are not asked; the sections needed to continue to intraop are always on. A change applies to every case from its next load; what a case already holds is kept.",
-    "Изключеният раздел не се показва и въпросите му не се задават. Промяната важи от следващото отваряне на случая; вече въведеното се запазва.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(sections.fixed, locale)}${byPopulation("sections", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "PREOP", locale))}</div>`
+  return `<div class="component preop-populations" id="preop-sections"><h3>${localize(locale, "Sections of the preoperative form", "Раздели на предоперативната бланка")}</h3><p>${localize(locale,
+    "When a section is switched off, its questions are not shown. Sections needed for the intraoperative form are always shown. A change takes effect the next time the preoperative form is opened; answers already entered are kept.",
+    "Когато раздел е изключен, въпросите му не се показват. Разделите, нужни за интраоперативната бланка, се показват винаги. Промяната важи от следващото отваряне на предоперативната бланка; вече въведените отговори се запазват.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(sections.fixed, locale)}${byPopulation("sections", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "PREOP", locale))}</div>`
 }
 
 /** Postoperative form: its sections, and what it asks for, for the operator to see. */
@@ -115,19 +115,19 @@ export function renderPostopFormEditor(sections: PreopSectionsView | undefined, 
   const fixed = sections.postopFixed ?? []
   const scales = `<details class="component" open><summary class="component-name">${localize(locale, "Pain and delirium scales, by age", "Скали за болка и делир по възраст")}</summary><ul class="component-detail" data-testid="postop-pain-rules">
 <li>${localize(locale, "Adults, and children from 8 years: NRS, 0 to 10.", "От 8 години: NRS (0–10).")}</li>
-<li>${localize(locale, "Children from 28 days to under 8 years: FLACC and FPS-R, both offered. The clinician fills in either, both or neither.", "От 28 дни до 8 години: FLACC и FPS-R; попълва се едната, двете или никоя.")}</li>
+<li>${localize(locale, "Children from 28 days to under 8 years: FLACC and FPS-R; either, both or neither is filled in.", "От 28 дни до 8 години: FLACC и FPS-R; попълва се едната, двете или никоя.")}</li>
 <li>${localize(locale, "Newborns under 28 days: NIPS.", "Новородени до 28 дни: NIPS.")}</li>
 <li>${localize(locale, "Every child, 0 to 18 years: PAED for emergence delirium, when that section is on.", "Деца до 18 години: PAED за делир при събуждане (ако разделът е включен).")}</li>
-<li>${localize(locale, "Each scale is scored item by item and the total is worked out; there are no sliders. The scales themselves are bundled and cannot be edited.", "Скалите са вградени; сборът се изчислява автоматично.")}</li>
+<li>${localize(locale, "The scales are bundled; the total is worked out.", "Скалите са вградени; сборът се изчислява автоматично.")}</li>
 </ul></details>`
   const finalise = `<details class="component"><summary class="component-name">${localize(locale, "What a case needs before it can be finalised", "Какво е нужно за приключване на случай")}</summary><ul class="component-detail" data-testid="finalise-requirements">
-<li>${localize(locale, "Preop: age, sex, height, weight; diagnosis and procedure; the vital signs set as required (Preoperative form → Sections); Mallampati (or unable to obtain); ASA.", "Предоперативно: възраст, пол, ръст, тегло; диагноза и процедура; задължителните жизнени показатели (вижте „Предоперативна форма“ → „Раздели“); Mallampati (или „невъзможно за оценка“); ASA.")}</li>
+<li>${localize(locale, "Preop: age, sex, height, weight; diagnosis and procedure; the required vital signs (Preoperative form → Sections); Mallampati (or unable to obtain); ASA.", "Предоперативно: възраст, пол, ръст, тегло; диагноза и процедура; задължителните жизнени показатели („Предоперативна бланка“ → „Раздели“); Mallampati (или „невъзможно за оценка“); ASA.")}</li>
 <li>${localize(locale, "Intraop: start and end time, the technique, no entries after the end, every infusion stop confirmed.", "Интраоперативно: начален и краен час, техника; без записи след края; потвърдено спиране на всяка инфузия.")}</li>
-<li>${localize(locale, "Postop: every item of the recovery score (Aldrete for adults, Steward for children) and the disposition.", "Следоперативно: всички показатели на скора при възстановяване (Aldrete при възрастни, Steward при деца) и насочването.")}</li>
+<li>${localize(locale, "Postoperative: every item of the recovery score (Aldrete for adults, Steward for children) and the disposition.", "Следоперативно: всички показатели на оценката за възстановяване (Aldrete при възрастни, Steward при деца) и насочването.")}</li>
 </ul><p class="component-detail">${localize(locale, "These are fixed by the release, not by Status. Fields needed to finalise carry a red star in the forms.", "Полетата, нужни за приключване, са отбелязани с червена звездичка във формите.")}</p></details>`
-  return `<div class="component preop-populations" id="postop-sections"><h3>${localize(locale, "Sections of the postoperative form", "Раздели на следоперативната форма")}</h3><p>${localize(locale,
-    "A section switched off is not shown. The recovery score and the disposition are always on: a case cannot be finalised without them.",
-    "Изключеният раздел не се показва.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(fixed, locale)}${byPopulation("postop", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "POSTOP", locale))}${scales}${finalise}</div>`
+  return `<div class="component preop-populations" id="postop-sections"><h3>${localize(locale, "Sections of the postoperative form", "Раздели на следоперативната бланка")}</h3><p>${localize(locale,
+    "Sections of the postoperative form can be switched on or off. The recovery scores and the disposition are always on.",
+    "Разделите на следоперативната бланка могат да се включват и изключват. Оценките за възстановяване от анестезия и насочването след събуждане остават винаги включени.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(fixed, locale)}${byPopulation("postop", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "POSTOP", locale))}${scales}${finalise}</div>`
 }
 
 function hoursText(mode: string, locale: StatusLocale): string {
@@ -140,7 +140,7 @@ function orderRow(option: PreopOrderOptionView, locale: StatusLocale): string {
   const key = escapeHtml(option.key)
   const text = option.bundled
     ? `<strong>${label(option, locale)}</strong><span class="component-detail">${localize(locale, "Bundled", "Вграден")}${option.list === "MEDICATION_INSTRUCTION" ? ` · ${hoursText(option.hoursMode, locale)}` : ""}</span>`
-    : `<span class="form-grid"><label>EN<input name="labelEn_${key}" maxlength="200" required value="${escapeHtml(option.labelEn)}"></label><label>BG<input name="labelBg_${key}" maxlength="200" required value="${escapeHtml(option.labelBg)}"></label></span><label class="check"><input type="checkbox" name="remove_${key}" value="true"> ${localize(locale, "Remove this row", "Премахване")}</label>`
+    : `<span class="form-grid"><label>EN<input name="labelEn_${key}" maxlength="200" required value="${escapeHtml(option.labelEn)}"></label><label>BG<input name="labelBg_${key}" maxlength="200" required value="${escapeHtml(option.labelBg)}"></label></span><label class="check"><input type="checkbox" name="remove_${key}" value="true"> ${localize(locale, "Remove", "Премахване")}</label>`
   return `<li class="preop-order-row" data-order-key="${key}"><label class="check"><input type="checkbox" name="enabled_${key}" value="true" ${option.enabled ? "checked" : ""} aria-label="${localize(locale, "Offered", "Включен")}"></label><input class="order-number" name="order_${key}" type="number" min="0" max="10000" value="${option.sortOrder}" aria-label="${localize(locale, "Order", "Ред")}"><span class="preop-order-label">${text}</span></li>`
 }
 
@@ -154,7 +154,7 @@ export function renderPreopOrderListsEditor(sections: PreopSectionsView | undefi
       const rows = config.orderOptions.filter(option => option.list === id).sort((left, right) => left.sortOrder - right.sortOrder)
       return `<h4 class="preop-group-heading">${title}</h4><ol class="preop-order-list" data-testid="order-list-${id}-${population.id}">${rows.map(row => orderRow(row, locale)).join("")}</ol>`
     }
-    const add = `<fieldset class="component"><legend>${localize(locale, "Add a row of your own", "Нов ред")}</legend><div class="form-grid"><label>${localize(locale, "List", "Списък")}<select name="newList"><option value="WARD_ORDER">${localize(locale, "Ward orders", "Назначения в отделението")}</option><option value="MEDICATION_INSTRUCTION">${localize(locale, "Medication instructions", "Указания за медикаментите")}</option></select></label><label>${localize(locale, "Hours before surgery (medication rows)", "Часове преди операцията (за медикаменти)")}<select name="newHoursMode"><option value="OPTIONAL">${hoursText("OPTIONAL", locale)}</option><option value="REQUIRED">${hoursText("REQUIRED", locale)}</option><option value="NONE">${hoursText("NONE", locale)}</option></select></label><label>${localize(locale, "Text in English", "Текст на английски")}<input name="newLabelEn" maxlength="200"></label><label>${localize(locale, "Text in Bulgarian", "Текст на български")}<input name="newLabelBg" maxlength="200"></label></div><p class="component-detail">${localize(locale, "Both texts are needed. A new row is added last, switched on.", "Нужни са и двата текста.")}</p></fieldset>`
+    const add = `<fieldset class="component"><legend>${localize(locale, "Add a row", "Нов ред")}</legend><div class="form-grid"><label>${localize(locale, "List", "Списък")}<select name="newList"><option value="WARD_ORDER">${localize(locale, "Ward orders", "Назначения в отделението")}</option><option value="MEDICATION_INSTRUCTION">${localize(locale, "Medication instructions", "Указания за медикаментите")}</option></select></label><label>${localize(locale, "Hours before surgery (medication rows)", "Часове преди операцията (за медикаменти)")}<select name="newHoursMode"><option value="OPTIONAL">${hoursText("OPTIONAL", locale)}</option><option value="REQUIRED">${hoursText("REQUIRED", locale)}</option><option value="NONE">${hoursText("NONE", locale)}</option></select></label><label>${localize(locale, "Text in English", "Текст на английски")}<input name="newLabelEn" maxlength="200"></label><label>${localize(locale, "Text in Bulgarian", "Текст на български")}<input name="newLabelBg" maxlength="200"></label></div><p class="component-detail">${localize(locale, "Both texts are needed. A new row is added last, switched on.", "Нужни са и двата текста.")}</p></fieldset>`
     return `<form method="post" action="/status/control/preop-sections#${anchor}"><input type="hidden" name="part" value="orders"><input type="hidden" name="population" value="${population.id}">${list("WARD_ORDER", localize(locale, "Preoperative ward orders", "Назначения в отделението"))}${list("MEDICATION_INSTRUCTION", localize(locale, "Medication instructions", "Указания за медикаментите"))}${add}${confirm(locale)}<button type="submit">${localize(locale, "Save the lists for", "Запазване за")} ${localize(locale, population.en, population.bg).toLowerCase()}</button></form>`
   }
   const specialties = (population: Population, anchor: string) => {
@@ -167,11 +167,11 @@ export function renderPreopOrderListsEditor(sections: PreopSectionsView | undefi
     return `<form method="post" action="/status/control/preop-sections#${anchor}"><input type="hidden" name="part" value="specialties"><input type="hidden" name="population" value="${population.id}"><p class="component-detail">${localize(locale, "Specialties offered", "Включени специалности")}: ${on.size}</p><div class="checks cols">${clinical.map(box).join("")}</div><details><summary>${localize(locale, "Other specialties in the NHIS list (CL006)", "Други специалности (НЗИС)")}</summary><div class="checks cols">${others.map(box).join("")}</div></details>${confirm(locale)}<button type="submit">${localize(locale, "Save the specialties for", "Запазване за")} ${localize(locale, population.en, population.bg).toLowerCase()}</button></form>`
   }
   return `<div class="component preop-populations" id="preop-orders"><h3>${localize(locale, "Ward orders and medication instructions", "Назначения и указания за медикаментите")}</h3><p>${localize(locale,
-    "The rows each list offers on the form, in order. A bundled row can be switched off but not renamed or removed; a row of your own can be edited or removed. A case keeps its own copy of what was ordered, so a change here alters no case.",
-    "Вграден ред може само да се изключи; ваш ред може да се променя и премахва. Промяна тук не засяга вече назначеното в случаите.")}</p>${byPopulation("orders", locale, lists)}</div>
+    "Built-in rows can only be switched off; added rows can be edited or removed. Orders already in cases do not change.",
+    "Вградените редове само се изключват; добавените могат да се променят и премахват. Вече назначеното в случаите не се променя.")}</p>${byPopulation("orders", locale, lists)}</div>
 <div class="component preop-populations" id="preop-specialties"><h3>${localize(locale, "Consultation specialties", "Специалности за консултация")}</h3><p>${localize(locale,
-    "The specialties a consultation order can name, from the NHIS list. Clinical doctor specialties are on by default.",
-    "Специалностите, които може да се изберат при назначена консултация (от списъка на НЗИС).")}</p>${byPopulation("specialties", locale, specialties)}</div>`
+    "Medical specialities a consultation order can name, from the NHIS list.",
+    "Медицинските специалности, които може да се изберат при назначена консултация (от списъка на НЗИС).")}</p>${byPopulation("specialties", locale, specialties)}</div>`
 }
 
 /** The sub-tabs of the preoperative form's pages. */
@@ -192,6 +192,6 @@ export function renderPreopTabs(active: PreopTab, locale: StatusLocale): string 
     orders: localize(locale, "Orders and instructions", "Назначения и указания"),
     documents: localize(locale, "Summary and consent", "Обобщение и съгласие"),
   }
-  return `<nav class="statusnav subnav preop-tabs" aria-label="${localize(locale, "Preoperative form", "Предоперативна форма")}">${PREOP_TABS.map(tab =>
+  return `<nav class="statusnav subnav preop-tabs" aria-label="${localize(locale, "Preoperative form", "Предоперативна бланка")}">${PREOP_TABS.map(tab =>
     `<a href="/status/control/preop${tab === "sections" ? "" : `/${tab}`}"${tab === active ? ' aria-current="page"' : ""}>${labels[tab]}</a>`).join("")}</nav>`
 }

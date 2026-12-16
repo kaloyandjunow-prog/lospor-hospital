@@ -346,6 +346,29 @@ timezone, including daylight-saving changes. A restart during safe preparation
 may resume the exact in-flight request; a restart after Apply became ambiguous
 always stops in `NEEDS_OPERATOR` and never retries the database mutation.
 
+### Automatic updates
+
+From 1.23.0 a site can let the agent do both steps itself. Set **Install new
+releases** to **Automatically, in the update window** in Status → Maintenance →
+Site settings (`HOSPITAL_UPDATE_POLICY=automatic` in `site.env`). The default,
+`manual`, keeps every release a person's decision.
+
+With `automatic`, when the daily check finds a newer release, the agent:
+
+- downloads and verifies it inside the update window, through the same request
+  and checks as the **Download and verify** button;
+- installs it inside the window, with the same pre-update backup, only when the
+  release's rollback policy is `service-compatible`. A `backup-required`
+  release is downloaded and then waits for a person to press **Apply**;
+- never installs while a case is in progress: an intraoperative record started
+  in the last 48 hours and not ended. It waits for a later poll in the window.
+  If the database cannot answer, it assumes a case is in progress;
+- tries each release and step once. A failed download or install is not
+  retried by itself.
+
+`/status/release` shows what automatic updating is doing or waiting for. A
+person can still download and apply by hand at any time.
+
 ### Inspecting an interrupted activation
 
 Never delete `.data/release-activation.lock` manually. First perform a read-only,

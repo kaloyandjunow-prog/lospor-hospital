@@ -122,7 +122,7 @@ describe("status HTTP boundary", () => {
     expect(challengeResponse.status).toBe(200)
     expect(challengeResponse.headers.get("set-cookie")).toBeNull()
     expect(response.status).toBe(200)
-    expect(await response.text()).toContain("Save your recovery codes now")
+    expect(await response.text()).toContain("Ten codes, shown only once")
     expect(response.headers.get("set-cookie")).toMatch(/HttpOnly.*Secure.*SameSite=Strict/i)
   })
 

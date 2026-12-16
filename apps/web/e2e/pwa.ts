@@ -100,8 +100,19 @@ const INTRAOP_LABELS = {
   bg: { title: "Интраоперативно", timetable: "Времева линия" },
 }
 
-/** Opens the real PWA intraoperative surface and waits for case hydration. */
-export async function openPhoneIntraop(page: Page, caseId: string, locale: "en" | "bg" = "en"): Promise<void> {
+/**
+ * Opens the real PWA intraoperative surface and waits for case hydration.
+ *
+ * `layout` is the chart drawn. The newer layout is the default from 10.16.0; these specs tap the classic chart's rows
+ * (an empty past row such as 09:00 folds away in the newer one), so they ask for it as Settings would. The choice
+ * follows the account, and the phone puts the account's choice on the device when it starts, so it is saved there.
+ */
+export async function openPhoneIntraop(page: Page, caseId: string, locale: "en" | "bg" = "en", layout: "classic" | "calm" = "classic"): Promise<void> {
+  const saved = await page.context().request.patch("/v1/user", {
+    headers: { "Content-Type": "application/json", Origin: PWA_BASE, "X-LOSPOR-Client": "pwa", "X-LOSPOR-Client-Version": "9.3.0-e2e" },
+    data: { preferences: { intraopLayout: layout } },
+  })
+  if (!saved.ok()) throw new Error(`could not set the intraop layout: ${saved.status()} ${await saved.text()}`)
   await page.goto(phoneIntraopPath(caseId))
   await page.locator('[data-testid="intraop-case-ready"]').waitFor({ state: "visible" })
   await page.getByText(INTRAOP_LABELS[locale].title, { exact: true }).first().waitFor({ state: "visible" })

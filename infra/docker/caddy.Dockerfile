@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-ARG CADDY_BUILD_BASE_IMAGE=golang:1.26.11-alpine3.24
+ARG CADDY_BUILD_BASE_IMAGE=golang:1.26.12-alpine3.24
 ARG CADDY_RUNTIME_BASE_IMAGE=caddy:2.11.9-alpine
 
 FROM ${CADDY_BUILD_BASE_IMAGE} AS builder

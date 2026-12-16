@@ -35,7 +35,7 @@ describe("needs attention today", () => {
     expect(items.map(item => [item.id, item.level])).toEqual([
       ["certificate", "now"], ["backup", "today"], ["release", "soon"], ["offhost", "note"],
     ])
-    expect(items.find(item => item.id === "backup")?.href).toBe("/status/maintenance#maintenance-backups")
+    expect(items.find(item => item.id === "backup")?.href).toBe("/status/maintenance/backups")
   })
 
   it("says today that the temporary certificate is to be replaced, and where the command is", () => {
@@ -70,8 +70,8 @@ describe("needs attention today", () => {
     } }
     const items = attentionItems({ ...quiet, siteConfig, components: [] })
     expect(items.filter(item => item.id.endsWith("-networks")).map(item => [item.id, item.level, item.href])).toEqual([
-      ["status-networks", "today", "/status/maintenance#maintenance-settings"],
-      ["research-networks", "soon", "/status/maintenance#maintenance-settings"],
+      ["status-networks", "today", "/status/maintenance/support#maintenance-settings"],
+      ["research-networks", "soon", "/status/maintenance/support#maintenance-settings"],
     ])
     const set = { settings: {
       HOSPITAL_RESEARCH_ALLOWED_CIDRS: { value: "10.20.30.0/24", editable: true },
@@ -85,7 +85,7 @@ describe("secrets escrow", () => {
   it("points a missing or stale escrow at the Status escrow copy", () => {
     for (const code of ["KEY_ESCROW_MISSING", "KEY_ESCROW_STALE"]) {
       const item = attentionItems({ ...quiet, components: [component("key-escrow", "degraded", code)] }).find(entry => entry.id === "escrow")
-      expect(item?.href).toBe("/status/maintenance#maintenance-escrow")
+      expect(item?.href).toBe("/status/maintenance/escrow")
     }
   })
 

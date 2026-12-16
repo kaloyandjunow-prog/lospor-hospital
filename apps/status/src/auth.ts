@@ -88,6 +88,7 @@ const SECURITY_EVENTS = {
   STATUS_ADMIN_RECOVERY_ISSUED: ["warning", "A Status administrator recovery was issued"],
   STATUS_ADMIN_RECOVERED: ["warning", "A Status administrator completed recovery"],
   STATUS_ADMIN_SUSPENDED: ["warning", "A Status administrator was suspended"],
+  STATUS_ADMIN_NAME_CHANGED: ["info", "A Status administrator changed their name"],
 } as const
 
 export const STATUS_SECURITY_EVENT_CODES = Object.freeze(Object.keys(SECURITY_EVENTS))
@@ -547,6 +548,43 @@ export class AuthService {
   validateSessionKind(sessionToken: string | undefined): "password" | "recovery" | null {
     if (!sessionToken || sessionToken.length < 32 || sessionToken.length > 256) return null
     return this.db.statusAdminSessionPrincipal(sha256(sessionToken), this.now())?.kind ?? null
+  }
+
+  /** The signed-in administrator's saved light or dark and colours, if any. */
+  displayFor(sessionToken: string | undefined): { theme: string | null; palette: string | null; name: string } | null {
+    if (!sessionToken || sessionToken.length < 32 || sessionToken.length > 256) return null
+    return this.db.statusAdminDisplayForSession(sha256(sessionToken), this.now())
+  }
+
+  /** The signed-in administrator's name, or null when the session is not valid. */
+  nameFor(sessionToken: string | undefined): string | null {
+    if (!sessionToken || sessionToken.length < 32 || sessionToken.length > 256) return null
+    return this.db.statusAdminSessionPrincipal(sha256(sessionToken), this.now())?.displayName ?? null
+  }
+
+  /**
+   * The signed-in administrator changes their own name (1.23): the first one is created as "Initial chief IT
+   * administrator". The same rules as a name given at creation; the change is a security event.
+   */
+  renameSelf(sessionToken: string | undefined, nameInput: string): "saved" | "unchanged" | "invalid" | "signed-out" {
+    if (!sessionToken || sessionToken.length < 32 || sessionToken.length > 256) return "signed-out"
+    const principal = this.db.statusAdminSessionPrincipal(sha256(sessionToken), this.now())
+    if (!principal) return "signed-out"
+    const name = nameInput.normalize("NFC").trim().replace(/\s+/gu, " ")
+    if (name.length < 1 || name.length > 160 || /[\p{Cc}\p{Cf}]/u.test(name)) return "invalid"
+    if (name === principal.displayName) return "unchanged"
+    this.db.setStatusAdminDisplayName(principal.adminId, name, this.now())
+    this.recordSecurityEvent("STATUS_ADMIN_NAME_CHANGED")
+    return "saved"
+  }
+
+  /** Saves light or dark and colours on the signed-in administrator's profile. */
+  saveDisplay(sessionToken: string | undefined, theme: string, palette: string): boolean {
+    if (!sessionToken || sessionToken.length < 32 || sessionToken.length > 256) return false
+    const principal = this.db.statusAdminSessionPrincipal(sha256(sessionToken), this.now())
+    if (!principal) return false
+    this.db.setStatusAdminDisplay(principal.adminId, theme, palette, this.now())
+    return true
   }
 
   async reauthenticatePassword(sessionToken: string | undefined, password: string): Promise<void> {

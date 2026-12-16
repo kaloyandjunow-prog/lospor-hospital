@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { convertLabValue, isConfidentConversion } from "./lab-unit-conversion"
+import { convertLabBound, convertLabValue, isConfidentConversion } from "./lab-unit-conversion"
 
 /**
  * These cases exist because the previous implementation inferred the source unit
@@ -213,16 +213,47 @@ describe("units an EHR actually sends", () => {
     })
   })
 
-  describe("what it still refuses to do", () => {
-    it("will not convert HbA1c between NGSP and IFCC", () => {
-      // Affine, not a factor: IFCC = (NGSP − 2.15) × 10.929. A Rule cannot say
-      // that, and forcing one would be wrong across the whole range.
-      expect(at("HbA1c", "53", "mmol/mol").status).toBe("unknown-unit")
+  describe("conversions added in 10.16", () => {
+    it("converts HbA1c from IFCC mmol/mol to NGSP % with the master equation", () => {
+      // Affine, not a factor. 48 mmol/mol is the 6.5 % diagnostic line and
+      // 53 mmol/mol is the usual 7 % target; a bare factor would miss both.
+      expect(at("HbA1c", "48", "mmol/mol")).toMatchObject({ status: "converted", value: 6.54, unit: "%", offset: 2.152 })
+      expect(at("HbA1c", "53", "mmol/mol")).toMatchObject({ value: 7 })
     })
 
-    it("will not convert a D-dimer, where FEU and DDU differ about twofold", () => {
+    it("puts an IFCC reference bound on the same affine scale as the value", () => {
+      const conversion = at("HbA1c", "60", "mmol/mol")
+      expect(convertLabBound(48, conversion)).toBe(6.54)
+      // A pure factor conversion still has no offset.
+      expect(convertLabBound(12, at("Haemoglobin (Hb)", "8.9", "g/dL"))).toBe(120)
+    })
+
+    it("converts a D-dimer only when the report prints FEU", () => {
+      expect(at("D-dimer", "500", "µg/L FEU")).toMatchObject({ status: "converted", value: 0.5, unit: "mg/L FEU" })
+      expect(at("D-dimer", "850", "ng/mL FEU")).toMatchObject({ value: 0.85 })
+      expect(at("D-dimer", "0.5", "µg/mL FEU")).toMatchObject({ value: 0.5 })
+    })
+
+    it("converts enzymes reported in µkat/L", () => {
+      expect(at("ALT (SGPT)", "0.5", "µkat/L")).toMatchObject({ status: "converted", value: 30, unit: "U/L" })
+      expect(at("CK (Creatine kinase)", "3.2", "ukat/L")).toMatchObject({ value: 192 })
+    })
+  })
+
+  describe("what it still refuses to do", () => {
+    it("will not convert a D-dimer without FEU, where FEU and DDU differ about twofold", () => {
       // And the distinction is frequently not in the unit string at all.
       expect(at("D-dimer", "0.5", "ug/mL").status).toBe("unknown-unit")
+      expect(at("D-dimer", "500", "ng/mL").status).toBe("unknown-unit")
+      expect(at("D-dimer", "250", "ng/mL DDU").status).toBe("unknown-unit")
+    })
+
+    it("does not file a count or a Quick % under the percentage or seconds test", () => {
+      expect(at("Neutrophils", "4.2", "10^9/L").status).toBe("unknown-unit")
+      expect(at("Neutrophils (absolute)", "4.2", "10^9/L").status).toBe("already-canonical")
+      expect(at("Neutrophils (absolute)", "4.2", "K/uL").status).toBe("converted")
+      expect(at("PT (Prothrombin time)", "85", "%").status).toBe("unknown-unit")
+      expect(at("Prothrombin activity (Quick)", "85", "%").status).toBe("already-canonical")
     })
 
     it("still refuses a unit nobody listed", () => {

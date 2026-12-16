@@ -282,7 +282,7 @@ describe("Status account workflows", () => {
     expect(response.status).toBe(201)
     expect(response.headers.get("cache-control")).toContain("no-store")
     expect(body).toContain(SECRET.replaceAll("&", "&amp;"))
-    expect(body).toContain("показва само веднъж")
+    expect(body).toContain("Показва се само веднъж")
     expect(accountControl.create).toHaveBeenCalledWith(expect.objectContaining({
       username: "New.Doctor1",
       email: "new.doctor@example.test",
@@ -378,7 +378,7 @@ describe("Status account workflows", () => {
       body: new URLSearchParams({ role: "MEMBER", reason: "A mistaken request", currentPassword: "Initial password phrase1!" }),
     })
     expect(response.status).toBe(409)
-    expect(await response.text()).toContain("Профилът на сестра остава сестра или старша сестра")
+    expect(await response.text()).toContain("Профилът на сестра остава профил на сестра или старша сестра")
   })
 
   it("refuses a role that is not one of the five", async () => {
@@ -419,7 +419,7 @@ describe("Status account workflows", () => {
     const cookie = await recoveryCookie(app, auth)
     const page = await app.request("/status/accounts", { headers: { cookie } })
     expect(page.status).toBe(403)
-    expect(await page.text()).toContain("Сесия с токен за възстановяване")
+    expect(await page.text()).toContain("сесия за възстановяване от конзолата")
 
     const mutation = await app.request("/status/accounts/user-1/recovery", {
       method: "POST",

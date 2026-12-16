@@ -13,5 +13,5 @@
   "src/app/(app)/admin/page.tsx": 290,
   "src/components/forms/PostopForm.tsx": 449,
   "src/app/(app)/clinical-rules/page.test.tsx": 471,
-  "src/components/LabResults.tsx": 364
+  "src/components/LabResults.tsx": 337
 }

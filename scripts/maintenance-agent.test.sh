@@ -30,7 +30,7 @@ private="$home/.data/update-private"
 mkdir -p "$scripts" "$work/zoneinfo/Europe"
 : > "$work/zoneinfo/Europe/Sofia"
 for name in installed-release-state.sh operator-locale.sh update-pipeline-lib.sh terminology-agent-lib.sh \
-    site-config.sh secrets-escrow-lib.sh maintenance-agent-lib.sh update-agent-loop.sh; do
+    site-config.sh secrets-escrow-lib.sh maintenance-agent-lib.sh auto-update-lib.sh update-agent-loop.sh; do
   cp "$root/scripts/$name" "$scripts/$name"
 done
 for name in check-for-update.sh terminology-host-operation.sh; do printf '#!/bin/sh\nexit 0\n' > "$scripts/$name"; done

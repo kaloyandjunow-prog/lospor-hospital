@@ -115,12 +115,12 @@ describe("the go-live page", () => {
     const next = body.slice(body.indexOf("Next step"), body.indexOf("1. Reach the appliance safely"))
     expect(next).toContain("All appliance services are healthy")
     expect(next).toContain("sudo losporctl status")
-    for (const stage of ["1. Reach the appliance safely", "2. Protect the data", "3. Keep it maintained", "4. Clinical content", "5. Accepted by people"]) {
+    for (const stage of ["1. Reach the appliance safely", "2. Protect the data", "3. Maintenance", "4. Clinical content", "5. Accepted by people"]) {
       expect(body).toContain(stage)
     }
     // A Status page for what Status does, a command for what it deliberately cannot.
-    expect(body).toContain('href="/status/maintenance#maintenance-offhost"')
-    expect(body).toContain('href="/status/maintenance#maintenance-escrow"')
+    expect(body).toContain('href="/status/maintenance/backups#maintenance-offhost"')
+    expect(body).toContain('href="/status/maintenance/escrow"')
     expect(body).toContain("sudo losporctl config certificate operator FULLCHAIN KEY CA")
     expect(body).toContain("Clinical lead")
     expect(body.indexOf("2. Protect the data")).toBeLessThan(body.indexOf("4. Clinical content"))

@@ -7,7 +7,7 @@ const EXPECTED = Object.freeze({
   node: "node:24-alpine3.24",
   nginx: "nginx:1.30.7-alpine",
   postgres: "postgres:17.12-trixie",
-  caddyBuilder: "golang:1.26.11-alpine3.24",
+  caddyBuilder: "golang:1.26.12-alpine3.24",
   caddyRuntime: "caddy:2.11.9-alpine",
   curl: "curlimages/curl:8.23.0",
   trivy: "aquasec/trivy:0.77.0",
