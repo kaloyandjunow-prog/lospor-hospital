@@ -63,6 +63,17 @@ describe("buildLoadedIntraopCaseState", () => {
     })
   })
 
+  it("carries the hospital's patient line (ИЗ № and the ЕГН's first six digits) to the header, and nothing malformed", () => {
+    const at = new Date("2026-07-24T10:00:00.000Z")
+    const shown = { ...caseWithKeyEvents({ log: [] }), patientDisplay: { admissionNumber: "1234/2026", egnPrefix: "800101" } }
+    expect(buildLoadedIntraopCaseState(shown, [], [], [], [], at).caseInfo.patientDisplay)
+      .toEqual({ admissionNumber: "1234/2026", egnPrefix: "800101" })
+    // The switch off, or the cloud: the API sends none, and none is shown.
+    expect(buildLoadedIntraopCaseState(caseWithKeyEvents({ log: [] }), [], [], [], [], at).caseInfo.patientDisplay).toBeNull()
+    const full = { ...caseWithKeyEvents({ log: [] }), patientDisplay: { admissionNumber: null, egnPrefix: "8001011234" } }
+    expect(buildLoadedIntraopCaseState(full, [], [], [], [], at).caseInfo.patientDisplay).toBeNull()
+  })
+
   it("uses startedAt as the chart anchor in the persisted timezone", () => {
     const data = caseWithKeyEvents({
       log: [{

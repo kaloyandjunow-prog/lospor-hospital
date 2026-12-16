@@ -1,4 +1,5 @@
 import { rebuildActiveState } from "@/lib/intraop-active-state"
+import { readPatientDisplay } from "@/lib/patient-reference"
 import { parseComplications } from "@/lib/intraop-complications"
 import type { MonitoringOption } from "@/lib/intraop-option-mappers"
 import {
@@ -103,6 +104,8 @@ export function buildLoadedIntraopCaseState(
       caseCode: data.caseCode ?? "",
       // The operating theatre (10.0.0), when the case has one.
       theatre: data.theatre?.name ?? null,
+      // Hospital: the ИЗ № and the ЕГН's first six digits, while the site shows them (Status switch, on by default).
+      patientDisplay: readPatientDisplay((data as { patientDisplay?: unknown }).patientDisplay),
       procedure: data.preop?.plannedProcedure || undefined,
       // Not yet known (10.0.0): the screen names it in the reader's language.
       procedureUndetermined: data.preop?.procedureUndetermined === true,

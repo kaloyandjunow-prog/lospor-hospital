@@ -27,7 +27,7 @@ import { useFluidEntry, fluidConflictCheck } from "@/lib/use-fluid-entry"
 import { useInfusionEntry } from "@/lib/use-infusion-entry"
 import { useDrugEntry } from "@/lib/use-drug-entry"
 import { BOLUS_SCENARIOS, INFUSION_SCENARIOS } from "@lospor/core"
-import { plannedProcedureLabel } from "@lospor/core/procedure-codes"
+import { plannedProcedureLabel } from "@lospor/core/procedure-codes"; import { patientDisplayLine } from "@/lib/patient-reference"
 import { useVitalsEntry } from "@/lib/use-vitals-entry"
 import { COMPLICATION_ITEMS } from "@/lib/intraop-static-options"
 import { applyIntraopChartChange } from "@/lib/apply-intraop-chart-change"
@@ -140,7 +140,7 @@ export default function IntraopLiveScreen() {
 
   const [caseInfo, setCaseInfo] = useState<{
     caseCode: string; procedure?: string; procedureUndetermined?: boolean; diagnosis?: string; techniques?: string[]
-    status?: string; finalizedAt?: string | null; theatre?: string | null
+    status?: string; finalizedAt?: string | null; theatre?: string | null; patientDisplay?: import("@/lib/patient-reference").PatientDisplay | null
   } | null>(null)
 
   const [log,             setLog]             = useState<LogEvent[]>([])
@@ -516,7 +516,7 @@ export default function IntraopLiveScreen() {
             techniquesLabel: caseInfo?.techniques?.map(techniqueLabel).join(" · ") ?? tc("anaesthesiaLabel"),
             procedure: (caseInfo?.procedureUndetermined ? plannedProcedureLabel({ procedureUndetermined: true }, language) : null) ?? caseInfo?.procedure ?? "–",
             diagnosis: caseInfo?.diagnosis,
-            theatre: caseInfo?.theatre,
+            theatre: caseInfo?.theatre, patientLine: patientDisplayLine(caseInfo?.patientDisplay, language),
             timeStr,
             started: !!startRef.current,
             elapsedMs,
