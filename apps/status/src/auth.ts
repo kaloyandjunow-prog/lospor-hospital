@@ -549,6 +549,21 @@ export class AuthService {
     return this.db.statusAdminSessionPrincipal(sha256(sessionToken), this.now())?.kind ?? null
   }
 
+  /** The signed-in administrator's saved light or dark and colours, if any. */
+  displayFor(sessionToken: string | undefined): { theme: string; palette: string } | null {
+    if (!sessionToken || sessionToken.length < 32 || sessionToken.length > 256) return null
+    return this.db.statusAdminDisplayForSession(sha256(sessionToken), this.now())
+  }
+
+  /** Saves light or dark and colours on the signed-in administrator's profile. */
+  saveDisplay(sessionToken: string | undefined, theme: string, palette: string): boolean {
+    if (!sessionToken || sessionToken.length < 32 || sessionToken.length > 256) return false
+    const principal = this.db.statusAdminSessionPrincipal(sha256(sessionToken), this.now())
+    if (!principal) return false
+    this.db.setStatusAdminDisplay(principal.adminId, theme, palette, this.now())
+    return true
+  }
+
   async reauthenticatePassword(sessionToken: string | undefined, password: string): Promise<void> {
     if (!sessionToken || sessionToken.length < 32 || sessionToken.length > 256
       || password.length < 1 || password.length > 256) {

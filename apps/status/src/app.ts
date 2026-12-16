@@ -488,12 +488,17 @@ export function createStatusApp({
     securityHeaders(context.res)
   })
 
-  app.use("/status/*", (context, next) => withUi({
-    skin: DEFAULT_SKIN,
-    theme: parseTheme(getCookie(context, THEME_COOKIE_NAME)) ?? "system",
-    palette: parsePalette(getCookie(context, PALETTE_COOKIE_NAME)) ?? DEFAULT_PALETTE,
-    path: pagePath(new URL(context.req.url)),
-  }, next))
+  // Light or dark and colours follow the signed-in administrator's profile
+  // (1.23); before sign-in, or for one who never saved them, the browser's.
+  app.use("/status/*", (context, next) => {
+    const profile = auth.displayFor(getCookie(context, COOKIE_NAME))
+    return withUi({
+      skin: DEFAULT_SKIN,
+      theme: parseTheme(profile?.theme) ?? parseTheme(getCookie(context, THEME_COOKIE_NAME)) ?? "system",
+      palette: parsePalette(profile?.palette) ?? parsePalette(getCookie(context, PALETTE_COOKIE_NAME)) ?? DEFAULT_PALETTE,
+      path: pagePath(new URL(context.req.url)),
+    }, next)
+  })
 
   app.get("/internal/health/live", context => {
     try {
@@ -769,6 +774,8 @@ export function createStatusApp({
     if (!theme || !palette || !selectedLocale) return context.text(localize(locale, "Invalid request", "Невалидна заявка"), 400)
     const cookie = { path: "/status", httpOnly: true, secure: secureRequest(context), sameSite: "Strict" as const, maxAge: 365 * 24 * 60 * 60 }
     deleteCookie(context, SKIN_COOKIE_NAME, { path: "/status", secure: secureRequest(context) })
+    auth.saveDisplay(getCookie(context, COOKIE_NAME), theme, palette)
+    // Kept in the browser as well, for the sign-in page.
     setCookie(context, THEME_COOKIE_NAME, theme, cookie)
     setCookie(context, PALETTE_COOKIE_NAME, palette, cookie)
     setCookie(context, LOCALE_COOKIE_NAME, selectedLocale, cookie)

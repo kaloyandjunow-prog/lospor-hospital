@@ -35,19 +35,19 @@ afterEach(() => {
   while (directories.length) rmSync(directories.pop()!, { recursive: true, force: true })
 })
 
-function setup() {
+function setup(clock: () => number = () => NOW) {
   const workspace = mkdtempSync(join(tmpdir(), "lospor-status-skins-"))
   directories.push(workspace)
   const dirs = ["state", "signals", "requests"].map(name => join(workspace, name))
   for (const directory of dirs) mkdirSync(directory, { recursive: true })
   const db = new StatusDatabase(":memory:")
   databases.push(db)
-  const auth = new AuthService(db, Buffer.alloc(32, 7), 4, () => NOW)
+  const auth = new AuthService(db, Buffer.alloc(32, 7), 4, clock)
   const config = {
     defaultLocale: "en", basePath: "/status", eventTokens: new Map(),
     updateStateDir: dirs[0], signalsDir: dirs[1], updateRequestsDir: dirs[2], rateLimitKey: Buffer.alloc(32, 7),
   } as unknown as StatusConfig
-  return { app: createStatusApp({ db, auth, config, now: () => NOW }), auth, db }
+  return { app: createStatusApp({ db, auth, config, now: clock }), auth, db }
 }
 
 const headers = (extra: Record<string, string> = {}) => ({ origin: "https://hospital.test", host: "hospital.test", "x-forwarded-proto": "https", ...extra })
@@ -194,7 +194,7 @@ describe("the overview and services pages", () => {
     expect(subtitle(await page("/status/"))).toBeUndefined()
     expect(subtitle(await page("/status/", "; lospor_status_locale=bg"))).toBeUndefined()
     expect(subtitle(await page("/status/accounts"))).toBeUndefined()
-    expect(subtitle(await page("/status/preferences"))).toContain("Kept in this browser only.")
+    expect(subtitle(await page("/status/preferences"))).toContain("Light or dark and colours follow the profile; the language applies in this browser.")
     expect(await page("/status/configure")).toContain("Everyone who signs in to LOSPOR, and the Status administrators.")
   })
 
@@ -315,5 +315,54 @@ describe("colour palettes (1.23)", () => {
     expect((await post("theme=dark&palette=crimson&locale=bg")).status).toBe(400)
     const unknown = await (await app.request("/status/terminology", { headers: headers({ cookie: `${cookie}; lospor_status_palette=crimson` }) })).text()
     expect(unknown).not.toContain("data-palette")
+  })
+})
+
+describe("light or dark and colours follow the profile (1.23)", () => {
+  const save = (app: ReturnType<typeof setup>["app"], cookie: string, body: string) =>
+    app.request("/status/preferences", { method: "POST", headers: headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), body })
+  const open = async (app: ReturnType<typeof setup>["app"], cookie: string) =>
+    (await app.request("/status/terminology", { headers: headers({ cookie }) })).text()
+
+  it("draws the profile's choice in a browser that holds none, or another", async () => {
+    const { app, auth } = setup()
+    const first = await signIn(auth)
+    expect((await save(app, first, "theme=dark&palette=plum&locale=en")).status).toBe(303)
+    // Another computer: a new session of the same administrator (a console
+    // recovery sign-in here), with no display cookies.
+    const recovery = await auth.loginWithRecoveryToken({ recoveryToken: auth.createRecoveryToken().token, clientAddress: "127.0.0.2" })
+    const second = `lospor_status_session=${recovery.sessionToken}`
+    const elsewhere = await open(app, second)
+    expect(elsewhere).toContain('data-palette="plum"')
+    expect(elsewhere).toContain('data-theme="dark"')
+    // The profile outranks whatever that browser last held.
+    const stale = await open(app, `${second}; lospor_status_palette=teal; lospor_status_theme=light`)
+    expect(stale).toContain('data-palette="plum"')
+    expect(stale).toContain('data-theme="dark"')
+  })
+
+  it("keeps the browser's choice for an administrator who never saved one, and on the sign-in page", async () => {
+    const { app, auth } = setup()
+    const cookie = await signIn(auth)
+    expect(await open(app, `${cookie}; lospor_status_palette=teal`)).toContain('data-palette="teal"')
+    const login = await (await app.request("/status/", { headers: headers({ cookie: "lospor_status_palette=ocean" }) })).text()
+    expect(login).toContain('data-palette="ocean"')
+  })
+
+  it("does not keep a session alive by reading the profile", async () => {
+    let now = NOW
+    const { app, auth } = setup(() => now)
+    const cookie = await signIn(auth)
+    await save(app, cookie, "theme=dark&palette=plum&locale=en")
+    // The clock script and other assets ask for the profile's colours; that is
+    // not activity, so 35 quiet minutes still end the session.
+    for (const minutes of [10, 20, 30]) {
+      now = NOW + minutes * 60_000
+      await app.request("/status/clock.js", { headers: headers({ cookie }) })
+    }
+    now = NOW + 35 * 60_000
+    const page = await open(app, cookie)
+    expect(page).toContain("Sign in")
+    expect(page).not.toContain('data-palette="plum"')
   })
 })
