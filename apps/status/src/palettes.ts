@@ -26,6 +26,8 @@ type PaletteSpec = {
   accentDark: string
   /** Pure black behind the dark theme. */
   black?: boolean
+  /** Black or white backgrounds, darker grey text and firmer lines. */
+  strong?: boolean
 }
 
 export const PALETTES: Record<StatusPalette, PaletteSpec> = {
@@ -44,7 +46,7 @@ export const PALETTES: Record<StatusPalette, PaletteSpec> = {
   "stone": { en: "Stone", bg: "Камък", hue: 30, sat: 8, accentLight: "#57534e", accentDark: "#e7e5e4" },
   "chart-paper": { en: "Chart paper", bg: "Хартия", hue: 40, sat: 30, accentLight: "#2b4a7a", accentDark: "#9fb8e0" },
   "midnight": { en: "Midnight", bg: "Полунощ", hue: 220, sat: 10, accentLight: "#2457d6", accentDark: "#60a5fa", black: true },
-  "high-contrast": { en: "High contrast", bg: "Висок контраст", hue: 0, sat: 0, accentLight: "#000000", accentDark: "#ffffff" },
+  "high-contrast": { en: "High contrast", bg: "Висок контраст", hue: 0, sat: 0, accentLight: "#000000", accentDark: "#ffffff", black: true, strong: true },
 }
 
 export function parsePalette(value: unknown): StatusPalette | null {
@@ -84,21 +86,21 @@ export type PaletteTokens = Record<string, string>
 
 /** The colour tokens a palette sets, light and dark. */
 export function paletteTokens(id: StatusPalette): { light: PaletteTokens; dark: PaletteTokens } {
-  const { hue, sat, accentLight, accentDark, black } = PALETTES[id]
+  const { hue, sat, accentLight, accentDark, black, strong } = PALETTES[id]
   const grey = (light: number, cap = sat) => hslHex(hue, Math.min(sat, cap), light)
   const lightCard = "#ffffff"
   const darkPaper = black ? "#000000" : grey(5)
   const darkCard = black ? "#0b0c0f" : grey(9)
   const light: PaletteTokens = {
-    "--ink": grey(13, 30), "--muted": grey(40, 12), "--line": grey(89), "--paper": grey(97), "--card": lightCard,
-    "--sunk": grey(95), "--off-s": grey(94), "--node": lightCard, "--wire": grey(80), "--field": grey(98), "--field-line": grey(84),
+    "--ink": strong ? "#000000" : grey(13, 30), "--muted": grey(strong ? 25 : 40, 12), "--line": grey(strong ? 55 : 89), "--paper": strong ? "#ffffff" : grey(97), "--card": lightCard,
+    "--sunk": grey(95), "--off-s": grey(94), "--node": lightCard, "--wire": grey(80), "--field": grey(98), "--field-line": grey(strong ? 45 : 84),
     "--day-off": grey(89), "--accent": accentLight, "--info": accentLight, "--accent-fg": "#ffffff",
     "--btn-bg": accentLight, "--btn-fg": "#ffffff", "--glow": mixHex(accentLight, lightCard, 0.11),
   }
   const dark: PaletteTokens = {
-    "--ink": grey(93, 30), "--muted": grey(64, 12), "--line": grey(black ? 14 : 18), "--paper": darkPaper, "--card": darkCard,
+    "--ink": strong ? "#ffffff" : grey(93, 30), "--muted": grey(strong ? 80 : 64, 12), "--line": grey(strong ? 45 : black ? 14 : 18), "--paper": darkPaper, "--card": darkCard,
     "--sunk": black ? "#050506" : grey(7), "--off-s": grey(black ? 8 : 12), "--node": black ? "#101114" : grey(12),
-    "--wire": grey(black ? 22 : 25), "--field": grey(black ? 4 : 7), "--field-line": grey(26), "--day-off": grey(black ? 14 : 18),
+    "--wire": grey(black ? 22 : 25), "--field": grey(black ? 4 : 7), "--field-line": grey(strong ? 55 : 26), "--day-off": grey(black ? 14 : 18),
     "--accent": accentDark, "--info": accentDark, "--accent-fg": darkPaper,
     "--btn-bg": accentDark, "--btn-fg": darkPaper, "--glow": mixHex(accentDark, darkCard, 0.16),
   }
