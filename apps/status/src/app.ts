@@ -17,6 +17,7 @@ import {
 } from "./signals.js"
 import type { MaintenanceView, MedicationSearch, ReleaseView } from "./ui.js"
 import { PERIOP_LOGO_PNG } from "./brand.js"
+import { DEFAULT_PALETTE, parsePalette } from "./palettes.js"
 import { DEFAULT_SKIN, NAV_PATHS, STATUS_UI_SCRIPT, parseRange, parseTheme, ui, withUi } from "./ui-shell.js"
 import {
   CLOCK_SCRIPT,
@@ -147,6 +148,7 @@ const LOCALE_COOKIE_NAME = "lospor_status_locale"
 // Held a layout choice until 1.23, when Status kept one layout. Cleared on the next save of Display settings.
 const SKIN_COOKIE_NAME = "lospor_status_skin"
 const THEME_COOKIE_NAME = "lospor_status_theme"
+const PALETTE_COOKIE_NAME = "lospor_status_palette"
 const NO_STORE = "private, no-store, max-age=0"
 const STATUS_ADMIN_FRAGMENT_SCRIPT = `(() => {
   const fragment = location.hash.startsWith("#") ? location.hash.slice(1) : "";
@@ -489,6 +491,7 @@ export function createStatusApp({
   app.use("/status/*", (context, next) => withUi({
     skin: DEFAULT_SKIN,
     theme: parseTheme(getCookie(context, THEME_COOKIE_NAME)) ?? "system",
+    palette: parsePalette(getCookie(context, PALETTE_COOKIE_NAME)) ?? DEFAULT_PALETTE,
     path: pagePath(new URL(context.req.url)),
   }, next))
 
@@ -760,11 +763,14 @@ export function createStatusApp({
     const body = await context.req.parseBody().catch(() => ({}))
     const record = isRecord(body) ? body : {}
     const theme = parseTheme(record.theme)
+    // A form from before palettes (1.23) sends none: the default.
+    const palette = record.palette === undefined ? DEFAULT_PALETTE : parsePalette(record.palette)
     const selectedLocale = typeof record.locale === "string" && ["bg", "en"].includes(record.locale) ? statusLocale(record.locale) : null
-    if (!theme || !selectedLocale) return context.text(localize(locale, "Invalid request", "Невалидна заявка"), 400)
+    if (!theme || !palette || !selectedLocale) return context.text(localize(locale, "Invalid request", "Невалидна заявка"), 400)
     const cookie = { path: "/status", httpOnly: true, secure: secureRequest(context), sameSite: "Strict" as const, maxAge: 365 * 24 * 60 * 60 }
     deleteCookie(context, SKIN_COOKIE_NAME, { path: "/status", secure: secureRequest(context) })
     setCookie(context, THEME_COOKIE_NAME, theme, cookie)
+    setCookie(context, PALETTE_COOKIE_NAME, palette, cookie)
     setCookie(context, LOCALE_COOKIE_NAME, selectedLocale, cookie)
     return context.redirect("/status/preferences?saved=1", 303)
   })

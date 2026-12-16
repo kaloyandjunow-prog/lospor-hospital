@@ -6,6 +6,7 @@ import type { AttentionItem, AttentionLevel } from "./attention.js"
 import type { GoLiveView } from "./go-live.js"
 import { failedResearchExports } from "./snapshot.js"
 import { CENTRAL_WAIT_WARN_MS, EHR_QUIET_BAD_MS, EHR_QUIET_WARN_MS } from "./thresholds.js"
+import { DEFAULT_PALETTE, PALETTES, STATUS_PALETTES, type StatusPalette } from "./palettes.js"
 
 /**
  * Layout, theme and navigation for Status.
@@ -24,7 +25,7 @@ export const STATUS_THEMES = ["system", "light", "dark"] as const
 export type StatusTheme = typeof STATUS_THEMES[number]
 export type StatusAudience = "password" | "recovery"
 
-export type UiContext = { skin: StatusSkin; theme: StatusTheme; path: string }
+export type UiContext = { skin: StatusSkin; theme: StatusTheme; palette?: StatusPalette; path: string }
 
 const store = new AsyncLocalStorage<UiContext>()
 
@@ -35,7 +36,7 @@ export function withUi<T>(context: UiContext, run: () => T): T {
 
 /** The display choices of the request being rendered (defaults outside a request). */
 export function ui(): UiContext {
-  return store.getStore() ?? { skin: DEFAULT_SKIN, theme: "system", path: "/status/" }
+  return store.getStore() ?? { skin: DEFAULT_SKIN, theme: "system", palette: DEFAULT_PALETTE, path: "/status/" }
 }
 
 export function parseTheme(value: unknown): StatusTheme | null {
@@ -146,7 +147,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 ]
 
 export const EXTRA_PAGES: readonly NavItem[] = [
-  { id: "preferences", path: "/status/preferences", en: "Display settings", bg: "Настройки на изгледа", descEn: "Light or dark, and language. Kept in this browser.", descBg: "Светъл или тъмен режим и език. Пазят се в този браузър.", noteEn: "Kept in this browser only.", noteBg: "Пазят се само в този браузър.", kw: "theme тема dark тъмен light светъл", sections: [{ id: "pref-theme", en: "Light or dark", bg: "Тема" }, { id: "pref-language", en: "Language", bg: "Език" }, { id: "about-title", en: "About", bg: "За системата" }], audiences: BOTH },
+  { id: "preferences", path: "/status/preferences", en: "Display settings", bg: "Настройки на изгледа", descEn: "Light or dark, colours and language. Kept in this browser.", descBg: "Светъл или тъмен режим, цветове и език. Пазят се в този браузър.", noteEn: "Kept in this browser only.", noteBg: "Пазят се само в този браузър.", kw: "theme тема dark тъмен light светъл colour color palette цвят цветове палитра", sections: [{ id: "pref-theme", en: "Light or dark", bg: "Тема" }, { id: "pref-palette", en: "Colours", bg: "Цветове" }, { id: "pref-language", en: "Language", bg: "Език" }, { id: "about-title", en: "About", bg: "За системата" }], audiences: BOTH },
   { id: "search", path: "/status/search", en: "Search", bg: "Търсене", descEn: "Pages, sections and settings, by name.", descBg: "Страници, раздели и настройки по име.", audiences: BOTH },
   { id: "configure", path: "/status/configure", en: "Configure", bg: "Настройки", descEn: "Every setting, grouped by what it is for.", descBg: "Всички настройки, групирани по предназначение.", audiences: BOTH },
 ]
@@ -315,10 +316,10 @@ export function pruneSectionLinks(html: string): string {
   })
 }
 
-/** Attributes for <html>: the skin and, unless it follows the computer, the theme. */
+/** Attributes for <html>: the skin, the palette unless it is the default, and the theme unless it follows the computer. */
 export function htmlAttributes(): string {
-  const { skin, theme } = ui()
-  return ` data-skin="${skin}"${theme === "system" ? "" : ` data-theme="${theme}"`}`
+  const { skin, theme, palette = DEFAULT_PALETTE } = ui()
+  return ` data-skin="${skin}"${palette === DEFAULT_PALETTE ? "" : ` data-palette="${palette}"`}${theme === "system" ? "" : ` data-theme="${theme}"`}`
 }
 
 /** The page script: opens a search result, follows the side menu, and the search shortcut. Served as a file: Status allows no inline script. */
@@ -376,10 +377,16 @@ export function losporLogo(label: string): string {
 
 
 export function preferencesBody(locale: StatusLocale, saved: boolean): string {
-  const { theme } = ui()
+  const { theme, palette: chosen = DEFAULT_PALETTE } = ui()
+  const paletteChoice = (id: StatusPalette) => {
+    const spec = PALETTES[id]
+    const on = id === chosen
+    return `<label class="choice palette${on ? " on" : ""}"><input type="radio" name="palette" value="${id}"${on ? " checked" : ""}><span class="swatch" aria-hidden="true" style="--sw-light:${spec.accentLight};--sw-dark:${spec.accentDark}"></span><span><b>${escapeHtml(localize(locale, spec.en, spec.bg))}</b></span></label>`
+  }
   const themeText: Record<StatusTheme, [string, string]> = { system: ["Like this computer", "Като компютъра"], light: ["Light", "Светъл"], dark: ["Dark", "Тъмен"] }
   return `${saved ? `<div class="notice" role="status">${localize(locale, "Saved. These settings apply in this browser.", "Запазено. Настройките важат за този браузър.")}</div>` : ""}<form class="prefs" method="post" action="/status/preferences">
     <section class="section"><h2 id="pref-theme">${localize(locale, "Light or dark", "Тема")}</h2><div class="choices compact">${STATUS_THEMES.map(id => `<label class="choice${id === theme ? " on" : ""}"><input type="radio" name="theme" value="${id}"${id === theme ? " checked" : ""}><span><b>${escapeHtml(localize(locale, themeText[id][0], themeText[id][1]))}</b></span></label>`).join("")}</div></section>
+    <section class="section"><h2 id="pref-palette">${localize(locale, "Colours", "Цветове")}</h2><div class="choices compact">${STATUS_PALETTES.map(paletteChoice).join("")}</div></section>
     <section class="section"><h2 id="pref-language">${localize(locale, "Language", "Език")}</h2><div class="choices compact">${([["bg", "Български"], ["en", "English"]] as const).map(([id, name]) => `<label class="choice${id === locale ? " on" : ""}"><input type="radio" name="locale" value="${id}"${id === locale ? " checked" : ""}><span><b lang="${id}">${name}</b></span></label>`).join("")}</div></section>
     <button type="submit">${localize(locale, "Save", "Запазване")}</button></form>
     <section class="section about" aria-labelledby="about-title"><h2 id="about-title">${localize(locale, "About", "За системата")}</h2><div class="about-card">${losporLogo("LOSPOR — Large Open Source Perioperative Register")}<p>${localize(locale, "LOSPOR Hospital, the on-site appliance of the Large Open Source Perioperative Register. Open source under the AGPL-3.0 licence.", "LOSPOR Hospital — болничната система на Large Open Source Perioperative Register. Отворен код под лиценз AGPL-3.0.")}</p><div class="about-maker"><span>${localize(locale, "Made by", "Разработено от")}</span><a class="maker-badge" href="https://lospor.org" rel="noreferrer"><img src="/status/brand/periop-laboratories.png" alt="PeriOp Laboratories" width="96" height="32"></a></div></div></section>`
@@ -672,6 +679,8 @@ export const PREFS_STYLE = `
 .choice.on,.choice:has(input:checked){border-color:var(--accent,var(--info));box-shadow:0 0 0 1px var(--accent,var(--info))}
 .choice input{width:auto;margin:.2rem 0 0;flex:none}
 .choice small{display:block;color:var(--muted);font-size:.875rem}
+.choice.palette{align-items:center}
+.swatch{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:linear-gradient(135deg,var(--sw-light) 50%,var(--sw-dark) 50%)}
 .about-card{display:grid;gap:.8rem;justify-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;max-width:640px}
 .about-card p{margin:0;color:var(--muted);font-size:.94rem}
 .lospor-logo{display:block;width:min(320px,100%);height:auto;color:var(--ink)}

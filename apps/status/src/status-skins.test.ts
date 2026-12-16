@@ -9,6 +9,7 @@ import { StatusDatabase } from "./db.js"
 import { totpCode } from "./mfa.js"
 import { renderTerminology, type TerminologyView } from "./ui.js"
 import { NAV_GROUPS, NAV_PATHS, attentionHref, currentItem, withUi } from "./ui-shell.js"
+import { STATUS_PALETTES, contrast, paletteStyle, paletteTokens } from "./palettes.js"
 
 // A save answers on the form's own address, which is not a page; the menus
 // take the nearest page above it (1.11.0).
@@ -262,5 +263,57 @@ describe("the page script", () => {
     const script = await response.text()
     expect(script).toContain("site-search")
     expect(script).not.toContain("status-index-search")
+  })
+})
+
+describe("colour palettes (1.23)", () => {
+  it("keeps every palette readable, light and dark", () => {
+    const status = { light: ["#13875a", "#b86e00", "#cd2f3c"], dark: ["#3ddc97", "#ffb547", "#ff6b78"] }
+    for (const id of STATUS_PALETTES) {
+      const tokens = paletteTokens(id)
+      for (const mode of ["light", "dark"] as const) {
+        const t = tokens[mode]
+        const where = `${id} ${mode}`
+        expect(contrast(t["--accent"]!, t["--card"]!), `${where}: accent text`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(t["--accent"]!, t["--glow"]!), `${where}: open menu item`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(t["--btn-fg"]!, t["--btn-bg"]!), `${where}: button`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(t["--ink"]!, t["--paper"]!), `${where}: text`).toBeGreaterThanOrEqual(7)
+        expect(contrast(t["--muted"]!, t["--card"]!), `${where}: grey text`).toBeGreaterThanOrEqual(4.5)
+        // The clinical colours are the same in every palette and must stay readable on its cards.
+        for (const colour of status[mode]) expect(contrast(colour, t["--card"]!), `${where}: ${colour}`).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it("adds no rules for Blue, the palette Status always had", () => {
+    expect(paletteStyle("blue")).toBe("")
+    expect(render()).not.toContain("data-palette")
+  })
+
+  it("offers all sixteen, saves the choice in this browser and draws it", async () => {
+    const { app, auth } = setup()
+    const cookie = await signIn(auth)
+    const settings = await (await app.request("/status/preferences", { headers: headers({ cookie }) })).text()
+    for (const id of STATUS_PALETTES) expect(settings).toContain(`name="palette" value="${id}"`)
+    expect(settings).toMatch(/value="blue" checked/)
+    const saved = await app.request("/status/preferences", { method: "POST", headers: headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), body: "theme=system&palette=teal&locale=en" })
+    expect(saved.status).toBe(303)
+    expect(saved.headers.get("set-cookie")).toContain("lospor_status_palette=teal")
+    const page = await (await app.request("/status/terminology", { headers: headers({ cookie: `${cookie}; lospor_status_palette=teal` }) })).text()
+    expect(page).toContain('data-palette="teal"')
+    expect(page).toContain(':root[data-skin][data-palette="teal"]{')
+    expect(page).toMatch(/value="teal" checked|data-palette="teal"/)
+  })
+
+  it("treats a missing palette as Blue and refuses an unknown one", async () => {
+    const { app, auth } = setup()
+    const cookie = await signIn(auth)
+    const post = (body: string) => app.request("/status/preferences", { method: "POST", headers: headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), body })
+    const old = await post("theme=dark&locale=bg")
+    expect(old.status).toBe(303)
+    expect(old.headers.get("set-cookie")).toContain("lospor_status_palette=blue")
+    expect((await post("theme=dark&palette=crimson&locale=bg")).status).toBe(400)
+    const unknown = await (await app.request("/status/terminology", { headers: headers({ cookie: `${cookie}; lospor_status_palette=crimson` }) })).text()
+    expect(unknown).not.toContain("data-palette")
   })
 })
