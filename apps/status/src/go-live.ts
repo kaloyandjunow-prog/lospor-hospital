@@ -214,7 +214,7 @@ export const GO_LIVE_GUIDE: readonly ({ id: string } & GoLiveGuide)[] = [
   {
     id: "terminology", stage: "content", owner: "hospital-it",
     whyEn: "Optional. This release already carries ICD-10 with Bulgarian names, procedures, the drug list, English diagnosis synonyms and their research numbers. An Athena package is needed only for a newer vocabulary release; its folder goes on the server first.",
-    whyBg: "По избор. Тази версия вече съдържа МКБ-10 с български наименования, процедури, лекарства и изследвания. Пакет от Athena е нужен само за по-нова версия; папката му се поставя първо на сървъра.",
+    whyBg: "По избор. Тази версия вече съдържа МКБ-10 с български наименования, процедури, медикаменти и изследвания. Пакет от Athena е нужен само за по-нова версия; папката му се поставя първо на сървъра.",
     action: { kind: "link", href: "/status/terminology#term-actions", en: "Import a package", bg: "Импортирайте пакет" },
   },
   {

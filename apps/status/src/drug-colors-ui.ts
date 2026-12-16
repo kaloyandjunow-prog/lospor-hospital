@@ -114,15 +114,15 @@ function matches(text: string | null | undefined, query: string): boolean {
 /** Hospital control · Drug colours. */
 export function renderDrugColorsPage(view: DrugColorsView | null | undefined, locale: StatusLocale, query: DrugColorsQuery = {}): string {
   const intro = `<p>${localize(locale,
-    "The colour of each drug on the intraoperative chart and its menus, on the web and the phone. A drug takes its group's colour unless it has its own; bolus and infusion share it. Colours are not stored in cases: every case, earlier ones too, is drawn in the colours set here.",
-    "Цветът на всяко лекарство в интраоперативната карта и менютата ѝ, в уеб и на телефона. Лекарството взема цвета на групата си, освен ако няма собствен; болусът и инфузията са с един цвят. Цветът не се записва в случая: всички случаи, и по-старите, се показват с цветовете, зададени тук.")}</p>`
+    "Drug colours on the intraoperative chart, on web and phone. A drug takes its group's colour unless it has its own. Colours apply to all cases, earlier ones too.",
+    "Цветовете на медикаментите в интраоперативната карта, в уеб и на телефона. Медикаментът взема цвета на групата си, ако няма собствен. Цветовете важат за всички случаи, и за по-старите.")}</p>`
   if (!view) {
     return `<div class="component" id="drug-colors">${intro}<div class="empty">${localize(locale, "This API does not offer the drug colours yet.", "Не е налично в тази версия.")}</div></div>`
   }
   const q = (query.q ?? "").trim().slice(0, 100)
   const needle = q.toLocaleLowerCase("bg")
   const target = targetFromQuery(view, query.edit)
-  const search = `<form class="dc-search" method="get" action="${DRUG_COLORS_PATH}" role="search"><label>${localize(locale, "Search a drug or a group", "Търсене на лекарство или група")}<input type="search" name="q" value="${escapeHtml(q)}" maxlength="100" autocomplete="off"></label><button type="submit">${localize(locale, "Search", "Търсене")}</button>${q ? ` <a href="${DRUG_COLORS_PATH}">${localize(locale, "Show all", "Всички")}</a>` : ""}</form>`
+  const search = `<form class="dc-search" method="get" action="${DRUG_COLORS_PATH}" role="search"><label>${localize(locale, "Search a drug or a group", "Търсене на медикамент или група")}<input type="search" name="q" value="${escapeHtml(q)}" maxlength="100" autocomplete="off"></label><button type="submit">${localize(locale, "Search", "Търсене")}</button>${q ? ` <a href="${DRUG_COLORS_PATH}">${localize(locale, "Show all", "Всички")}</a>` : ""}</form>`
   const shownQuery: DrugColorsQuery = q ? { q } : {}
 
   let list: string

@@ -21,7 +21,7 @@ export function cardQueryOf(get: (name: string) => string | undefined): CardQuer
 }
 
 const KIND_NAMES: Record<string, [string, string]> = {
-  drug: ["Drug", "Лекарство"],
+  drug: ["Drug", "Медикамент"],
   infusion: ["Infusion", "Инфузия"],
   fluid: ["Fluid", "Течност"],
   stop: ["Stop", "Спиране"],
@@ -48,8 +48,8 @@ export function renderCardPreviewPage(
   locale: StatusLocale,
 ): string {
   const intro = `<p>${localize(locale,
-    "A treatment card as a clinician sees it after a complication, for a sample patient: questions, rows and doses by age and weight. Nothing is charted and no case is read. Whether the card is on is set on the Switches tab.",
-    "Смарт картата, както я вижда лекарят след усложнение, за примерен пациент: въпроси, стъпки и дози по възраст и тегло. Нищо не се записва. Включването на картите е в „Настройки“.")}</p>`
+    "The treatment card shown after a complication, for a sample patient. The cards are switched on on the Switches tab.",
+    "Картата за лечение след усложнение, за примерен пациент. Картите се включват от „Настройки“.")}</p>`
   if (!view || !automations) {
     return `${renderIntraopTabs("cards", locale)}<div class="component" id="intraop-cards">${intro}<div class="empty">${localize(locale, "This API does not offer the card preview yet.", "Не е налично в тази версия.")}</div></div>`
   }
@@ -85,7 +85,7 @@ export function renderCardPreviewPage(
     body = `<div class="card-preview" data-testid="card-preview" data-kind="${escapeHtml(card.kind)}"${card.redStrip ? " data-urgent" : ""}>
 <header><strong>${escapeHtml(locale === "bg" ? card.complicationBg : card.complication)}</strong> ${status}<span class="component-detail">${card.kind === "checklist" ? localize(locale, "Checklist", "Списък със стъпки") : localize(locale, "Smart card", "Смарт карта")} · ${escapeHtml(locale === "bg" ? card.patient.labelBg : card.patient.labelEn)}</span>${card.redStrip ? `<span class="card-preview-strip">${localize(locale, "Time-critical: a red strip shows the time since onset", "Спешно по време: червената лента показва времето от началото")}</span>` : ""}</header>
 ${question}${branches}<ul class="card-preview-rows">${card.rows.map(row).join("")}</ul></div>
-<p class="component-detail">${localize(locale, "Each row opens the usual sheet prefilled; the clinician saves or closes it. Doses are worked out by the sheet.", "Всеки ред отваря обичайния лист с попълнени стойности; лекарят го записва или затваря. Дозата се изчислява от листа.")}</p>`
+<p class="component-detail">${localize(locale, "Each row opens the matching entry window of the intraoperative chart (drug, infusion, fluid…), prefilled. The dose is calculated there.", "Всеки ред отваря съответния прозорец за въвеждане в интраоперативната карта (медикамент, инфузия, течност…) с попълнени стойности. Дозата се изчислява там.")}</p>`
   }
   return `${renderIntraopTabs("cards", locale)}<div class="component" id="intraop-cards">${intro}${form}${body}</div>`
 }

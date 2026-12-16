@@ -1876,7 +1876,7 @@ describe("the preoperative and postoperative form sections (1.7.0)", () => {
       headers: origin({ cookie, "content-type": "application/x-www-form-urlencoded" }),
       body: new URLSearchParams({ part: "sections", population: "ADULT", section_MEDICATION_INSTRUCTIONS: "true", reason: "Medication rows without the list", password: "Initial password phrase1!" }),
     })
-    expect(await response.text()).toContain("Указанията за медикаментите посочват лекарства от приеманите медикаменти")
+    expect(await response.text()).toContain("Указанията за медикаментите посочват медикаменти от приеманите")
   })
 })
 

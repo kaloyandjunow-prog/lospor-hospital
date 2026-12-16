@@ -102,8 +102,8 @@ export function renderLabScanPanel(view: LabScanSettingsView | undefined, locale
   return `<div class="component" data-testid="lab-scan-settings">
     <h3 id="ai-lab-scan">${localize(locale, "Reading lab reports: this hospital's names and notes", "Разчитане на лабораторни резултати: имена и указания на болницата")}</h3>
     <p class="component-detail">${localize(locale,
-      "The scan's own instructions ship with each release and cannot be changed here. What can be added: the names the laboratory prints, each tied to a test of the lab library, and a short note about its reports. A printed name in the table always goes to its test, whatever the model reads.",
-      "Основните инструкции за разчитане идват с всяка версия и не могат да се променят тук. Може да се добавят: имената, които лабораторията печата, всяко свързано с изследване от каталога, и кратки указания за листовете ѝ. Отпечатано име от таблицата винаги отива към своето изследване, каквото и да разчете моделът.")}</p>
+      "The scan's built-in instructions cannot be changed. Added here: the test names the laboratory prints, each linked to a test in the library, and a short note. A listed name always goes to its test.",
+      "Вградените инструкции за разчитане не се променят. Тук се добавят имената на изследванията, както ги печата лабораторията, всяко свързано с изследване от каталога, и кратка бележка. Име от таблицата винаги отива към своето изследване.")}</p>
     <div class="facts"><div class="fact"><span>${localize(locale, "Last changed", "Последна промяна")}</span><strong>${escapeHtml(changed)}</strong></div><div class="fact"><span>${localize(locale, "Names in the table", "Имена в таблицата")}</span><strong>${view.aliases.length}</strong></div></div>
     ${problems}
     <form method="post" action="${LAB_SCAN_SAVE_PATH}" enctype="multipart/form-data">

@@ -323,7 +323,7 @@ function controlPlaneMessage(code: string, locale: StatusLocale): string {
     PREOP_QUESTION_OTHER_POPULATION: ["A question that population is never asked cannot be in its profile. Nothing was changed.", "Въпрос, който не се задава на тази група, не може да е в нейния профил. Нищо не е променено."],
     DUPLICATE_PREOP_QUESTION_ORDER: ["Each preoperative question needs a unique order number. Nothing was changed.", "Всеки въпрос за предоперативна оценка трябва да има уникален номер за подреждане. Нищо не е променено."],
     CONSENT_TEXT_INVALID: ["The consent text was not saved: it is empty, too long, or names a field LOSPOR does not fill in or a technique tag it does not know. Nothing was changed.", "Текстът на съгласието не е запазен: празен е, твърде дълъг е или съдържа поле, което LOSPOR не попълва, или непознат етикет на техника. Нищо не е променено."],
-    MEDICATION_INSTRUCTIONS_NEED_CURRENT_MEDICATIONS: ["Medication instructions name drugs from the current medications, so they cannot be on while Current medications is off. Nothing was changed.", "Указанията за медикаментите посочват лекарства от приеманите медикаменти, затова не могат да са включени, докато „Приемани медикаменти“ е изключен. Нищо не е променено."],
+    MEDICATION_INSTRUCTIONS_NEED_CURRENT_MEDICATIONS: ["Medication instructions name drugs from the current medications, so they cannot be on while Current medications is off. Nothing was changed.", "Указанията за медикаментите посочват медикаменти от приеманите, затова не могат да са включени, докато „Приемани медикаменти“ е изключен. Нищо не е променено."],
     ORDER_OPTION_LABELS_REQUIRED: ["An added row needs its text in English and Bulgarian, up to 200 characters each. Nothing was changed.", "Добавен ред трябва да има текст на английски и на български, до 200 знака всеки. Нищо не е променено."],
     BUNDLED_ORDER_OPTION_CANNOT_BE_REMOVED: ["A bundled row can be switched off but not removed. Nothing was changed.", "Вграден ред може да се изключи, но не и да се премахне. Нищо не е променено."],
     INVALID_FASTING_HOURS: ["A fasting time must be empty (the guideline) or 0 to 24 hours, in whole or half hours. Nothing was changed.", "Времето за гладуване трябва да е празно (по препоръките) или от 0 до 24 часа, в цели или половин часове. Нищо не е променено."],
@@ -334,7 +334,7 @@ function controlPlaneMessage(code: string, locale: StatusLocale): string {
     THEATRE_NAME_TAKEN: ["An active theatre already has that name. Nothing was changed.", "Действаща зала вече има това име. Нищо не е променено."],
     THEATRE_NOT_FOUND: ["That theatre is not in the list any more. Nothing was changed.", "Тази зала вече не е в списъка. Нищо не е променено."],
     DRUG_COLOR_INVALID: ["That is not a colour LOSPOR can use. Nothing was changed.", "Това не е цвят, който LOSPOR може да използва. Нищо не е променено."],
-    DRUG_COLOR_TARGET_NOT_FOUND: ["That drug or group is not in the drug list any more. Nothing was changed.", "Това лекарство или група вече не е в списъка. Нищо не е променено."],
+    DRUG_COLOR_TARGET_NOT_FOUND: ["That drug or group is not in the drug list any more. Nothing was changed.", "Този медикамент или група вече не е в списъка. Нищо не е променено."],
     UNKNOWN_SPECIALTY: ["That specialty is not in the NHIS list. Nothing was changed.", "Тази специалност не е в списъка на НЗИС. Нищо не е променено."],
     DISABLED_QUESTION_CANNOT_BE_REQUIRED: ["A disabled preoperative question cannot be required. Nothing was changed.", "Изключен въпрос за предоперативна оценка не може да бъде задължителен. Нищо не е променено."],
     HOSPITAL_CONTROL_FAILED: ["The hospital control operation failed. Nothing was changed.", "Операцията не успя. Нищо не е променено."],
@@ -2237,7 +2237,7 @@ export function createStatusApp({
       const view = await controlPlane.get()
       await controlPlane.updateDrugColor(drugColorUpdateFromForm(view.drugColors, body))
     },
-    locale => localize(locale, "Colour saved. The web and the phone show it from their next load of the drug list; every case, earlier ones too, is drawn in the current colours.", "Цветът е запазен. Уеб и телефонът го показват при следващото зареждане на списъка с лекарства; всички случаи, и по-ранните, се показват в текущите цветове."),
+    locale => localize(locale, "Colour saved. The web and the phone show it from their next load of the drug list; every case, earlier ones too, is drawn in the current colours.", "Цветът е запазен. Уеб и телефонът го показват при следващото зареждане на списъка с медикаменти; всички случаи, и по-ранните, се показват в текущите цветове."),
     "drug-colors",
   ))
 
@@ -2293,7 +2293,7 @@ export function createStatusApp({
       code: formText(body, "code", 1, 512),
       catalogId: formCatalogId(formText(body, "catalogId", 1, 80)),
     }),
-    locale => localize(locale, "Medication code mapped. Future imports propose the chosen LOSPOR drug.", "Лекарственият код е съпоставен. При бъдещи импорти избраното лекарство от LOSPOR се предлага автоматично."),
+    locale => localize(locale, "Medication code mapped. Future imports propose the chosen LOSPOR drug.", "Кодът на медикамента е съпоставен. При бъдещи импорти избраният медикамент от LOSPOR се предлага автоматично."),
     "codes",
   ))
 
@@ -2303,7 +2303,7 @@ export function createStatusApp({
       system: formText(body, "system", 0, 512),
       code: formText(body, "code", 1, 512),
     }),
-    locale => localize(locale, "Medication mapping removed. Existing cases are unchanged.", "Съпоставянето на лекарството е премахнато. Съществуващите случаи не се променят."),
+    locale => localize(locale, "Medication mapping removed. Existing cases are unchanged.", "Съпоставянето на медикамента е премахнато. Съществуващите случаи не се променят."),
     "codes",
   ))
   app.post("/status/control/ehr-code-systems/answer", context => bulkControlAction(

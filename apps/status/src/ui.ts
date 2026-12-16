@@ -1006,7 +1006,7 @@ function baselineReason(
     ],
     PROFILE_COUNT_MISMATCH: [
       "The selected baseline has different drug, infusion, or fluid profile counts.",
-      "Избраната базова конфигурация има различен брой профили за лекарства, инфузии или течности.",
+      "Избраната базова конфигурация има различен брой профили за медикаменти, инфузии или течности.",
     ],
     DIGEST_MISMATCH: [
       "The selected baseline content does not match the expected SHA-256.",
@@ -1025,7 +1025,7 @@ function profileCountSummary(
   return localize(
     locale,
     `Drug ${counts.drug} · infusion ${counts.infusion} · fluid ${counts.fluid} · total ${counts.total}`,
-    `Лекарства ${counts.drug} · инфузии ${counts.infusion} · течности ${counts.fluid} · общо ${counts.total}`,
+    `Медикаменти ${counts.drug} · инфузии ${counts.infusion} · течности ${counts.fluid} · общо ${counts.total}`,
   )
 }
 
@@ -1556,7 +1556,7 @@ export function renderControlPlane(
     : renderIntraopPage(view?.intraopAutomation, locale)
   // The preop questions, summary and consent have their own page (1.6.1);
   // the legacy skin keeps them above the guidance, where they always were.
-  const guidancePolicy = guidance ? `${pediatricModeFacts}${baselineFacts}<div class="component"><form method="post" action="/status/control/guidance"><div class="checks"><label class="check"><input type="checkbox" name="adultEnabled" value="true" ${guidance.adultEnabled ? "checked" : ""}> ${localize(locale, "Adult prospective calculation guidance policy", "Изчислителни насоки — възрастни")}</label><label class="check"><input type="checkbox" name="pediatricEnabled" value="true" ${guidance.pediatricEnabled ? "checked" : ""}> ${localize(locale, "Pediatric prospective calculation guidance policy", "Изчислителни насоки — деца")}</label></div><p>${localize(locale, "Off stops drug, infusion and fluid dose suggestions. Nothing recorded changes.", "Изключването спира предложенията за дози на лекарства, инфузии и течности. Вече записаното не се променя.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save guidance policy", "Запазване")}</button></form></div>` : ""
+  const guidancePolicy = guidance ? `${pediatricModeFacts}${baselineFacts}<div class="component"><form method="post" action="/status/control/guidance"><div class="checks"><label class="check"><input type="checkbox" name="adultEnabled" value="true" ${guidance.adultEnabled ? "checked" : ""}> ${localize(locale, "Adult prospective calculation guidance policy", "Изчислителни насоки — възрастни")}</label><label class="check"><input type="checkbox" name="pediatricEnabled" value="true" ${guidance.pediatricEnabled ? "checked" : ""}> ${localize(locale, "Pediatric prospective calculation guidance policy", "Изчислителни насоки — деца")}</label></div><p>${localize(locale, "Off stops drug, infusion and fluid dose suggestions. Nothing recorded changes.", "Изключването спира предложенията за дози на медикаменти, инфузии и течности. Вече записаното не се променя.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save guidance policy", "Запазване")}</button></form></div>` : ""
 
   // The name the anaesthesia record carries as its title (11.0): the institution's own name, changed here.
   const hospitalLogoControls = research && research.institutions.length > 0 ? `
@@ -1581,7 +1581,7 @@ export function renderControlPlane(
       ${textFact(localize(locale, "Change reason recorded", "Причина за последната промяна"), boolWord(caseVisibility.changeReasonRecorded, locale))}
       ${dateFact(localize(locale, "Policy last changed", "Последна промяна на разрешението"), caseVisibility.changedAt, locale)}
       ${dateFact(localize(locale, "State last updated", "Последна проверка в"), caseVisibility.updatedAt, locale)}
-    </div><p>${localize(locale, "When on, clinicians, heads of department and administrators can read the hospital's cases. A colleague's case is read-only. Research-only accounts and other hospitals have no access. On by default.", "Когато е включено, лекарите, началниците на отделения и администраторите могат да четат случаите в болницата. Случай на колега е само за четене. Профилите за изследвания и другите болници нямат достъп. Включено по подразбиране.")}</p>
+    </div><p>${localize(locale, "When on, clinicians, heads of department and administrators can read every case in the hospital; a colleague's case is read-only. Research accounts and other hospitals have no access. On by default.", "Когато е включено, лекарите, началниците на отделения и администраторите четат всички случаи в болницата; случай на колега е само за четене. Профилите за изследвания и другите болници нямат достъп. Включено по подразбиране.")}</p>
     <form method="post" action="/status/control/case-visibility"><div class="checks"><label class="check"><input type="checkbox" name="enabled" value="true" ${caseVisibility.enabled ? "checked" : ""}> ${localize(locale, "Allow clinical accounts to read hospital cases", "Лекарите могат да четат случаите на колегите си")}</label></div><label>${localize(locale, "Policy change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save case-reading policy", "Запазване")}</button></form></div>
   ` : ""
 
@@ -1628,7 +1628,7 @@ export function renderControlPlane(
       ${textFact(localize(locale, "Change reason recorded", "Причина за последната промяна"), boolWord(patientIdentifier.changeReasonRecorded, locale))}
       ${dateFact(localize(locale, "Policy last changed", "Последна промяна на разрешението"), patientIdentifier.changedAt, locale)}
       ${dateFact(localize(locale, "State last updated", "Последна проверка в"), patientIdentifier.updatedAt, locale)}
-    </div><p>${localize(locale, "ЕГН is what joins a patient's separate admissions into one person; a record number alone restarts every January and cannot do that job. Recording it is nonetheless a heavier privacy commitment than a record number, and the hospital -- not this software's vendor -- is the data controller for it. Turning this off does not remove any ЕГН already recorded; it only stops new links from being created.", "ЕГН свързва хоспитализациите на един пациент; номерът на ИЗ започва отначало всяка година и не може да го замени. ЕГН е по-чувствителен личен данни, а администратор на данните е болницата. Изключването не изтрива вече записаните ЕГН, а само спира новите свързвания.")}</p>
+    </div><p>${localize(locale, "ЕГН is what joins a patient's separate admissions into one person; a record number alone restarts every January and cannot do that job. Recording it is nonetheless a heavier privacy commitment than a record number, and the hospital -- not this software's vendor -- is the data controller for it. Turning this off does not remove any ЕГН already recorded; it only stops new links from being created.", "ЕГН свързва хоспитализациите на един пациент; номерът на ИЗ започва отначало всяка година и не може да го замени. ЕГН е по-чувствителен личен идентификатор, а администратор на данните е болницата. Изключването не изтрива вече записаните ЕГН, а само спира новите свързвания.")}</p>
     <form method="post" action="/status/control/patient-identifier"><div class="checks"><label class="check"><input type="checkbox" name="egnPermitted" value="true" ${patientIdentifier.egnPermitted ? "checked" : ""}> ${localize(locale, "Permit ЕГН linking for this hospital", "Свързване на хоспитализациите по ЕГН")}</label><label class="check"><input type="checkbox" name="admissionNumberVisible" value="true" data-testid="admission-number-visible" ${patientIdentifier.admissionNumberVisible !== false ? "checked" : ""}> ${localize(locale, "Show the full ИЗ № (and the first six digits of a known ЕГН) on the dashboard and while a case is open", "Пълен ИЗ № и първите 6 цифри на ЕГН в началния екран и при отворен случай")}</label></div><label>${localize(locale, "Policy change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save national-identifier policy", "Запазване")}</button></form></div>
   ` : `<div class="empty">${localize(locale, "National-identifier controls are unavailable.", "Настройките за ЕГН не могат да се заредят.")}</div>`
 
@@ -1672,8 +1672,8 @@ export function renderControlPlane(
   const identifierSystemsSection = ehrTransport && ehrTransport.transport === "FHIR" ? `
     <div class="component"><h3 id="ehr-identifiers">${localize(locale, "Which numbering a patient number belongs to", "Номерация на пациента")}</h3>
     <p class="component-detail">${localize(locale,
-      "Unset: a patient found by number is accepted unchecked. Set: a number from another numbering is refused. The numbering can be found with “Ask the server” or typed in.",
-      "Ако не са зададени, пациент се приема по номер без проверка. Ако са зададени, номер от друга номерация се отказва. Номерацията може да се открие със „Запитване към БИС“ или да се въведе ръчно.")}</p>
+      "Unset: patient numbers are accepted without a check. Set: a number from another numbering is refused. The numbering is found with “Ask the server” or typed in.",
+      "Ако не са зададени, номерът на пациента се приема без проверка. Ако са зададени, номер от друга номерация се отказва. Номерацията се открива със „Запитване към БИС“ или се въвежда ръчно.")}</p>
     <form method="post" action="/status/control/ehr-transport/discover">
       <label>${localize(locale, "Look up a record number", "Търсене по номер на ИЗ")}<input name="identifier" maxlength="64" placeholder="${localize(locale, "a real record number", "реален номер на ИЗ")}"></label>
       <label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
@@ -1850,15 +1850,15 @@ export function renderControlPlane(
     "<form method='get' action='" + (isLegacy() ? "/status/control/ehr" : "/status/control/codes") + "#medication-code-" + index + "'>" +
     "<input type='hidden' name='medicationSystem' value='" + escapeHtml(row.system) + "'>" +
     "<input type='hidden' name='medicationCode' value='" + escapeHtml(row.code) + "'>" +
-    "<label>" + localize(locale, "Search the medication list (name, INN or ATC code)", "Търсене в списъка с лекарства (име, МНН или ATC код)") +
+    "<label>" + localize(locale, "Search the medication list (name, INN or ATC code)", "Търсене в списъка с медикаменти (име, МНН или ATC код)") +
     "<input type='search' name='medicationSearch' minlength='2' maxlength='100' required value='" + escapeHtml(search?.query ?? "") + "'></label>" +
     "<button type='submit'>" + localize(locale, "Search", "Търсене") + "</button></form>" + searchNote +
     "<form method='post' action='/status/control/ehr-medication-codes/map'>" +
     "<input type='hidden' name='system' value='" + escapeHtml(row.system) + "'>" +
     "<input type='hidden' name='code' value='" + escapeHtml(row.code) + "'>" +
-    "<label>" + localize(locale, "Interpret this as the LOSPOR drug", "Лекарство в LOSPOR") + "<select name='catalogId' required><option value=''>" +
-    (options ? localize(locale, "Drug…", "Лекарство…") : localize(locale, "Search above for the drug", "Търсене на лекарството по-горе")) + "</option>" + options + "</select></label>" +
-    "<button type='submit'>" + localize(locale, "Map this medication", "Съпоставяне на лекарството") + "</button></form></div>"
+    "<label>" + localize(locale, "Interpret this as the LOSPOR drug", "Медикамент в LOSPOR") + "<select name='catalogId' required><option value=''>" +
+    (options ? localize(locale, "Drug…", "Медикамент…") : localize(locale, "Search above for the drug", "Търсене на медикамента по-горе")) + "</option>" + options + "</select></label>" +
+    "<button type='submit'>" + localize(locale, "Map this medication", "Съпоставяне на медикамента") + "</button></form></div>"
   }
   const unmappedMedicationRows = (medicationCodes?.unmapped ?? []).map(unmappedMedicationRow).join("")
   const mappedMedicationRows = (medicationCodes?.mapped ?? []).map(row =>
@@ -1873,12 +1873,12 @@ export function renderControlPlane(
     "<input type='hidden' name='code' value='" + escapeHtml(row.code) + "'>" +
     "<button type='submit' class='danger'>" + localize(locale, "Unmap", "Премахване на съпоставянето") + "</button></form></div>").join("")
   const medicationCodeControls = medicationCodes
-    ? "<div class='component'><p>" + localize(locale, "An unmapped medication still reaches the clinician in the import review. Mapping applies to future data only.", "Несъпоставено лекарство пак стига до лекаря при прегледа на данните от БИС. Съпоставянето важи само за бъдещи данни.") + "</p></div>" +
+    ? "<div class='component'><p>" + localize(locale, "An unmapped medication still reaches the clinician in the import review. Mapping applies to future data only.", "Несъпоставен медикамент пак стига до лекаря при прегледа на данните от БИС. Съпоставянето важи само за бъдещи данни.") + "</p></div>" +
       "<h3 class=\"sub\">" + localize(locale, "Waiting for an answer", "Чакат съпоставяне") + "</h3>" +
       (unmappedMedicationRows || "<div class='empty'>" + localize(locale, "Every medication code this hospital has sent is understood.", "Няма несъпоставени кодове.") + "</div>") +
       "<h3 class=\"sub\">" + localize(locale, "Already answered", "Съпоставени") + "</h3>" +
       (mappedMedicationRows || "<div class='empty'>" + localize(locale, "No local medication codes have been mapped yet.", "Няма съпоставени кодове.") + "</div>")
-    : "<div class='empty'>" + localize(locale, "The medication code map is unavailable.", "Кодовете на лекарствата не могат да се заредят.") + "</div>"
+    : "<div class='empty'>" + localize(locale, "The medication code map is unavailable.", "Кодовете на медикаментите не могат да се заредят.") + "</div>"
   // ── the PREOP vital-code map ──────────────────────────────────────────────
   const vitalCodes = view?.ehrVitalCodes
   const vitalFieldNames: Record<string, [string, string]> = {
@@ -1987,7 +1987,7 @@ export function renderControlPlane(
     { slug: "quick-login", label: localize(locale, "Quick login", "Бърз вход"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Quick login", "Бърз вход")}</h2><div class="card">${quickLoginPage}</div></section>` },
     { slug: "editing-cues", label: localize(locale, "Simultaneous entry", "Симултанно попълване"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Simultaneous entry", "Симултанно попълване")}</h2><div class="card">${editingCuesPage}</div></section>` },
     { slug: "indicators", label: localize(locale, "Unit indicators", "Индикатори на отделението"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Unit indicators", "Индикатори на отделението")}</h2><div class="card">${indicatorsPage}</div></section>` },
-    { slug: "drug-colors", label: localize(locale, "Drug colours", "Цветове на лекарствата"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Drug colours", "Цветове на лекарствата")}</h2><div class="card">${drugColorsPage}</div></section>` },
+    { slug: "drug-colors", label: localize(locale, "Drug colours", "Цветове на медикаментите"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Drug colours", "Цветове на медикаментите")}</h2><div class="card">${drugColorsPage}</div></section>` },
     // 1.11.0: the hospital's own details and colleagues' cases have pages of their own.
     { slug: "hospital", label: localize(locale, "Hospital details", "Данни за болницата"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Hospital details", "Данни за болницата")}</h2><div class="card">${hospitalNameControls}${hospitalLogoControls}</div></section>` },
     { slug: "case-access", label: localize(locale, "Colleagues' cases", "Достъп до случаите на колеги"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Colleagues' cases", "Достъп до случаите на колеги")}</h2><div class="card">${caseVisibilityControls}</div></section>` },
@@ -2005,7 +2005,7 @@ export function renderControlPlane(
     <section class="section"><h2 id="patient-identifier">${localize(locale, "National identifier (ЕГН) policy", "ЕГН и номер на ИЗ")}</h2><div class="card">${patientIdentifierControls}</div></section>
     <section class="section"><h2 id="ehr-transport">${localize(locale, "EHR import transport", "Връзка с БИС")}</h2><div class="card">${ehrTransportControls}</div></section>
     <section class="section"><h2 id="codes-labs">${localize(locale, "Laboratory code map", "Кодове на изследванията")}</h2><div class="card">${labCodeControls}</div></section>
-    <section class="section"><h2 id="codes-medications">${localize(locale, "Medication code map", "Кодове на лекарствата")}</h2><div class="card">${medicationCodeControls}</div></section>
+    <section class="section"><h2 id="codes-medications">${localize(locale, "Medication code map", "Кодове на медикаментите")}</h2><div class="card">${medicationCodeControls}</div></section>
     <section class="section"><h2 id="codes-vitals">${localize(locale, "PREOP vital-code map", "Кодове на жизнените показатели")}</h2><div class="card">${vitalCodeControls}</div></section>
     <section class="section"><h2 id="codes-lists">${localize(locale, "Code-list addresses", "Адреси на номенклатурите")}</h2><div class="card">${codeSystemControls}</div></section>`,
     },
@@ -2036,7 +2036,7 @@ export function renderControlPlane(
     { slug: "ehr", label: localize(locale, "Hospital system", "Болнична информационна система (БИС)"), html: `<section class="section"><h2 id="ehr-transport">${localize(locale, "EHR import transport", "Връзка с БИС")}</h2><div class="card">${ehrTransportControls}</div></section>` },
     { slug: "codes", label: localize(locale, "Codes", "Кодове от БИС"), html: `
     <section class="section"><h2 id="codes-labs">${localize(locale, "Laboratory code map", "Кодове на изследванията")}</h2><div class="card">${labCodeControls}</div></section>
-    <section class="section"><h2 id="codes-medications">${localize(locale, "Medication code map", "Кодове на лекарствата")}</h2><div class="card">${medicationCodeControls}</div></section>
+    <section class="section"><h2 id="codes-medications">${localize(locale, "Medication code map", "Кодове на медикаментите")}</h2><div class="card">${medicationCodeControls}</div></section>
     <section class="section"><h2 id="codes-vitals">${localize(locale, "PREOP vital-code map", "Кодове на жизнените показатели")}</h2><div class="card">${vitalCodeControls}</div></section>
     <section class="section"><h2 id="codes-lists">${localize(locale, "Code-list addresses", "Адреси на номенклатурите")}</h2><div class="card">${codeSystemControls}</div></section>` },
     { slug: "identity", label: localize(locale, "Patient identification", "Идентификация на пациента"), html: `<section class="section"><h2 id="patient-identifier">${localize(locale, "National identifier (ЕГН) policy", "ЕГН и номер на ИЗ")}</h2><div class="card">${patientIdentifierControls}</div></section>` },
@@ -2389,7 +2389,7 @@ export function renderTerminology(view: TerminologyView, locale: StatusLocale = 
     releaseFact(localize(locale, "Activated (UTC)", "Активирано (UTC)"), state.activatedAt!),
     releaseFact(localize(locale, "Manifest SHA-256", "SHA-256 на манифеста"), state.manifestSha256!),
     releaseFact(localize(locale, "Rollback generation", "Предишна версия"), state.rollbackAvailable ? localize(locale, "retained", "запазена") : localize(locale, "none", "няма")),
-  ].join("")}</div>` : `<div class="empty">${localize(locale, "No package imported. The vocabularies bundled with LOSPOR are in use: ICD-10, procedures, drugs, laboratory tests. A package is optional.", "Няма зареден пакет. Използват се номенклатурите, вградени в LOSPOR: МКБ-10, процедури, лекарства, изследвания. Пакетът не е задължителен.")}</div>`
+  ].join("")}</div>` : `<div class="empty">${localize(locale, "No package imported. The vocabularies bundled with LOSPOR are in use: ICD-10, procedures, drugs, laboratory tests. A package is optional.", "Няма зареден пакет. Използват се номенклатурите, вградени в LOSPOR: МКБ-10, процедури, медикаменти, изследвания. Пакетът не е задължителен.")}</div>`
   const pendingLabel = state?.pendingPhase ? ({
     verified: localize(locale, "manifest verified", "манифестът е проверен"),
     staged: localize(locale, "isolated database staged", "изолираната база е подготвена"),

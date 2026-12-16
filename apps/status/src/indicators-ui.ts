@@ -53,8 +53,8 @@ const value = (number: number | null) => number == null ? "" : String(number)
 export function renderIndicatorsPage(view: IndicatorsView | null | undefined, locale: StatusLocale): string {
   const title = ""
   const intro = `<p>${localize(locale,
-    "Aggregate figures over the department's cases — activity, times, case mix, airway, drugs, gas footprint, fluids, intraoperative events, recovery and documentation — visible to every user in the department. Groups under five cases are hidden. Never exported.",
-    "Обобщени данни за случаите на отделението: дейност, времена, видове случаи, дихателни пътища, медикаменти, въглероден отпечатък на газовете, течности, интраоперативни събития, възстановяване и документация. Видими за всеки потребител в отделението. Групи с под 5 случая не се показват. Данните не се изнасят.")}</p>`
+    "Summary figures over the department's cases, visible to everyone in the department. Groups under 5 cases are hidden. Never exported.",
+    "Обобщени данни за случаите на отделението, видими за всички в отделението. Групи под 5 случая не се показват. Данните не се изнасят.")}</p>`
   if (!view) {
     return `<div class="component" id="${ANCHOR}">${title}${intro}<div class="empty">${localize(locale, "This API does not offer the unit indicators yet.", "Не е налично в тази версия.")}</div></div>`
   }
@@ -84,8 +84,8 @@ ${single("paedAtLeast", config.paedAtLeast, defaults.paedAtLeast, "Emergence del
 <h4 id="ind-opioids">${localize(locale, "Opioid use per anaesthesiologist", "Употреба на опиоиди по анестезиолог")}</h4>
 <label class="check"><input type="checkbox" name="namedClinicians" value="true"${config.namedClinicians ? " checked" : ""} data-testid="indicators-named"> ${localize(locale, "Show colleagues by name to the whole department", "Колегите се виждат по име")}</label>
 <p class="component-detail">${localize(locale,
-    "Off (default): each user sees their own row by name and colleagues as letters. On: everyone sees every colleague by name and can filter by any of them. This is staff monitoring and needs the department's agreement.",
-    "Изключено (по подразбиране): всеки вижда себе си по име, а колегите с букви. Включено: всички се виждат по име и може да се филтрира по всеки. Това е наблюдение на персонала и изисква съгласието на отделението.")}</p>
+    "Off (default): colleagues are shown as letters. On: everyone is shown by name. Names are staff monitoring and need the department's agreement.",
+    "Изключено (по подразбиране): колегите се показват с букви. Включено: всички се показват по име. Имената са наблюдение на персонала и изискват съгласие на отделението.")}</p>
 <label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save the unit indicators settings", "Запазване")}</button></form></div>`
 }
 
