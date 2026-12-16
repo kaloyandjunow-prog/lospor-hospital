@@ -55,9 +55,9 @@
     },
     "vulnerabilityReview": {
       "status": "accepted-provenance-only",
-      "release": "1.18.1",
-      "reviewedAt": "2026-12-06",
-      "rationale": "Review for Hospital 1.18.1, recorded on 2026-12-06 under the maintainer's instruction. The source components are those reviewed for Hospital 1.15.0 and again for 1.17.0, unchanged: PostgreSQL 17.12 (still the latest of the 17 line), zlib 1.4 and ACL 2.4.0 (still the latest releases), with the same checksums, configure flags, compiler and source records, builder snapshot and builder packages. What moved since the 1.17.0 review is only a pinned image the review fingerprint includes: the Caddy runtime base, caddy 2.11.7-alpine to 2.11.9-alpine (digest sha256:003a9780...). Nothing built into the database image changed.",
+      "release": "1.23.0",
+      "reviewedAt": "2026-12-16",
+      "rationale": "Review for Hospital 1.23.0, recorded on 2026-12-16 under the maintainer's instruction. The source components are those reviewed for 1.15.0, 1.17.0 and 1.18.1, unchanged: PostgreSQL 17.12 (still the latest of the 17 line), zlib 1.4 and ACL 2.4.0 (still the latest releases), with the same checksums, configure flags, compiler and source records, builder snapshot and builder packages. What moved since the 1.18.1 review is only a pinned image the review fingerprint includes: the Caddy builder, golang 1.26.11-alpine3.24 to 1.26.12-alpine3.24 (digest sha256:331a6c8b...), for the Go standard library and x/net fixes. Nothing built into the database image from source changed; its runtime Debian packages moved to the 20261216 snapshot with the fixed passwd and login.defs.",
       "evidenceUrls": [
         "https://www.postgresql.org/support/security/17/",
         "https://www.postgresql.org/docs/17/release-17-12.html",
@@ -68,7 +68,7 @@
         "https://nvd.nist.gov/vuln/detail/CVE-2026-54370",
         "https://nvd.nist.gov/vuln/detail/CVE-2026-85091"
       ],
-      "reviewedSourceFingerprint": "sha256:83b61578614145b01c7f77c3b15cbb4588cbd71f75854d4afcaa1213f271f9e1"
+      "reviewedSourceFingerprint": "sha256:3c2a512803ade79479aa7d61d8d4946c962d83c0eaf2e9a2ba44759eedd56c80"
     }
   }
 }
