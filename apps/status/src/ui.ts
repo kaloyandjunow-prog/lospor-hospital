@@ -2,7 +2,6 @@ import type {
   ComponentStatus,
   ComponentView,
   DashboardData,
-  DayStatus,
   IncidentView,
   OperationalEventView,
 } from "./types.js"
@@ -32,7 +31,7 @@ import {
   type SiteConfigSignal,
   type SupportBundle,
 } from "./maintenance.js"
-import type { AttentionItem, AttentionLevel } from "./attention.js"
+import type { AttentionItem } from "./attention.js"
 import type { HostOsSignal } from "./host-os.js"
 import type { ReleaseDossier } from "./release-dossier.js"
 import { GO_LIVE_OWNERS, GO_LIVE_STAGES, type GoLiveCheck, type GoLiveSignoffView, type GoLiveState, type GoLiveStep, type GoLiveView } from "./go-live.js"
@@ -54,7 +53,7 @@ import type { AcceptanceTrendView, AuditHistoryView, CardPreviewView, IntraopRea
 import { STATUS_SECURITY_EVENT_CODES } from "./auth.js"
 import type { StatusAdminLinkPurpose, StatusAdminSummary } from "./db.js"
 import { SEARCH_STYLE, searchBody, withFieldAddresses, type SearchHit } from "./site-search.js"
-import { pruneSectionLinks, PREFS_STYLE, SKIN_STYLE, THEME_STYLE, htmlAttributes, isLegacy, legacyProfileLink, NAV_PATHS, skinHeader, ui, availabilityStrips, configureBody, goLiveCard, overviewMap, preferencesBody, rangeSwitch, todoList, usageCard, verdictCard, type AvailabilityRange } from "./ui-shell.js"
+import { pruneSectionLinks, PREFS_STYLE, SKIN_STYLE, THEME_STYLE, htmlAttributes, NAV_PATHS, skinHeader, ui, availabilityStrips, configureBody, goLiveCard, overviewMap, preferencesBody, rangeSwitch, todoList, usageCard, verdictCard, type AvailabilityRange } from "./ui-shell.js"
 
 const STATUS_LABEL_EN: Record<ComponentStatus, string> = {
   operational: "Operational",
@@ -603,21 +602,12 @@ function statusHeader(
   audience: StatusNavAudience,
   subbrand: string,
 ): string {
-  const links = STATUS_NAV
-    .filter(entry => entry.audiences.includes(audience))
-    .map(entry => {
-      const current = entry.path === activePath
-      return `<a href="${entry.path}"${current ? ' aria-current="page"' : ""}>${escapeHtml(locale === "bg" ? entry.bg : entry.en)}</a>`
-    })
-    .join("")
   const returnTo = NAV_PATHS.includes(ui().path) ? ui().path : activePath
-  if (!isLegacy()) return skinHeader(locale, audience, languageSwitcher(locale, returnTo), subbrand)
-  const actions = `<div class="header-actions">${legacyProfileLink(locale)}${languageSwitcher(locale, activePath)}<form class="logout" method="post" action="/status/logout"><button type="submit">${localize(locale, "Sign out", "Изход")}</button></form></div>`
-  return `<header class="top"><div class="ident"><a class="brand" href="/status/">LOSPOR Hospital</a><div class="subbrand">${subbrand}</div></div><nav class="statusnav" aria-label="${localize(locale, "Appliance administration", "Управление на системата")}">${links}</nav>${actions}</header>`
+  return skinHeader(locale, audience, languageSwitcher(locale, returnTo), subbrand)
 }
 
 export function page(title: string, body: string, locale: StatusLocale, refresh = false): string {
-  return `<!doctype html><html lang="${locale}"${htmlAttributes()}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh ? '<meta http-equiv="refresh" content="15">' : ""}<title>${escapeHtml(title)}</title><style>${PAGE_STYLE}${THEME_STYLE}${PREFS_STYLE}${isLegacy() ? "" : `${SKIN_STYLE}${SEARCH_STYLE}`}</style></head><body>${withFieldAddresses(pruneSectionLinks(body))}<div class="maker"><span>${localize(locale, "Made by", "Разработено от")}</span><a class="maker-badge" href="https://lospor.org" rel="noreferrer"><img src="/status/brand/periop-laboratories.png" alt="PeriOp Laboratories" width="96" height="32"></a></div></body></html>`
+  return `<!doctype html><html lang="${locale}"${htmlAttributes()}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh ? '<meta http-equiv="refresh" content="15">' : ""}<title>${escapeHtml(title)}</title><style>${PAGE_STYLE}${THEME_STYLE}${PREFS_STYLE}${SKIN_STYLE}${SEARCH_STYLE}</style></head><body>${withFieldAddresses(pruneSectionLinks(body))}<div class="maker"><span>${localize(locale, "Made by", "Разработено от")}</span><a class="maker-badge" href="https://lospor.org" rel="noreferrer"><img src="/status/brand/periop-laboratories.png" alt="PeriOp Laboratories" width="96" height="32"></a></div></body></html>`
 }
 
 export function renderLogin(error: string | null, initialized: boolean, locale: StatusLocale = "bg"): string {
@@ -687,28 +677,6 @@ export function banner(components: ComponentView[], locale: StatusLocale): { cla
     return { className: "warn", symbol: "!", text: localize(locale, "Some clinical services are degraded", "Някои клинични услуги изпитват проблеми") }
   }
   return { className: "good", symbol: "✓", text: localize(locale, "Clinical services operational", "Клиничните услуги работят") }
-}
-
-function historyBars(history: DayStatus[] | undefined, locale: StatusLocale): string {
-  const values = history ?? []
-  const counts = values.reduce<Record<ComponentStatus, number>>((result, item) => {
-    result[item.status] += 1
-    return result
-  }, { operational: 0, degraded: 0, outage: 0, unknown: 0, "not-configured": 0 })
-  const description = locale === "bg"
-    ? `${counts.operational} дни без проблеми, ${counts.degraded} дни с проблеми, ${counts.outage} дни с прекъсване, ${counts.unknown} дни без данни`
-    : `${counts.operational} operational days, ${counts.degraded} degraded days, ${counts.outage} unavailable days, ${counts.unknown} unknown days`
-  return `<div class="history" role="img" aria-label="${localize(locale, "90-day availability history", "Достъпност за последните 90 дни")}: ${escapeHtml(description)}">${values.map(item => `<span class="day ${item.status}" title="${escapeHtml(item.day)}: ${statusLabel(item.status, locale)}"></span>`).join("")}</div><div class="history-caption" aria-hidden="true"><span>${localize(locale, "90 days ago", "Преди 90 дни")}</span><span>${localize(locale, "Today", "Днес")}</span></div>`
-}
-
-function componentRow(component: ComponentView, history: DayStatus[] | undefined, locale: StatusLocale): string {
-  const fallback = localize(locale, "Operational state recorded by the appliance monitor.", "Работно състояние според наблюдението на сървъра.")
-  return `<article class="component"><div class="component-head"><div><div class="component-name">${escapeHtml(componentLabel(component, locale))}</div><div class="component-detail">${escapeHtml(codeMessage(component.code, locale, fallback))}</div></div><div class="state ${component.status}">${statusLabel(component.status, locale)}</div></div>${historyBars(history, locale)}</article>`
-}
-
-function group(data: DashboardData, name: ComponentView["group"], title: string, locale: StatusLocale): string {
-  const components = data.components.filter(item => item.group === name)
-  return `<section class="section" aria-labelledby="${name}-title"><h2 id="${name}-title">${escapeHtml(title)}</h2><div class="card">${components.length ? components.map(item => componentRow(item, data.histories[item.component], locale)).join("") : `<div class="empty">${localize(locale, "Checks are being established.", "Проверките още не са завършили.")}</div>`}</div></section>`
 }
 
 export function incidentItem(incident: IncidentView, locale: StatusLocale): string {
@@ -1179,10 +1147,9 @@ function dateFact(label: string, value: string | null, locale: StatusLocale): st
 // past to reach external AI. Each is now /status/control/<slug>: a real
 // address, linkable and bookmarked, and the POST endpoints are unchanged.
 export const HOSPITAL_CONTROL_SECTIONS = ["clinical", "ehr", "research", "ai"] as const
-/** Sections the 1.5.4 skins add, and the legacy page that holds each. */
+/** Sections split out of those four pages in 1.5.4. */
 export const SKIN_CONTROL_SECTIONS = ["codes", "identity", "central"] as const
 // The pages added since (postop, theatres, indicators, drug colours) are tabs of their own in it too.
-const LEGACY_CONTROL_SECTION: Record<string, string> = { codes: "ehr", identity: "ehr", central: "research", preop: "clinical" }
 
 /**
  * Drag and button reordering for the preop profile editor, served from
@@ -1554,8 +1521,7 @@ export function renderControlPlane(
     : section === "intraop/acceptance" ? renderAcceptancePage(trend, view?.intraopAutomation, locale)
     : section === "intraop/cards" ? renderCardPreviewPage(cardPreview, view?.intraopAutomation, cardQuery ?? { complication: "", patient: "adult" }, locale)
     : renderIntraopPage(view?.intraopAutomation, locale)
-  // The preop questions, summary and consent have their own page (1.6.1);
-  // the legacy skin keeps them above the guidance, where they always were.
+  // The preop questions, summary and consent have their own page (1.6.1).
   const guidancePolicy = guidance ? `${pediatricModeFacts}${baselineFacts}<div class="component"><form method="post" action="/status/control/guidance"><div class="checks"><label class="check"><input type="checkbox" name="adultEnabled" value="true" ${guidance.adultEnabled ? "checked" : ""}> ${localize(locale, "Adult prospective calculation guidance policy", "Изчислителни насоки — възрастни")}</label><label class="check"><input type="checkbox" name="pediatricEnabled" value="true" ${guidance.pediatricEnabled ? "checked" : ""}> ${localize(locale, "Pediatric prospective calculation guidance policy", "Изчислителни насоки — деца")}</label></div><p>${localize(locale, "Off stops drug, infusion and fluid dose suggestions. Nothing recorded changes.", "Изключването спира предложенията за дози на медикаменти, инфузии и течности. Вече записаното не се променя.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save guidance policy", "Запазване")}</button></form></div>` : ""
 
   // The name the anaesthesia record carries as its title (11.0): the institution's own name, changed here.
@@ -1847,7 +1813,7 @@ export function renderControlPlane(
     return "<div class='component' id='medication-code-" + index + "'>" +
     "<p><strong>" + escapeHtml(row.code) + "</strong>" + (row.reportedLabel ? " — " + escapeHtml(row.reportedLabel) : "") + "</p>" +
     "<p class='component-detail'>" + (row.system ? escapeHtml(row.system) + " · " : "") + escapeHtml(seenFact(row)) + "</p>" +
-    "<form method='get' action='" + (isLegacy() ? "/status/control/ehr" : "/status/control/codes") + "#medication-code-" + index + "'>" +
+    "<form method='get' action='" + "/status/control/codes" + "#medication-code-" + index + "'>" +
     "<input type='hidden' name='medicationSystem' value='" + escapeHtml(row.system) + "'>" +
     "<input type='hidden' name='medicationCode' value='" + escapeHtml(row.code) + "'>" +
     "<label>" + localize(locale, "Search the medication list (name, INN or ATC code)", "Търсене в списъка с медикаменти (име, МНН или ATC код)") +
@@ -1992,32 +1958,11 @@ export function renderControlPlane(
     { slug: "hospital", label: localize(locale, "Hospital details", "Данни за болницата"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Hospital details", "Данни за болницата")}</h2><div class="card">${hospitalNameControls}${hospitalLogoControls}</div></section>` },
     { slug: "case-access", label: localize(locale, "Colleagues' cases", "Достъп до случаите на колеги"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Colleagues' cases", "Достъп до случаите на колеги")}</h2><div class="card">${caseVisibilityControls}</div></section>` },
   ]
-  const legacySections: { slug: string; label: string; html: string }[] = [
+  const sharedSections: { slug: string; label: string; html: string }[] = [
     {
       slug: "clinical",
       label: localize(locale, "Clinical guidance", "Клинични насоки"),
       html: `<section class="section"><h2 id="guidance">${localize(locale, "Prospective calculation guidance", "Изчислителни насоки")}</h2><div class="card">${guidance ? `${renderPreopTabs(preopTab, locale)}${preopTabHtml}${guidancePolicy}` : ""}</div></section>`,
-    },
-    {
-      slug: "ehr",
-      label: localize(locale, "EHR integration", "Интеграция с БИС"),
-      html: `
-    <section class="section"><h2 id="patient-identifier">${localize(locale, "National identifier (ЕГН) policy", "ЕГН и номер на ИЗ")}</h2><div class="card">${patientIdentifierControls}</div></section>
-    <section class="section"><h2 id="ehr-transport">${localize(locale, "EHR import transport", "Връзка с БИС")}</h2><div class="card">${ehrTransportControls}</div></section>
-    <section class="section"><h2 id="codes-labs">${localize(locale, "Laboratory code map", "Кодове на изследванията")}</h2><div class="card">${labCodeControls}</div></section>
-    <section class="section"><h2 id="codes-medications">${localize(locale, "Medication code map", "Кодове на медикаментите")}</h2><div class="card">${medicationCodeControls}</div></section>
-    <section class="section"><h2 id="codes-vitals">${localize(locale, "PREOP vital-code map", "Кодове на жизнените показатели")}</h2><div class="card">${vitalCodeControls}</div></section>
-    <section class="section"><h2 id="codes-lists">${localize(locale, "Code-list addresses", "Адреси на номенклатурите")}</h2><div class="card">${codeSystemControls}</div></section>`,
-    },
-    {
-      slug: "research",
-      label: localize(locale, "Research & Central", "Изследвания и Central"),
-      html: `
-    <section class="section"><h2 id="research-grants">${localize(locale, "Research grants", "Разрешения за изследвания")}</h2><div class="card"><div class="component">${grantForm}</div>${grantRows}</div></section>
-    <section class="section"><h2 id="research-omop">${localize(locale, "Exact OMOP approvals", "Одобряване на набори от данни (OMOP)")}</h2><div class="card">${omopRows}</div></section>
-    <section class="section"><h2 id="central-transport">${localize(locale, "Central transport (push-only)", "Връзка с Central")}</h2><div class="card"><div class="component"><p>${localize(locale, "The link is outgoing only: Central cannot read or write this hospital's database.", "Връзката е само изходяща: Central не може да чете и да записва в базата на болницата.")}</p>${certificateFacts}${transport}</div></div></section>
-    <section class="section"><h2 id="central-policy">${localize(locale, "Central automatic clinical delivery", "Автоматично изпращане на клинични данни към Central")}</h2><div class="card"><div class="component">${policy}</div></div></section>
-    <section class="section"><h2 id="central-batches">${localize(locale, "Central queues, batches and signed receipts", "Изпратени пакети")}</h2><div class="card"><div class="component-detail pad">${localize(locale, "Cases awaiting accepted receipt", "Случаи, чакащи потвърждение")}: ${central?.casesAwaitingExport ?? 0} · ${localize(locale, "By state", "По състояние")}: ${escapeHtml(centralQueueSummary(central?.queuesByStatus ?? {}, locale))}</div>${batchRows}</div></section>`,
     },
     {
       slug: "ai",
@@ -2026,9 +1971,8 @@ export function renderControlPlane(
     },
     ...newPages,
   ]
-  // 1.5.4 skins give each job its own page; legacy keeps the four pages above.
-  const clinicalSection = legacySections.find(entry => entry.slug === "clinical")!
-  const aiSection = legacySections.find(entry => entry.slug === "ai")!
+  const clinicalSection = sharedSections.find(entry => entry.slug === "clinical")!
+  const aiSection = sharedSections.find(entry => entry.slug === "ai")!
   const skinSections: { slug: string; label: string; html: string }[] = [
     { slug: "preop", label: localize(locale, "Preoperative form", "Предоперативна бланка"), html: `<section class="section"><h2 class="skin-dup">${localize(locale, "Preoperative form", "Предоперативна бланка")}</h2>${renderPreopTabs(preopTab, locale)}<div class="card">${preopTabHtml}</div></section>` },
     ...newPages,
@@ -2049,64 +1993,17 @@ export function renderControlPlane(
     <section class="section"><h2 id="central-batches">${localize(locale, "Central queues, batches and signed receipts", "Изпратени пакети")}</h2><div class="card"><div class="component-detail pad">${localize(locale, "Cases awaiting accepted receipt", "Случаи, чакащи потвърждение")}: ${central?.casesAwaitingExport ?? 0} · ${localize(locale, "By state", "По състояние")}: ${escapeHtml(centralQueueSummary(central?.queuesByStatus ?? {}, locale))}</div>${batchRows}</div></section>` },
     aiSection,
   ]
-  const sections = isLegacy() ? legacySections : skinSections
+  const sections = skinSections
   // A preop tab (preop/questions, ...) is shown on the preop page.
   const baseSection = section?.startsWith("preop/") ? "preop" : section?.startsWith("intraop/") ? "intraop" : section?.startsWith("quick-login/") ? "quick-login" : section
-  const requested = isLegacy() ? LEGACY_CONTROL_SECTION[baseSection ?? ""] ?? baseSection : baseSection
+  const requested = baseSection
   const active = sections.find(entry => entry.slug === requested) ?? sections[0]
-  // The modern skins already render the active group's pages in their own
-  // navigation (the maphub chips, sidebar, index or console menu). Rendering
-  // this old control-plane subnav as well duplicates every clinical page and,
-  // on a phone, makes the modern page look as if Legacy had been opened.
-  // Legacy has no skin navigation, so it keeps the complete control surface
-  // here, including the pages added after the original four sections.
-  const subnav = isLegacy()
-    ? `<nav class="statusnav subnav control-subnav" aria-label="${escapeHtml(localize(locale, "Hospital control sections", "Раздели на управлението"))}">${
-      sections.map(entry => `<a href="/status/control/${entry.slug}"${entry.slug === active.slug ? ' aria-current="page"' : ""}>${escapeHtml(entry.label)}</a>`).join("")
-    }</nav>`
-    : ""
 
   return page(
     localize(locale, "Hospital controls", "Управление на болничната система"),
-    `<div class="shell">${statusHeader("/status/control", locale, audience, localize(locale, "EHR integration, research, Central and external AI", "БИС, изследвания, Central и външен ИИ"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}${notice ? `<div class="notice" role="status">${escapeHtml(notice)}</div>` : ""}${isLegacy() ? `<div class="banner warn" role="status"><span class="dot" aria-hidden="true">!</span><strong>${localize(locale, "Status gives no access to clinical or research data.", "Status не дава достъп до клинични и изследователски данни.")}</strong></div>` : ""}${subnav}${active.html}
+    `<div class="shell">${statusHeader("/status/control", locale, audience, localize(locale, "EHR integration, research, Central and external AI", "БИС, изследвания, Central и външен ИИ"))}<main>${error ? `<div class="error" role="alert">${escapeHtml(error)}</div>` : ""}${notice ? `<div class="notice" role="status">${escapeHtml(notice)}</div>` : ""}${active.html}
     </main><footer class="foot">${localize(locale, "This page shows no passwords, keys, certificates or clinical data.", "Тази страница не показва пароли, ключове, сертификати и клинични данни.")}</footer></div>`,
     locale,
-  )
-}
-
-const ATTENTION_LEVEL: Record<AttentionLevel, { tone: string; en: string; bg: string }> = {
-  now: { tone: "critical", en: "Now", bg: "Сега" },
-  today: { tone: "warning", en: "Today", bg: "Днес" },
-  soon: { tone: "info", en: "Soon", bg: "Скоро" },
-  note: { tone: "info", en: "For information", bg: "За сведение" },
-}
-
-function attentionSection(items: readonly AttentionItem[] | undefined, locale: StatusLocale): string {
-  if (items === undefined) return ""
-  const body = items.length
-    ? `<ol class="timeline">${items.map(item => {
-      const level = ATTENTION_LEVEL[item.level]
-      return `<li><span class="pill ${level.tone}">${escapeHtml(localize(locale, level.en, level.bg))}</span><strong> ${escapeHtml(localize(locale, item.en, item.bg))}</strong><div><a href="${escapeHtml(item.href)}">${escapeHtml(localize(locale, item.actionEn, item.actionBg))}</a></div></li>`
-    }).join("")}</ol>`
-    : `<div class="empty">${localize(locale, "Nothing needs attention. Routine care is on track.", "Нищо не изисква внимание. Текущата поддръжка е наред.")}</div>`
-  return `<section class="section" aria-labelledby="attention-title"><h2 id="attention-title">${localize(locale, "Needs attention today", "Изисква внимание днес")}</h2><div class="card">${body}</div></section>`
-}
-
-export function renderDashboard(
-  data: DashboardData,
-  locale: StatusLocale = "bg",
-  audience: StatusNavAudience = "password",
-  attention?: readonly AttentionItem[],
-): string {
-  const state = banner(data.components, locale)
-  const checked = data.lastCheckedAt
-    ? utcDate(data.lastCheckedAt, locale)
-    : localize(locale, "not yet", "още няма проверка")
-  return page(
-    localize(locale, "Hospital appliance status", "Състояние на инсталацията"),
-    `<div class="shell">${statusHeader("/status/", locale, audience, localize(locale, "Independent appliance status", "Състояние на системата (отделна страница)"))}<main><div class="banner ${state.className}" role="status"><span class="dot" aria-hidden="true">${state.symbol}</span><strong>${escapeHtml(state.text)}</strong></div>${attentionSection(attention, locale)}${group(data, "clinical", localize(locale, "Clinical access", "Клиничен достъп"), locale)}${group(data, "research", localize(locale, "Research and data transfer", "Изследвания и изпращане на данни"), locale)}${group(data, "safety", localize(locale, "Safety and maintenance", "Безопасност и поддръжка"), locale)}<section class="section" aria-labelledby="appliance-title"><h2 id="appliance-title">${localize(locale, "Appliance details", "Данни за системата")}</h2><div class="card">${applianceFacts(data, locale)}</div></section><section class="section" aria-labelledby="incidents-title"><h2 id="incidents-title">${localize(locale, "Incident history", "Инциденти")}</h2><div class="card">${data.incidents.length ? `<ol class="timeline">${data.incidents.map(item => incidentItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No incidents have been recorded.", "Няма записани инциденти.")}</div>`}</div></section><section class="section" aria-labelledby="events-title"><h2 id="events-title">${localize(locale, "Recent operational events", "Последни събития")}</h2><div class="card">${data.events.length ? `<ol class="timeline">${data.events.map(item => eventItem(item, locale)).join("")}</ol>` : `<div class="empty">${localize(locale, "No operational events require attention.", "Няма събития, които изискват внимание.")}</div>`}</div></section></main><footer class="foot">${localize(locale, `Last checked: ${checked} UTC. Operational information only. A power cut, Docker, the physical server or the hospital network cannot report from here.`, `Последна проверка: ${checked} UTC. Само работна информация. Спиране на тока, на Docker, на физическия сървър или на болничната мрежа не се отчита тук.`)}</footer></div>`,
-    locale,
-    true,
   )
 }
 
@@ -2669,10 +2566,8 @@ function actionFacts(facts: ActionFacts, locale: StatusLocale): string {
     row("Cannot be undone", "Не може да се отмени", facts.boundary),
     row("Checked afterwards", "Проверява се след това", facts.verification),
   ].join("")
-  // The skins fold these facts away: they matter once, before the first use.
-  return isLegacy()
-    ? `<div class="facts">${rows}</div>`
-    : `<details class="action-facts"><summary>${localize(locale, "What happens", "Какво се случва")}</summary><div class="facts">${rows}</div></details>`
+  // Folded away: these facts matter once, before the first use.
+  return `<details class="action-facts"><summary>${localize(locale, "What happens", "Какво се случва")}</summary><div class="facts">${rows}</div></details>`
 }
 
 function passwordConfirm(id: string, locale: StatusLocale): string {
@@ -2855,27 +2750,20 @@ export function renderMaintenance(view: MaintenanceView, locale: StatusLocale = 
     { slug: "clock", label: localize(locale, "Clock", "Часовник"), html: clockSection(view, disabledReason, locale) },
   ]
   const active = sections.find(entry => entry.slug === section) ?? sections[0]
-  // The skins already list these pages in their own menus, and group related
-  // sections on one page, so a second row of tabs here only repeated the menu
-  // under other names (1.23.0). Legacy has no other way between them.
-  const subnav = !isLegacy() ? "" : `<nav class="statusnav subnav" aria-label="${escapeHtml(localize(locale, "Maintenance sections", "Раздели на поддръжката"))}">${
-    sections.map(entry => `<a href="/status/maintenance/${entry.slug}"${entry.slug === active.slug ? ' aria-current="page"' : ""}>${escapeHtml(entry.label)}</a>`).join("")
-  }</nav>`
 
-  // 1.5.4 skins put related sections on one page (each still has its own
-  // route, so every form returns where it was).
-  const skinPage = isLegacy() ? [active] : (SKIN_MAINTENANCE_PAGES[active.slug] ?? [active.slug])
+  // Related sections share one page (each still has its own route, so every
+  // form returns where it was).
+  const skinPage = (SKIN_MAINTENANCE_PAGES[active.slug] ?? [active.slug])
     .map(slug => sections.find(entry => entry.slug === slug))
     .filter((entry): entry is (typeof sections)[number] => Boolean(entry))
-  // The agent's state stays on every section under the legacy skin: it is one
-  // line, and it is the reason a form below it may be disabled. The skins show
-  // it on the Server page, and on any page whose forms it is disabling.
-  const showAgent = isLegacy() || active.slug === "host-os" || !view.mayManage
+  // The agent's state shows on the Server page, and on any page whose forms
+  // it is disabling.
+  const showAgent = active.slug === "host-os" || !view.mayManage
   const agent = `<section class="section" aria-labelledby="maintenance-now"><h2 id="maintenance-now">${localize(locale, "Host maintenance agent", "Услуга за поддръжка на сървъра")}</h2><div class="card"><div class="component"><div class="component-detail">${escapeHtml(current)}</div></div></div></section>`
 
   return page(
     localize(locale, "Appliance maintenance", "Поддръжка на системата"),
-    `<div class="shell">${statusHeader("/status/maintenance", locale, audience, localize(locale, "Backups, drills and site settings", "Резервни копия, проверки и настройки"))}<main>${notice}${error}${subnav}${showAgent && (isLegacy() || active.slug !== "host-os") ? agent : ""}${skinPage.map(entry => entry.html).join("")}${!isLegacy() && active.slug === "host-os" ? agent : ""}</main><footer class="foot">${localize(locale, "Status only leaves a request. The host agent checks every request again and does the work; in-place restore and recovery stay at the console.", "Status само подава заявката; услугата за поддръжка я проверява и изпълнява. Възстановяване върху работещата база се прави само от конзолата.")}</footer></div>`,
+    `<div class="shell">${statusHeader("/status/maintenance", locale, audience, localize(locale, "Backups, drills and site settings", "Резервни копия, проверки и настройки"))}<main>${notice}${error}${showAgent && active.slug !== "host-os" ? agent : ""}${skinPage.map(entry => entry.html).join("")}${active.slug === "host-os" ? agent : ""}</main><footer class="foot">${localize(locale, "Status only leaves a request. The host agent checks every request again and does the work; in-place restore and recovery stay at the console.", "Status само подава заявката; услугата за поддръжка я проверява и изпълнява. Възстановяване върху работещата база се прави само от конзолата.")}</footer></div>`,
     locale,
   )
 }
@@ -3368,9 +3256,7 @@ export function renderOverview(
   const todo = `<section class="card pad"><div class="sec-head"><h2 id="dash-todo">${localize(locale, "To do", "Задачи")}</h2></div>${todoList(attention, locale)}</section>`
   const map = `<section class="card pad">${overviewMap(data, attention, locale, now)}</section>`
   const side = `${usageCard(data, locale)}${goLiveCard(goLive, locale)}`
-  const body = ui().skin === "inbox"
-    ? `${todo}<div class="overview">${map}<div class="stack">${side}</div></div>`
-    : `<div class="overview">${map}<div class="stack">${todo}${side}</div></div>`
+  const body = `<div class="overview">${map}<div class="stack">${todo}${side}</div></div>`
   return page(
     localize(locale, "Hospital appliance status", "Състояние на инсталацията"),
     `<div class="shell">${statusHeader("/status/", locale, audience, "")}<main>${verdictCard(state.className, state.text, today, checked, locale)}${body}</main><footer class="foot">${localize(locale, "Operational information only, no clinical record. Counts are totals; no person, patient or case is shown.", "Само работна информация, без клинични записи. Показват се само общи бройки: никой човек, пациент или случай.")}</footer></div>`,

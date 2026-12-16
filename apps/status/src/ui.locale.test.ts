@@ -4,7 +4,7 @@ import {
   CODE_MESSAGE,
   CODE_MESSAGE_BG,
   EVENT_MESSAGE_BG,
-  renderDashboard,
+  renderServices,
   renderLogin,
   renderMfaLogin,
   renderMfaRecoveryCodes,
@@ -55,8 +55,6 @@ describe("Status screen localization", () => {
     expect(englishLogin).toContain('<html lang="en"')
     expect(englishLogin).toContain("Appliance administrator email")
 
-    expect(renderDashboard(EMPTY_DASHBOARD, "bg")).toContain("Безопасност и поддръжка")
-    expect(renderDashboard(EMPTY_DASHBOARD, "en")).toContain("Safety and maintenance")
   })
 
   it("localizes the case-closure and key-escrow component names", () => {
@@ -67,7 +65,7 @@ describe("Status screen localization", () => {
         { component: "key-escrow", label: "Installation secrets escrow", group: "safety", status: "operational", observedStatus: "operational", code: "KEY_ESCROW_ACKNOWLEDGED", checkedAt: 1, changedAt: 1 },
       ],
     }
-    const body = renderDashboard(dashboard, "bg")
+    const body = renderServices(dashboard, { range: "24h", statuses: {} }, "bg", "password")
     expect(body).toContain("Автоматично приключване на случаи")
     expect(body).toContain("Копие на ключовете и паролите")
     expect(body).not.toContain("Automatic case closure")

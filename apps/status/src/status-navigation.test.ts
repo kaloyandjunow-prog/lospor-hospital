@@ -1,74 +1,9 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { HOSPITAL_CONTROL_SECTIONS, MAINTENANCE_SECTIONS, SKIN_CONTROL_SECTIONS, STATUS_NAV, renderTerminology as renderAnySkin, type TerminologyView } from "./ui.js"
-import { NAV_PATHS, withUi } from "./ui-shell.js"
+import { HOSPITAL_CONTROL_SECTIONS, MAINTENANCE_SECTIONS, SKIN_CONTROL_SECTIONS, STATUS_NAV } from "./ui.js"
+import { NAV_PATHS } from "./ui-shell.js"
 
-// This header is the legacy skin's (1.5.4 kept it unchanged); the skins' own
-// navigation is tested in status-skins.test.ts.
-const renderTerminology: typeof renderAnySkin = (...args) =>
-  withUi({ skin: "legacy", theme: "system", path: "/status/terminology" }, () => renderAnySkin(...args))
-
-const view: TerminologyView = {
-  state: null,
-  agentMode: "unconfigured",
-  mayManage: false,
-  recoverySession: false,
-}
-
-function hrefs(html: string): string[] {
-  return [...html.matchAll(/<nav class="statusnav"[^>]*>(.*?)<\/nav>/gs)]
-    .flatMap(match => [...match[1].matchAll(/href="([^"]+)"/g)].map(link => link[1]))
-}
-
-describe("the shared Status navigation", () => {
-  it("offers a password session every destination, once", () => {
-    const links = hrefs(renderTerminology(view, "en", "password"))
-    expect(links).toEqual([
-      "/status/",
-      "/status/go-live",
-      "/status/accounts",
-      "/status/control",
-      "/status/terminology",
-      "/status/maintenance",
-      "/status/release",
-    ])
-  })
-
-  // Hiding a link is not authorization -- the routes refuse a recovery session
-  // on their own -- but sending one to a page that will certainly 403 is a
-  // dead end presented as a destination.
-  it("offers a recovery session only what it can actually open", () => {
-    const links = hrefs(renderTerminology(view, "en", "recovery"))
-    expect(links).toEqual(["/status/", "/status/go-live", "/status/terminology", "/status/maintenance", "/status/release"])
-    expect(links).not.toContain("/status/accounts")
-    expect(links).not.toContain("/status/control")
-  })
-
-  it("marks the current destination for assistive technology, not only visually", () => {
-    const html = renderTerminology(view, "en", "password")
-    const current = [...html.matchAll(/<a href="([^"]+)" aria-current="page"/g)].map(m => m[1])
-    expect(current).toEqual(["/status/terminology"])
-  })
-
-  it("renders the destination names in the reader's language", () => {
-    expect(renderTerminology(view, "en", "password")).toContain(">Accounts<")
-    expect(renderTerminology(view, "bg", "password")).toContain(">Профили<")
-  })
-
-  it("returns to the current page after switching language", () => {
-    const html = renderTerminology(view, "en", "password")
-    expect(html).toContain('name="returnTo" value="/status/terminology"')
-  })
-
-  it("keeps Sign out an explicit labelled POST", () => {
-    const html = renderTerminology(view, "en", "password")
-    expect(html).toMatch(/<form class="logout" method="post" action="\/status\/logout"><button type="submit">Sign out<\/button>/)
-  })
-
-  it("no longer leaves a stray Back to status link beside the header", () => {
-    expect(renderTerminology(view, "en", "password")).not.toContain("Back to status")
-  })
-})
+// The side menu itself is tested in status-skins.test.ts.
 
 describe("the navigation registry", () => {
   it("names every destination exactly once", () => {

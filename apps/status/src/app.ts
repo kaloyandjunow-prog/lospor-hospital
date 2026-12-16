@@ -17,14 +17,13 @@ import {
 } from "./signals.js"
 import type { MaintenanceView, MedicationSearch, ReleaseView } from "./ui.js"
 import { PERIOP_LOGO_PNG } from "./brand.js"
-import { DEFAULT_SKIN, NAV_PATHS, STATUS_UI_SCRIPT, isLegacy, parseRange, parseSkin, parseTheme, ui, withUi } from "./ui-shell.js"
+import { DEFAULT_SKIN, NAV_PATHS, STATUS_UI_SCRIPT, parseRange, parseTheme, ui, withUi } from "./ui-shell.js"
 import {
   CLOCK_SCRIPT,
   PREOP_ORDER_SCRIPT,
   STATUS_NAV,
   renderAccounts,
   renderApplyConfirm,
-  renderDashboard,
   renderOverview,
   renderServices,
   renderConfigure,
@@ -145,6 +144,7 @@ function windowDescription(locale: StatusLocale): string {
 const COOKIE_NAME = "lospor_status_session"
 const LOCALE_COOKIE_NAME = "lospor_status_locale"
 // Display choices (1.5.4), kept in this browser like the language.
+// Held a layout choice until 1.23, when Status kept one layout. Cleared on the next save of Display settings.
 const SKIN_COOKIE_NAME = "lospor_status_skin"
 const THEME_COOKIE_NAME = "lospor_status_theme"
 const NO_STORE = "private, no-store, max-age=0"
@@ -487,7 +487,7 @@ export function createStatusApp({
   })
 
   app.use("/status/*", (context, next) => withUi({
-    skin: parseSkin(getCookie(context, SKIN_COOKIE_NAME)) ?? DEFAULT_SKIN,
+    skin: DEFAULT_SKIN,
     theme: parseTheme(getCookie(context, THEME_COOKIE_NAME)) ?? "system",
     path: pagePath(new URL(context.req.url)),
   }, next))
@@ -684,7 +684,6 @@ export function createStatusApp({
     ])
     const goLive = evaluateGoLive({ components: dashboard.components, terminology, networkLists: networkListsState(siteConfig), signoffs: db.listGoLiveSignoffs(), now: now() })
     const attention = attentionItems({ components: dashboard.components, maintenance, offhost, hostOs, siteConfig, goLive, escrowDownloadedAt: db.latestOperationalEventAt("STATUS_SECRETS_ESCROW_DOWNLOADED"), snapshot: dashboard.snapshot, now: now() })
-    if (isLegacy()) return context.html(renderDashboard(dashboard, locale, kind, attention))
     return context.html(renderOverview(dashboard, attention, goLive, locale, kind, now()))
   })
 
@@ -692,7 +691,6 @@ export function createStatusApp({
     const locale = currentLocale(context)
     const kind = auth.validateSessionKind(getCookie(context, COOKIE_NAME))
     if (!kind) return context.html(renderLogin(null, Boolean(db.getAuth()), locale))
-    if (isLegacy()) return context.redirect("/status/", 303)
     const dashboard = db.getDashboard(now())
     const range = parseRange(context.req.query("range"))
     const components = dashboard.components.map(component => component.component)
@@ -708,7 +706,6 @@ export function createStatusApp({
     const locale = currentLocale(context)
     const kind = auth.validateSessionKind(getCookie(context, COOKIE_NAME))
     if (!kind) return context.html(renderLogin(null, Boolean(db.getAuth()), locale))
-    if (isLegacy()) return context.redirect("/status/control", 303)
     return context.html(renderConfigure(locale, kind))
   })
 
@@ -762,12 +759,11 @@ export function createStatusApp({
     }
     const body = await context.req.parseBody().catch(() => ({}))
     const record = isRecord(body) ? body : {}
-    const skin = parseSkin(record.skin)
     const theme = parseTheme(record.theme)
     const selectedLocale = typeof record.locale === "string" && ["bg", "en"].includes(record.locale) ? statusLocale(record.locale) : null
-    if (!skin || !theme || !selectedLocale) return context.text(localize(locale, "Invalid request", "Невалидна заявка"), 400)
+    if (!theme || !selectedLocale) return context.text(localize(locale, "Invalid request", "Невалидна заявка"), 400)
     const cookie = { path: "/status", httpOnly: true, secure: secureRequest(context), sameSite: "Strict" as const, maxAge: 365 * 24 * 60 * 60 }
-    setCookie(context, SKIN_COOKIE_NAME, skin, cookie)
+    deleteCookie(context, SKIN_COOKIE_NAME, { path: "/status", secure: secureRequest(context) })
     setCookie(context, THEME_COOKIE_NAME, theme, cookie)
     setCookie(context, LOCALE_COOKIE_NAME, selectedLocale, cookie)
     return context.redirect("/status/preferences?saved=1", 303)
@@ -1567,7 +1563,7 @@ export function createStatusApp({
   app.get("/status/control/ehr", context => controlGet(context, "ehr"))
   app.get("/status/control/research", context => controlGet(context, "research"))
   app.get("/status/control/ai", context => controlGet(context, "ai"))
-  // 1.5.4 skins: one page per job. Under the legacy skin each shows the page that held it.
+  // One page per job (1.5.4).
   app.get("/status/control/codes", context => controlGet(context, "codes"))
   app.get("/status/control/identity", context => controlGet(context, "identity"))
   app.get("/status/control/central", context => controlGet(context, "central"))

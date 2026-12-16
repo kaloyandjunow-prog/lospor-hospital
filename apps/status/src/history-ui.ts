@@ -4,7 +4,7 @@ import { escapeHtml } from "./util.js"
 
 /**
  * The Change history page (10.3.0): who changed which hospital setting or account, and when, read from the audit
- * rows. It is a page of its own, one row in the menu of every skin. Plain GET links and a filter form: no script.
+ * rows. It is a page of its own, one row in the side menu. Plain GET links and a filter form: no script.
  *
  * It shows what was changed, never why or to what: the audit rows keep neither (a reason an administrator gives is
  * not an audit field, and the row's detail stays in the database).

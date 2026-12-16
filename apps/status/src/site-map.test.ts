@@ -373,10 +373,8 @@ describe("search", () => {
     expect(html).not.toContain("<b>zzz</b>")
   })
 
-  it("has a box in the header of every skin but the index, which searches its own list", async () => {
-    for (const skin of ["maphub", "sidebar", "inbox", "console"]) {
-      const html = await (await site.app.request("/status/", { headers: { ...SITE, cookie: `${site.cookie}; lospor_status_skin=${skin}` } })).text()
-      expect(html, skin).toContain('action="/status/search"')
-    }
+  it("has a box in the side menu", async () => {
+    const html = await (await site.app.request("/status/", { headers: { ...SITE, cookie: site.cookie } })).text()
+    expect(html).toContain('action="/status/search"')
   })
 })

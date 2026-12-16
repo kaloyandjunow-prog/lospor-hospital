@@ -8,16 +8,16 @@ import { failedResearchExports } from "./snapshot.js"
 import { CENTRAL_WAIT_WARN_MS, EHR_QUIET_BAD_MS, EHR_QUIET_WARN_MS } from "./thresholds.js"
 
 /**
- * Skins, theme and navigation for Status (Hospital 1.5.4).
+ * Layout, theme and navigation for Status.
  *
- * A skin is only a frame: navigation, layout and colour around the pages,
- * forms and routes Status already had. No route, form field or check behaves
- * differently under any skin, and "legacy" reproduces the pre-1.5.4 look. Each
- * operator picks a skin, a theme and a language under Display settings; the
- * choice lives in this browser's cookies, like the language always has.
+ * One layout, the side menu (1.23; the other five, legacy included, were
+ * removed). Each operator picks a theme and a language under Display
+ * settings; the choice lives in this browser's cookies.
  */
 
-export const STATUS_SKINS = ["maphub", "sidebar", "inbox", "index", "console", "legacy"] as const
+// One layout since 1.23: the side menu. A browser that chose one of the
+// removed layouts still sends its old cookie; Status ignores it.
+export const STATUS_SKINS = ["sidebar"] as const
 export type StatusSkin = typeof STATUS_SKINS[number]
 export const DEFAULT_SKIN: StatusSkin = "sidebar"
 export const STATUS_THEMES = ["system", "light", "dark"] as const
@@ -36,12 +36,6 @@ export function withUi<T>(context: UiContext, run: () => T): T {
 /** The display choices of the request being rendered (defaults outside a request). */
 export function ui(): UiContext {
   return store.getStore() ?? { skin: DEFAULT_SKIN, theme: "system", path: "/status/" }
-}
-
-export const isLegacy = (): boolean => ui().skin === "legacy"
-
-export function parseSkin(value: unknown): StatusSkin | null {
-  return typeof value === "string" && (STATUS_SKINS as readonly string[]).includes(value) ? value as StatusSkin : null
 }
 
 export function parseTheme(value: unknown): StatusTheme | null {
@@ -152,7 +146,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 ]
 
 export const EXTRA_PAGES: readonly NavItem[] = [
-  { id: "preferences", path: "/status/preferences", en: "Display settings", bg: "Настройки на изгледа", descEn: "Skin, light or dark, and language. Kept in this browser.", descBg: "Облик, светъл или тъмен режим и език. Пазят се в този браузър.", noteEn: "Kept in this browser only.", noteBg: "Пазят се само в този браузър.", kw: "theme тема dark тъмен light светъл skin облик", sections: [{ id: "pref-skin", en: "Skin", bg: "Вид на менюто" }, { id: "pref-legacy", en: "Legacy skin", bg: "Класически вид" }, { id: "pref-theme", en: "Light or dark", bg: "Тема" }, { id: "pref-language", en: "Language", bg: "Език" }, { id: "about-title", en: "About", bg: "За системата" }], audiences: BOTH },
+  { id: "preferences", path: "/status/preferences", en: "Display settings", bg: "Настройки на изгледа", descEn: "Light or dark, and language. Kept in this browser.", descBg: "Светъл или тъмен режим и език. Пазят се в този браузър.", noteEn: "Kept in this browser only.", noteBg: "Пазят се само в този браузър.", kw: "theme тема dark тъмен light светъл", sections: [{ id: "pref-theme", en: "Light or dark", bg: "Тема" }, { id: "pref-language", en: "Language", bg: "Език" }, { id: "about-title", en: "About", bg: "За системата" }], audiences: BOTH },
   { id: "search", path: "/status/search", en: "Search", bg: "Търсене", descEn: "Pages, sections and settings, by name.", descBg: "Страници, раздели и настройки по име.", audiences: BOTH },
   { id: "configure", path: "/status/configure", en: "Configure", bg: "Настройки", descEn: "Every setting, grouped by what it is for.", descBg: "Всички настройки, групирани по предназначение.", audiences: BOTH },
 ]
@@ -268,79 +262,43 @@ function pageTitle(locale: StatusLocale, fallback: string): string {
 }
 
 /**
- * The header of an authenticated page under a non-legacy skin. Renders the
- * brand and profile row, the navigation for the skin, and the page title.
+ * The header of an authenticated page: the side menu, the profile row and the
+ * page title.
  */
 export function skinHeader(locale: StatusLocale, audience: StatusAudience, languageForm: string, fallbackTitle: string): string {
-  const skin = ui().skin
   const groups = visibleGroups(audience)
   const found = currentItem()
-  const activeGroup = found?.group?.id ?? null
   const activeItem = found?.item.id ?? null
   const brand = `<a class="brand" href="/status/">${losporSymbol()}<span>LOSPOR Status</span></a>`
-  // The index skin searches its own list of pages; every other skin has one box for the whole site.
-  const search = skin === "index" ? "" : `<form class="site-search" role="search" method="get" action="/status/search"><label class="sr-only" for="site-search">${localize(locale, "Search Status", "Търсене в Status")}</label><input type="search" id="site-search" name="q" placeholder="${localize(locale, "Search (Ctrl+K)", "Търсене (Ctrl+K)")}" maxlength="100" autocomplete="off"></form><script src="/status/ui.js" defer></script>`
-  const head = (nav = "") => `<header class="skin-head">${brand}${nav}${search}${profileMenu(locale, audience, languageForm)}</header>`
-  const chips = (group: NavGroup | undefined) => group && group.items.length > 1
-    ? `<nav class="chips" aria-label="${escapeHtml(label(locale, group))}">${group.items.map(item => `<a href="${item.path}"${current(item.id === activeItem)}>${escapeHtml(label(locale, item))}</a>`).join("")}</nav>`
-    : ""
-  const groupOf = (id: string | null) => groups.find(group => group.id === id)
   const navLabel = localize(locale, "Appliance administration", "Управление на системата")
-
-  if (skin === "maphub") {
-    const tabs = `<nav class="tabs" aria-label="${navLabel}">${groups.map(group => `<a href="${group.items[0]!.path}"${current(group.id === activeGroup)}>${escapeHtml(label(locale, group))}</a>`).join("")}</nav>`
-    return `${head(tabs)}${chips(groupOf(activeGroup))}${pageTitle(locale, fallbackTitle)}`
+  const search = `<form class="site-search" role="search" method="get" action="/status/search"><label class="sr-only" for="site-search">${localize(locale, "Search Status", "Търсене в Status")}</label><input type="search" id="site-search" name="q" placeholder="${localize(locale, "Search (Ctrl+K)", "Търсене (Ctrl+K)")}" maxlength="100" autocomplete="off"></form><script src="/status/ui.js" defer></script>`
+  // One menu down the left side, like a cloud console: every page under its
+  // group, and the open page's tabs beneath it. On a narrow screen the list
+  // folds behind a Menu button (a checkbox, as Status runs no inline script).
+  const here = registeredTarget(ui().path)
+  // The open page's sections, one level further in: links that scroll the
+  // page. Sections a page does not show right now are taken out once the
+  // page is drawn (pruneSectionLinks).
+  const sectionLinks = (path: string, sections: readonly NavSection[] | undefined) => sections && sections.length > 1
+    ? `<div class="side-secs">${sections.map(section => `<a class="side-sec" href="${path}#${section.id}">${escapeHtml(label(locale, section))}</a>`).join("")}</div>`
+    : ""
+  const link = (item: NavItem) => {
+    const on = item.id === activeItem
+    const tabs = on && item.tabs && item.tabs.length > 1 ? item.tabs : null
+    const sub = tabs
+      ? `<div class="side-sub">${tabs.map(tab => {
+        const open = here?.tab?.id === tab.id
+        return `<a href="${tab.path}"${current(open)}>${escapeHtml(label(locale, tab))}</a>${open ? sectionLinks(tab.path, tab.sections) : ""}`
+      }).join("")}</div>`
+      : on ? sectionLinks(item.path, item.sections) : ""
+    return `<a class="side-item${on ? " on" : ""}" href="${item.path}"${current(on && !tabs)}>${navIcon(item.id)}<span>${escapeHtml(label(locale, item))}</span></a>${sub}`
   }
-  if (skin === "sidebar") {
-    // One menu down the left side, like a cloud console: every page under its
-    // group, and the open page's tabs beneath it. On a narrow screen the list
-    // folds behind a Menu button (a checkbox, as Status runs no inline script).
-    const here = registeredTarget(ui().path)
-    // The open page's sections, one level further in: links that scroll the
-    // page. Sections a page does not show right now are taken out once the
-    // page is drawn (pruneSectionLinks).
-    const sectionLinks = (path: string, sections: readonly NavSection[] | undefined) => sections && sections.length > 1
-      ? `<div class="side-secs">${sections.map(section => `<a class="side-sec" href="${path}#${section.id}">${escapeHtml(label(locale, section))}</a>`).join("")}</div>`
-      : ""
-    const link = (item: NavItem) => {
-      const on = item.id === activeItem
-      const tabs = on && item.tabs && item.tabs.length > 1 ? item.tabs : null
-      const sub = tabs
-        ? `<div class="side-sub">${tabs.map(tab => {
-          const open = here?.tab?.id === tab.id
-          return `<a href="${tab.path}"${current(open)}>${escapeHtml(label(locale, tab))}</a>${open ? sectionLinks(tab.path, tab.sections) : ""}`
-        }).join("")}</div>`
-        : on ? sectionLinks(item.path, item.sections) : ""
-      return `<a class="side-item${on ? " on" : ""}" href="${item.path}"${current(on && !tabs)}>${navIcon(item.id)}<span>${escapeHtml(label(locale, item))}</span></a>${sub}`
-    }
-    const list = groups.map(group => group.items.length === 1
-      ? link(group.items[0]!)
-      : `<div class="side-group">${escapeHtml(label(locale, group))}</div>${group.items.map(link).join("")}`).join("")
-    const menu = localize(locale, "Menu", "Меню")
-    const nav = `<nav class="side-nav" aria-label="${navLabel}">${brand}<input type="checkbox" id="side-toggle" class="side-toggle"><label class="side-toggle-label" for="side-toggle">${menu}</label><div class="side-list">${search}${list}</div></nav>`
-    return `${nav}<header class="skin-head side-head">${profileMenu(locale, audience, languageForm)}</header>${pageTitle(locale, fallbackTitle)}`
-  }
-  if (skin === "inbox") {
-    const intent = activeGroup === "overview" ? "inbox" : activeGroup === "services" ? "watch" : activeGroup === "people" ? "people" : "configure"
-    const intents = [
-      ["inbox", "/status/", localize(locale, "Waiting", "Чака"), localize(locale, "things to do", "задачи")],
-      ["watch", "/status/services", localize(locale, "Watch", "Наблюдение"), localize(locale, "services and events", "услуги и събития")],
-      ["configure", "/status/configure", localize(locale, "Configure", "Настройки"), localize(locale, "every setting", "всички настройки")],
-      ...(audience === "password" ? [["people", "/status/accounts", localize(locale, "People", "Акаунти"), localize(locale, "accounts and access", "профили и достъп")]] : []),
-    ] as const
-    const rail = `<nav class="skin-nav rail" aria-label="${navLabel}">${intents.map(([id, href, name, sub]) => `<a class="nav-item" href="${href}"${current(id === intent && (found?.item.id !== "configure" || id === "configure"))}><b>${escapeHtml(name)}</b><small>${escapeHtml(sub)}</small></a>`).join("")}</nav>`
-    return `${head()}${rail}${chips(groupOf(activeGroup))}${pageTitle(locale, fallbackTitle)}`
-  }
-  if (skin === "index") {
-    const list = groups.map(group => `<div class="nav-group">${escapeHtml(label(locale, group))}</div>${group.items.map(item => `<a class="nav-item index-item" href="${item.path}"${current(item.id === activeItem)} data-search="${escapeHtml(`${item.en} ${item.bg} ${item.descEn} ${item.descBg}`.toLowerCase())}"><b>${escapeHtml(label(locale, item))}</b><small>${escapeHtml(locale === "bg" ? item.descBg : item.descEn)}</small></a>`).join("")}`).join("")
-    const nav = `<nav class="skin-nav index" aria-label="${navLabel}"><label class="search"><span class="sr-only">${localize(locale, "Search settings", "Търсене в настройките")}</span><input type="search" id="status-index-search" placeholder="${localize(locale, "Search settings (/)", "Търсене в настройките (/)")}" autocomplete="off"></label>${list}</nav><script src="/status/ui.js" defer></script>`
-    return `${head()}${nav}${pageTitle(locale, fallbackTitle)}`
-  }
-  // console
-  const menus = `<nav class="menus" aria-label="${navLabel}">${groups.map(group => group.items.length === 1
-    ? `<a class="menu-top" href="${group.items[0]!.path}"${current(group.id === activeGroup)}>${escapeHtml(label(locale, group))}</a>`
-    : `<details class="menu"><summary${group.id === activeGroup ? ' class="on"' : ""}>${escapeHtml(label(locale, group))}</summary><div class="menu-list">${group.items.map(item => `<a href="${item.path}"${current(item.id === activeItem)}>${escapeHtml(label(locale, item))}</a>`).join("")}</div></details>`).join("")}</nav>`
-  return `${head(menus)}${pageTitle(locale, fallbackTitle)}`
+  const list = groups.map(group => group.items.length === 1
+    ? link(group.items[0]!)
+    : `<div class="side-group">${escapeHtml(label(locale, group))}</div>${group.items.map(link).join("")}`).join("")
+  const menu = localize(locale, "Menu", "Меню")
+  const nav = `<nav class="side-nav" aria-label="${navLabel}">${brand}<input type="checkbox" id="side-toggle" class="side-toggle"><label class="side-toggle-label" for="side-toggle">${menu}</label><div class="side-list">${search}${list}</div></nav>`
+  return `${nav}<header class="skin-head side-head">${profileMenu(locale, audience, languageForm)}</header>${pageTitle(locale, fallbackTitle)}`
 }
 
 /**
@@ -357,18 +315,13 @@ export function pruneSectionLinks(html: string): string {
   })
 }
 
-/** The legacy header's way into Display settings, so legacy is never a dead end. */
-export function legacyProfileLink(locale: StatusLocale): string {
-  return `<a class="legacy-prefs" href="/status/preferences">${localize(locale, "Display settings", "Настройки на изгледа")}</a>`
-}
-
 /** Attributes for <html>: the skin and, unless it follows the computer, the theme. */
 export function htmlAttributes(): string {
   const { skin, theme } = ui()
   return ` data-skin="${skin}"${theme === "system" ? "" : ` data-theme="${theme}"`}`
 }
 
-/** The search box of the settings-index skin. Served as a file: Status allows no inline script. */
+/** The page script: opens a search result, follows the side menu, and the search shortcut. Served as a file: Status allows no inline script. */
 export const STATUS_UI_SCRIPT = `(() => {
   // A search result opens the page at one box: unfold anything it is folded in.
   const found = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
@@ -400,29 +353,11 @@ export const STATUS_UI_SCRIPT = `(() => {
     addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
     mark();
   }
-  const site = document.getElementById("site-search");
-  const input = document.getElementById("status-index-search");
-  const box = input instanceof HTMLInputElement ? input : site instanceof HTMLInputElement ? site : null;
-  if (box) document.addEventListener("keydown", event => {
+  const box = document.getElementById("site-search");
+  if (box instanceof HTMLInputElement) document.addEventListener("keydown", event => {
     const target = event.target;
     const typing = target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(target.tagName);
     if ((event.key === "/" && !typing) || (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey))) { event.preventDefault(); box.focus(); box.select(); }
-  });
-  if (!(input instanceof HTMLInputElement)) return;
-  const items = [...document.querySelectorAll(".index-item")];
-  const groups = [...document.querySelectorAll(".skin-nav.index .nav-group")];
-  input.addEventListener("input", () => {
-    const query = input.value.trim().toLowerCase();
-    for (const item of items) item.hidden = Boolean(query) && !(item.dataset.search || "").includes(query);
-    for (const group of groups) {
-      let next = group.nextElementSibling, any = false;
-      while (next && !next.classList.contains("nav-group")) { if (!next.hidden) any = true; next = next.nextElementSibling; }
-      group.hidden = !any;
-    }
-  });
-  input.addEventListener("keydown", event => {
-    if (event.key === "Enter") { const first = items.find(item => !item.hidden); if (first) first.click(); }
-    if (event.key === "Escape") { input.value = ""; input.dispatchEvent(new Event("input")); }
   });
 })();`
 
@@ -439,22 +374,11 @@ export function losporLogo(label: string): string {
 }
 
 
-const SKIN_TEXT: Record<StatusSkin, { en: string; bg: string; descEn: string; descBg: string }> = {
-  maphub: { en: "Map hub (default)", bg: "Карта (по подразбиране)", descEn: "The map is the front door. Groups across the top, pages as chips.", descBg: "Начало с карта на системата. Групите са отгоре, страниците под тях." },
-  sidebar: { en: "Sidebar", bg: "Странично меню", descEn: "Every page in a fixed menu on the left.", descBg: "Всички страници в постоянно меню вляво." },
-  inbox: { en: "Inbox", bg: "Входяща кутия", descEn: "Organised by task: waiting, watch, configure, people.", descBg: "Подредено по задачи: чака, наблюдение, настройки, профили." },
-  index: { en: "Settings index", bg: "Указател на настройките", descEn: "A searchable list of every page. / to search.", descBg: "Списък на всички страници с търсене. / за търсене." },
-  console: { en: "Console", bg: "Конзола", descEn: "Drop-down menus and dense lists, for a big screen.", descBg: "Падащи менюта и плътни списъци за голям екран." },
-  legacy: { en: "Legacy", bg: "Класически", descEn: "Status as it looked before 1.5.4, unchanged.", descBg: "Старият вид на Status (преди 1.5.4)." },
-}
 
 export function preferencesBody(locale: StatusLocale, saved: boolean): string {
-  const { skin, theme } = ui()
-  const skinOption = (id: StatusSkin) => `<label class="choice${id === skin ? " on" : ""}"><input type="radio" name="skin" value="${id}"${id === skin ? " checked" : ""}><span class="thumb thumb-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${escapeHtml(label(locale, SKIN_TEXT[id]))}</b><small>${escapeHtml(locale === "bg" ? SKIN_TEXT[id].descBg : SKIN_TEXT[id].descEn)}</small></span></label>`
+  const { theme } = ui()
   const themeText: Record<StatusTheme, [string, string]> = { system: ["Like this computer", "Като компютъра"], light: ["Light", "Светъл"], dark: ["Dark", "Тъмен"] }
   return `${saved ? `<div class="notice" role="status">${localize(locale, "Saved. These settings apply in this browser.", "Запазено. Настройките важат за този браузър.")}</div>` : ""}<form class="prefs" method="post" action="/status/preferences">
-    <section class="section"><h2 id="pref-skin">${localize(locale, "Skin", "Вид на менюто")}</h2><div class="choices">${(["maphub", "sidebar", "inbox", "index", "console"] as const).map(skinOption).join("")}</div>
-      <h3 class="legacy-h" id="pref-legacy">${localize(locale, "Legacy skin", "Класически вид")}</h3><div class="choices">${skinOption("legacy")}</div></section>
     <section class="section"><h2 id="pref-theme">${localize(locale, "Light or dark", "Тема")}</h2><div class="choices compact">${STATUS_THEMES.map(id => `<label class="choice${id === theme ? " on" : ""}"><input type="radio" name="theme" value="${id}"${id === theme ? " checked" : ""}><span><b>${escapeHtml(localize(locale, themeText[id][0], themeText[id][1]))}</b></span></label>`).join("")}</div></section>
     <section class="section"><h2 id="pref-language">${localize(locale, "Language", "Език")}</h2><div class="choices compact">${([["bg", "Български"], ["en", "English"]] as const).map(([id, name]) => `<label class="choice${id === locale ? " on" : ""}"><input type="radio" name="locale" value="${id}"${id === locale ? " checked" : ""}><span><b lang="${id}">${name}</b></span></label>`).join("")}</div></section>
     <button type="submit">${localize(locale, "Save", "Запазване")}</button></form>
@@ -716,15 +640,15 @@ export function configureBody(audience: StatusAudience, locale: StatusLocale): s
 
 // ── colour and layout ────────────────────────────────────────────────────────
 
-const LEGACY_DARK = `--ink:#ecebe4;--muted:#a6a499;--line:#36372f;--paper:#141511;--card:#1d1e1a;--good:#4cc283;--warn:#e3a54a;--bad:#ef6f78;--unknown:#9b998f;--info:#7fb0ea;--field:#24251f;--field-line:#55564c;--btn-bg:#ecebe4;--btn-fg:#141511;--error-bg:#3a1d20;--error-fg:#ffc9cd;--notice-bg:#17311f;--notice-fg:#bfeccd;--day-good:#2f8a57;--day-warn:#b07a2c;--day-bad:#b04a52;--day-off:#3d3e37;color-scheme:dark`
+const BASE_DARK = `--ink:#ecebe4;--muted:#a6a499;--line:#36372f;--paper:#141511;--card:#1d1e1a;--good:#4cc283;--warn:#e3a54a;--bad:#ef6f78;--unknown:#9b998f;--info:#7fb0ea;--field:#24251f;--field-line:#55564c;--btn-bg:#ecebe4;--btn-fg:#141511;--error-bg:#3a1d20;--error-fg:#ffc9cd;--notice-bg:#17311f;--notice-fg:#bfeccd;--day-good:#2f8a57;--day-warn:#b07a2c;--day-bad:#b04a52;--day-off:#3d3e37;color-scheme:dark`
 const SKIN_LIGHT = `--ink:#1a1f2b;--muted:#5f6779;--line:#dde2ec;--paper:#f3f5f9;--card:#ffffff;--sunk:#eef1f6;--good:#13875a;--warn:#b86e00;--bad:#cd2f3c;--unknown:#8a91a3;--info:#3a5bd9;--accent:#3a5bd9;--accent-fg:#ffffff;--good-s:#e3f4ec;--warn-s:#fbf0de;--bad-s:#fbe5e7;--off-s:#eceff5;--node:#ffffff;--wire:#c3cbdb;--glow:#e8edfb;--field:#f7f8fb;--field-line:#cfd5e2;--btn-bg:#3a5bd9;--btn-fg:#ffffff;--error-bg:#fbe5e7;--error-fg:#8a1d27;--notice-bg:#e3f4ec;--notice-fg:#0d5c3d;--day-good:#5fbf8f;--day-warn:#e7ad54;--day-bad:#e0707a;--day-off:#dde2ec`
 const SKIN_DARK = `--ink:#e6eaf4;--muted:#8f97ab;--line:#232a3b;--paper:#0b0e16;--card:#121725;--sunk:#0f1320;--good:#3ddc97;--warn:#ffb547;--bad:#ff6b78;--unknown:#6f7890;--info:#8ea8ff;--accent:#8ea8ff;--accent-fg:#0b0e16;--good-s:#132a22;--warn-s:#2e2412;--bad-s:#321a20;--off-s:#1a1f2e;--node:#171e30;--wire:#2c3550;--glow:#1a2240;--field:#0f1320;--field-line:#2c3550;--btn-bg:#8ea8ff;--btn-fg:#0b0e16;--error-bg:#321a20;--error-fg:#ffc2c8;--notice-bg:#132a22;--notice-fg:#b4f0d2;--day-good:#2a9e6c;--day-warn:#b9852f;--day-bad:#b44a55;--day-off:#232a3b;color-scheme:dark`
 
-/** Dark colours for the legacy skin, and the tokens the old fixed colours now use. */
+/** Colour tokens the page's fixed colours use, and their dark values. */
 export const THEME_STYLE = `
 :root{--brand:#c77c08;--field:#fff;--field-line:#aaa89f;--btn-bg:var(--ink);--btn-fg:#fff;--error-bg:#fff0f0;--error-fg:#711b22;--notice-bg:#effaf4;--notice-fg:#185735;--day-good:#69bd8d;--day-warn:#e9b361;--day-bad:#dd747b;--day-off:#d7d5ce}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${LEGACY_DARK};--brand:#f6ad2f}}
-:root[data-theme="dark"]{${LEGACY_DARK};--brand:#f6ad2f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${BASE_DARK};--brand:#f6ad2f}}
+:root[data-theme="dark"]{${BASE_DARK};--brand:#f6ad2f}
 input,select,textarea{background:var(--field);border-color:var(--field-line);color:var(--ink)}
 button{background:var(--btn-bg);color:var(--btn-fg)}
 .logout button,.language button,.preop-drag-handle{background:transparent;color:var(--ink)}
@@ -734,15 +658,13 @@ button.danger{background:var(--bad);color:#fff}
 .notice{background:var(--notice-bg);color:var(--notice-fg)}
 .day{background:var(--day-off)}.day.operational{background:var(--day-good)}.day.degraded{background:var(--day-warn)}.day.outage{background:var(--day-bad)}.day.unknown,.day.not-configured{background:var(--day-off)}
 .secret-card{background:var(--card)}
-.legacy-prefs{font-size:.875rem;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:.4rem .7rem}
-.legacy-prefs:hover{color:var(--ink)}
 .maker{display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.5rem 1rem 2rem;font-size:.8rem;color:var(--muted)}
 .maker-badge{display:inline-flex;background:#fff;border-radius:8px;padding:.3rem .55rem;box-shadow:0 1px 2px rgba(0,0,0,.08);outline-offset:2px}
 .maker-badge img{display:block;height:22px;width:auto}
 @media print{.maker{display:none}}
 `
 
-/** Display settings, loaded under every skin so legacy can always switch back. */
+/** Display settings: light or dark, and language. */
 export const PREFS_STYLE = `
 .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .choices.compact{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
@@ -750,28 +672,20 @@ export const PREFS_STYLE = `
 .choice.on,.choice:has(input:checked){border-color:var(--accent,var(--info));box-shadow:0 0 0 1px var(--accent,var(--info))}
 .choice input{width:auto;margin:.2rem 0 0;flex:none}
 .choice small{display:block;color:var(--muted);font-size:.875rem}
-.legacy-h{font-size:.875rem;color:var(--muted);margin:1rem 0 .5rem}
 .about-card{display:grid;gap:.8rem;justify-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;max-width:640px}
 .about-card p{margin:0;color:var(--muted);font-size:.94rem}
 .lospor-logo{display:block;width:min(320px,100%);height:auto;color:var(--ink)}
 .about-maker{display:flex;align-items:center;gap:.5rem;font-size:.875rem;color:var(--muted)}
-.thumb{display:grid;grid-template-columns:1fr 2fr;grid-template-rows:6px 1fr;gap:3px;width:54px;height:40px;flex:none;border:1px solid var(--line);border-radius:6px;padding:3px;background:var(--sunk,var(--paper))}
-.thumb i{background:var(--line);border-radius:2px}.thumb i:first-child{grid-column:1/-1;background:var(--accent,var(--info))}
-.thumb-sidebar{grid-template-columns:1fr 3fr;grid-template-rows:1fr}.thumb-sidebar i:first-child{grid-column:auto}
-.thumb-inbox i:nth-child(2){background:var(--warn)}
-.thumb-index{grid-template-columns:2fr 3fr;grid-template-rows:1fr}.thumb-index i:first-child{grid-column:auto;background:var(--line)}
-.thumb-console{grid-template-columns:3fr 1fr}
-.thumb-legacy{background:#f7f6f2;border-color:#deddd6}.thumb-legacy i:first-child{background:#252521}
 `
 
 /** Everything the five new skins share, then what sets each apart. */
 export const SKIN_STYLE = `
-:root[data-skin]:not([data-skin="legacy"]){${SKIN_LIGHT};font:16px/1.55 ui-rounded,"SF Pro Rounded","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
-@media (prefers-color-scheme:dark){:root[data-skin]:not([data-skin="legacy"]):not([data-theme="light"]){${SKIN_DARK}}}
-:root[data-skin]:not([data-skin="legacy"])[data-theme="dark"]{${SKIN_DARK}}
-:root:not([data-skin="legacy"]) body{background:var(--paper);color:var(--ink)}
-:root:not([data-skin="legacy"]) .shell{width:min(1240px,calc(100% - 2rem))}
-:root:not([data-skin="legacy"]) a{color:var(--accent)}
+:root[data-skin]{${SKIN_LIGHT};font:16px/1.55 ui-rounded,"SF Pro Rounded","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
+@media (prefers-color-scheme:dark){:root[data-skin]:not([data-theme="light"]){${SKIN_DARK}}}
+:root[data-skin][data-theme="dark"]{${SKIN_DARK}}
+:root[data-skin] body{background:var(--paper);color:var(--ink)}
+:root[data-skin] .shell{width:min(1240px,calc(100% - 2rem))}
+:root[data-skin] a{color:var(--accent)}
 .skin-head{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:1rem 0 .7rem}
 .skin-head .brand{font-weight:780;color:var(--ink);text-decoration:none;font-size:1.05rem;margin-right:.4rem;display:inline-flex;align-items:center;gap:.45rem}
 .lospor-symbol{width:1.15rem;height:2.2rem;flex:none}
@@ -789,20 +703,20 @@ export const SKIN_STYLE = `
 .profile-menu > a:hover{background:var(--sunk)}
 .profile-menu .language{display:flex;flex-wrap:wrap;gap:.3rem;padding:0 .3rem}
 .profile-menu .logout button{width:100%}
-:root:not([data-skin="legacy"]) .section{margin:1.1rem 0}
-:root:not([data-skin="legacy"]) .section h2{font-size:1rem}
-:root:not([data-skin="legacy"]) .card{border-radius:16px;background:var(--card);border-color:var(--line)}
-:root:not([data-skin="legacy"]) .component{padding:.8rem 1rem}
-:root:not([data-skin="legacy"]) .banner{color:var(--ink);background:var(--good-s);border:1px solid var(--line)}
-:root:not([data-skin="legacy"]) .banner.warn{background:var(--warn-s)}:root:not([data-skin="legacy"]) .banner.bad{background:var(--bad-s)}:root:not([data-skin="legacy"]) .banner.unknown{background:var(--off-s)}
-:root:not([data-skin="legacy"]) .facts{display:grid;grid-template-columns:1fr;gap:0;padding:.3rem 1rem}
-:root:not([data-skin="legacy"]) .fact{border:0;border-top:1px solid var(--line);border-radius:0;padding:.55rem 0;display:grid;grid-template-columns:minmax(9rem,13rem) minmax(0,1fr);gap:1rem;overflow-wrap:anywhere}
-:root:not([data-skin="legacy"]) .fact:first-child{border-top:0}
-:root:not([data-skin="legacy"]) .fact b{display:block;text-transform:none;letter-spacing:0;font-size:.875rem;font-weight:600;color:var(--muted)}
-@media(max-width:620px){:root:not([data-skin="legacy"]) .fact{grid-template-columns:1fr;gap:.1rem}}
-:root:not([data-skin="legacy"]) button{border-radius:10px;font-weight:650}
-:root:not([data-skin="legacy"]) input,:root:not([data-skin="legacy"]) select,:root:not([data-skin="legacy"]) textarea{border-radius:10px}
-:root:not([data-skin="legacy"]) .history{height:1.1rem}
+:root[data-skin] .section{margin:1.1rem 0}
+:root[data-skin] .section h2{font-size:1rem}
+:root[data-skin] .card{border-radius:16px;background:var(--card);border-color:var(--line)}
+:root[data-skin] .component{padding:.8rem 1rem}
+:root[data-skin] .banner{color:var(--ink);background:var(--good-s);border:1px solid var(--line)}
+:root[data-skin] .banner.warn{background:var(--warn-s)}:root[data-skin] .banner.bad{background:var(--bad-s)}:root[data-skin] .banner.unknown{background:var(--off-s)}
+:root[data-skin] .facts{display:grid;grid-template-columns:1fr;gap:0;padding:.3rem 1rem}
+:root[data-skin] .fact{border:0;border-top:1px solid var(--line);border-radius:0;padding:.55rem 0;display:grid;grid-template-columns:minmax(9rem,13rem) minmax(0,1fr);gap:1rem;overflow-wrap:anywhere}
+:root[data-skin] .fact:first-child{border-top:0}
+:root[data-skin] .fact b{display:block;text-transform:none;letter-spacing:0;font-size:.875rem;font-weight:600;color:var(--muted)}
+@media(max-width:620px){:root[data-skin] .fact{grid-template-columns:1fr;gap:.1rem}}
+:root[data-skin] button{border-radius:10px;font-weight:650}
+:root[data-skin] input,:root[data-skin] select,:root[data-skin] textarea{border-radius:10px}
+:root[data-skin] .history{height:1.1rem}
 .pad{padding:1rem 1.1rem}
 .rows{list-style:none;margin:0;padding:0}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem}
@@ -864,32 +778,32 @@ export const SKIN_STYLE = `
 .chips a{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:.25rem .8rem;font-size:.875rem;text-decoration:none;color:var(--ink)}
 .chips a[aria-current=page]{border-color:var(--accent);color:var(--accent);background:var(--glow);font-weight:650}
 /* The modern skins already title the page; a section heading that repeats it is hidden, and the preoperative form's tabs are chips like the page's own. */
-:root:not([data-skin="legacy"]) .skin-dup{display:none}
-:root:not([data-skin="legacy"]) .preop-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:.1rem 0 .9rem;padding:0;border:0;background:none}
-:root:not([data-skin="legacy"]) .preop-tabs a{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:.25rem .8rem;font-size:.875rem;text-decoration:none;color:var(--ink);min-height:0;flex:none;box-shadow:none}
-:root:not([data-skin="legacy"]) .preop-tabs a[aria-current=page]{border-width:1px;box-shadow:none;border-color:var(--accent);color:var(--accent);background:var(--glow);font-weight:650}
+:root[data-skin] .skin-dup{display:none}
+:root[data-skin] .preop-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:.1rem 0 .9rem;padding:0;border:0;background:none}
+:root[data-skin] .preop-tabs a{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:.25rem .8rem;font-size:.875rem;text-decoration:none;color:var(--ink);min-height:0;flex:none;box-shadow:none}
+:root[data-skin] .preop-tabs a[aria-current=page]{border-width:1px;box-shadow:none;border-color:var(--accent);color:var(--accent);background:var(--glow);font-weight:650}
 @keyframes grow{from{transform:scaleY(0)}}
 @keyframes sweep{to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.cases .bar,.strip::after{animation:none}.strip::after{display:none}.map .packet{display:none}}
 
-@media (max-width:760px),(pointer:coarse){:root[data-skin]:not([data-skin="legacy"]){font-size:17px}}
+@media (max-width:760px),(pointer:coarse){:root[data-skin]{font-size:17px}}
 /* The pre-1.5.4 building blocks, at the new skins' reading size. */
-:root:not([data-skin="legacy"]) .component-detail{font-size:.92rem}
-:root:not([data-skin="legacy"]) .pill{font-size:.8rem}
-:root:not([data-skin="legacy"]) .timeline time,:root:not([data-skin="legacy"]) .foot,:root:not([data-skin="legacy"]) .subbrand{font-size:.875rem}
-:root:not([data-skin="legacy"]) .history-caption,:root:not([data-skin="legacy"]) .language-label{font-size:.8rem}
-:root:not([data-skin="legacy"]) .state{font-size:.94rem}
-:root:not([data-skin="legacy"]) .timeline li{padding:.85rem 1rem}
+:root[data-skin] .component-detail{font-size:.92rem}
+:root[data-skin] .pill{font-size:.8rem}
+:root[data-skin] .timeline time,:root[data-skin] .foot,:root[data-skin] .subbrand{font-size:.875rem}
+:root[data-skin] .history-caption,:root[data-skin] .language-label{font-size:.8rem}
+:root[data-skin] .state{font-size:.94rem}
+:root[data-skin] .timeline li{padding:.85rem 1rem}
 /* Touch screens: every control at least 44px high. */
 @media (pointer:coarse){
-  :root:not([data-skin="legacy"]) .tabs a,:root:not([data-skin="legacy"]) .chips a,:root:not([data-skin="legacy"]) .range a,:root:not([data-skin="legacy"]) .nav-item,:root:not([data-skin="legacy"]) .menu summary,:root:not([data-skin="legacy"]) .menu-top,:root:not([data-skin="legacy"]) .menu-list a,:root:not([data-skin="legacy"]) .btn,:root:not([data-skin="legacy"]) .profile-menu > a,:root:not([data-skin="legacy"]) .tile{min-height:44px;display:inline-flex;align-items:center}
-  :root:not([data-skin="legacy"]) .nav-item,:root:not([data-skin="legacy"]) .menu-list a,:root:not([data-skin="legacy"]) .profile-menu > a{display:flex}
-  :root:not([data-skin="legacy"]) .nav-item:has(small),:root:not([data-skin="legacy"]) .tile{flex-direction:column;align-items:flex-start;justify-content:center}
-  :root:not([data-skin="legacy"]) button,:root:not([data-skin="legacy"]) select,:root:not([data-skin="legacy"]) input:not([type=radio]):not([type=checkbox]){min-height:44px}
-  :root:not([data-skin="legacy"]) .avatar{width:44px;height:44px}
-  :root:not([data-skin="legacy"]) .step-action a,:root:not([data-skin="legacy"]) .sec-head a,:root:not([data-skin="legacy"]) .admin-action summary{display:inline-flex;align-items:center;min-height:44px}
-  :root:not([data-skin="legacy"]) .choice{min-height:52px}
-  :root:not([data-skin="legacy"]) .choice input,:root:not([data-skin="legacy"]) .check input{width:22px;height:22px}
+  :root[data-skin] .tabs a,:root[data-skin] .chips a,:root[data-skin] .range a,:root[data-skin] .nav-item,:root[data-skin] .menu summary,:root[data-skin] .menu-top,:root[data-skin] .menu-list a,:root[data-skin] .btn,:root[data-skin] .profile-menu > a,:root[data-skin] .tile{min-height:44px;display:inline-flex;align-items:center}
+  :root[data-skin] .nav-item,:root[data-skin] .menu-list a,:root[data-skin] .profile-menu > a{display:flex}
+  :root[data-skin] .nav-item:has(small),:root[data-skin] .tile{flex-direction:column;align-items:flex-start;justify-content:center}
+  :root[data-skin] button,:root[data-skin] select,:root[data-skin] input:not([type=radio]):not([type=checkbox]){min-height:44px}
+  :root[data-skin] .avatar{width:44px;height:44px}
+  :root[data-skin] .step-action a,:root[data-skin] .sec-head a,:root[data-skin] .admin-action summary{display:inline-flex;align-items:center;min-height:44px}
+  :root[data-skin] .choice{min-height:52px}
+  :root[data-skin] .choice input,:root[data-skin] .check input{width:22px;height:22px}
 }
 /* The map's labels are drawn to scale; on a phone it becomes a list. */
 .map-list{display:none;list-style:none;margin:0;padding:0}
@@ -900,36 +814,9 @@ export const SKIN_STYLE = `
 .map-list small{grid-column:2;color:var(--muted);font-size:.875rem}
 @media (max-width:620px){.map{display:none}.map-list{display:block}}
 /* map hub */
-@media (max-width:760px){
-  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  .chips a{flex:none;white-space:nowrap}
-}
-/* The profile button stays top right on every screen. Up to 1100px the tabs
-   or menus take their own row under the brand; wider, they share its row and
-   the tabs scroll rather than wrap if they still do not fit. Menus never
-   scroll, since their lists would be clipped. */
 .skin-head .brand{white-space:nowrap}
-.skin-head .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.skin-head .tabs::-webkit-scrollbar{display:none}
-.skin-head .tabs a{flex:none;white-space:nowrap}
-@media (min-width:1101px){.skin-head:has(> .tabs){flex-wrap:nowrap}.skin-head .tabs{min-width:0}}
-@media (max-width:1100px){.skin-head .tabs,.skin-head .menus{order:3;width:100%}.skin-head .profile{order:2}}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
-.tabs a{border-radius:999px;padding:.28rem .85rem;font-size:.94rem;text-decoration:none;color:var(--muted)}
-.tabs a[aria-current=page]{background:var(--accent);color:var(--accent-fg);font-weight:650}
+@media (max-width:1100px){.skin-head .profile{order:2}}
 
-/* sidebar, inbox, index: navigation on the left */
-:root[data-skin="sidebar"] .shell:has(> .skin-nav),:root[data-skin="inbox"] .shell:has(> .skin-nav),:root[data-skin="index"] .shell:has(> .skin-nav){display:grid;grid-template-columns:250px minmax(0,1fr);column-gap:22px;grid-template-areas:"head head" "nav chips" "nav title" "nav main" "nav foot";align-items:start}
-.shell > .skin-head{grid-area:head}.shell > .skin-nav{grid-area:nav}.shell > .chips{grid-area:chips}.shell > .skin-title{grid-area:title}.shell > main{grid-area:main;min-width:0}.shell > .foot{grid-area:foot}
-.skin-nav{position:sticky;top:.8rem;display:grid;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:.6rem;max-height:calc(100vh - 1.6rem);overflow:auto}
-.nav-group{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:.7rem .5rem .2rem}
-.nav-item{display:block;padding:.4rem .55rem;border-radius:9px;text-decoration:none;color:var(--ink)!important;font-size:.94rem}
-.nav-item:hover{background:var(--sunk)}
-.nav-item[aria-current=page]{background:var(--glow);color:var(--accent)!important;font-weight:650}
-.nav-item small{display:block;color:var(--muted);font-size:.875rem;font-weight:400}
-.rail .nav-item{padding:.6rem .7rem}
-.index .search input{margin:0 0 .3rem;font-size:.94rem;padding:.5rem .7rem}
-@media(max-width:860px){:root[data-skin="sidebar"] .shell:has(> .skin-nav),:root[data-skin="inbox"] .shell:has(> .skin-nav),:root[data-skin="index"] .shell:has(> .skin-nav){grid-template-columns:1fr;grid-template-areas:"head" "nav" "chips" "title" "main" "foot"}.skin-nav{position:static;max-height:none}}
 
 /* sidebar: one menu down the left side */
 :root[data-skin="sidebar"] .shell{width:auto;max-width:1240px;margin:0 0 0 268px;padding:0 2rem}
@@ -978,19 +865,5 @@ export const SKIN_STYLE = `
 .side-head{position:absolute;top:.55rem;right:7rem;border:0;min-height:0;padding:0;z-index:16}
 }
 
-/* console */
-:root[data-skin="console"] .shell{width:min(1400px,calc(100% - 2rem))}
-:root[data-skin="console"] .skin-head{border-bottom:1px solid var(--line)}
-.menus{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
-.menu{position:relative}
-.menu summary,.menu-top{list-style:none;cursor:pointer;padding:.38rem .7rem;border-radius:8px;font-size:.94rem;color:var(--ink);text-decoration:none;display:inline-block}
-.menu summary::-webkit-details-marker{display:none}
-.menu summary::after{content:" ▾";color:var(--muted)}
-.menu summary.on,.menu-top[aria-current=page]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:650}
-.menu-list{position:absolute;top:100%;left:0;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.35rem;min-width:240px;display:grid;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.menu-list a{padding:.42rem .6rem;border-radius:8px;text-decoration:none;color:var(--ink)}
-.menu-list a:hover{background:var(--sunk)}.menu-list a[aria-current=page]{color:var(--accent);font-weight:650}
-:root[data-skin="console"] .component{padding:.55rem .8rem}
-:root[data-skin="console"] .section{margin:.8rem 0}
 @media print{.skin-head,.skin-nav,.side-nav,.chips,.profile{display:none!important}:root[data-skin="sidebar"] .shell{margin:0;padding:0}}
 `

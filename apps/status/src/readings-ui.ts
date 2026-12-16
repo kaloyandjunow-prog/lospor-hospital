@@ -18,7 +18,7 @@ const ANCHOR = "intraop-readings"
 
 const fail = () => new ControlPlaneClientError("INTRAOP_AUTOMATION_INVALID")
 
-/** The tabs of the SPS page, in the chips every skin uses for a page's tabs (the preoperative form's are the same). */
+/** The tabs of the SPS page, in the tabs the side menu shows under a page (the preoperative form's are the same). */
 export function renderIntraopTabs(active: "switches" | "readings" | "acceptance" | "cards", locale: StatusLocale): string {
   const tabs: Array<["switches" | "readings" | "acceptance" | "cards", string, string]> = [
     ["switches", "/status/control/intraop", localize(locale, "Settings", "Настройки")],

@@ -8,7 +8,7 @@ import type { StatusConfig } from "./config.js"
 import { StatusDatabase } from "./db.js"
 import { totpCode } from "./mfa.js"
 import { renderTerminology, type TerminologyView } from "./ui.js"
-import { NAV_GROUPS, NAV_PATHS, STATUS_SKINS, attentionHref, currentItem, withUi, type StatusSkin } from "./ui-shell.js"
+import { NAV_GROUPS, NAV_PATHS, attentionHref, currentItem, withUi } from "./ui-shell.js"
 
 // A save answers on the form's own address, which is not a page; the menus
 // take the nearest page above it (1.11.0).
@@ -21,9 +21,9 @@ describe("the page a form's own address belongs to", () => {
   })
 })
 
-// Hospital 1.5.4: Status gets five skins with the map hub as default, a
-// legacy skin that keeps the old look, light and dark, and Display settings.
-// A skin is only a frame; these tests hold it to that.
+// Status has one layout, the side menu (1.23; 1.5.4 to 1.22 offered six),
+// light and dark, and Display settings. The layout is only a frame; these
+// tests hold it to that.
 
 const NOW = Date.parse("2026-10-10T12:00:00Z")
 const PASSWORD = "Initial password phrase1!"
@@ -63,62 +63,38 @@ async function signIn(auth: AuthService, recovery = false) {
 }
 
 const terminology: TerminologyView = { state: null, agentMode: "unconfigured", mayManage: false, recoverySession: false }
-const render = (skin: StatusSkin, audience: "password" | "recovery" = "password", locale: "en" | "bg" = "en") =>
-  withUi({ skin, theme: "system", path: "/status/terminology" }, () => renderTerminology(terminology, locale, audience))
+const render = (audience: "password" | "recovery" = "password", locale: "en" | "bg" = "en") =>
+  withUi({ skin: "sidebar", theme: "system", path: "/status/terminology" }, () => renderTerminology(terminology, locale, audience))
 const links = (html: string) => new Set([...html.matchAll(/href="(\/status\/[^"#?]*)"/g)].map(match => match[1]))
 
-describe("every skin reaches every page", () => {
+describe("the side menu reaches every page", () => {
   const passwordPaths = NAV_GROUPS.flatMap(group => group.items.filter(item => item.audiences.includes("password")).map(item => item.path))
 
-  it.each(["maphub", "sidebar", "index", "console"] as const)("%s lists every page a password session may open", skin => {
-    // The map hub shows one group's pages at a time, so it is checked group by group below.
-    if (skin === "maphub") return
-    const found = links(render(skin))
-    for (const path of passwordPaths) expect(found, `${skin}: ${path}`).toContain(path)
+  it("lists every page a password session may open", () => {
+    const found = links(render())
+    for (const path of passwordPaths) expect(found, path).toContain(path)
   })
 
   // Named, not read from NAV_GROUPS: dropping the menu entry must fail here.
-  it("links the preoperative form and calculated guidance in every skin and on Configure", async () => {
-    for (const skin of ["sidebar", "index", "console"] as const) {
-      expect(links(render(skin)), skin).toContain("/status/control/preop")
-      expect(links(render(skin)), skin).toContain("/status/control/clinical")
-    }
+  it("links the preoperative form and calculated guidance, in the menu and on Configure", async () => {
+    expect(links(render())).toContain("/status/control/preop")
+    expect(links(render())).toContain("/status/control/clinical")
     const { app, auth } = setup()
-    const cookie = `${await signIn(auth)}; lospor_status_skin=inbox`
+    const cookie = await signIn(auth)
     const configure = await (await app.request("/status/configure", { headers: headers({ cookie }) })).text()
     expect(configure).toContain('href="/status/control/preop"')
     expect(configure).toContain("Preoperative form")
-  })
-
-  it("map hub: every group is a tab, and the open group's pages are chips", () => {
-    const html = render("maphub")
-    for (const group of NAV_GROUPS) expect(links(html)).toContain(group.items[0]!.path)
-    // On the terminology page the Connections group is open.
-    const connections = NAV_GROUPS.find(group => group.id === "connections")!
-    for (const item of connections.items) expect(links(html)).toContain(item.path)
-  })
-
-  it("inbox: needs you, watch, configure and people, and Configure lists every setting", async () => {
-    const html = render("inbox")
-    for (const path of ["/status/", "/status/services", "/status/configure", "/status/accounts"]) expect(links(html)).toContain(path)
-    const { app, auth } = setup()
-    const cookie = `${await signIn(auth)}; lospor_status_skin=inbox`
-    const configure = await (await app.request("/status/configure", { headers: headers({ cookie }) })).text()
     for (const path of passwordPaths.filter(path => !["/status/", "/status/services"].includes(path))) expect(links(configure)).toContain(path)
   })
 
-  it("marks the current page for assistive technology in every skin", () => {
-    for (const skin of ["maphub", "sidebar", "index", "console"] as const) {
-      expect(render(skin), skin).toMatch(/href="\/status\/terminology" aria-current="page"/)
-    }
+  it("marks the current page for assistive technology", () => {
+    expect(render()).toMatch(/href="\/status\/terminology" aria-current="page"/)
   })
 
   it("never offers a recovery session the accounts or hospital-control pages", () => {
-    for (const skin of STATUS_SKINS) {
-      const found = links(render(skin, "recovery"))
-      expect(found, skin).not.toContain("/status/accounts")
-      for (const path of found) expect(path.startsWith("/status/control"), `${skin}: ${path}`).toBe(false)
-    }
+    const found = links(render("recovery"))
+    expect(found).not.toContain("/status/accounts")
+    for (const path of found) expect(path.startsWith("/status/control"), path).toBe(false)
   })
 
   it("has a route for every page in the navigation", () => {
@@ -128,23 +104,29 @@ describe("every skin reaches every page", () => {
   })
 })
 
-describe("the legacy skin", () => {
-  it("keeps the old header and adds a way back to Display settings", () => {
-    const html = render("legacy")
-    expect(html).toContain('<nav class="statusnav"')
-    expect(html).toContain('href="/status/preferences"')
-    expect(html).not.toContain("skin-head")
+// The hospital appliance was installed while six layouts were offered: a
+// browser that chose another one still sends that choice.
+describe("a layout chosen before 1.23", () => {
+  it("is ignored: every old choice gets the side menu", async () => {
+    const { app, auth } = setup()
+    const cookie = await signIn(auth)
+    for (const old of ["maphub", "inbox", "index", "console", "legacy", "neon"]) {
+      const html = await (await app.request("/status/terminology", { headers: headers({ cookie: `${cookie}; lospor_status_skin=${old}` }) })).text()
+      expect(html, old).toContain('data-skin="sidebar"')
+      expect(html, old).toContain('class="side-nav"')
+      expect(html, old).not.toContain('<nav class="statusnav"')
+    }
   })
 })
 
 describe("language and theme", () => {
   it("names the navigation in Bulgarian", () => {
-    const html = render("maphub", "password", "bg")
+    const html = render("password", "bg")
     for (const name of ["Табло за управление", "Системна комуникация", "Състояние", "Клинични настройки", "Настройки на институцията", "Настройки за достъп", "Изследвания", "Поддръжка", "Номенклатури"]) expect(html).toContain(name)
   })
 
   it("follows the computer by default and marks an explicit choice on <html>", () => {
-    expect(render("maphub")).toMatch(/<html lang="en" data-skin="maphub">/)
+    expect(render()).toMatch(/<html lang="en" data-skin="sidebar">/)
     const dark = withUi({ skin: "sidebar", theme: "dark", path: "/status/" }, () => renderTerminology(terminology, "en", "password"))
     expect(dark).toMatch(/<html lang="en" data-skin="sidebar" data-theme="dark">/)
     expect(dark).toContain("prefers-color-scheme:dark")
@@ -155,43 +137,43 @@ describe("Display settings", () => {
   it("requires a signed-in session", async () => {
     const { app } = setup()
     expect(await (await app.request("/status/preferences")).text()).toContain("Sign in")
-    const refused = await app.request("/status/preferences", { method: "POST", headers: headers({ "content-type": "application/x-www-form-urlencoded" }), body: "skin=legacy&theme=dark&locale=bg" })
+    const refused = await app.request("/status/preferences", { method: "POST", headers: headers({ "content-type": "application/x-www-form-urlencoded" }), body: "theme=dark&locale=bg" })
     expect(await refused.text()).toContain("Sign in")
     expect(refused.headers.get("set-cookie")).toBeNull()
   })
 
-  it("saves skin, theme and language in this browser, from this site only", async () => {
+  it("saves theme and language in this browser, from this site only, and clears an old layout choice", async () => {
     const { app, auth } = setup()
     const cookie = await signIn(auth)
-    const foreign = await app.request("/status/preferences", { method: "POST", headers: { ...headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), origin: "https://elsewhere.test" }, body: "skin=legacy&theme=dark&locale=bg" })
+    const foreign = await app.request("/status/preferences", { method: "POST", headers: { ...headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), origin: "https://elsewhere.test" }, body: "theme=dark&locale=bg" })
     expect(foreign.status).toBe(403)
-    const saved = await app.request("/status/preferences", { method: "POST", headers: headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), body: "skin=legacy&theme=dark&locale=bg" })
+    const saved = await app.request("/status/preferences", { method: "POST", headers: headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), body: "theme=dark&locale=bg" })
     expect(saved.status).toBe(303)
     const set = saved.headers.get("set-cookie") ?? ""
-    expect(set).toContain("lospor_status_skin=legacy")
+    expect(set).toMatch(/lospor_status_skin=;[^,]*Max-Age=0/)
     expect(set).toContain("lospor_status_theme=dark")
     expect(set).toContain("lospor_status_locale=bg")
     expect(set).toContain("HttpOnly")
-    const invalid = await app.request("/status/preferences", { method: "POST", headers: headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), body: "skin=neon&theme=dark&locale=bg" })
+    const invalid = await app.request("/status/preferences", { method: "POST", headers: headers({ cookie, "content-type": "application/x-www-form-urlencoded" }), body: "theme=neon&locale=bg" })
     expect(invalid.status).toBe(400)
   })
 
-  it("offers all six skins, legacy set apart, in both languages", async () => {
+  it("offers no layout choice, in either language", async () => {
     const { app, auth } = setup()
     const cookie = await signIn(auth)
     const english = await (await app.request("/status/preferences", { headers: headers({ cookie }) })).text()
-    for (const skin of STATUS_SKINS) expect(english).toContain(`value="${skin}"`)
-    expect(english).toContain("Legacy skin")
-    expect(english).toMatch(/value="sidebar" checked/)
+    expect(english).not.toContain('name="skin"')
+    expect(english).not.toContain("Legacy")
+    expect(english).toMatch(/value="system" checked/)
     const bulgarian = await (await app.request("/status/preferences", { headers: headers({ cookie: `${cookie}; lospor_status_locale=bg; lospor_status_skin=legacy` }) })).text()
-    expect(bulgarian).toContain("Класически вид")
-    expect(bulgarian).toMatch(/value="legacy" checked/)
+    expect(bulgarian).not.toContain("Класически вид")
+    expect(bulgarian).not.toContain("Вид на менюто")
     expect(bulgarian).toContain(".choices{")
   })
 })
 
 describe("the overview and services pages", () => {
-  it("shows the map overview by default and the old status page under legacy", async () => {
+  it("shows the map overview, also to a browser that chose the legacy layout", async () => {
     const { app, auth } = setup()
     const cookie = await signIn(auth)
     const overview = await (await app.request("/status/", { headers: headers({ cookie }) })).text()
@@ -199,8 +181,8 @@ describe("the overview and services pages", () => {
     expect(overview).toContain("To do")
     expect(overview).toContain('href="/status/control/ehr"')
     const legacy = await (await app.request("/status/", { headers: headers({ cookie: `${cookie}; lospor_status_skin=legacy` }) })).text()
-    expect(legacy).not.toContain('class="map"')
-    expect(legacy).toContain("Needs attention today")
+    expect(legacy).toContain('class="map"')
+    expect(legacy).not.toContain("Needs attention today")
   })
 
   it("does not repeat a page's heading in a line under it, but still describes pages in lists", async () => {
@@ -215,10 +197,9 @@ describe("the overview and services pages", () => {
     expect(await page("/status/configure")).toContain("Everyone who signs in to LOSPOR, and the Status administrators.")
   })
 
-  it("keeps the profile button on the brand's row: tabs and menus never wrap beside it", () => {
-    const html = render("maphub")
-    expect(html).toContain(".skin-head .tabs{flex-wrap:nowrap;")
-    expect(html).toContain("@media (max-width:1100px){.skin-head .tabs,.skin-head .menus{order:3;width:100%}.skin-head .profile{order:2}}")
+  it("keeps the profile button on the brand's row", () => {
+    const html = render()
+    expect(html).toContain("@media (max-width:1100px){.skin-head .profile{order:2}}")
     expect(html).toContain(".skin-head .brand{white-space:nowrap}")
   })
 
@@ -235,20 +216,13 @@ describe("the overview and services pages", () => {
     expect(quarter).toContain('style="--n:90"')
   })
 
-  it("sends a legacy session from the new pages to the pages it knows", async () => {
-    const { app, auth } = setup()
-    const cookie = `${await signIn(auth)}; lospor_status_skin=legacy`
-    expect((await app.request("/status/services", { headers: headers({ cookie }) })).headers.get("location")).toBe("/status/")
-    expect((await app.request("/status/configure", { headers: headers({ cookie }) })).headers.get("location")).toBe("/status/control")
-  })
-
   it("links each to-do item to its own maintenance page", () => {
     expect(attentionHref("/status/maintenance#maintenance-offhost")).toBe("/status/maintenance/offhost")
     expect(attentionHref("/status/release")).toBe("/status/release")
   })
 })
 
-describe("pages the skins regroup", () => {
+describe("pages the layout regroups", () => {
   it("puts related maintenance sections on one page, and the agent where it matters", async () => {
     const { app, auth } = setup()
     const cookie = await signIn(auth)
@@ -258,8 +232,6 @@ describe("pages the skins regroup", () => {
     const security = await (await app.request("/status/maintenance/rotation", { headers: headers({ cookie }) })).text()
     expect(security).toContain("Secrets escrow")
     expect(security).toContain("Credential rotation")
-    const legacy = await (await app.request("/status/maintenance/backups", { headers: headers({ cookie: `${cookie}; lospor_status_skin=legacy` }) })).text()
-    expect(legacy).not.toContain('<h2 id="maintenance-offhost"')
   })
 })
 
@@ -273,22 +245,22 @@ describe("the PeriOp Laboratories logo", () => {
     const login = await (await app.request("/status/")).text()
     expect(login).toContain('src="/status/brand/periop-laboratories.png"')
     const cookie = await signIn(auth)
-    for (const skin of STATUS_SKINS) {
-      const settings = await (await app.request("/status/preferences", { headers: headers({ cookie: `${cookie}; lospor_status_skin=${skin}` }) })).text()
-      expect(settings, skin).toContain('class="maker"')
-      expect(settings, skin).toContain('class="lospor-logo"')
-    }
+    const settings = await (await app.request("/status/preferences", { headers: headers({ cookie }) })).text()
+    expect(settings).toContain('class="maker"')
+    expect(settings).toContain('class="lospor-logo"')
     const bulgarian = await (await app.request("/status/preferences", { headers: headers({ cookie: `${cookie}; lospor_status_locale=bg` }) })).text()
     expect(bulgarian).toContain("Разработено от")
     expect(bulgarian).toContain("За системата")
   })
 })
 
-describe("the settings-index search script", () => {
+describe("the page script", () => {
   it("is served from Status itself, as the content policy requires", async () => {
     const { app } = setup()
     const response = await app.request("/status/ui.js")
     expect(response.headers.get("content-type")).toContain("text/javascript")
-    expect(await response.text()).toContain("status-index-search")
+    const script = await response.text()
+    expect(script).toContain("site-search")
+    expect(script).not.toContain("status-index-search")
   })
 })

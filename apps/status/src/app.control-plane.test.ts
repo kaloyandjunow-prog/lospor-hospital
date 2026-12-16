@@ -154,30 +154,15 @@ describe("Status Hospital control plane", () => {
     // which is a stronger net than the single page they used to share.
     const { app, auth, controlPlane } = setup()
     const cookie = await passwordCookie(app, auth)
-    // 1.5.4: seven pages under the skins (eight since 1.6.1, the preop form). The legacy skin's four are fetched too:
-    // both layouts must carry the whole surface.
-    const fetchAll = (sections: string[], skin: string) => Promise.all(
+    // Every hospital-control page, as the side menu opens it.
+    const fetchAll = (sections: string[]) => Promise.all(
       sections.map(async section => {
-        const response = await app.request(`/status/control/${section}`, { headers: { cookie: `${cookie}; lospor_status_skin=${skin}` } })
+        const response = await app.request(`/status/control/${section}`, { headers: { cookie } })
         expect(response.status).toBe(200)
         return response.text()
       }),
     )
-    const [preop, clinical, ehr, codes, identity, research, central, ai, questions] = await fetchAll(["preop", "clinical", "ehr", "codes", "identity", "research", "central", "ai", "preop/questions"], "maphub")
-    const legacy = (await fetchAll(["clinical", "ehr", "research", "ai"], "legacy")).join("")
-    expect(legacy).toContain("ЕГН и номер на ИЗ")
-    expect(legacy).toContain("Кодове на изследванията")
-    expect(legacy).toContain("Разрешения за изследвания")
-    // Both skins expose every preop page through the same tabs.
-    expect(legacy).toContain('href="/status/control/preop/questions"')
-    expect(legacy).toContain('href="/status/control/preop/orders"')
-    expect(legacy).toContain('href="/status/control/preop/documents"')
-    expect(legacy).toContain('href="/status/control/postop"')
-    expect(legacy).toContain('href="/status/control/theatres"')
-    expect(legacy).toContain('href="/status/control/indicators"')
-    expect(legacy).toContain('href="/status/control/intraop"')
-    expect(legacy).toContain('href="/status/control/drug-colors"')
-    expect((legacy.match(/class="statusnav subnav control-subnav"/g) ?? []).length).toBe(4)
+    const [preop, clinical, ehr, codes, identity, research, central, ai, questions] = await fetchAll(["preop", "clinical", "ehr", "codes", "identity", "research", "central", "ai", "preop/questions"])
     expect(preop).toContain('href="/status/control/preop/questions"')
     expect(preop).toContain('href="/status/control/postop"')
     // Theatres and indicators belong to the Hospital group (1.11.0): its first page is linked from every page.
@@ -186,11 +171,10 @@ describe("Status Hospital control plane", () => {
     expect(preop).toContain('href="/status/control/intraop"')
     expect(preop).toContain('href="/status/control/drug-colors"')
     expect(preop).not.toContain('class="statusnav subnav control-subnav"')
-    expect(preop).not.toContain(':root:not([data-skin="legacy"]) .subnav{display:none}')
     expect(identity).toContain("ЕГН и номер на ИЗ")
     expect(codes).toContain("Кодове на изследванията")
     expect(central).toContain("Връзка с Central")
-    const all = preop + clinical + ehr + codes + identity + research + central + ai + legacy
+    const all = preop + clinical + ehr + codes + identity + research + central + ai
     expect(all).toContain('<html lang="bg"')
 
     expect(research).toContain("Одобряване на набори от данни (OMOP)")
@@ -255,7 +239,7 @@ describe("Status Hospital control plane", () => {
     expect(all).not.toContain("patientName")
     expect(all).not.toContain("credentialCiphertext")
     expect(all).not.toContain("credentialAuthTag")
-    expect(controlPlane.get).toHaveBeenCalledTimes(13) // one read per page: nine skin pages, four legacy
+    expect(controlPlane.get).toHaveBeenCalledTimes(9) // one read per page
   })
 
   it("saves the complete preoperative profile only after password confirmation", async () => {
@@ -612,14 +596,12 @@ describe("Status Hospital control plane", () => {
       return form
     }
 
-    it("sits beside the hospital name on the hospital details page, in every skin", async () => {
+    it("sits beside the hospital name on the hospital details page", async () => {
       const { app, auth } = setup()
       const cookie = await passwordCookie(app, auth)
-      for (const skin of ["maphub", "sidebar", "inbox", "index", "console", "legacy"]) {
-        const html = await (await app.request("/status/control/hospital", { headers: { cookie: `${cookie}; lospor_status_skin=${skin}; lospor_status_locale=en` } })).text()
-        expect(html, skin).toContain('data-testid="hospital-logo-control"')
-        expect(html, skin).toContain('enctype="multipart/form-data"')
-      }
+      const html = await (await app.request("/status/control/hospital", { headers: { cookie: `${cookie}; lospor_status_locale=en` } })).text()
+      expect(html).toContain('data-testid="hospital-logo-control"')
+      expect(html).toContain('enctype="multipart/form-data"')
     })
 
     it("saves a PNG only with the password and a reason, as a data URL, and removes it on request", async () => {
@@ -850,13 +832,11 @@ describe("Status Hospital control plane", () => {
     })
   })
 
-  it("puts the ИЗ № switch on the Patient identification page of every skin, on by default, and saves it", async () => {
+  it("puts the ИЗ № switch on the Patient identification page, on by default, and saves it", async () => {
     const { app, auth, controlPlane } = setup()
     const cookie = await passwordCookie(app, auth)
-    for (const skin of ["maphub", "sidebar", "inbox", "index", "console", "legacy"]) {
-      const html = await (await app.request("/status/control/identity", { headers: { cookie: `${cookie}; lospor_status_skin=${skin}; lospor_status_locale=en` } })).text()
-      expect(html, skin).toMatch(/data-testid="admission-number-visible"[^>]*checked/)
-    }
+    const html = await (await app.request("/status/control/identity", { headers: { cookie: `${cookie}; lospor_status_locale=en` } })).text()
+    expect(html).toMatch(/data-testid="admission-number-visible"[^>]*checked/)
     const saved = await app.request("/status/control/patient-identifier", {
       method: "POST",
       headers: origin({ cookie: `${cookie}; lospor_status_locale=en`, "content-type": "application/x-www-form-urlencoded" }),
@@ -1428,12 +1408,6 @@ describe("the medication code map", () => {
       headers: { cookie: `${session}; lospor_status_locale=en` },
     })).text()
     expect(html).toContain("The search could not reach the hospital system.")
-    // The legacy skin keeps the medication map, and its search, on the EHR page.
-    const legacy = await (await app.request(`/status/control/ehr?${query}`, {
-      headers: { cookie: `${session}; lospor_status_locale=en; lospor_status_skin=legacy` },
-    })).text()
-    expect(legacy).toContain("The search could not reach the hospital system.")
-    expect(legacy).toContain("action='/status/control/ehr#medication-code-")
   })
 
   it("maps a code to a list product without a password", async () => {
@@ -1978,26 +1952,6 @@ describe("the preoperative form's menus after a save (1.11.0)", () => {
   })
 })
 
-describe("the Legacy skin keeps up with the modern ones", () => {
-  it("links to every hospital-control page the modern navigation offers", async () => {
-    const { app, auth } = setup()
-    const cookie = await passwordCookie(app, auth)
-    const legacy = await app.request("/status/control", { headers: { cookie: `${cookie}; lospor_status_skin=legacy` } })
-    const html = await legacy.text()
-    // A page added to the modern navigation must be reachable here too, or it is a page one skin cannot open.
-    const modern = NAV_GROUPS.flatMap(group => group.items.flatMap(item => [item.path, ...(item.also ?? [])]))
-      .filter(path => path.startsWith("/status/control/"))
-    expect(modern.length).toBeGreaterThan(10)
-    const missing = modern.filter(path => !html.includes(`href="${path}"`))
-    // Pages that are tabs of another page (the preop tabs) are reached through that page's own tabs.
-    // The SPS page's Unusual readings tab is the same: its link is on the SPS page, checked below.
-    const tabs = ["/status/control/quick-login/tablets", "/status/control/preop/sections", "/status/control/preop/orders", "/status/control/preop/documents", "/status/control/intraop/readings", "/status/control/intraop/acceptance", "/status/control/intraop/cards"]
-    // Codes, patient identification and Central are sections of Legacy's Hospital system and Research pages (checked above).
-    const folded = ["/status/control/codes", "/status/control/identity", "/status/control/central"]
-    expect(missing.filter(path => !tabs.includes(path) && !folded.includes(path))).toEqual([])
-  })
-})
-
 describe("the SPS settings (10.2.0)", () => {
   it("has a page and saves only with the password and a reason", async () => {
     const { app, auth, controlPlane } = setup()
@@ -2025,26 +1979,22 @@ describe("the SPS settings (10.2.0)", () => {
 })
 
 describe("the Unusual readings tab of the SPS page (10.2.0)", () => {
-  const SKINS = ["maphub", "sidebar", "inbox", "index", "console", "legacy"]
-
-  it("is a tab in every skin, not a menu entry, and is read only when it is open", async () => {
+  it("is a tab, not a menu entry, and is read only when it is open", async () => {
     const { app, auth, controlPlane } = setup()
     vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, intraopAutomation: intraopFixture() })
     const readings = vi.spyOn(controlPlane, "intraopReadings").mockResolvedValue(readingsFixture())
     const cookie = await passwordCookie(app, auth)
-    const page = async (path: string, skin: string) => (await app.request(path, { headers: { cookie: `${cookie}; lospor_status_skin=${skin}` } })).text()
-    for (const skin of SKINS) {
-      // The Switches tab points at it; the tab itself has the form and the script.
-      expect(await page("/status/control/intraop", skin), skin).toContain('href="/status/control/intraop/readings"')
-      expect(readings, skin).not.toHaveBeenCalled()
-      const tab = await page("/status/control/intraop/readings", skin)
-      expect(tab, skin).toContain('data-testid="readings-form"')
-      expect(tab, skin).toContain('src="/status/unusual-readings.js"')
-      expect(tab, skin).toContain('name="tail_ADULT_hr_low"')
-      // No menu lists it: the overview carries the navigation of every skin.
-      expect(await page("/status/", skin), skin).not.toContain("/status/control/intraop/readings")
-      readings.mockClear()
-    }
+    const page = async (path: string) => (await app.request(path, { headers: { cookie } })).text()
+    // The Switches tab points at it; the tab itself has the form and the script.
+    expect(await page("/status/control/intraop")).toContain('href="/status/control/intraop/readings"')
+    expect(readings).not.toHaveBeenCalled()
+    const tab = await page("/status/control/intraop/readings")
+    expect(tab).toContain('data-testid="readings-form"')
+    expect(tab).toContain('src="/status/unusual-readings.js"')
+    expect(tab).toContain('name="tail_ADULT_hr_low"')
+    // The menu does not list it: the overview carries the whole side menu.
+    expect(await page("/status/")).not.toContain("/status/control/intraop/readings")
+    readings.mockClear()
   })
 
   it("serves its script as a script of its own, since inline ones are blocked", async () => {
@@ -2107,38 +2057,32 @@ describe("the unit indicators settings (10.0.0)", () => {
 })
 
 describe("the Acceptance trend tab of the SPS page (10.3.0)", () => {
-  it("is a tab in every skin, not a menu entry, and is read only when it is open", async () => {
+  it("is a tab, not a menu entry, and is read only when it is open", async () => {
     const { app, auth, controlPlane } = setup()
     vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, intraopAutomation: intraopFixture() })
     const trend = vi.spyOn(controlPlane, "intraopAcceptance").mockResolvedValue(acceptanceFixture())
     const cookie = await passwordCookie(app, auth)
-    const page = async (path: string, skin: string) => (await app.request(path, { headers: { cookie: `${cookie}; lospor_status_skin=${skin}; lospor_status_locale=en` } })).text()
-    for (const skin of ["maphub", "sidebar", "inbox", "index", "console", "legacy"]) {
-      expect(await page("/status/control/intraop", skin), skin).toContain('href="/status/control/intraop/acceptance"')
-      expect(trend, skin).not.toHaveBeenCalled()
-      expect(await page("/status/control/intraop/acceptance", skin), skin).toContain('data-testid="trend-table"')
-      expect(await page("/status/", skin), skin).not.toContain("/status/control/intraop/acceptance")
-      trend.mockClear()
-    }
+    const page = async (path: string) => (await app.request(path, { headers: { cookie: `${cookie}; lospor_status_locale=en` } })).text()
+    expect(await page("/status/control/intraop")).toContain('href="/status/control/intraop/acceptance"')
+    expect(trend).not.toHaveBeenCalled()
+    expect(await page("/status/control/intraop/acceptance")).toContain('data-testid="trend-table"')
+    expect(await page("/status/")).not.toContain("/status/control/intraop/acceptance")
+    trend.mockClear()
   })
 })
 
 describe("the Change history page (10.3.0)", () => {
-  it("is one row in every skin's menu, reads the audit rows, and keeps the filter", async () => {
+  it("is one row in the menu, reads the audit rows, and keeps the filter", async () => {
     const { app, auth, controlPlane } = setup()
     const history = vi.spyOn(controlPlane, "auditHistory").mockResolvedValue(historyFixture())
     const cookie = await passwordCookie(app, auth)
-    const page = async (path: string, skin: string) => (await app.request(path, { headers: { cookie: `${cookie}; lospor_status_skin=${skin}; lospor_status_locale=en` } })).text()
-    for (const skin of ["maphub", "sidebar", "inbox", "index", "console", "legacy"]) {
-      const html = await page("/status/control/history?category=SECURITY&page=1", skin)
-      expect(html, skin).toContain('data-testid="history-table"')
-      expect(history).toHaveBeenLastCalledWith({ page: 1, category: "SECURITY", action: "" })
-      expect(await page("/status/control/clinical", skin), skin).not.toContain('data-testid="history-table"')
-    }
-    // Every skin but Legacy (which has no menu) lists it once among the pages.
-    for (const skin of ["maphub", "sidebar", "index", "console"]) {
-      expect(await page("/status/control/history", skin), skin).toContain('href="/status/control/history"')
-    }
+    const page = async (path: string) => (await app.request(path, { headers: { cookie: `${cookie}; lospor_status_locale=en` } })).text()
+    const html = await page("/status/control/history?category=SECURITY&page=1")
+    expect(html).toContain('data-testid="history-table"')
+    expect(history).toHaveBeenLastCalledWith({ page: 1, category: "SECURITY", action: "" })
+    expect(await page("/status/control/clinical")).not.toContain('data-testid="history-table"')
+    // The side menu lists it among the pages.
+    expect(await page("/status/control/history")).toContain('href="/status/control/history"')
   })
 
   it("is not read for any other page", async () => {
@@ -2151,29 +2095,26 @@ describe("the Change history page (10.3.0)", () => {
 })
 
 describe("the Card preview tab of the SPS page (10.3.0)", () => {
-  it("is a tab in every skin, not a menu entry, and is read only when it is open", async () => {
+  it("is a tab, not a menu entry, and is read only when it is open", async () => {
     const { app, auth, controlPlane } = setup()
     vi.spyOn(controlPlane, "get").mockResolvedValue({ ...VIEW, intraopAutomation: intraopFixture() })
     const preview = vi.spyOn(controlPlane, "cardPreview").mockResolvedValue(cardPreviewFixture())
     const cookie = await passwordCookie(app, auth)
-    const page = async (path: string, skin: string) => (await app.request(path, { headers: { cookie: `${cookie}; lospor_status_skin=${skin}; lospor_status_locale=en` } })).text()
-    for (const skin of ["maphub", "sidebar", "inbox", "index", "console", "legacy"]) {
-      expect(await page("/status/control/intraop", skin), skin).toContain('href="/status/control/intraop/cards"')
-      expect(preview, skin).not.toHaveBeenCalled()
-      expect(await page("/status/control/intraop/cards?complication=Hypotension&patient=child", skin), skin).toContain('data-testid="card-preview-form"')
-      expect(preview).toHaveBeenLastCalledWith({ complication: "Hypotension", patient: "child" })
-      expect(await page("/status/", skin), skin).not.toContain("/status/control/intraop/cards")
-      preview.mockClear()
-    }
+    const page = async (path: string) => (await app.request(path, { headers: { cookie: `${cookie}; lospor_status_locale=en` } })).text()
+    expect(await page("/status/control/intraop")).toContain('href="/status/control/intraop/cards"')
+    expect(preview).not.toHaveBeenCalled()
+    expect(await page("/status/control/intraop/cards?complication=Hypotension&patient=child")).toContain('data-testid="card-preview-form"')
+    expect(preview).toHaveBeenLastCalledWith({ complication: "Hypotension", patient: "child" })
+    expect(await page("/status/")).not.toContain("/status/control/intraop/cards")
+    preview.mockClear()
   })
 })
 
 // 1.11.0 moved the hospital's name and logo, and colleagues' case access, to
-// pages of their own, and opened the preop form on its sections. Every skin,
-// Legacy included, must still reach every control, and a save must come back
+// pages of their own, and opened the preop form on its sections. Every
+// control must still be reached, and a save must come back
 // to the page it was made on.
-describe("the 1.11.0 pages in every skin", () => {
-  const skins = ["maphub", "sidebar", "inbox", "index", "console", "legacy"] as const
+describe("the 1.11.0 pages", () => {
   const pages: Record<string, string[]> = {
     "/status/control/hospital": ['action="/status/control/hospital-name"', 'data-testid="hospital-logo-control"'],
     "/status/control/case-access": ['action="/status/control/case-visibility"'],
@@ -2185,43 +2126,31 @@ describe("the 1.11.0 pages in every skin", () => {
     "/status/control/clinical": ['action="/status/control/guidance"'],
   }
 
-  it("shows every moved control, in every skin", async () => {
+  it("shows every moved control", async () => {
     const { app, auth } = setup()
     const cookie = await passwordCookie(app, auth)
-    for (const skin of skins) {
-      for (const [path, markers] of Object.entries(pages)) {
-        const html = await (await app.request(path, { headers: { cookie: `${cookie}; lospor_status_skin=${skin}` } })).text()
-        for (const marker of markers) expect(html, `${skin} ${path}`).toContain(marker)
-      }
+    for (const [path, markers] of Object.entries(pages)) {
+      const html = await (await app.request(path, { headers: { cookie } })).text()
+      for (const marker of markers) expect(html, path).toContain(marker)
     }
-  })
-
-  it("lists the new pages in the Legacy control menu", async () => {
-    const { app, auth } = setup()
-    const cookie = await passwordCookie(app, auth)
-    const html = await (await app.request("/status/control/clinical", { headers: { cookie: `${cookie}; lospor_status_skin=legacy` } })).text()
-    expect(html).toContain('href="/status/control/hospital"')
-    expect(html).toContain('href="/status/control/case-access"')
   })
 
   it("comes back to the hospital page after saving its name", async () => {
     const { app, auth } = setup()
     const cookie = await passwordCookie(app, auth)
-    for (const skin of skins) {
-      const saved = await (await app.request("/status/control/hospital-name", {
-        method: "POST",
-        headers: origin({ cookie: `${cookie}; lospor_status_skin=${skin}`, "content-type": "application/x-www-form-urlencoded" }),
-        body: new URLSearchParams({ institutionId: "inst-1", name: "УМБАЛ Тест", reason: "New name from today", password: "Initial password phrase1!" }).toString(),
-      })).text()
-      expect(saved, skin).toContain('action="/status/control/hospital-name"')
-    }
+    const saved = await (await app.request("/status/control/hospital-name", {
+      method: "POST",
+      headers: origin({ cookie: `${cookie}`, "content-type": "application/x-www-form-urlencoded" }),
+      body: new URLSearchParams({ institutionId: "inst-1", name: "УМБАЛ Тест", reason: "New name from today", password: "Initial password phrase1!" }).toString(),
+    })).text()
+    expect(saved).toContain('action="/status/control/hospital-name"')
   })
 })
 
 // Every page Status serves must be reachable by clicking, from the first page,
-// in every skin -- Legacy included (1.11.0, after the menus were regrouped).
+// (1.11.0, after the menus were regrouped).
 // The crawl follows only links on the pages; nothing is typed in.
-describe("every Status page can be reached by clicking, in every skin", () => {
+describe("every Status page can be reached by clicking", () => {
   const PAGES = [
     "/status/", "/status/services", "/status/accounts", "/status/go-live", "/status/release", "/status/terminology",
     "/status/preferences",
@@ -2234,31 +2163,23 @@ describe("every Status page can be reached by clicking, in every skin", () => {
     "/status/control/case-access", "/status/control/quick-login", "/status/control/editing-cues", "/status/control/history",
     "/status/maintenance/backups", "/status/maintenance/host-os", "/status/maintenance/escrow", "/status/maintenance/support",
   ]
-  // Shown inside another page instead of having a link of its own: the modern
-  // skins put related maintenance sections on one page (1.5.4); Legacy keeps
-  // its four original control pages and its single overview.
-  const within = (skin: string): Record<string, { page: string; marker: string }> => ({
+  // Shown inside another page instead of having a link of its own: related
+  // maintenance sections share one page (1.5.4).
+  const within: Record<string, { page: string; marker: string }> = {
     "/status/maintenance/offhost": { page: "/status/maintenance/backups", marker: 'id="maintenance-offhost"' },
     "/status/maintenance/rotation": { page: "/status/maintenance/escrow", marker: 'id="maintenance-rotation"' },
     "/status/maintenance/settings": { page: "/status/maintenance/support", marker: 'id="maintenance-settings"' },
     // Advanced settings show on Installation settings only when the appliance
     // reports them; this example has none. site-map.test.ts covers them.
-    ...(skin === "legacy" ? { "/status/maintenance/advanced": { page: "/status/maintenance/support", marker: 'id="maintenance-advanced"' } } : {}),
-    ...(skin === "legacy" ? {
-      "/status/services": { page: "/status/", marker: "Hospital appliance status" },
-      "/status/control/codes": { page: "/status/control/ehr", marker: "Laboratory code map" },
-      "/status/control/identity": { page: "/status/control/ehr", marker: "National identifier" },
-      "/status/control/central": { page: "/status/control/research", marker: "action=\"/status/control/central/policy\"" },
-    } : {}),
-  })
+  }
 
-  async function crawl(app: ReturnType<typeof setup>["app"], cookie: string, skin: string) {
+  async function crawl(app: ReturnType<typeof setup>["app"], cookie: string) {
     const seen = new Map<string, string>()
     const queue = ["/status/"]
     while (queue.length) {
       const path = queue.shift()!
       if (seen.has(path)) continue
-      const response = await app.request(path, { headers: { cookie: `${cookie}; lospor_status_skin=${skin}; lospor_status_locale=en` } })
+      const response = await app.request(path, { headers: { cookie: `${cookie}; lospor_status_locale=en` } })
       if (response.status >= 300 && response.status < 400) { seen.set(path, ""); continue }
       if (!(response.headers.get("content-type") ?? "").includes("text/html")) { seen.set(path, ""); continue }
       const html = await response.text()
@@ -2289,16 +2210,16 @@ describe("every Status page can be reached by clicking, in every skin", () => {
     return { app: createStatusApp({ db, auth, config, controlPlane: base.controlPlane, now: () => NOW }), auth, workspace }
   }
 
-  it.each(["maphub", "sidebar", "inbox", "index", "console", "legacy"])("%s", async skin => {
+  it("from the first page", async () => {
     const { app, auth, workspace } = fullSetup()
     const cookie = await passwordCookie(app as never, auth)
-    const seen = await crawl(app as never, cookie, skin)
+    const seen = await crawl(app as never, cookie)
     rmSync(workspace, { recursive: true, force: true })
-    const shownWithin = within(skin)
+    const shownWithin = within
     const missing = PAGES.filter(page => !seen.get(page) && !shownWithin[page])
     for (const [page, { page: host, marker }] of Object.entries(shownWithin)) {
       if (!seen.get(page) && !(seen.get(host) ?? "").includes(marker)) missing.push(page)
     }
-    expect(missing, `${skin}: pages no button leads to`).toEqual([])
+    expect(missing, "pages no button leads to").toEqual([])
   }, 60_000)
 })
