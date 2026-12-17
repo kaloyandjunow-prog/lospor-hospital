@@ -1,8 +1,10 @@
 # Changelog - LOSPOR Hospital
 
-## [Unreleased]
+## [1.24.1] - 2026-12-17
 
-Fold into the next release's entry.
+A Hospital-only patch: Core, API, Web and PWA stay 10.17.0, Browser 0.11.4. **No migration.** The fixes come from the first
+update of a real appliance (1.22.2 to 1.24.0), which stopped twice and needed console recovery. This update itself
+already runs the new checks.
 
 ### Added
 
