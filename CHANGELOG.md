@@ -4,6 +4,14 @@
 
 Fold into the next release's entry.
 
+### Added
+
+- **Scan the access code on the app's sign-in screen.** A tablet that runs the app in kiosk mode has no camera app or
+  browser, so the QR code an administrator gives for a new account (or a forgotten password) could not be opened on it.
+  The sign-in screen of the phone app (PWA) now has **Scan the access code**. It reads the code with the camera, accepts
+  only an access link to this same appliance, opens the page that sets the password, and after it goes back to the
+  app's sign-in. Codes for another address and other QR codes are refused with a message.
+
 ### Fixed
 
 - **A network list written another way no longer stops updates.** A list of networks for Status or Research could be saved
