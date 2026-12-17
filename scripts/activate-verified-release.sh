@@ -338,7 +338,12 @@ rollback_candidate() {
       unset HOSPITAL_VERIFIED_RELEASE_LOCK_SHA256
       unset HOSPITAL_RELEASE COMPOSE_FILE
       cd "$old_root"
-      sh scripts/doctor.sh
+      # This process holds the activation lock and decides below whether to
+      # keep it. Without the flag the prior doctor saw that very lock and failed
+      # on it, every time: each rollback, however clean, ended ROLLBACK_INCOMPLETE
+      # and blocked the next update until verify-and-clear at the console. Every
+      # prior release since 1.4.4 honours the flag (doctor.sh, the lock check).
+      HOSPITAL_DOCTOR_ACTIVATION_RECOVERY=1 sh scripts/doctor.sh
     ); then
       echo "Prior release health verification failed after rollback." >&2
       rollback_failure=1
@@ -482,6 +487,18 @@ fail_after_candidate() {
   echo "Prior-state recovery snapshot, if available: $old_state_backup" >&2
   exit 1
 }
+
+# The site settings are checked against the candidate's own rules before
+# anything is touched. update.sh checks them too, but only after the pre-update
+# backup and with the services already being replaced, so a setting the new
+# release refuses (a network list not written canonically, on a real appliance)
+# cost a backup, a restart of everything and a rollback, and the reason was
+# buried in the middle of the output. Read-only: Compose only renders the
+# configuration. Refused here, nothing has changed and the lock is released.
+if [ "$#" -eq 0 ] && ! (cd "$target" && sh scripts/validate-caddy-config.sh); then
+  echo "Hospital $version refuses the current site settings; nothing was changed. Correct them (sudo losporctl config plan) and run the update again." >&2
+  exit 1
+fi
 
 journal_write MUTATION_STARTED
 if [ "$#" -gt 0 ]; then
