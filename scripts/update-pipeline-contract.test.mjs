@@ -238,3 +238,14 @@ test("the first-install bootstrap trusts exactly the repository's release signin
   assert.doesNotMatch(beforeTestBlock, /LOSPOR_BOOTSTRAP_(KEY_URL|API_ORIGIN|DOWNLOAD_ORIGIN|HOME|PUBLIC_KEY_FILE)/)
   assert.doesNotMatch(bootstrap, /--insecure|-k |HOSPITAL_IMAGES_VERIFIED/)
 })
+
+test("site settings are checked before anything changes, and a rollback's own doctor ignores its lock", async () => {
+  const activation = await source("scripts/activate-verified-release.sh")
+  const precheck = activation.indexOf('sh scripts/validate-caddy-config.sh')
+  const mutation = activation.indexOf("\njournal_write MUTATION_STARTED")
+  assert.ok(precheck > 0 && precheck < mutation, "the candidate checks site settings before MUTATION_STARTED")
+  // The rollback runs the prior doctor while this process still holds the lock.
+  assert.match(activation, /cd "\$old_root"[\s\S]{0,600}HOSPITAL_DOCTOR_ACTIVATION_RECOVERY=1 sh scripts\/doctor\.sh/)
+  const doctor = await source("scripts/doctor.sh")
+  assert.match(doctor, /HOSPITAL_DOCTOR_ACTIVATION_RECOVERY:-\}" != 1/)
+})

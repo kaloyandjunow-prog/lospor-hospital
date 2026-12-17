@@ -98,6 +98,18 @@ grep -Fq 'HOSPITAL_RESEARCH_ALLOWED_CIDRS is not an exact, safe network list' "$
 [ "$(cat "$work/site/.env")" = "$env_before" ] || fail "a refused change altered .env"
 ok "a world-open network allowlist is refused and nothing changes"
 
+# An equivalent but non-canonical list (host bits set, out of order) is what
+# blocked a real update: validate-caddy-config.sh accepts only the canonical
+# spelling, so the change is refused here and the refusal names that spelling.
+fixture
+set_site HOSPITAL_RESEARCH_ALLOWED_CIDRS '"192.168.200.0/24 192.168.1.0/22"'
+env_before="$(cat "$work/site/.env")"
+if run_apply env; then fail "a non-canonical network list was accepted"; fi
+grep -Fq 'HOSPITAL_RESEARCH_ALLOWED_CIDRS must be written exactly as: 192.168.0.0/22 192.168.200.0/24' "$work/out" \
+  || fail "the refusal did not name the canonical list"
+[ "$(cat "$work/site/.env")" = "$env_before" ] || fail "a refused change altered .env"
+ok "a non-canonical network list is refused with the exact value to write"
+
 # IP mode: the clinical site is an address, Research the same address with a port.
 fixture
 set_site HOSPITAL_CLINICAL_DOMAIN '192.168.1.50'

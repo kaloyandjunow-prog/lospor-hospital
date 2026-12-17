@@ -98,9 +98,20 @@ esac
 allow_all=""
 [ "$(value HOSPITAL_NETWORK_ALLOW_ALL_PRIVATE)" != confirmed ] || allow_all="--allow-all-rfc1918"
 locale="${LOSPOR_OPERATOR_LOCALE:-bg}"
+# A list must be written exactly as network-boundaries.py writes it: each
+# network from its first address, in order, once. validate-caddy-config.sh, which
+# every update runs, refuses anything else. Accepting an equivalent spelling here
+# (192.168.1.0/22 for 192.168.0.0/22) let a change apply cleanly and then stopped
+# the next update, rolled back, on a real appliance. So the same rule holds here,
+# and the refusal names the value to write.
 for key in HOSPITAL_RESEARCH_ALLOWED_CIDRS HOSPITAL_STATUS_ALLOWED_CIDRS; do
-  python3 scripts/network-boundaries.py --locale "$locale" $allow_all "$(value "$key")" >/dev/null 2>&1 \
-    || problem "$key is not an exact, safe network list" "$key не е точен и безопасен списък с мрежи"
+  cidr_value="$(value "$key")"
+  if cidr_canonical="$(python3 scripts/network-boundaries.py --locale "$locale" $allow_all "$cidr_value" 2>/dev/null)"; then
+    [ "$cidr_value" = "$cidr_canonical" ] \
+      || problem "$key must be written exactly as: $cidr_canonical" "$key трябва да е записано точно така: $cidr_canonical"
+  else
+    problem "$key is not an exact, safe network list" "$key не е точен и безопасен списък с мрежи"
+  fi
 done
 python3 scripts/support-url.py --locale "$locale" "$(value HOSPITAL_SUPPORT_URL)" >/dev/null 2>&1 \
   || problem "HOSPITAL_SUPPORT_URL must be blank, an internal HTTPS URL, or a mailto: address" "HOSPITAL_SUPPORT_URL трябва да е празно, вътрешен HTTPS адрес или mailto: адрес"

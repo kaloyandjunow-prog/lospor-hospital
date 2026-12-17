@@ -95,6 +95,10 @@ async function createKit(fixture, version, {
 set -eu
 [ "\${HOSPITAL_RELEASE_TRANSITION:-}" != 1 ]
 [ -z "\${HOSPITAL_VERIFIED_RELEASE_LOCK:-}" ]
+# As the real doctor.sh: an activation lock fails the check unless the lock's own
+# recovery is asking. Without this the stub hid that every rollback failed here.
+if [ -e "\${LOSPOR_APPLIANCE_HOME:?}/.data/release-activation.lock" ] \\
+  && [ "\${HOSPITAL_DOCTOR_ACTIVATION_RECOVERY:-}" != 1 ]; then exit 1; fi
 printf 'rollback-ok\\n' > "\${ROLLBACK_MARKER:?}"
 `)
   if (link) await symlink("/tmp/forbidden-release-link", join(root, "forbidden-link"))

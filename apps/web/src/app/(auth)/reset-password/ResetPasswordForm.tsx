@@ -12,11 +12,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { passwordResetErrorKey } from "@/lib/public-api-errors"
 import { PasswordStrength } from "@/components/auth/PasswordStrength"
-import { passwordLinkToken } from "@/lib/hospital-account-link"
+import { passwordLinkToken, signInAfterPasswordLink } from "@/lib/hospital-account-link"
 
 export function ResetPasswordForm({ token: queryToken }: { token: string }) {
   const t = useTranslations()
   const [token, setToken] = useState(queryToken)
+  // Scanned on the phone app's sign-in screen, the link goes back there (1.24.1).
+  const [signIn, setSignIn] = useState<"/login" | "/app/">("/login")
 
   useEffect(() => {
     // Hospital operator-issued links (the Status QR code) put their secret in
@@ -25,6 +27,7 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
     // reset links.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(current => passwordLinkToken(window.location.search, window.location.hash) || current)
+    setSignIn(signInAfterPasswordLink(window.location.hash))
   }, [])
 
   const [password, setPassword] = useState("")
@@ -110,12 +113,12 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
         </CardHeader>
         <CardContent className="space-y-4">
           {done ? (
-            <Link
-              href="/login"
+            <SignInLink
+              href={signIn}
               className="flex h-8 w-full items-center justify-center rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80"
             >
               {t("auth.signIn")}
-            </Link>
+            </SignInLink>
           ) : (
             <form onSubmit={submit} className="space-y-4">
               <div className="space-y-1">
@@ -149,7 +152,7 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
             </form>
           )}
           <p className="text-center text-sm text-slate-500">
-            <Link href="/login" className="text-blue-600 hover:underline font-medium">{t("auth.backToSignIn")}</Link>
+            <SignInLink href={signIn} className="text-blue-600 hover:underline font-medium">{t("auth.backToSignIn")}</SignInLink>
           </p>
         </CardContent>
       </Card>
@@ -157,3 +160,10 @@ export function ResetPasswordForm({ token: queryToken }: { token: string }) {
   )
 }
 
+
+/** The web sign-in is a page of this app; the phone app's is another app on the same address, so a plain link. */
+function SignInLink({ href, className, children }: { href: "/login" | "/app/"; className: string; children: React.ReactNode }) {
+  return href === "/app/"
+    ? <a href={href} className={className}>{children}</a>
+    : <Link href={href} className={className}>{children}</Link>
+}

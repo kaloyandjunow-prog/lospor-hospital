@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { BlockList, isIP } from "node:net"
 import { join } from "node:path"
+import { siteSettingsRules, type SettingProblem } from "./site-settings-script.js"
 import { hasExactKeys, isRecord, safeJsonParse, validIsoDate } from "./util.js"
 
 // Maintenance from Status: back up now, run a restore drill, and change the
@@ -141,8 +142,6 @@ export const EDITABLE_SETTINGS: readonly EditableSetting[] = [
   { key: "HOSPITAL_UPDATE_POLICY", en: "Install new releases", bg: "Инсталиране на нови версии", kind: "update-policy" },
 ]
 
-const EMAIL = /^[A-Za-z0-9.!#%&*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/
-
 function validCidr(entry: string): boolean {
   const slash = entry.indexOf("/")
   const address = slash < 0 ? entry : entry.slice(0, slash)
@@ -200,36 +199,19 @@ export function networkListsState(siteConfig: SiteConfigSignal | null): NetworkL
   }
 }
 
+/**
+ * What is wrong with a value, in both languages, or null. The rules are the ones the page runs while the value is
+ * typed (site-settings-script.ts), so the form and the server cannot disagree; the host validates every value again.
+ * Blank is a real answer for the update window, zone and restart policy: apply-site-config.sh accepts it, and a freshly
+ * installed appliance leaves them unset, so refusing it would make that state one its own form could not submit.
+ */
+export function settingProblem(setting: EditableSetting, value: string): SettingProblem | null {
+  return siteSettingsRules.siteSettingProblem(setting.kind, value)
+}
+
 /** A first check for the form. The host validates every value again. */
 export function validSettingValue(setting: EditableSetting, value: string): boolean {
-  // Nothing that site.env, a shell or JSON would read as anything but text.
-  if (value.length > 300 || /["'\\`$\p{Cc}]/u.test(value)) return false
-  switch (setting.kind) {
-    case "locale": return value === "bg" || value === "en"
-    case "email": return EMAIL.test(value)
-    case "optional-email": return value === "" || EMAIL.test(value)
-    case "name": return /^[\p{L}\p{N} .,&()-]{1,64}$/u.test(value)
-    case "support":
-      return value === "" || (/^https:\/\/[^\s@/]+(\/\S*)?$/.test(value) && value.length <= 300)
-        || (value.startsWith("mailto:") && EMAIL.test(value.slice(7)))
-    case "cidrs": {
-      const entries = cidrEntries(value)
-      return entries.length > 0 && entries.length <= 32 && entries.every(validCidr)
-        && !entries.some(entry => /^(0\.0\.0\.0|::)\/0$/.test(entry))
-    }
-    case "supply": return value === "connected" || value === "offline"
-    // Blank is a real answer for these three, and apply-site-config.sh accepts
-    // it: `[ -z "$window" ] ||`, `[ -z "$timezone" ] ||`, and `''|manual|window`.
-    // Refusing it here meant a freshly installed appliance -- which leaves all
-    // four of these unset -- was in a state its own form would not submit, so an
-    // operator opening Site settings to change one unrelated field could not
-    // save at all until they invented values they had never chosen.
-    case "time": return value === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
-    case "timezone": return value === ""
-      || (/^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)+$/.test(value) && value.length <= 64)
-    case "reboot-policy": return value === "" || value === "manual" || value === "window"
-    case "update-policy": return value === "" || value === "manual" || value === "automatic"
-  }
+  return settingProblem(setting, value) === null
 }
 
 export type SettingChange = { key: string; before: string; after: string }

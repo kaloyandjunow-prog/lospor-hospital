@@ -184,6 +184,9 @@ printf 'candidate\\t%s\\t%s\\t%s\\n' \\
 `
   writeExecutable(join(root, "scripts", "update.sh"), operation)
   writeExecutable(join(root, "scripts", "install.sh"), operation)
+  // The candidate checks the site settings before anything changes (1.24.1). The real check renders Compose; this
+  // fixture has no site settings to refuse, so it accepts, as a correct site would.
+  writeExecutable(join(root, "scripts", "validate-caddy-config.sh"), "#!/bin/sh\nexit 0\n")
   const archive = join(directory, `${prefix}-deployment.tar.gz`)
   execFileSync("tar", ["-C", source, "-czf", archive, prefix])
   rmSync(source, { recursive: true, force: true })

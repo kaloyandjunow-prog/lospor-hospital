@@ -18,6 +18,7 @@ import type { QuickLoginTabletView } from "@lospor/core/quick-login"
 import { fetchTabletView } from "@/lib/quick-login"
 import { QuickLoginPanel } from "@/components/auth/QuickLoginPanel"
 import { PairTabletForm } from "@/components/auth/PairTabletForm"
+import { AccountLinkScan } from "@/components/auth/AccountLinkScan"
 
 export default function LoginScreen() {
   const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null)
@@ -302,6 +303,9 @@ export default function LoginScreen() {
             ) : null}
           </>
         )}
+        {/* An administrator's one-time account link, for a tablet in kiosk mode (1.24.1). Under the names too: a new
+            person is not among them yet. */}
+        {!mfaChallenge && authenticationReady && authentication.passwordRecovery === "ADMINISTRATOR" ? <AccountLinkScan t={t} /> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   )

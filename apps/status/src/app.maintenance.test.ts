@@ -129,7 +129,7 @@ describe("the maintenance page", () => {
     // Typed blind on a phone that capitalises the first letter, "Bg",
     // "Connected" and "Manual" are the natural inputs and all three are refused.
     for (const key of ["LOSPOR_DEFAULT_LOCALE", "HOSPITAL_UPDATE_SUPPLY_MODE", "HOSPITAL_HOST_REBOOT_POLICY", "HOSPITAL_UPDATE_POLICY"]) {
-      expect(body).toContain(`<select id="setting-${key}" name="${key}">`)
+      expect(body).toContain(`<select id="setting-${key}" name="${key}" data-setting-kind=`)
     }
     // A time is a time.
     expect(body).toContain('name="HOSPITAL_UPDATE_WINDOW_START" type="time"')
@@ -140,7 +140,7 @@ describe("the maintenance page", () => {
     // option: the operator is asked, and an unanswered choice fails validation.
     expect(body).toContain('<option value="" disabled selected>Choose</option>')
     // Automatic updates (1.23.0) are off unless chosen: an unset value reads as by hand.
-    expect(body).toMatch(/<select id="setting-HOSPITAL_UPDATE_POLICY" name="HOSPITAL_UPDATE_POLICY"><option value="" selected>By hand, from this page<\/option><option value="automatic">Automatically, in the update window<\/option><\/select>/)
+    expect(body).toMatch(/<select id="setting-HOSPITAL_UPDATE_POLICY" name="HOSPITAL_UPDATE_POLICY" data-setting-kind="update-policy" aria-describedby="setting-HOSPITAL_UPDATE_POLICY-problem"><option value="" selected>By hand, from this page<\/option><option value="automatic">Automatically, in the update window<\/option><\/select>/)
     // Anything genuinely free stays a text box.
     expect(body).toContain('name="HOSPITAL_SUPPORT_URL"')
     expect(body).not.toContain('<select id="setting-HOSPITAL_SUPPORT_URL"')
