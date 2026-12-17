@@ -45,6 +45,8 @@ describe("the navigation registry", () => {
       "/status/preop-order.js",
       "/status/clock.js",
       "/status/questionnaire-print.js",
+      // The site settings' value rules, run while a value is typed (1.24.1).
+      "/status/site-settings.js",
       // The patient questionnaire's sheet (1.24.0): a page to print, with no navigation on it.
       "/status/control/preop/questionnaire-poster",
       "/status/maintenance/support-bundle",

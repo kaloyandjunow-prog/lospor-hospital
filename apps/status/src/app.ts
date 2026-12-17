@@ -75,7 +75,7 @@ import {
   generateEscrowPassphrase,
   readSecretsEscrowBundle,
   readSecretsEscrowOffer,
-  validSettingValue,
+  settingProblem,
 } from "./maintenance.js"
 import {
   mintConfirmation,
@@ -113,6 +113,7 @@ import {
   type ClinicalAccountRole,
 } from "./account-control.js"
 import { accountLinkQrSvg } from "./account-qr.js"
+import { SITE_SETTINGS_SCRIPT } from "./site-settings-script.js"
 
 /** A sample, not an archive; the API refuses more. */
 const EHR_CHECK_FILE_MAX_BYTES = 1024 * 1024
@@ -566,6 +567,11 @@ export function createStatusApp({
     new Uint8Array(PERIOP_LOGO_PNG),
     200,
     { "content-type": "image/png", "cache-control": "public, max-age=86400" },
+  ))
+  app.get("/status/site-settings.js", context => context.body(
+    SITE_SETTINGS_SCRIPT,
+    200,
+    { "content-type": "text/javascript; charset=utf-8" },
   ))
   app.get("/status/ui.js", context => context.body(
     STATUS_UI_SCRIPT,
@@ -2700,13 +2706,17 @@ export function createStatusApp({
 
   /** The proposal these values make, or the reason there is none. */
   const settingsProposal = async (context: Context, values: Record<string, string>, locale: StatusLocale) => {
-    const invalid = EDITABLE_SETTINGS.filter(setting => values[setting.key] !== undefined
-      && !validSettingValue(setting, values[setting.key]!))
+    // Each refusal says what is wrong and, for a network list, the exact value to write.
+    const invalid = EDITABLE_SETTINGS.flatMap(setting => {
+      const value = values[setting.key]
+      const problem = value === undefined ? null : settingProblem(setting, value)
+      return problem ? [{ setting, problem }] : []
+    })
     if (invalid.length > 0) {
       return { error: localize(
         locale,
-        `These values are not valid: ${invalid.map(setting => setting.en).join(", ")}. Nothing was requested.`,
-        `Тези стойности са невалидни: ${invalid.map(setting => setting.bg).join(", ")}. Не е подадена заявка.`,
+        `These values are not valid. ${invalid.map(({ setting, problem }) => `${setting.en}: ${problem.en}`).join(" ")} Nothing was requested.`,
+        `Тези стойности са невалидни. ${invalid.map(({ setting, problem }) => `${setting.bg}: ${problem.bg}`).join(" ")} Не е подадена заявка.`,
       ) }
     }
     const current = await readSiteConfigSignal(config.updateStateDir)

@@ -1,5 +1,24 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased]
+
+Fold into the next release's entry.
+
+### Fixed
+
+- **A network list written another way no longer stops updates.** A list of networks for Status or Research could be saved
+  in a form the next update refused, for example `192.168.1.0/22` where the network starts at `192.168.0.0/22`, or the
+  networks out of order. Saving worked and the appliance ran, but every update then stopped, put the previous version back
+  and asked for console recovery. Now Status checks each setting while it is typed, says what is wrong and, for a network
+  list, shows the exact value to write with a button that puts it in. `sudo losporctl config apply` refuses the same list
+  and names the value. An update checks the settings before it takes the backup or touches anything, so a refused setting
+  changes nothing and the message says what to correct.
+- **A clean rollback is no longer reported as incomplete.** When an update failed and the appliance went back to the
+  previous version, the last health check saw the update's own lock and failed on it, every time. The appliance was back
+  and working, but it reported "ROLLBACK_INCOMPLETE" and refused the next update until
+  `sudo losporctl update recover verify-and-clear --confirm-clear` was run. The check after a rollback now runs as the
+  recovery does.
+
 ## [1.24.0] - 2026-12-17
 
 Core, API, Web and PWA 10.17.0 (were 10.16.0); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **No migration.**
