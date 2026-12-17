@@ -2,6 +2,7 @@ import type { PreopFixedSectionView, PreopOrderOptionView, PreopPopulation, Preo
 import { formSectionKeys } from "./preop-sections-form.js"
 import { localize, type StatusLocale } from "./locale.js"
 import { escapeHtml } from "./util.js"
+import { questionnaireQrSvg } from "./questionnaire-qr.js"
 
 /**
  * The Status pages for the form configuration (1.7.0): which preoperative and
@@ -86,6 +87,35 @@ function diagnosesSwitch(sections: PreopSectionsView, config: PreopSectionConfig
     "Въведената така диагноза няма МКБ-10 код: запетая я разделя на отделни записи, а към изследванията отива като текст (concept 0).")}</p></fieldset>`
 }
 
+/** Whether this population's patients get the questionnaire (1.24.0); off by default. Saved on its own. */
+function questionnaireSwitch(sections: PreopSectionsView, population: Population, anchor: string, locale: StatusLocale): string {
+  const entry = sections.patientQuestionnaire
+  const config = sections.configs[population.id]
+  if (!entry || !config) return `<p class="component-detail">${localize(locale, "This profile has not been provisioned yet.", "Този профил още не е създаден.")}</p>`
+  return `<form method="post" action="/status/control/preop-sections#${anchor}"><input type="hidden" name="part" value="questionnaire"><input type="hidden" name="population" value="${population.id}"><div class="checks" data-testid="patient-questionnaire-${population.id}"><label class="check"><input type="checkbox" name="patient_questionnaire" value="true" ${config.patientQuestionnaire === true ? "checked" : ""} data-testid="patient-questionnaire-box-${population.id}"> ${label(entry, locale)}</label></div>${confirm(locale)}<button type="submit">${localize(locale, "Save the questionnaire for", "Запазване за")} ${localize(locale, population.en, population.bg).toLowerCase()}</button></form>`
+}
+
+/**
+ * The patient questionnaire (1.24.0): a section of its own under the form's sections, with its switch per population
+ * and, while one has it on, the ward's QR code and the sheet to print. Absent while the API does not offer it.
+ */
+export function renderPreopQuestionnaire(sections: PreopSectionsView | undefined, locale: StatusLocale): string {
+  if (!sections?.patientQuestionnaire) return ""
+  return `<div class="component preop-populations" id="preop-questionnaire"><h3>${localize(locale, "Patient questionnaire", "Въпросник за пациента")}</h3><p>${localize(locale,
+    "The patient answers the questions switched on in Preoperative questions on their own phone, before the visit; nothing is sent anywhere. The doctor scans the answers into the form on the tablet (PWA). Off for a group, those patients are asked only their illnesses and medications.",
+    "Пациентът отговаря на своя телефон преди прегледа на въпросите, включени в „Предоперативни въпроси“; нищо не се изпраща. Лекарят сканира отговорите във формата на таблета (PWA). Ако е изключено за група, тези пациенти се питат само за заболяванията и лекарствата си.")}</p>${byPopulation("questionnaire", locale, (population, anchor) => questionnaireSwitch(sections, population, anchor, locale))}${questionnairePanel(sections, locale)}</div>`
+}
+
+/** The ward's QR code (1.24.0), while a population has the questionnaire on, with the sheet to print. */
+function questionnairePanel(sections: PreopSectionsView, locale: StatusLocale): string {
+  const url = sections.patientQuestionnaire?.url
+  const svg = url ? questionnaireQrSvg(url, 200) : null
+  if (!url || !svg) return ""
+  return `<details class="component" open data-testid="patient-questionnaire-qr"><summary class="component-name">${localize(locale, "The ward's QR code", "QR код за отделението")}</summary><div class="qr">${svg}</div><p class="component-detail">${localize(locale,
+    "Put it up in the ward or hand it out before the visit. The code carries the questions switched on now: after a change to them, print it again.",
+    "Поставя се в отделението или се дава преди прегледа. Кодът носи включените в момента въпроси: след промяна по тях се отпечатва отново.")}</p><p><a href="/status/control/preop/questionnaire-poster" target="_blank" rel="noopener" data-testid="patient-questionnaire-print">${localize(locale, "Open the sheet to print", "Отваряне на листа за печат")}</a></p></details>`
+}
+
 /**
  * The hospital's own minimum fasting hours (1.21.0), under the sections. Empty follows the guideline, shown in grey; a
  * number replaces it on the form's button and on the printout, which then names the hospital's own times.
@@ -106,7 +136,7 @@ export function renderPreopSectionsEditor(sections: PreopSectionsView | undefine
   if (!sections) return ""
   return `<div class="component preop-populations" id="preop-sections"><h3>${localize(locale, "Sections of the preoperative form", "Раздели на предоперативната бланка")}</h3><p>${localize(locale,
     "When a section is switched off, its questions are not shown. Sections needed for the intraoperative form are always shown. A change takes effect the next time the preoperative form is opened; answers already entered are kept.",
-    "Когато раздел е изключен, въпросите му не се показват. Разделите, нужни за интраоперативната бланка, се показват винаги. Промяната важи от следващото отваряне на предоперативната бланка; вече въведените отговори се запазват.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(sections.fixed, locale)}${byPopulation("sections", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "PREOP", locale))}</div>`
+    "Когато раздел е изключен, въпросите му не се показват. Разделите, нужни за интраоперативната бланка, се показват винаги. Промяната важи от следващото отваряне на предоперативната бланка; вече въведените отговори се запазват.")}</p><h4>${localize(locale, "Always on", "Винаги включени")}</h4>${fixedList(sections.fixed, locale)}${byPopulation("sections", locale, (population, anchor) => sectionSwitches(sections, population, anchor, "PREOP", locale))}</div>${renderPreopQuestionnaire(sections, locale)}`
 }
 
 /** Postoperative form: its sections, and what it asks for, for the operator to see. */

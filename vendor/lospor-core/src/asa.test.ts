@@ -92,3 +92,15 @@ describe("the ASA rules aligned with WHO ICD-10 and the ASA examples", () => {
     expect(suggestASAFromTags([{ label: "K27.9", code: "K27.9" }], null)?.reasonCodes).toEqual(["peptic_ulcer"])
   })
 })
+
+describe("congenital heart defect (10.17.0)", () => {
+  it("names a congenital heart defect, Q20 to Q26, as an ASA II reason", () => {
+    for (const code of ["Q20.3", "Q21.0", "Q22.1", "Q23.4", "Q24.9", "Q25.1", "Q26.2"]) {
+      expect(suggestASAFromTags([{ label: "defect", code }], null)).toMatchObject({ cls: "II", reasonCodes: ["congenital_heart_disease"] })
+    }
+  })
+
+  it("leaves the vessel malformations (Q27, Q28) unnamed", () => {
+    expect(suggestASAFromTags([{ label: "vessel", code: "Q27.3" }], null)?.reasonCodes).toEqual(["comorbidities_present"])
+  })
+})

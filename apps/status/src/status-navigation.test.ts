@@ -44,6 +44,9 @@ describe("the navigation registry", () => {
       "/status/brand/periop-laboratories.png",
       "/status/preop-order.js",
       "/status/clock.js",
+      "/status/questionnaire-print.js",
+      // The patient questionnaire's sheet (1.24.0): a page to print, with no navigation on it.
+      "/status/control/preop/questionnaire-poster",
       "/status/maintenance/support-bundle",
       "/status/maintenance/escrow/download",
     ])

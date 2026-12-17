@@ -191,8 +191,8 @@ describe("the site's list", () => {
 
   it("lists every address Status serves a page on", () => {
     const app = readFileSync(join(import.meta.dirname, "app.ts"), "utf8")
-    // Files, downloads, sign-in steps and the machine-readable state are not pages.
-    const notPages = /^\/status(\/(brand\/.*|.*\.js|login|admin-activate|admin-recover|hospital-logo|maintenance\/support-bundle|maintenance\/escrow\/download|api\/state))?$/
+    // Files, downloads, sheets to print, sign-in steps and the machine-readable state are not pages.
+    const notPages = /^\/status(\/(brand\/.*|.*\.js|login|admin-activate|admin-recover|hospital-logo|maintenance\/support-bundle|maintenance\/escrow\/download|control\/preop\/questionnaire-poster|api\/state))?$/
     const routes = [...app.matchAll(/app\.get\("(\/status[^"]*)"/g)].map(match => match[1]!).filter(path => !notPages.test(path))
     expect(routes.filter(path => !registeredTarget(path)), "pages missing from the list in ui-shell.ts").toEqual([])
   })
@@ -289,7 +289,7 @@ describe("every link", () => {
         : /href(?:=\\?"|: ")(\/status[^"\\$]*)/g
       for (const match of code.matchAll(literal)) {
         const href = match[1]!
-        if (/\.(js|png)$|\/download|support-bundle|hospital-logo|\?$|^\/status\/(login|logout)$/.test(href)) continue
+        if (/\.(js|png)$|\/download|support-bundle|hospital-logo|questionnaire-poster|\?$|^\/status\/(login|logout)$/.test(href)) continue
         const target = registeredTarget(href)
         if (!target) wrong.push(`${name}: ${href} is not in the list`)
         else if (target.anchor && !target.section) wrong.push(`${name}: ${href} names a section ${target.path} does not list`)

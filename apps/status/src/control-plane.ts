@@ -1,3 +1,4 @@
+import { isQuestionnaireWardUrl } from "./questionnaire-qr.js"
 import { isRecord, safeJsonParse } from "./util.js"
 
 export type PreopCatalogAdminOption = {
@@ -100,6 +101,8 @@ export type PreopSectionConfigView = {
   medicationsFreeText?: boolean
   /** Whether a diagnosis or comorbidity may be typed as written (1.15); absent is off. */
   diagnosesFreeText?: boolean
+  /** Whether the patient questionnaire is in use (1.24.0); absent is off. */
+  patientQuestionnaire?: boolean
   /** The hospital's own minimum fasting hours per intake (1.21.0); an intake absent follows the guideline. */
   fastingMinimumHours?: Record<string, number>
 }
@@ -128,6 +131,11 @@ export type PreopSectionsView = {
   medicationsFreeText?: { labelEn: string; labelBg: string }
   /** The typed-diagnosis switch's label (1.15), once the API stores it. */
   diagnosesFreeText?: { labelEn: string; labelBg: string }
+  /**
+   * The patient questionnaire's switch (1.24.0), once the API stores it, and the address the ward's QR code holds while
+   * a population has it on (null while none has).
+   */
+  patientQuestionnaire?: { labelEn: string; labelBg: string; url: string | null }
   /** Each population's fasting intakes (1.21.0), once the API offers the hospital's own hours. */
   fasting?: Record<PreopPopulation, PreopFastingView>
 }
@@ -141,6 +149,7 @@ export type PreopSectionsUpdate = {
   vitals?: PreopVitalsSettingsView
   medicationsFreeText?: boolean
   diagnosesFreeText?: boolean
+  patientQuestionnaire?: boolean
   /** The hospital's own minimum fasting hours (1.21.0); a null goes back to the guideline. */
   fastingMinimumHours?: Record<string, number | null>
   reason: string
@@ -1375,6 +1384,7 @@ export function preopSectionsShape(value: unknown): value is PreopSectionsView {
     && (entry.vitals === undefined || (isRecord(entry.vitals) && VITALS_KEYS.every(key => typeof (entry.vitals as Record<string, unknown>)[key] === "boolean")))
     && (entry.medicationsFreeText === undefined || typeof entry.medicationsFreeText === "boolean")
     && (entry.diagnosesFreeText === undefined || typeof entry.diagnosesFreeText === "boolean")
+    && (entry.patientQuestionnaire === undefined || typeof entry.patientQuestionnaire === "boolean")
     && (entry.fastingMinimumHours === undefined || (isRecord(entry.fastingMinimumHours)
       && Object.values(entry.fastingMinimumHours).every(hours => typeof hours === "number" && Number.isFinite(hours) && hours >= 0 && hours <= 24))))
   const fastingView = (entry: unknown) => isRecord(entry) && text(entry.guideline, 100) && Array.isArray(entry.categories)
@@ -1386,6 +1396,8 @@ export function preopSectionsShape(value: unknown): value is PreopSectionsView {
       && value.vitalsSwitches.every(entry => labelled(entry) && VITALS_KEYS.includes((entry as { key: unknown }).key as typeof VITALS_KEYS[number]))))
     && (value.medicationsFreeText === undefined || labelled(value.medicationsFreeText))
     && (value.diagnosesFreeText === undefined || labelled(value.diagnosesFreeText))
+    && (value.patientQuestionnaire === undefined || (labelled(value.patientQuestionnaire)
+      && ((value.patientQuestionnaire as { url?: unknown }).url === null || isQuestionnaireWardUrl((value.patientQuestionnaire as { url?: unknown }).url))))
     && (value.fasting === undefined || (isRecord(value.fasting) && populations.every(population => fastingView((value.fasting as Record<string, unknown>)[population]))))
     && Array.isArray(value.fixed) && value.fixed.every(fixedSection)
     && (value.postopFixed === undefined || (Array.isArray(value.postopFixed) && value.postopFixed.every(fixedSection)))

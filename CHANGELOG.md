@@ -1,5 +1,50 @@
 # Changelog - LOSPOR Hospital
 
+## [1.24.0] - 2026-12-17
+
+Core, API, Web and PWA 10.17.0 (were 10.16.0); Browser 0.11.4 stays. Exchange contract 2.9.4, unchanged. **No migration.**
+
+### Added
+
+- **Patient questionnaire, off by default.** Status → Preoperative form → Sections has a new section, **Patient questionnaire**,
+  with its own link in the side menu. It is switched on separately for adults and for children. While one of them is on, the
+  section shows the ward's QR code and a sheet to print in Bulgarian. The patient scans it, answers on their own phone at
+  questionnaire.lospor.org (six languages) and shows the doctor the code the phone gives at the end. Nothing is sent anywhere:
+  the answers stay on the phone. The code carries the questions switched on in Preoperative questions, so print the sheet
+  again after changing them. Children whose group has it off are asked only their illnesses and medications.
+- **PWA: scan the patient questionnaire.** Where it is on, **Scan the patient questionnaire** sits just before the AI section
+  of the preoperative form. Every answer is filled in at once; check the rows after. Height and weight are taken only where
+  the form has none, and the age, sex, height and weight the patient gave are shown to confirm it is the right patient.
+- **PWA, intraop: the sideways view shows the vital signs as a grid** of five-minute cells, every monitor that is on included.
+  A cell is coloured by range, a missed reading stands out, and a tap on a column opens the vitals entry at that time.
+- **A congenital heart defect (Q20–Q26) is suggested as an ASA II reason.**
+
+### Changed
+
+- **Tobacco, alcohol and substances are not asked of a child under 12.** Alcohol was asked from 14, smoking and substances at
+  every age.
+- **Automatic updates also install a release that ships no migration.** Until now only a release labelled
+  `service-compatible` was installed by itself, and most releases are labelled `backup-required`, so almost every release waited
+  for a person. A release whose newest migration is the installed release's own leaves the database untouched, and activation
+  already rolls it back without a restore; it is now installed automatically too. Of the 77 releases so far, 54 shipped no
+  migration. A release that migrates still waits for a person to press **Apply**. This takes effect from 1.24.0 onwards:
+  updating to 1.24.0 itself waits for **Apply**.
+
+### Security
+
+- **curl-worker image rebuilt** for krb5 1.22.4 (CVE-2026-137717, HIGH, fixed upstream after 1.23.0 was built).
+- **Vite 8.4.4** in the migrate and tools images (CVE-2026-140097, a development-server advisory; Vite never serves anything
+  on the appliance).
+- Accepted again for the 1.24.x line after checking on 2026-12-17, both still without a fix: go-jose/v3 in Caddy and dpkg in
+  the PostgreSQL image (see `release-risk-exceptions.json`).
+
+### Release tooling (not part of what runs on the appliance)
+
+- **A new migration older than the previous release's newest is refused.** `release:check` compares the migrations with the last
+  published release. A migration written on a branch before a release and merged after it would ship without moving the
+  release's newest migration, which the appliance reads as "no migration". Rename it with a current timestamp. No past release
+  had one.
+
 ## [1.23.0] - 2026-12-16
 
 Core, API, Web and PWA 10.16.0 (were 10.15.0, 10.15.2, 10.15.2 and 10.15.3); Browser 0.11.4 stays. Exchange contract 2.9.4,

@@ -1,5 +1,24 @@
 # Changelog - LOSPOR Core
 
+## [10.17.0] - 2026-12-17
+
+Released with API 10.17.0, Web 10.17.0 and PWA 10.17.0.
+
+### Added
+
+- **The patient questionnaire** (`@lospor/core/patient-questionnaire`): the questions the page at questionnaire.lospor.org
+  asks, for adults and for children, in the order a printed code depends on; the hospital's ward code (which questions
+  each population is asked); and the answer code the patient's phone shows, read into the preoperative form: the
+  baseline switches, the profile's questions, allergens, coded illnesses and medications as written. Appending a question
+  is fine; reordering one is a new version.
+- **A switch for it per population**, `patientQuestionnaire` in the preop section configuration (profile row
+  `PATIENT_QUESTIONNAIRE`), off unless the hospital turns it on.
+- **ASA suggestion: a congenital heart defect** (ICD-10 Q20–Q26) is an ASA II reason. Rules version 2026.12.1.
+
+### Dependencies
+
+- Vite 8.4.4 in the test tools (GHSA-p4f5-76q4-ffq7, a development-server advisory). Development only.
+
 ## [10.16.0] - 2026-12-16
 
 Released with API 10.16.0, Web 10.16.0 and PWA 10.16.0.

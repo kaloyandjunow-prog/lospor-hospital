@@ -1,6 +1,6 @@
 {
   "name": "@lospor/core",
-  "version": "10.16.0",
+  "version": "10.17.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
@@ -98,6 +98,7 @@
     "./preop-documents": "./src/preop-documents.ts",
     "./preop-plan": "./src/preop-plan.ts",
     "./preop-orders": "./src/preop-orders.ts",
+    "./patient-questionnaire": "./src/patient-questionnaire.ts",
     "./server-messages": "./src/server-messages.ts",
     "./pediatric-calculators": "./src/pediatric-calculators.ts",
     "./pediatric-dose": "./src/pediatric-dose.ts",
@@ -181,7 +182,7 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "vite": "8.3.5",
+    "vite": "8.4.4",
     "minimatch": "11.0.10",
     "semver@^6.0.0": "6.3.2",
     "semver@^7.0.0": "^7.8.6"

@@ -318,6 +318,36 @@ export function patchLaneProblems({ current, previous }) {
   return problems
 }
 
+/**
+ * A new migration that sorts before the previous release's newest (1.24.0).
+ *
+ * The newest migration is what tells an appliance whether a release touches
+ * the database: automatic updates install a release whose newest migration is
+ * the installed one's, and activation rolls one back without a restore. A
+ * migration written on a branch before the last release, and merged after it,
+ * would ship without moving that mark. Its name is a timestamp, so the fix is
+ * to regenerate it with a current one.
+ */
+export function backdatedMigrationProblems({ current, previous }) {
+  const before = new Set(previous)
+  const newest = [...previous].sort().at(-1)
+  if (!newest) return []
+  return current.filter(name => !before.has(name) && name <= newest)
+    .map(name => `Migration ${name} is new in this release but sorts before the previous release's newest, ${newest}; rename it with a current timestamp so the release's newest migration moves.`)
+}
+
+function migrationNames(root, tag) {
+  if (tag === null) return readdirSync(join(root, PATHS.migrations)).filter(name => /^\d{14}_/.test(name)).sort()
+  return gitOut(root, "ls-tree", "--name-only", tag, `${PATHS.migrations}/`).split("\n")
+    .map(line => line.split("/").at(-1)).filter(name => /^\d{14}_/.test(name)).sort()
+}
+
+/** backdatedMigrationProblems against the published release before `release`. */
+export function checkMigrationOrder(root, release, previousRelease) {
+  const tag = `hospital-${previousRelease ?? previousReleaseTag(root, release)}`
+  return { tag, problems: backdatedMigrationProblems({ current: migrationNames(root, null), previous: migrationNames(root, tag) }) }
+}
+
 function gitOut(root, ...args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()
 }
@@ -373,6 +403,14 @@ function main() {
     } else if (command === "check") {
       if (!VERSION.test(release ?? "")) refuse("Usage: node scripts/release-version.mjs check <X.Y.Z>")
       const problems = check(root, release)
+      // Every release, not only patches: needs the tags (release.yml fetches
+      // them). Only the very first release has nothing to compare with.
+      let order = null
+      try { order = checkMigrationOrder(root, release, option("previous")) } catch (error) {
+        if (!(error instanceof ReleaseVersionError)) throw error
+        console.log(`Migration order not checked: ${error.message}`)
+      }
+      if (order) problems.push(...order.problems)
       if (rest.includes("--lane")) {
         const mode = option("lane")
         if (mode !== "patch" && mode !== "auto") refuse("--lane takes the value patch or auto.")

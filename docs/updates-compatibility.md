@@ -358,8 +358,12 @@ With `automatic`, when the daily check finds a newer release, the agent:
 - downloads and verifies it inside the update window, through the same request
   and checks as the **Download and verify** button;
 - installs it inside the window, with the same pre-update backup, only when the
-  release's rollback policy is `service-compatible`. A `backup-required`
-  release is downloaded and then waits for a person to press **Apply**;
+  release can go back without restoring the database: its rollback policy is
+  `service-compatible`, or (from 1.24.0) it ships no migration. A release ships
+  no migration when its newest migration, in its `release-compatibility.tsv`, is
+  the installed release's own; the release check refuses a new migration older
+  than the previous release's newest, so the two cannot match by accident. Any
+  other release is downloaded and then waits for a person to press **Apply**;
 - never installs while a case is in progress: an intraoperative record started
   in the last 48 hours and not ended. It waits for a later poll in the window.
   If the database cannot answer, it assumes a case is in progress;

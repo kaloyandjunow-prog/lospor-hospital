@@ -47,7 +47,7 @@ export type PreopProfileQuestion = {
   formSection: PreopFormSection
   /** Follow-ups: the question whose YES shows this one. */
   parentKey: string | null
-  /** Asked only from this age in years (alcohol from 14); null or absent for every age. */
+  /** Asked only from this age in years (tobacco, alcohol and substances from 12); null or absent for every age. */
   minAgeYears?: number | null
   labelEn: string
   labelBg: string

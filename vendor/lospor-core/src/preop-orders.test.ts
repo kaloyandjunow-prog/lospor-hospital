@@ -14,6 +14,7 @@ import {
   preopSectionsFor,
   preopVitalsRequirementFor,
   isDiagnosisFreeTextAllowed,
+  isPatientQuestionnaireOn,
   isMedicationFreeTextAllowed,
   isTypedDiagnosis,
   isTypedMedication,
@@ -203,6 +204,16 @@ describe("diagnoses and comorbidities typed as written (10.9.0)", () => {
     const on = preopSectionConfigFor({ ADULT: { ...adult(), diagnosesFreeText: true } }, "ADULT")
     expect(on.diagnosesFreeText).toBe(true)
     expect(on.medicationsFreeText).toBe(false)
+  })
+
+  it("leaves the patient questionnaire off by default and from a server that sends no setting (10.17.0)", () => {
+    expect(isPatientQuestionnaireOn(adult())).toBe(false)
+    const { patientQuestionnaire: _omitted, ...older } = adult()
+    expect(preopSectionConfigFor({ ADULT: older as PreopSectionConfig }, "ADULT").patientQuestionnaire).toBe(false)
+    const on = preopSectionConfigFor({ ADULT: { ...adult(), patientQuestionnaire: true } }, "ADULT")
+    expect(on.patientQuestionnaire).toBe(true)
+    expect(on.diagnosesFreeText).toBe(false)
+    expect(preopSectionConfigFor({ ADULT: { ...adult(), patientQuestionnaire: true } }, "PEDIATRIC").patientQuestionnaire).toBe(false)
   })
 
   it("tells a typed diagnosis from a coded one: it has no ICD-10 code", () => {

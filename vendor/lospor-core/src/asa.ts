@@ -40,6 +40,15 @@ const ASA_RULES: ASARule[] = [
   ["I73", 3, 2, "peripheral_vascular_disease", "Peripheral vascular disease", "Периферна съдова болест"],
   ["I83", 3, 2, "varicose_veins", "Varicose veins / CVI", "Варикозни вени / хронична венозна недостатъчност"],
   ["I82", 3, 2, "dvt_history", "DVT history", "Анамнеза за дълбока венозна тромбоза"],
+  // Congenital heart defect (10.17.0), Q20-Q26 (Q27-Q28 are vessels). ASA II as the floor: a defect
+  // corrected without residue is ASA II; an uncorrected or symptomatic one (III-IV) is the doctor's call.
+  ["Q20", 3, 2, "congenital_heart_disease", "Congenital heart defect", "Вроден сърдечен порок"],
+  ["Q21", 3, 2, "congenital_heart_disease", "Congenital heart defect", "Вроден сърдечен порок"],
+  ["Q22", 3, 2, "congenital_heart_disease", "Congenital heart defect", "Вроден сърдечен порок"],
+  ["Q23", 3, 2, "congenital_heart_disease", "Congenital heart defect", "Вроден сърдечен порок"],
+  ["Q24", 3, 2, "congenital_heart_disease", "Congenital heart defect", "Вроден сърдечен порок"],
+  ["Q25", 3, 2, "congenital_heart_disease", "Congenital heart defect", "Вроден сърдечен порок"],
+  ["Q26", 3, 2, "congenital_heart_disease", "Congenital heart defect", "Вроден сърдечен порок"],
   ["J45", 3, 2, "asthma", "Asthma", "Бронхиална астма"],
   ["E11", 3, 2, "type_2_diabetes", "Type 2 diabetes mellitus", "Захарен диабет тип 2"],
   ["E03", 3, 2, "hypothyroidism", "Hypothyroidism", "Хипотиреоидизъм"],
@@ -111,7 +120,7 @@ export function suggestASAFromTags(
  * Bump it when a changed table ships. Until the first appliance release no case
  * holds a suggestion, so changes made before then stay in this version.
  */
-export const ASA_SUGGESTION_RULES_VERSION = "2026.10.1"
+export const ASA_SUGGESTION_RULES_VERSION = "2026.12.1"
 
 const BMI_RULES: Record<string, { cls: ASASuggestion["cls"]; label: string; labelBg: string }> = {
   morbid_obesity_bmi: { cls: "III", label: "Morbid obesity (BMI ≥ 40)", labelBg: "Морбидно затлъстяване (ИТМ ≥ 40)" },

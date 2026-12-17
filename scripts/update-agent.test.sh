@@ -18,7 +18,7 @@ if [ "$(id -u)" != 0 ]; then
     exit 1
   fi
   printf '1..0 # SKIP the update agent suite needs root or passwordless sudo to chown the inflight request\n'
-  printf 'SKIPPED: 0 of 25 update agent assertions ran; they still need root or passwordless sudo.\n' >&2
+  printf 'SKIPPED: 0 of 26 update agent assertions ran; they still need root or passwordless sudo.\n' >&2
   exit 0
 fi
 
@@ -49,7 +49,7 @@ if ! command -v flock >/dev/null 2>&1; then
   fi
   printf '1..0 # SKIP the update agent suite needs flock, which %s does not provide\n' \
     "$(uname -s 2>/dev/null || echo this platform)"
-  printf 'SKIPPED: 0 of 25 update agent assertions ran; they still need a host with flock.\n' >&2
+  printf 'SKIPPED: 0 of 26 update agent assertions ran; they still need a host with flock.\n' >&2
   exit 0
 fi
 for name in installed-release-state.sh operator-locale.sh update-pipeline-lib.sh terminology-agent-lib.sh site-config.sh secrets-escrow-lib.sh maintenance-agent-lib.sh auto-update-lib.sh update-agent-loop.sh cancel-update-request.sh; do cp "$root/scripts/$name" "$scripts/$name"; done
@@ -352,6 +352,12 @@ published 1.4.1
 auto_agent HOSPITAL_AUTO_UPDATE_TEST_PREPARED="1.4.1 backup-required" HOSPITAL_AUTO_UPDATE_TEST_CASES=0
 [ -z "$(update_calls)" ] && [ "$(auto_state)" = waiting-for-person ] || fail "a release that needs a restore to go back was installed (got: $(auto_state))"
 ok "a release that needs a database restore to go back waits for a person"
+
+reset_state
+published 1.4.1
+auto_agent HOSPITAL_AUTO_UPDATE_TEST_PREPARED="1.4.1 backup-required same" HOSPITAL_AUTO_UPDATE_TEST_CASES=0
+grep -Eq '^apply	1\.4\.1	[a-f0-9]{32}$' "$work/calls" || fail "a release that ships no migration was not installed (got: $(auto_state))"
+ok "a release that ships no migration is installed even when labelled backup-required"
 
 reset_state
 published 1.4.1
