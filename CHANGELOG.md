@@ -1,5 +1,15 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased]
+
+Fold into the next release's entry.
+
+### Fixed
+
+- **Back from a printed protocol or preop summary returns to the app.** On a tablet the app opens the printable page in
+  its own window, and a kiosk has no address bar or browser back. **Back** there went to the web application's copy of
+  the case, and the tablet stayed in the web application. It now goes back to the app's screen the page was opened from.
+
 ## [1.24.1] - 2026-12-17
 
 A Hospital-only patch: Core, API, Web and PWA stay 10.17.0, Browser 0.11.4. **No migration.** The fixes come from the first
