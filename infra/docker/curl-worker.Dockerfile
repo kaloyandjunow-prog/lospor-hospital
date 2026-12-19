@@ -12,6 +12,6 @@ FROM ${CURL_BASE_IMAGE}
 USER root
 RUN apk upgrade --no-cache && apk add --no-cache "krb5-libs>=1.22.4" "krb5>=1.22.4" "busybox>=1.37.0-r35" "busybox-binsh>=1.37.0-r35" "ssl_client>=1.37.0-r35"
 USER curl_user
-# security-watch rebuild: 2026-12-02 for CVE-2026-107494
+# security-watch rebuild: 2026-12-19 for CVE-2026-124747
 # security-watch rebuild: 2026-12-17 for CVE-2026-137717 (krb5 1.22.4-r0)
 # security-watch rebuild: 2026-12-19 for CVE-2026-124747 (busybox 1.37.0-r35)

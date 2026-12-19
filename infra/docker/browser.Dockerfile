@@ -38,3 +38,4 @@ EXPOSE 3003
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:3003').then(r=>{if(r.status>=500)process.exit(1)}).catch(()=>process.exit(1))"]
 CMD ["node", "server.js"]
+# security-watch rebuild: 2026-12-19 for CVE-2026-124747
