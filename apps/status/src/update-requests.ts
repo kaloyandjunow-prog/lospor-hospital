@@ -257,15 +257,19 @@ export const MAINTENANCE_REQUEST_FILE = "maintenance.request.v1.tsv"
 export const SITE_CONFIG_PROPOSAL_FILE = "site-config.proposal.v1.env"
 export const OFFHOST_PROPOSAL_FILE = "offhost.proposal.v1.conf"
 export const ADVANCED_PROPOSAL_FILE = "advanced.proposal.v1.env"
+/** The hospital certificate, its key and its authority, in one file. Readable by Status and root only. */
+export const CERTIFICATE_PROPOSAL_FILE = "certificate.proposal.v1.pem"
+/** The most a certificate proposal may hold; the host agent refuses more. */
+export const CERTIFICATE_PROPOSAL_MAX_BYTES = 32768
 /** The escrow passphrase Status generated. Readable by Status and root only. */
 export const SECRETS_ESCROW_PROPOSAL_FILE = "secrets-escrow.passphrase.v1"
 
 export type MaintenanceRequest = {
   requestId: string
-  action: "backup" | "drill" | "config" | "advanced" | "offhost-config" | "offhost-test" | "offhost-drill" | "offhost-disable" | "os-check" | "os-update" | "os-upgrade" | "os-reboot" | "support-bundle" | "rotate-credentials" | "secrets-escrow" | "secrets-escrow-delivered"
+  action: "backup" | "drill" | "config" | "advanced" | "offhost-config" | "certificate" | "offhost-test" | "offhost-drill" | "offhost-disable" | "os-check" | "os-update" | "os-upgrade" | "os-reboot" | "support-bundle" | "rotate-credentials" | "secrets-escrow" | "secrets-escrow-delivered"
   /** Pseudonymous Status-operator provenance, derived by Status itself. */
   operatorRef: string
-  /** The complete proposed site.env, advanced.env or off-host destination, or the escrow passphrase, for those four only. */
+  /** The complete proposed site.env, advanced.env, off-host destination or certificate, or the escrow passphrase, for those five only. */
   proposal?: { content: string; sha256: string }
   /** The SHA-256 of the escrow copy Status handed out, for secrets-escrow-delivered only. */
   delivered?: string
@@ -285,13 +289,13 @@ export async function submitMaintenanceRequest(
   now: number,
 ): Promise<"submitted" | "already-pending"> {
   if (!/^[a-f0-9]{32}$/.test(request.requestId)
-    || !/^(?:backup|drill|config|advanced|offhost-config|offhost-test|offhost-drill|offhost-disable|os-check|os-update|os-upgrade|os-reboot|support-bundle|rotate-credentials|secrets-escrow|secrets-escrow-delivered)$/.test(request.action)
+    || !/^(?:backup|drill|config|advanced|offhost-config|certificate|offhost-test|offhost-drill|offhost-disable|os-check|os-update|os-upgrade|os-reboot|support-bundle|rotate-credentials|secrets-escrow|secrets-escrow-delivered)$/.test(request.action)
     || !/^status-operator-[a-f0-9]{16}$/.test(request.operatorRef)
-    || (request.action === "config" || request.action === "advanced" || request.action === "offhost-config" || request.action === "secrets-escrow") !== (request.proposal !== undefined)
+    || (request.action === "config" || request.action === "advanced" || request.action === "offhost-config" || request.action === "certificate" || request.action === "secrets-escrow") !== (request.proposal !== undefined)
     || (request.action === "secrets-escrow-delivered") !== (request.delivered !== undefined)
     || (request.delivered !== undefined && !/^[a-f0-9]{64}$/.test(request.delivered))
     || (request.proposal !== undefined && (
-      Buffer.byteLength(request.proposal.content) > 8192
+      Buffer.byteLength(request.proposal.content) > (request.action === "certificate" ? CERTIFICATE_PROPOSAL_MAX_BYTES : 8192)
       || createHash("sha256").update(request.proposal.content).digest("hex") !== request.proposal.sha256))) {
     throw new Error("Invalid maintenance request")
   }
@@ -307,14 +311,16 @@ export async function submitMaintenanceRequest(
     // after writing it. Nothing will ever read it, so it is replaced.
     const proposalFile = request.action === "config" ? SITE_CONFIG_PROPOSAL_FILE
       : request.action === "advanced" ? ADVANCED_PROPOSAL_FILE
-        : request.action === "secrets-escrow" ? SECRETS_ESCROW_PROPOSAL_FILE : OFFHOST_PROPOSAL_FILE
+        : request.action === "secrets-escrow" ? SECRETS_ESCROW_PROPOSAL_FILE
+          : request.action === "certificate" ? CERTIFICATE_PROPOSAL_FILE : OFFHOST_PROPOSAL_FILE
     await unlink(join(requestsDir, proposalFile)).catch(() => undefined)
     const written = await publishRequest(
       requestsDir,
       proposalFile,
       `.proposal-${request.requestId}.tmp`,
       request.proposal.content.replace(/\n$/, ""),
-      request.action === "secrets-escrow" ? 0o600 : 0o644,
+      // The escrow passphrase and the certificate's private key are for root alone.
+      request.action === "secrets-escrow" || request.action === "certificate" ? 0o600 : 0o644,
     )
     if (written === "already-pending") return "already-pending"
   }

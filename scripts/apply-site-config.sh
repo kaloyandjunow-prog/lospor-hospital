@@ -206,6 +206,12 @@ mv -f "$current_env.apply.$$" "$current_env"
 healthy=1
 # --wait: doctor must see services that have finished starting, not ones Compose
 # has only just recreated.
+# A new hospital certificate (losporctl config certificate operator) is new files, which Compose does not see:
+# the web entry point is recreated first so doctor checks the certificate it now serves. Otherwise a certificate
+# from another authority was checked against the old one still served, and every such change rolled back (1.25.0).
+if [ "${HOSPITAL_SITE_CONFIG_RELOAD_TLS:-0}" = 1 ]; then
+  docker compose up -d --no-deps --force-recreate caddy >/dev/null 2>&1 || healthy=0
+fi
 docker compose up -d --wait --wait-timeout 300 >/dev/null 2>&1 || healthy=0
 # The lock covers changing .env and restarting, and is released before doctor:
 # doctor verifies the latest backup through the backup service, which takes the

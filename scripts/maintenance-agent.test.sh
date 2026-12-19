@@ -68,6 +68,7 @@ cat > "$scripts/losporctl.sh" <<'STUB'
 #!/bin/sh
 home="$(CDPATH= cd -- "$(dirname "$0")/../.lospor-home" && pwd -P)"
 echo "losporctl $*" >> "$AGENT_CALLS"
+[ "$1" != config ] || exit "${CERTIFICATE_EXIT:-0}"
 [ "${BUNDLE_EXIT:-0}" = 0 ] || exit "$BUNDLE_EXIT"
 mkdir -p "$home/.data/support"
 printf '{"schemaVersion":1,"bundleType":"lospor-hospital-support","createdAt":"2026-09-13T08:30:00Z","release":"1.4.0"}\n' \
@@ -297,6 +298,97 @@ path=/mnt/lospor-backups
 OFFHOST_EXIT=3 run_agent
 [ "$(code)" = MAINTENANCE_OFFHOST_CUSTOM_HOOK ] || fail "a setup refused beside a custom script was not reported as such"
 ok "off-host destinations, tests, drills and turning off requested from Status run with fixed fields only"
+
+# 8c. A hospital certificate proposed from Status: the agent checks it as if
+#     Status had checked nothing, and only a good one reaches losporctl.
+certs="$work/certs"
+rm -rf "$certs"; mkdir -p "$certs"
+certificate_authority() {
+  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$1" \
+    -keyout "$certs/$1.key" -out "$certs/$1.pem" >/dev/null 2>&1
+}
+certificate_leaf() { # name authority days names...
+  leaf="$1"; authority="$2"; days="$3"; shift 3
+  san="$(printf 'DNS:%s,' "$@")"; san="${san%,}"
+  openssl req -newkey rsa:2048 -nodes -subj "/CN=$1" -keyout "$certs/$leaf.key" -out "$certs/$leaf.csr" >/dev/null 2>&1
+  printf 'subjectAltName=%s\n' "$san" > "$certs/$leaf.ext"
+  openssl x509 -req -in "$certs/$leaf.csr" -CA "$certs/$authority.pem" -CAkey "$certs/$authority.key" -CAcreateserial \
+    -days "$days" -extfile "$certs/$leaf.ext" -out "$certs/$leaf.pem" >/dev/null 2>&1
+}
+command -v openssl >/dev/null 2>&1 || fail "the certificate tests need openssl"
+certificate_authority authority-a
+certificate_authority authority-b
+certificate_leaf good authority-a 200 clinical.example.org research.example.org
+certificate_leaf wildcard authority-a 200 '*.example.org'
+certificate_leaf short authority-a 10 clinical.example.org research.example.org
+certificate_leaf narrow authority-a 200 clinical.example.org
+certificate_propose() { # chain key authority id
+  { echo LOSPOR-HOSPITAL-CERTIFICATE-PROPOSAL-V1; echo '#chain'; cat "$1"; echo '#key'; cat "$2"; echo '#authority'; cat "$3"; } \
+    > "$requests/certificate.proposal.v1.pem"
+  request certificate "$4" "$(sha256sum "$requests/certificate.proposal.v1.pem" | awk '{print $1}')"
+}
+certificate_reset() {
+  reset_state
+  printf 'HOSPITAL_RESEARCH_DOMAIN=research.example.org\n' >> "$home/site.env"
+}
+certificate_reset
+certificate_propose "$certs/good.pem" "$certs/good.key" "$certs/authority-a.pem" "$id1"
+run_agent
+grep -Eq '^losporctl config certificate operator .*/chain\.pem .*/key\.pem .*/secrets/tls/authority-[a-f0-9]{16}\.pem --yes$' "$work/calls" \
+  || fail "a good certificate was not installed through losporctl"
+[ "$(code)" = MAINTENANCE_CERTIFICATE_INSTALLED ] || fail "an installed certificate was not projected (got $(code))"
+cmp -s "$certs/authority-a.pem" "$(ls "$home"/secrets/tls/authority-*.pem)" || fail "the authority was not kept under its digest"
+[ -z "$(ls "$private/maintenance" | grep '^certificate\.')" ] || fail "the private key was left in the agent directory"
+[ ! -e "$requests/certificate.proposal.v1.pem" ] || fail "the proposal was left where Status can read it"
+certificate_reset
+certificate_propose "$certs/wildcard.pem" "$certs/wildcard.key" "$certs/authority-a.pem" "$id1"
+run_agent
+[ "$(code)" = MAINTENANCE_CERTIFICATE_INSTALLED ] || fail "a wildcard certificate covering both names was refused (got $(code))"
+certificate_refused() { # description code chain key authority
+  certificate_reset
+  certificate_propose "$3" "$4" "$5" "$id1"
+  run_agent
+  ! grep -q '^losporctl' "$work/calls" || fail "$1 reached losporctl"
+  [ "$(code)" = "$2" ] || fail "$1 was not refused as $2 (got $(code))"
+}
+certificate_refused "a key for another certificate" MAINTENANCE_CERTIFICATE_KEY_MISMATCH "$certs/good.pem" "$certs/short.key" "$certs/authority-a.pem"
+certificate_refused "a certificate from another authority than the one named" MAINTENANCE_CERTIFICATE_UNTRUSTED "$certs/good.pem" "$certs/good.key" "$certs/authority-b.pem"
+certificate_refused "a certificate ending within 30 days" MAINTENANCE_CERTIFICATE_EXPIRING "$certs/short.pem" "$certs/short.key" "$certs/authority-a.pem"
+certificate_refused "a certificate missing the research name" MAINTENANCE_CERTIFICATE_NAMES "$certs/narrow.pem" "$certs/narrow.key" "$certs/authority-a.pem"
+printf 'not a certificate\n' > "$certs/junk.pem"
+certificate_refused "a file that is not a certificate" MAINTENANCE_CERTIFICATE_MALFORMED "$certs/junk.pem" "$certs/good.key" "$certs/authority-a.pem"
+certificate_reset
+certificate_propose "$certs/good.pem" "$certs/good.key" "$certs/authority-a.pem" "$id1"
+printf '\n' >> "$requests/certificate.proposal.v1.pem"
+run_agent
+[ "$(code)" = MAINTENANCE_CONFIG_PROPOSAL_MISMATCH ] && ! grep -q '^losporctl' "$work/calls" \
+  || fail "a proposal changed after its request was acted on"
+certificate_reset
+certificate_propose "$certs/good.pem" "$certs/good.key" "$certs/authority-a.pem" "$id1"
+CERTIFICATE_EXIT=1 run_agent
+[ "$(code)" = MAINTENANCE_CERTIFICATE_ROLLED_BACK ] || fail "a certificate doctor refused was not reported as rolled back"
+certificate_reset
+certificate_propose "$certs/good.pem" "$certs/good.key" "$certs/authority-a.pem" "$id1"
+CERTIFICATE_EXIT=3 run_agent
+[ "$(code)" = MAINTENANCE_CONFIG_RECOVERY_REQUIRED ] || fail "a certificate that left the appliance unhealthy did not ask for a person"
+ok "a hospital certificate from Status is checked on the host, and only a good one is installed"
+
+# 8d. Status is shown the public facts of the certificate in use, never the key.
+certificate_reset
+sed -i 's/^HOSPITAL_TLS_MODE=.*/HOSPITAL_TLS_MODE=operator/' "$home/site.env"
+mkdir -p "$home/secrets/tls"
+cp "$certs/good.pem" "$home/secrets/tls/fullchain.pem"
+cp "$certs/good.key" "$home/secrets/tls/private.key"
+run_agent
+grep -q '"mode":"operator","names":\["clinical.example.org","research.example.org"\],"issuer":"authority-a","notAfter":"20[0-9-]*T[0-9:]*Z"' "$state/certificate.v1.json" \
+  || fail "the certificate facts were not projected: $(cat "$state/certificate.v1.json" 2>/dev/null)"
+! grep -q PRIVATE "$state/certificate.v1.json" || fail "the projection carried key material"
+certificate_reset
+run_agent
+grep -q '"mode":"local","names":\[\],"issuer":null,"notAfter":null' "$state/certificate.v1.json" \
+  || fail "a temporary certificate was not projected as such"
+ok "Status is shown the kind, names, issuer and end of the certificate in use"
+
 
 # 9. Status sees every site setting and which ones it may change.
 reset_state
