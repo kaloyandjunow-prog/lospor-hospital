@@ -641,6 +641,7 @@ while true; do
   # an action is actually running.
   maintenance_refresh_projection
   maintenance_site_projection_write || true
+  maintenance_certificate_projection_write || true
   maintenance_escrow_expire || true
   flock -u 9
 
