@@ -31,6 +31,8 @@ maintenance_agent_init() {
   maintenance_offhost_proposal="$update_requests_dir/offhost.proposal.v1.conf"
   maintenance_advanced_proposal="$update_requests_dir/advanced.proposal.v1.env"
   maintenance_escrow_proposal="$update_requests_dir/secrets-escrow.passphrase.v1"
+  maintenance_certificate_proposal="$update_requests_dir/certificate.proposal.v1.pem"
+  maintenance_certificate_projection="$update_projection_dir/certificate.v1.json"
   maintenance_escrow_bundle="$update_projection_dir/secrets-escrow.v1.enc"
   maintenance_escrow_offer="$update_projection_dir/secrets-escrow.v1.json"
   maintenance_reboot_stamp="$maintenance_agent_dir/last-scheduled-reboot"
@@ -40,7 +42,7 @@ maintenance_agent_init() {
 }
 
 maintenance_valid_action() {
-  case "$1" in backup|drill|config|advanced|offhost-config|offhost-test|offhost-drill|offhost-disable|os-check|os-update|os-upgrade|os-reboot|support-bundle|rotate-credentials|secrets-escrow|secrets-escrow-delivered) return 0 ;; *) return 1 ;; esac
+  case "$1" in backup|drill|config|advanced|certificate|offhost-config|offhost-test|offhost-drill|offhost-disable|os-check|os-update|os-upgrade|os-reboot|support-bundle|rotate-credentials|secrets-escrow|secrets-escrow-delivered) return 0 ;; *) return 1 ;; esac
 }
 
 maintenance_valid_operator() {
@@ -79,7 +81,7 @@ maintenance_parse_request() {
     && maintenance_valid_operator "$maintenance_request_operator" \
     || { echo MAINTENANCE_REQUEST_MALFORMED >&2; return 1; }
   case "$maintenance_request_action" in
-    config|advanced|offhost-config|secrets-escrow|secrets-escrow-delivered) printf '%s\n' "$maintenance_request_argument" | grep -Eq '^[a-f0-9]{64}$' \
+    config|advanced|certificate|offhost-config|secrets-escrow|secrets-escrow-delivered) printf '%s\n' "$maintenance_request_argument" | grep -Eq '^[a-f0-9]{64}$' \
       || { echo MAINTENANCE_REQUEST_MALFORMED >&2; return 1; } ;;
     *) [ "$maintenance_request_argument" = - ] || { echo MAINTENANCE_REQUEST_MALFORMED >&2; return 1; } ;;
   esac
@@ -544,6 +546,144 @@ maintenance_run_offhost_config() {
   sh "$update_root/scripts/offhost-copy.sh" configure "$@" > "$maintenance_agent_dir/last-operation.log" 2>&1
 }
 
+# A hospital certificate proposed from Status: the certificate chain, its
+# private key and the authority that issued it, in that order, each section
+# after its own marker line. Checked here as if Status had checked nothing,
+# then installed by losporctl, which loads it into the web entry point, runs
+# doctor and puts the previous certificate back if anything fails.
+MAINTENANCE_CERTIFICATE_MAX_BYTES=32768
+MAINTENANCE_CERTIFICATE_MIN_SECONDS=2592000
+
+maintenance_certificate_names() {
+  openssl x509 -in "$1" -noout -ext subjectAltName 2>/dev/null \
+    | tr ',' '\n' | sed -n 's/^[[:space:]]*DNS://p' | tr 'A-Z' 'a-z'
+}
+
+# Whether the certificate covers a name, exactly or by a one-label wildcard.
+maintenance_certificate_covers() {
+  maintenance_certificate_names "$1" | awk -v name="$2" '
+    $0 == name { found = 1 }
+    substr($0, 1, 2) == "*." && index(name, ".") > 0 && substr(name, index(name, ".") + 1) == substr($0, 3) { found = 1 }
+    END { exit !found }'
+}
+
+maintenance_run_certificate() {
+  maintenance_candidate="$maintenance_agent_dir/certificate.$maintenance_request_id"
+  rm -rf "$maintenance_candidate"
+  if [ ! -f "$maintenance_certificate_proposal" ] || [ -L "$maintenance_certificate_proposal" ] \
+    || [ "$(stat -c %h "$maintenance_certificate_proposal" 2>/dev/null || echo 0)" != 1 ] \
+    || [ "$(wc -c < "$maintenance_certificate_proposal" | tr -d '[:space:]')" -gt "$MAINTENANCE_CERTIFICATE_MAX_BYTES" ]; then
+    rm -f "$maintenance_certificate_proposal"
+    maintenance_operation_code=MAINTENANCE_CONFIG_PROPOSAL_UNSAFE
+    return 1
+  fi
+  (umask 077; mkdir "$maintenance_candidate"; cp "$maintenance_certificate_proposal" "$maintenance_candidate/proposal")
+  rm -f "$maintenance_certificate_proposal"
+  if [ "$(sha256sum "$maintenance_candidate/proposal" | awk '{print $1}')" != "$maintenance_request_argument" ]; then
+    rm -rf "$maintenance_candidate"; maintenance_operation_code=MAINTENANCE_CONFIG_PROPOSAL_MISMATCH; return 1
+  fi
+  if ! (umask 077; awk -v dir="$maintenance_candidate" '
+      NR == 1 { if ($0 != "LOSPOR-HOSPITAL-CERTIFICATE-PROPOSAL-V1") exit 2; next }
+      $0 == "#chain" { out = dir "/chain.pem"; seen++; next }
+      $0 == "#key" { out = dir "/key.pem"; seen++; next }
+      $0 == "#authority" { out = dir "/authority.pem"; seen++; next }
+      out == "" { exit 2 }
+      { print > out }
+      END { if (seen != 3) exit 2 }
+    ' "$maintenance_candidate/proposal"); then
+    rm -rf "$maintenance_candidate"; maintenance_operation_code=MAINTENANCE_CERTIFICATE_MALFORMED; return 1
+  fi
+  maintenance_chain="$maintenance_candidate/chain.pem"
+  maintenance_key="$maintenance_candidate/key.pem"
+  maintenance_authority="$maintenance_candidate/authority.pem"
+  maintenance_operation_code=""
+  # The certificate, its key and its authority, each exactly what it says.
+  if ! openssl x509 -in "$maintenance_chain" -noout 2>/dev/null \
+    || ! openssl pkey -in "$maintenance_key" -noout 2>/dev/null \
+    || ! openssl x509 -in "$maintenance_authority" -noout 2>/dev/null; then
+    maintenance_operation_code=MAINTENANCE_CERTIFICATE_MALFORMED
+  elif [ "$(openssl x509 -in "$maintenance_chain" -noout -pubkey 2>/dev/null | openssl pkey -pubin -outform DER 2>/dev/null | sha256sum)" \
+      != "$(openssl pkey -in "$maintenance_key" -pubout -outform DER 2>/dev/null | sha256sum)" ]; then
+    maintenance_operation_code=MAINTENANCE_CERTIFICATE_KEY_MISMATCH
+  elif ! openssl verify -CAfile "$maintenance_authority" -untrusted "$maintenance_chain" "$maintenance_chain" >/dev/null 2>&1; then
+    maintenance_operation_code=MAINTENANCE_CERTIFICATE_UNTRUSTED
+  elif ! openssl x509 -in "$maintenance_chain" -noout -checkend "$MAINTENANCE_CERTIFICATE_MIN_SECONDS" >/dev/null 2>&1; then
+    maintenance_operation_code=MAINTENANCE_CERTIFICATE_EXPIRING
+  else
+    for maintenance_domain in \
+        "$(site_config_value "$update_appliance_home/site.env" HOSPITAL_CLINICAL_DOMAIN)" \
+        "$(site_config_value "$update_appliance_home/site.env" HOSPITAL_RESEARCH_DOMAIN)"; do
+      [ -n "$maintenance_domain" ] || continue
+      maintenance_certificate_covers "$maintenance_chain" "$(printf '%s' "$maintenance_domain" | tr 'A-Z' 'a-z')" \
+        || maintenance_operation_code=MAINTENANCE_CERTIFICATE_NAMES
+    done
+  fi
+  if [ -n "$maintenance_operation_code" ]; then
+    rm -rf "$maintenance_candidate"
+    return 1
+  fi
+  # The authority is kept under its own digest, where site.env will name it:
+  # the one the running certificate needs is never overwritten.
+  maintenance_tls_dir="$update_appliance_home/secrets/tls"
+  mkdir -p "$maintenance_tls_dir"
+  maintenance_authority_path="$maintenance_tls_dir/authority-$(sha256sum "$maintenance_authority" | cut -c1-16).pem"
+  if [ ! -f "$maintenance_authority_path" ]; then
+    cp "$maintenance_authority" "$maintenance_authority_path.tmp.$$"
+    chmod 0644 "$maintenance_authority_path.tmp.$$"
+    mv -f "$maintenance_authority_path.tmp.$$" "$maintenance_authority_path"
+  fi
+  maintenance_certificate_result=0
+  sh "$update_root/scripts/losporctl.sh" config certificate operator "$maintenance_chain" "$maintenance_key" \
+    "$maintenance_authority_path" --yes > "$maintenance_agent_dir/last-operation.log" 2>&1 \
+    || maintenance_certificate_result=$?
+  rm -rf "$maintenance_candidate"
+  maintenance_certificate_projection_write || true
+  case "$maintenance_certificate_result" in
+    0) return 0 ;;
+    3) maintenance_operation_code=MAINTENANCE_CONFIG_RECOVERY_REQUIRED; return 3 ;;
+  esac
+  maintenance_operation_code=MAINTENANCE_CERTIFICATE_ROLLED_BACK
+  grep -Fxq UPDATE_MAINTENANCE_BUSY "$maintenance_agent_dir/last-operation.log" 2>/dev/null \
+    && maintenance_operation_code=MAINTENANCE_BUSY
+  return 1
+}
+
+# What Status shows about the certificate in use: its kind, the names it
+# covers, who issued it and when it ends. These are the public facts every
+# browser is shown; the key never leaves secrets/tls.
+maintenance_certificate_projection_write() {
+  maintenance_site="$update_appliance_home/site.env"
+  [ -f "$maintenance_site" ] || return 0
+  maintenance_mode="$(site_config_value "$maintenance_site" HOSPITAL_TLS_MODE)"
+  case "$maintenance_mode" in local|acme|operator) ;; *) maintenance_mode=unknown ;; esac
+  maintenance_served="$update_appliance_home/secrets/tls/fullchain.pem"
+  maintenance_names_json=""
+  maintenance_issuer=""
+  maintenance_ends=""
+  if [ "$maintenance_mode" = operator ] && [ -f "$maintenance_served" ] && [ ! -L "$maintenance_served" ]; then
+    maintenance_names_json="$(maintenance_certificate_names "$maintenance_served" | grep -E '^[a-z0-9*.-]{1,253}$' | head -n 20 \
+      | awk '{ printf "%s\"%s\"", (NR > 1 ? "," : ""), $0 }')"
+    maintenance_issuer="$(openssl x509 -in "$maintenance_served" -noout -issuer -nameopt multiline 2>/dev/null \
+      | sed -n 's/^[[:space:]]*commonName[[:space:]]*=[[:space:]]*//p' | head -n 1 | tr -cd 'A-Za-z0-9 ._,()-' | cut -c1-120)"
+    maintenance_ends="$(openssl x509 -in "$maintenance_served" -noout -enddate 2>/dev/null | sed 's/^notAfter=//')"
+    maintenance_ends="$(date -u -d "$maintenance_ends" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || true)"
+  fi
+  maintenance_certificate_tmp="$maintenance_certificate_projection.tmp.$$"
+  umask 077
+  {
+    printf '{"schemaVersion":1,"signalType":"certificate","mode":"%s","names":[%s]' "$maintenance_mode" "$maintenance_names_json"
+    if [ -n "$maintenance_issuer" ]; then printf ',"issuer":"%s"' "$maintenance_issuer"; else printf ',"issuer":null'; fi
+    if [ -n "$maintenance_ends" ]; then printf ',"notAfter":"%s"' "$maintenance_ends"; else printf ',"notAfter":null'; fi
+    printf '}\n'
+  } > "$maintenance_certificate_tmp"
+  chmod 0644 "$maintenance_certificate_tmp"
+  if [ -f "$maintenance_certificate_projection" ] && cmp -s "$maintenance_certificate_tmp" "$maintenance_certificate_projection"; then
+    rm -f "$maintenance_certificate_tmp"
+    return 0
+  fi
+  update_durable_replace "$maintenance_certificate_tmp" "$maintenance_certificate_projection"
+}
+
 # The secrets escrow copy Status offers as a download. Status generates the
 # passphrase, shows it once, and leaves it here as a root-readable proposal
 # named by its digest; this writes the same encrypted copy losporctl secrets
@@ -675,6 +815,7 @@ maintenance_process_consumed() {
     secrets-escrow-delivered) maintenance_run_secrets_escrow_delivered ;;
     os-reboot) maintenance_run_os_reboot ;;
     offhost-config) maintenance_run_offhost_config ;;
+    certificate) maintenance_run_certificate ;;
     offhost-test) sh "$update_root/scripts/offhost-copy.sh" test > "$maintenance_agent_dir/last-operation.log" 2>&1 ;;
     offhost-drill) sh "$update_root/scripts/offhost-copy.sh" drill > "$maintenance_agent_dir/last-operation.log" 2>&1 ;;
     offhost-disable) sh "$update_root/scripts/offhost-copy.sh" disable > "$maintenance_agent_dir/last-operation.log" 2>&1 ;;
@@ -699,6 +840,8 @@ maintenance_process_consumed() {
     secrets-escrow:0) maintenance_code=MAINTENANCE_ESCROW_READY ;;
     secrets-escrow-delivered:0) maintenance_code=MAINTENANCE_ESCROW_RECORDED ;;
     offhost-config:0) maintenance_code=MAINTENANCE_OFFHOST_CONFIGURED ;;
+    certificate:0) maintenance_code=MAINTENANCE_CERTIFICATE_INSTALLED ;;
+    certificate:3) maintenance_phase=NEEDS_OPERATOR; maintenance_code="$maintenance_operation_code" ;;
     offhost-test:0) maintenance_code=MAINTENANCE_OFFHOST_TEST_PASSED ;;
     offhost-drill:0) maintenance_code=MAINTENANCE_OFFHOST_DRILL_PASSED ;;
     offhost-disable:0) maintenance_code=MAINTENANCE_OFFHOST_DISABLED ;;
@@ -721,6 +864,7 @@ maintenance_process_consumed() {
           rotate-credentials) maintenance_code=MAINTENANCE_ROTATION_REFUSED ;;
           os-reboot) maintenance_code=MAINTENANCE_OS_REBOOT_BACKUP_FAILED ;;
           offhost-config) maintenance_code=MAINTENANCE_OFFHOST_CONFIG_REFUSED ;;
+          certificate) maintenance_code=MAINTENANCE_CERTIFICATE_ROLLED_BACK ;;
           offhost-test) maintenance_code=MAINTENANCE_OFFHOST_TEST_FAILED ;;
           offhost-drill) maintenance_code=MAINTENANCE_OFFHOST_DRILL_FAILED ;;
           offhost-disable) maintenance_code=MAINTENANCE_OFFHOST_DISABLE_FAILED ;;

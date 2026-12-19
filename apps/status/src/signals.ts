@@ -760,6 +760,31 @@ export async function readHostClockSignal(stateDir: string, now = Date.now()): P
   return parseHostClockSignal(await readSignal(join(stateDir, "host-clock.v1.json")), now)
 }
 
+/** The public facts of the certificate the appliance serves, written by the host agent (1.25.0). */
+export type CertificateSignal = {
+  mode: "local" | "acme" | "operator" | "unknown"
+  names: string[]
+  issuer: string | null
+  notAfter: string | null
+}
+
+export function parseCertificateSignal(value: unknown): CertificateSignal | null {
+  if (!isRecord(value) || !hasExactKeys(value, ["schemaVersion", "signalType", "mode", "names", "issuer", "notAfter"], [])) return null
+  if (value.schemaVersion !== 1 || value.signalType !== "certificate") return null
+  if (!["local", "acme", "operator", "unknown"].includes(String(value.mode))) return null
+  const names = value.names
+  if (!Array.isArray(names) || names.length > 20 || !names.every(name => typeof name === "string" && /^[a-z0-9*.-]{1,253}$/.test(name))) return null
+  const issuer = value.issuer
+  if (!(issuer === null || (typeof issuer === "string" && /^[A-Za-z0-9 ._,()-]{1,120}$/.test(issuer)))) return null
+  const notAfter = value.notAfter
+  if (!(notAfter === null || (typeof notAfter === "string" && ISO_SECOND.test(notAfter) && Number.isFinite(Date.parse(notAfter))))) return null
+  return { mode: value.mode as CertificateSignal["mode"], names: names as string[], issuer: issuer as string | null, notAfter: notAfter as string | null }
+}
+
+export async function readCertificateSignal(stateDir: string): Promise<CertificateSignal | null> {
+  return parseCertificateSignal(await readSignal(join(stateDir, "certificate.v1.json")))
+}
+
 
 export async function readSignalObservations(
   signalsDir: string,

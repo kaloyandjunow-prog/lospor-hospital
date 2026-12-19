@@ -1,5 +1,34 @@
 # Changelog - LOSPOR Hospital
 
+## [1.25.0] - 2026-12-19
+
+A Hospital-only release: Core and API stay 10.17.0, Web and PWA 10.17.1, Browser 0.11.4. **No migration.**
+
+### Added
+
+- **Status: Maintenance > Certificate.** The page shows the certificate browsers are shown: whether it is the
+  hospital's own, issued automatically or the temporary one, the names it covers, who issued it and until when, with
+  the days left. Hospital IT can replace it there with three files: the certificate with its chain, its private key
+  and the root of the issuing authority. A key protected by a password is opened with its password, which is not kept.
+  The files are checked before anything changes, and the page says exactly what is wrong: the key does not belong to
+  the certificate, the chain does not lead to the root (often a missing intermediate), the clinical or the research
+  address is not covered, fewer than 30 days remain. A .pfx file is refused with a note to export it as .pem. After the
+  administrator password the server checks everything again, installs it, and puts the previous certificate back if
+  the appliance does not pass its check over the new one. The certificate warnings on the overview now lead to this
+  page.
+
+### Fixed
+
+- **Replacing the hospital's certificate with one from another authority no longer always fails.** `losporctl config
+  certificate operator` checked the appliance against the new authority while the web entry point still served the
+  old certificate, so every such change was rolled back with "did not pass the health check". The web entry point now
+  loads the new certificate first, and after a refusal it loads the previous one again. Renewals from the same
+  authority were not affected.
+
+### Changed
+
+- Status dependencies: hono 4.13.27, eslint 10.17.0, typescript-eslint 8.76.0, tsx 4.23.16.
+
 ## [1.24.2] - 2026-12-19
 
 Vendors Core and API 10.17.0 and Web and PWA 10.17.1; Browser stays 0.11.4. **No migration.**

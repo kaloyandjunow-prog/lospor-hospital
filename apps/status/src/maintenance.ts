@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash, createPrivateKey, X509Certificate, type KeyObject } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { BlockList, isIP } from "node:net"
 import { join } from "node:path"
@@ -9,7 +9,7 @@ import { hasExactKeys, isRecord, safeJsonParse, validIsoDate } from "./util.js"
 // site settings Status may change. Status only leaves intent for the root host
 // agent (scripts/maintenance-agent-lib.sh), which checks everything again.
 
-export type MaintenanceAction = "backup" | "drill" | "config" | "advanced" | "offhost-config" | "offhost-test" | "offhost-drill" | "offhost-disable" | "os-check" | "os-update" | "os-upgrade" | "os-reboot" | "support-bundle" | "rotate-credentials" | "secrets-escrow" | "secrets-escrow-delivered"
+export type MaintenanceAction = "backup" | "drill" | "config" | "advanced" | "offhost-config" | "certificate" | "offhost-test" | "offhost-drill" | "offhost-disable" | "os-check" | "os-update" | "os-upgrade" | "os-reboot" | "support-bundle" | "rotate-credentials" | "secrets-escrow" | "secrets-escrow-delivered"
 
 export type DrillEvidence = {
   completedAt: string
@@ -31,7 +31,7 @@ export type AdvancedSetting = { value: number; minimum: number; maximum: number;
 export type SiteConfigSignal = { settings: Record<string, SiteSetting>; advanced?: Record<string, AdvancedSetting> }
 
 const MAX_FUTURE_SKEW_MS = 5 * 60_000
-const ACTIONS: readonly MaintenanceAction[] = ["backup", "drill", "config", "advanced", "offhost-config", "offhost-test", "offhost-drill", "offhost-disable", "os-check", "os-update", "os-upgrade", "os-reboot", "support-bundle", "rotate-credentials", "secrets-escrow", "secrets-escrow-delivered"]
+const ACTIONS: readonly MaintenanceAction[] = ["backup", "drill", "config", "advanced", "offhost-config", "certificate", "offhost-test", "offhost-drill", "offhost-disable", "os-check", "os-update", "os-upgrade", "os-reboot", "support-bundle", "rotate-credentials", "secrets-escrow", "secrets-escrow-delivered"]
 
 export function parseMaintenanceAgentSignal(value: unknown, now = Date.now()): MaintenanceAgentSignal | null {
   if (!isRecord(value) || !hasExactKeys(
@@ -471,6 +471,100 @@ export function buildOffhostProposal(destination: OffhostDestination): { content
     ? `type=mount\npath=${destination.path}\n`
     : `type=sftp\nhost=${destination.host}\nport=${destination.port}\nuser=${destination.user}\ndirectory=${destination.directory}\n`
   return { content, sha256: createHash("sha256").update(content).digest("hex") }
+}
+
+// ── hospital certificate ─────────────────────────────────────────────────────
+//
+// Hospital IT hands over a certificate chain, its private key (perhaps under a
+// password) and the authority that issued it. Status checks them here so the
+// administrator hears at once what is wrong, removes the key's password, and
+// leaves one proposal for the host agent, which checks everything again before
+// losporctl installs it (1.25.0).
+
+export const CERTIFICATE_MIN_REMAINING_MS = 30 * 24 * 60 * 60 * 1000
+
+export type CertificateProblem =
+  | "chain-unreadable" | "key-unreadable" | "key-password" | "authority-unreadable"
+  | "key-mismatch" | "untrusted" | "not-yet-valid" | "expiring" | "names" | "too-large"
+
+export type CertificateCheck =
+  | { ok: true; proposal: { content: string; sha256: string }; names: string[]; issuer: string; notAfter: string }
+  | { ok: false; problem: CertificateProblem; missing?: string[] }
+
+const PEM_CERTIFICATE = /-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+?-----END CERTIFICATE-----/g
+
+function certificatesIn(text: string): X509Certificate[] | null {
+  const blocks = text.match(PEM_CERTIFICATE)
+  if (!blocks || blocks.length === 0 || blocks.length > 8) return null
+  try {
+    return blocks.map(block => new X509Certificate(block))
+  } catch {
+    return null
+  }
+}
+
+function sanNames(certificate: X509Certificate): string[] {
+  return (certificate.subjectAltName ?? "").split(",")
+    .map(entry => entry.trim())
+    .filter(entry => entry.startsWith("DNS:"))
+    .map(entry => entry.slice(4).toLowerCase())
+}
+
+function commonName(distinguished: string): string {
+  return /(?:^|\n)CN=([^\n]+)/.exec(distinguished)?.[1]?.trim() ?? distinguished.split("\n")[0] ?? ""
+}
+
+export function checkHospitalCertificate(input: {
+  chain: string
+  key: string
+  keyPassword?: string
+  authority: string
+  domains: string[]
+  now: number
+  maxBytes: number
+}): CertificateCheck {
+  const chain = certificatesIn(input.chain)
+  if (!chain) return { ok: false, problem: "chain-unreadable" }
+  const authorities = certificatesIn(input.authority)
+  if (!authorities || authorities.length !== 1) return { ok: false, problem: "authority-unreadable" }
+  const authority = authorities[0]!
+  let key: KeyObject
+  try {
+    key = createPrivateKey(input.keyPassword ? { key: input.key, passphrase: input.keyPassword } : { key: input.key })
+  } catch (error) {
+    // An encrypted key read without its password, or with the wrong one.
+    const encrypted = /ENCRYPTED/.test(input.key)
+    return { ok: false, problem: encrypted || /passphrase|decrypt|bad decrypt/i.test(String(error)) ? "key-password" : "key-unreadable" }
+  }
+  const leaf = chain[0]!
+  if (!leaf.checkPrivateKey(key)) return { ok: false, problem: "key-mismatch" }
+  for (let index = 0; index < chain.length; index += 1) {
+    const certificate = chain[index]!
+    const next = chain[index + 1]
+    if (next) {
+      if (!certificate.verify(next.publicKey)) return { ok: false, problem: "untrusted" }
+    } else if (certificate.fingerprint256 !== authority.fingerprint256 && !certificate.verify(authority.publicKey)) {
+      return { ok: false, problem: "untrusted" }
+    }
+  }
+  if (Date.parse(leaf.validFrom) > input.now) return { ok: false, problem: "not-yet-valid" }
+  const notAfter = Date.parse(leaf.validTo)
+  if (!(notAfter - input.now >= CERTIFICATE_MIN_REMAINING_MS)) return { ok: false, problem: "expiring" }
+  const missing = input.domains.filter(domain => domain && leaf.checkHost(domain, { wildcards: true, partialWildcards: false }) === undefined)
+  if (missing.length) return { ok: false, problem: "names", missing }
+  // The key goes to the host without its password: the host keeps it readable
+  // by root only, as it keeps every other secret.
+  const plainKey = key.export({ type: "pkcs8", format: "pem" }).toString()
+  const pem = (certificates: X509Certificate[]) => certificates.map(certificate => certificate.toString().trim()).join("\n")
+  const content = ["LOSPOR-HOSPITAL-CERTIFICATE-PROPOSAL-V1", "#chain", pem(chain), "#key", plainKey.trim(), "#authority", pem([authority]), ""].join("\n")
+  if (Buffer.byteLength(content) > input.maxBytes) return { ok: false, problem: "too-large" }
+  return {
+    ok: true,
+    proposal: { content, sha256: createHash("sha256").update(content).digest("hex") },
+    names: sanNames(leaf),
+    issuer: commonName(leaf.issuer),
+    notAfter: new Date(notAfter).toISOString(),
+  }
 }
 
 // ── support bundle ───────────────────────────────────────────────────────────

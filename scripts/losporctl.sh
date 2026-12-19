@@ -632,6 +632,11 @@ site_change_restore() {
       for tls_name in fullchain.pem private.key; do
         if [ -f "$tls_backup/$tls_name" ]; then cp "$tls_backup/$tls_name" "$tls_dir/$tls_name"; else rm -f "$tls_dir/$tls_name"; fi
       done
+      # The web entry point may already serve the refused certificate: it loads the one put back.
+      if [ "${HOSPITAL_SITE_CONFIG_RELOAD_TLS:-0}" = 1 ]; then
+        (if release_state_apply "$appliance_home"; then cd "$state_release_root"; else cd "$root"; fi
+          docker compose up -d --no-deps --force-recreate caddy >/dev/null 2>&1) || true
+      fi
     fi
   fi
   rm -rf "$site_backup" "${tls_backup:-}"
@@ -713,6 +718,9 @@ config_command() {
           install -m 600 "$3" "$tls_dir/private.key"
           site_change_set HOSPITAL_TLS_MODE operator
           site_change_set HOSPITAL_TLS_VERIFY_CA "$4"
+          # The web entry point loads the new files before doctor checks them (apply-site-config.sh).
+          HOSPITAL_SITE_CONFIG_RELOAD_TLS=1
+          export HOSPITAL_SITE_CONFIG_RELOAD_TLS
           site_change_apply "The appliance will serve the hospital's certificate. It must cover both the clinical and the research name." "Системата ще използва сертификата на болницата. Той трябва да покрива клиничното и изследователското име."
           # Replacing the files of an unchanged mode changes no setting, so the
           # web entry point is recreated here to load them, and checked.

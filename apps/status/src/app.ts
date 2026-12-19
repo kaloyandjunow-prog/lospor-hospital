@@ -16,6 +16,7 @@ import {
   readTerminologyPackagesSignal,
   readUpdateSignal,
   readHostClockSignal,
+  readCertificateSignal,
 } from "./signals.js"
 import type { MaintenanceView, MedicationSearch, ReleaseView } from "./ui.js"
 import { PERIOP_LOGO_PNG } from "./brand.js"
@@ -66,6 +67,7 @@ import {
   cidrListContains,
   networkListsState,
   buildOffhostProposal,
+  checkHospitalCertificate,
   offhostDestinationFromForm,
   readMaintenanceAgentSignal,
   readOffhostSignal,
@@ -85,6 +87,7 @@ import {
   submitRequest,
   submitTerminologyRequest,
   submitMaintenanceRequest,
+  CERTIFICATE_PROPOSAL_MAX_BYTES,
   verifyConfirmation,
 } from "./update-requests.js"
 import { constantTimeEqual, isRecord, safeJsonParse, sha256 } from "./util.js"
@@ -2560,7 +2563,7 @@ export function createStatusApp({
     kind: "password" | "recovery",
     { sessionToken, ...extra }: { notice?: string; error?: string; sessionToken?: string } = {},
   ): Promise<MaintenanceView> => {
-    const [state, settings, offhost, hostOs, supportBundle, agent, installation, escrowOffer, hostClock] = await Promise.all([
+    const [state, settings, offhost, hostOs, supportBundle, agent, installation, escrowOffer, hostClock, certificate] = await Promise.all([
       readMaintenanceAgentSignal(config.updateStateDir, now()),
       readSiteConfigSignal(config.updateStateDir),
       readOffhostSignal(config.updateStateDir, now()),
@@ -2570,6 +2573,7 @@ export function createStatusApp({
       readAgentInstallationSignal(config.updateStateDir, now()),
       readSecretsEscrowOffer(config.updateStateDir, now()),
       readHostClockSignal(config.updateStateDir, now()),
+      readCertificateSignal(config.updateStateDir),
     ])
     const agentFresh = agent !== null && now() - Date.parse(agent.observedAt) <= 10 * 60_000
     const agentMode = installation?.mode === "console-only" ? "console-only" as const
@@ -2585,6 +2589,7 @@ export function createStatusApp({
       hostOs,
       supportBundle,
       hostClock,
+      certificate,
       serverNowMs: now(),
       secretsEscrow: {
         offer: escrowOffer,
@@ -2639,6 +2644,7 @@ export function createStatusApp({
   app.get("/status/maintenance/settings", context => maintenanceGet(context, "settings"))
   app.get("/status/maintenance/advanced", context => maintenanceGet(context, "advanced"))
   app.get("/status/maintenance/clock", context => maintenanceGet(context, "clock"))
+  app.get("/status/maintenance/certificate", context => maintenanceGet(context, "certificate"))
 
   /** The checks every maintenance POST shares, in order. A string is the refusal. */
   const maintenanceBody = async (
@@ -2960,6 +2966,77 @@ export function createStatusApp({
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
     })
+  })
+
+// A hospital certificate: three files and, if the key has one, its password.
+  // Checked here so the administrator hears at once what is wrong; the host
+  // agent checks it all again before anything changes (1.25.0).
+  app.post("/status/maintenance/certificate", async context => {
+    const locale = currentLocale(context)
+    if (!sameOrigin(context.req.raw)) return context.text(localize(locale, "Forbidden", "Забранено"), 403)
+    const sessionToken = getCookie(context, COOKIE_NAME)
+    const kind = auth.validateSessionKind(sessionToken)
+    if (!kind) return context.html(renderLogin(null, Boolean(db.getAuth()), locale))
+    const refuse = async (en: string, bg: string, status: 400 | 403 | 409 | 500 = 400) =>
+      context.html(await maintenancePage(locale, kind, { error: localize(locale, en, bg) }, "certificate"), status)
+    if (kind !== "password") return refuse("Console-recovery sessions cannot request maintenance. Nothing was requested.", "Сесия с токен за възстановяване не може да заявява поддръжка. Не е подадена заявка.", 403)
+    const contentLength = Number(context.req.header("content-length") ?? "0")
+    const parsed = Number.isFinite(contentLength) && contentLength <= 98_304
+      ? await context.req.parseBody().catch(() => null) : null
+    if (!isRecord(parsed)) return refuse("The files could not be received. Each file must be under 32 KB. Nothing was requested.", "Файловете не можаха да бъдат получени. Всеки файл трябва да е под 32 KB. Не е подадена заявка.")
+    const text = async (value: unknown): Promise<string | null> => {
+      if (!(value instanceof File) || value.size === 0 || value.size > CERTIFICATE_PROPOSAL_MAX_BYTES) return null
+      return value.text()
+    }
+    const [chain, key, authority] = await Promise.all([text(parsed.chain), text(parsed.key), text(parsed.authority)])
+    if (chain === null || key === null || authority === null) return refuse("Three files are needed: the certificate with its chain, the private key and the authority's root. Nothing was requested.", "Нужни са три файла: сертификатът с веригата, частният ключ и кореновият сертификат на удостоверителя. Не е подадена заявка.")
+    if (!(await maintenanceView(kind)).mayManage) return context.html(await notOffered(locale), 409)
+    const site = (await readSiteConfigSignal(config.updateStateDir))?.settings
+    const domains = ["HOSPITAL_CLINICAL_DOMAIN", "HOSPITAL_RESEARCH_DOMAIN"]
+      .map(name => site?.[name]?.value)
+      .filter((value): value is string => typeof value === "string" && value !== "")
+      .map(value => value.toLowerCase())
+    const checked = checkHospitalCertificate({
+      chain, key, authority, domains, now: now(), maxBytes: CERTIFICATE_PROPOSAL_MAX_BYTES,
+      keyPassword: typeof parsed.keyPassword === "string" && parsed.keyPassword !== "" ? parsed.keyPassword : undefined,
+    })
+    if (!checked.ok) {
+      const problems: Record<string, [string, string]> = {
+        "chain-unreadable": ["The certificate file is not a PEM certificate. A .pfx file needs exporting as .pem first.", "Файлът на сертификата не е PEM сертификат. Файл .pfx трябва първо да се изнесе като .pem."],
+        "key-unreadable": ["The key file is not a private key.", "Файлът на ключа не е частен ключ."],
+        "key-password": ["The key is protected by a password, and the password given does not open it.", "Ключът е защитен с парола и въведената парола не го отваря."],
+        "authority-unreadable": ["The root file must hold exactly one certificate.", "Файлът на корена трябва да съдържа точно един сертификат."],
+        "key-mismatch": ["The key does not belong to the certificate.", "Ключът не принадлежи на сертификата."],
+        "untrusted": ["The certificate does not lead to the root given. The chain may be missing an intermediate certificate.", "Сертификатът не води до посочения корен. Възможно е във веригата да липсва междинен сертификат."],
+        "not-yet-valid": ["The certificate is not valid yet.", "Сертификатът още не е валиден."],
+        "expiring": ["The certificate ends within 30 days.", "Сертификатът изтича до 30 дни."],
+        "names": [`The certificate does not cover: ${(checked.missing ?? []).join(", ")}.`, `Сертификатът не покрива: ${(checked.missing ?? []).join(", ")}.`],
+        "too-large": ["The files are too large together.", "Файловете са твърде големи заедно."],
+      }
+      const [en, bg] = problems[checked.problem]!
+      return refuse(`${en} Nothing was requested.`, `${bg} Не е подадена заявка.`)
+    }
+    const confirmed = await confirmAdministrator(sessionToken, parsed.password, locale)
+    if ("refusal" in confirmed) return context.html(confirmed.refusal, confirmed.status)
+    const requestId = newRequestId()
+    const outcome = await submitMaintenanceRequest(config.updateRequestsDir, {
+      requestId, action: "certificate", operatorRef: confirmed.operatorRef, proposal: checked.proposal,
+    }, now()).catch(error => maintenanceRequestFailed(requestId, error))
+    if (outcome !== "submitted") {
+      return outcome === "already-pending"
+        ? refuse("A maintenance request is already waiting on the host. Nothing replaced it.", "На сървъра вече чака заявка за поддръжка. Тя не е заменена.", 409)
+        : refuse("The certificate could not be recorded. Nothing was changed.", "Сертификатът не можа да бъде записан. Нищо не е променено.", 500)
+    }
+    db.insertEvent({
+      id: requestId,
+      producer: "status-maintenance",
+      occurredAt: now(),
+      code: "STATUS_MAINTENANCE_CERTIFICATE_REQUESTED",
+      severity: "info",
+      message: "A hospital certificate was requested from Status",
+      facts: { operatorRef: confirmed.operatorRef, notAfter: checked.notAfter },
+    })
+    return context.redirect("/status/maintenance/certificate", 303)
   })
 
   // Setting up off-host copies names only a destination: a mount path, or an
