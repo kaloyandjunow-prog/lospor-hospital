@@ -17,8 +17,8 @@ Vendors Core and API 10.17.0 and Web and PWA 10.17.1; Browser stays 0.11.4. **No
 
 ### Security
 
-- The web entry point (caddy) and the delivery worker (curl-worker) are rebuilt with busybox 1.37.0-r35 for
-  CVE-2026-124747 (HIGH, fixed upstream).
+- The web entry point (caddy), the delivery worker (curl-worker) and the research browser are rebuilt with busybox
+  1.37.0-r35 for CVE-2026-124747 (HIGH, fixed upstream).
 
 ## [1.24.1] - 2026-12-17
 
