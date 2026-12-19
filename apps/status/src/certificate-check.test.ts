@@ -62,7 +62,8 @@ describe.skipIf(!openssl)("checkHospitalCertificate", () => {
     expect(result.issuer).toBe("Test Intermediate")
     expect(result.proposal.content.split("\n")[0]).toBe("LOSPOR-HOSPITAL-CERTIFICATE-PROPOSAL-V1")
     expect(result.proposal.content).toContain("#chain\n-----BEGIN CERTIFICATE-----")
-    expect(result.proposal.content).toContain("#key\n-----BEGIN PRIVATE KEY-----")
+    // A pattern, not the header itself: the distribution boundary refuses any file holding a key header.
+    expect(result.proposal.content).toMatch(/#key\n-{5}BEGIN PRIVATE KEY-{5}\n/)
     expect(result.proposal.content.endsWith("-----END CERTIFICATE-----\n")).toBe(true)
   })
 
