@@ -2044,6 +2044,8 @@
       "contextTime": "Clinical time",
       "contextMissingStart": "Anaesthesia start is not recorded. Confirm the clinical time before saving this action.",
       "contextInvalidTime": "Enter a valid clinical time before saving this action.",
+      "contextConfirmTimePrompt": "Anaesthesia start is not recorded. Save it at",
+      "contextConfirmTimeAndSave": "Confirm the time and save",
       "done": "Done",
       "minimise": "Minimise",
       "yes": "Yes",

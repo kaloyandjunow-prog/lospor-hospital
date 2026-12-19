@@ -1,5 +1,25 @@
 # Changelog - LOSPOR Hospital
 
+## [1.24.2] - 2026-12-19
+
+Vendors Core and API 10.17.0 and Web and PWA 10.17.1; Browser stays 0.11.4. **No migration.**
+
+### Fixed
+
+- **Choosing a technique for an airway charted without one now saves it.** When the anaesthesia start is not recorded
+  yet, the intraoperative prompt "Which exact sedation or general technique applies?" (and every prompt like it, such
+  as a block's side) needs its clinical time confirmed. Choosing the technique did nothing and said nothing. The choice
+  is now held and **Confirm the time and save** appears under it, with the time it will be saved at (Web and PWA
+  10.17.1).
+- **Back from a printed protocol or preop summary returns to the app.** On a tablet the app opens the printable page in
+  its own window, and a kiosk has no address bar or browser back. **Back** there went to the web application's copy of
+  the case, and the tablet stayed in the web application. It now goes back to the app's screen the page was opened from.
+
+### Security
+
+- The web entry point (caddy) and the delivery worker (curl-worker) are rebuilt with busybox 1.37.0-r35 for
+  CVE-2026-124747 (HIGH, fixed upstream).
+
 ## [1.24.1] - 2026-12-17
 
 A Hospital-only patch: Core, API, Web and PWA stay 10.17.0, Browser 0.11.4. **No migration.** The fixes come from the first

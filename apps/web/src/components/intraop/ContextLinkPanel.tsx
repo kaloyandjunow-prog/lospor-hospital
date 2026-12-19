@@ -30,6 +30,8 @@ export function ContextLinkPanel({ entry, attention, sheets, onClose }: {
   const [technique, setTechnique] = useState<string | null>(null)
   const [replaceArrivalTube, setReplaceArrivalTube] = useState<boolean | null>(null)
   const [timeConfirmed, setTimeConfirmed] = useState(() => link?.startedAt != null)
+  // An answer held back until its time is confirmed (no anaesthesia start yet).
+  const [awaitingTime, setAwaitingTime] = useState<ContextLinkAnswer | null>(null)
   // The hours and minutes only: the case has a start, so the day follows from it (the first such time at or after it).
   const [picked, setPicked] = useState(() => {
     const instant = new Date(link?.suggestedAt ?? sheets.nowIso())
@@ -56,7 +58,10 @@ export function ContextLinkPanel({ entry, attention, sheets, onClose }: {
     // Keep the prompt open when a clinical answer still has no defensible
     // timestamp.  Closing it after Core rejected the operation made the
     // suggestion appear to vanish without recording anything.
-    if (requiresClinicalTime && (!timeIso || (link.startedAt == null && !timeConfirmed))) return
+    // Without an anaesthesia start the time must be confirmed: the answer is held and the confirmation asked for
+    // right there, instead of the click doing nothing (10.17.1).
+    if (requiresClinicalTime && !timeIso) return
+    if (requiresClinicalTime && link.startedAt == null && !timeConfirmed) { setAwaitingTime(answer); return }
     attention.applyOps(contextLinkAnswerOps(link, answer, sheets.nowIso()))
     onClose()
   }
@@ -158,6 +163,12 @@ export function ContextLinkPanel({ entry, attention, sheets, onClose }: {
       )}
       {step === "airway-device" && (
         <div className="mt-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("contextChooseAirway")}</p><div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">{link.airwayChoices.map(choice => <button key={choice.value} type="button" className="rounded-lg border border-indigo-400 px-3 py-2 text-left text-sm text-indigo-700 dark:text-indigo-200" onClick={() => commit({ type: "induction", code: technique!, airwayDevice: choice.value, at: timeIso ?? undefined, timeConfirmed, ...(replaceArrivalTube === true ? { replaceArrivalTube: true } : {}) })}>{label(choice)}</button>)}</div></div>
+      )}
+      {awaitingTime && timeIso && (
+        <div data-testid="context-link-confirm-time" className="mt-4 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <p>{t("contextConfirmTimePrompt")} {picked}</p>
+          <button type="button" data-testid="context-link-confirm-time-save" className="mt-2 rounded-lg border border-emerald-500 px-3 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300" onClick={() => { attention.applyOps(contextLinkAnswerOps(link, { ...awaitingTime, timeConfirmed: true } as ContextLinkAnswer, sheets.nowIso())); onClose() }}>{t("contextConfirmTimeAndSave")}</button>
+        </div>
       )}
       <div className="mt-4 text-xs text-slate-500">
         <p className="mb-1">{t("contextTime")}</p>

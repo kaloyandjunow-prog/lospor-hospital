@@ -110,6 +110,14 @@ export const STRUCTURAL_CONTRACTS = Object.freeze([
     forbidden: ["/pdf?doc=preop-summary", "FileDown"],
   },
   {
+    // ...and the PWA opens that page in its own window (a kiosk tablet has no
+    // back button), so the page's back goes back in history to the PWA (1.24.2).
+    id: "web.print-back-returns-to-pwa",
+    source: "web",
+    path: "apps/web/src/components/PrintBackLink.tsx",
+    required: ["window.history.back()", "window.history.length > 1"],
+  },
+  {
     id: "pwa.print-opens-printable-html",
     source: "pwa",
     path: "apps/pwa/src/lib/print-case.ts",
