@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "_comment": "Why this release declares the rollback policy it does. Required when the policy is backup-required, because that declaration costs a site an emergency database restore to recover from any failed activation, and nothing else makes anyone justify it: verify-rollback-compatibility.sh short-circuits on backup-required and asks for no evidence, while service-compatible must ship a digest-matched proof. The heavier claim was the cheaper one to make, so it was inherited by copying the row forward.",
-  "release": "1.24.2",
+  "release": "1.25.0",
   "policy": "backup-required",
-  "justification": "No migration: upstream web and PWA 10.17.1 add no schema change and Status adds none; the caddy and curl-worker images are rebuilt for busybox.",
+  "justification": "No migration: the certificate fix changes host scripts and Status only; no upstream change and no schema change.",
   "assessedBy": "maintainer",
   "assessedAt": "2026-12-19"
 }
