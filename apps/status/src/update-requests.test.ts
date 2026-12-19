@@ -197,3 +197,22 @@ describe("leaving bounded terminology intent", () => {
       .toBe("already-pending")
   })
 })
+
+describe("certificate proposals", () => {
+  it("are written for root alone, and may be larger than other proposals", async () => {
+    const { mkdtempSync, readFileSync, statSync } = await import("node:fs")
+    const { tmpdir } = await import("node:os")
+    const { join } = await import("node:path")
+    const { createHash } = await import("node:crypto")
+    const { submitMaintenanceRequest, CERTIFICATE_PROPOSAL_FILE, MAINTENANCE_REQUEST_FILE } = await import("./update-requests.js")
+    const dir = mkdtempSync(join(tmpdir(), "lospor-certificate-request-"))
+    const content = `LOSPOR-HOSPITAL-CERTIFICATE-PROPOSAL-V1\n#chain\n${"c".repeat(12000)}\n#key\nk\n#authority\na\n`
+    const sha256 = createHash("sha256").update(content).digest("hex")
+    expect(await submitMaintenanceRequest(dir, {
+      requestId: "a".repeat(32), action: "certificate", operatorRef: "status-operator-0123456789abcdef", proposal: { content, sha256 },
+    }, Date.now())).toBe("submitted")
+    expect(readFileSync(join(dir, CERTIFICATE_PROPOSAL_FILE), "utf8")).toBe(content)
+    if (process.platform !== "win32") expect(statSync(join(dir, CERTIFICATE_PROPOSAL_FILE)).mode & 0o777).toBe(0o600)
+    expect(readFileSync(join(dir, MAINTENANCE_REQUEST_FILE), "utf8").split("\t").slice(1, 4)).toEqual(["certificate", "a".repeat(32), sha256])
+  })
+})

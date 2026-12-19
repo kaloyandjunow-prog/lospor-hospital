@@ -13,7 +13,7 @@ import type {
   OneTimeAccountLink,
 } from "./account-control.js"
 import { MEDICATION_CATALOG_ID, type ClinicalBaselineReadiness, type ControlPlaneView, type EhrFileCheck, type EhrFolderRejectReason, type MedicationCandidate, type PreopAdministrationView, type PreopPopulation } from "./control-plane.js"
-import type { AutoUpdateSignal, HostClockSignal, TerminologyAgentSignal } from "./signals.js"
+import type { AutoUpdateSignal, CertificateSignal, HostClockSignal, TerminologyAgentSignal } from "./signals.js"
 import {
   ADVANCED_SETTINGS,
   CLOCK_ZONE_KEY,
@@ -2516,6 +2516,8 @@ export type MaintenanceView = {
   supportBundle: SupportBundle | null
   /** The clock in detail, from the host probe (Hospital 1.15). */
   hostClock?: HostClockSignal | null
+  /** The certificate in use, from the host agent (Hospital 1.25). */
+  certificate?: CertificateSignal | null
   /** The server's clock when the page was made, for the browser to compare its own with. */
   serverNowMs?: number
   /** The escrow copy on offer, whether this administrator made it, and whether Status is still open to every private network. */
@@ -2547,6 +2549,13 @@ const MAINTENANCE_RESULTS: Record<string, { en: string; bg: string }> = {
   MAINTENANCE_BUSY: { en: "Another maintenance operation was running. Nothing was changed.", bg: "Изпълняваше се друга операция по поддръжка. Нищо не е променено." },
   MAINTENANCE_REQUEST_EXPIRED: { en: "The request waited too long and was not run.", bg: "Заявката чака твърде дълго и не беше изпълнена." },
   MAINTENANCE_REQUEST_REPLAYED: { en: "A request that had already run was refused.", bg: "Заявка, която вече е била изпълнена, беше отказана." },
+  MAINTENANCE_CERTIFICATE_INSTALLED: { en: "The new certificate is installed and the appliance passed its check.", bg: "Новият сертификат е инсталиран и системата премина проверката." },
+  MAINTENANCE_CERTIFICATE_ROLLED_BACK: { en: "The new certificate did not pass the check over it. The previous certificate is back in use.", bg: "Новият сертификат не премина проверката. Отново се използва предишният." },
+  MAINTENANCE_CERTIFICATE_MALFORMED: { en: "A certificate file could not be read. Nothing was changed.", bg: "Файл със сертификат не можа да бъде прочетен. Нищо не е променено." },
+  MAINTENANCE_CERTIFICATE_KEY_MISMATCH: { en: "The key does not belong to the certificate. Nothing was changed.", bg: "Ключът не принадлежи на сертификата. Нищо не е променено." },
+  MAINTENANCE_CERTIFICATE_UNTRUSTED: { en: "The certificate does not lead to the root given. Nothing was changed.", bg: "Сертификатът не води до посочения корен. Нищо не е променено." },
+  MAINTENANCE_CERTIFICATE_EXPIRING: { en: "The certificate ends within 30 days. Nothing was changed.", bg: "Сертификатът изтича до 30 дни. Нищо не е променено." },
+  MAINTENANCE_CERTIFICATE_NAMES: { en: "The certificate does not cover both the clinical and the research address. Nothing was changed.", bg: "Сертификатът не покрива клиничния и изследователския адрес. Нищо не е променено." },
   MAINTENANCE_OFFHOST_CONFIGURED: { en: "Off-host destination saved. Next: the connection test.", bg: "Мястото за копия извън сървъра е запазено. Следва проверка на връзката." },
   MAINTENANCE_OFFHOST_CONFIG_REFUSED: { en: "The server refused the off-host destination: the share is not mounted, or the SFTP server does not answer.", bg: "Сървърът отказа мястото за копия извън сървъра: споделената папка не е монтирана или SFTP сървърът не отговаря." },
   MAINTENANCE_OFFHOST_TEST_PASSED: { en: "The connection test passed: a test file was stored, read back unchanged and deleted.", bg: "Проверката на връзката е успешна: пробен файл беше записан, прочетен без промени и изтрит." },
@@ -2680,10 +2689,11 @@ const SKIN_MAINTENANCE_PAGES: Record<string, readonly string[]> = {
   escrow: ["escrow", "rotation"], rotation: ["escrow", "rotation"],
   support: ["settings", "advanced", "support"], settings: ["settings", "advanced", "support"], advanced: ["settings", "advanced", "support"],
   clock: ["clock"],
+  certificate: ["certificate"],
 }
 
 export const MAINTENANCE_SECTIONS = [
-  "backups", "offhost", "host-os", "escrow", "support", "rotation", "settings", "advanced", "clock",
+  "backups", "offhost", "host-os", "escrow", "support", "rotation", "settings", "advanced", "clock", "certificate",
 ] as const
 
 /** The maintenance section an address belongs to: /status/maintenance/escrow and /status/maintenance/settings/preview both name theirs. */
@@ -2788,6 +2798,7 @@ export function renderMaintenance(view: MaintenanceView, locale: StatusLocale = 
     { slug: "settings", label: localize(locale, "Site settings", "Настройки на инсталацията"), html: settingsSection(view, disabledReason, locale) },
     { slug: "advanced", label: localize(locale, "Advanced settings", "Разширени настройки"), html: advancedSection(view, disabledReason, locale) },
     { slug: "clock", label: localize(locale, "Clock", "Часовник"), html: clockSection(view, disabledReason, locale) },
+    { slug: "certificate", label: localize(locale, "Certificate", "Сертификат"), html: certificateSection(view, disabledReason, locale) },
   ]
   const active = sections.find(entry => entry.slug === section) ?? sections[0]
 
@@ -3126,6 +3137,51 @@ function clockSection(view: MaintenanceView, disabledReason: string, locale: Sta
     + advice + browser + `<script src="/status/clock.js" defer></script></div>`
 
   return `<section class="section" aria-labelledby="maintenance-clock">${title}<div class="card"><div class="component"><div class="component-name">${localize(locale, "Hospital time zone", "Часова зона на болницата")}</div>${explain}${zoneControl}</div>${clockCard}</div></section>`
+}
+
+/** The hospital certificate: the one in use, and replacing it with files from Hospital IT (1.25.0). */
+function certificateSection(view: MaintenanceView, disabledReason: string, locale: StatusLocale): string {
+  const title = `<h2 id="maintenance-certificate">${localize(locale, "Certificate", "Сертификат")}</h2>`
+  const certificate = view.certificate ?? null
+  const kind = !certificate ? localize(locale, "Not reported yet", "Още не е отчетено")
+    : certificate.mode === "operator" ? localize(locale, "The hospital's own certificate", "Сертификат на болницата")
+      : certificate.mode === "acme" ? localize(locale, "Issued automatically by a public authority", "Издава се автоматично от публичен удостоверител")
+        : certificate.mode === "local" ? localize(locale, "Temporary: the appliance's own. Browsers warn until it is replaced.", "Временен, издаден от самата система. Браузърите предупреждават, докато не бъде заменен.")
+          : localize(locale, "Unknown", "Неизвестно")
+  const ends = certificate?.notAfter ? new Date(certificate.notAfter) : null
+  const days = ends ? Math.floor((ends.getTime() - (view.serverNowMs ?? Date.now())) / 86_400_000) : null
+  const endsText = !ends ? "—" : `${ends.toLocaleDateString(locale === "bg" ? "bg-BG" : "en-GB", { timeZone: "Europe/Sofia" })} (${days! < 0
+    ? localize(locale, "expired", "изтекъл")
+    : localize(locale, `${days} days left`, `остават ${days} дни`)})`
+  const endsState = days === null ? "" : days < 0 ? "outage" : days < 30 ? "degraded" : "operational"
+  const current = `<div class="component"><div class="component-name">${localize(locale, "Certificate in use", "Сертификат в употреба")}</div><div class="facts">`
+    + `<div class="fact"><b>${localize(locale, "Kind", "Вид")}</b>${escapeHtml(kind)}</div>`
+    + (certificate?.names.length ? `<div class="fact"><b>${localize(locale, "Names", "Имена")}</b><span class="mono">${certificate.names.map(escapeHtml).join(", ")}</span></div>` : "")
+    + (certificate?.issuer ? `<div class="fact"><b>${localize(locale, "Issued by", "Издаден от")}</b>${escapeHtml(certificate.issuer)}</div>` : "")
+    + `<div class="fact"><b>${localize(locale, "Valid until", "Валиден до")}</b>${endsState ? `<span class="state ${endsState}">${escapeHtml(endsText)}</span>` : escapeHtml(endsText)}</div>`
+    + `</div></div>`
+  const form = view.mayManage
+    ? `<form method="post" action="/status/maintenance/certificate" enctype="multipart/form-data">`
+      + `<label for="certificate-chain">${localize(locale, "Certificate with its chain (.pem, .crt)", "Сертификат с веригата (.pem, .crt)")}</label><input id="certificate-chain" name="chain" type="file" accept=".pem,.crt,.cer" required>`
+      + `<label for="certificate-key">${localize(locale, "Private key (.key, .pem)", "Частен ключ (.key, .pem)")}</label><input id="certificate-key" name="key" type="file" accept=".key,.pem" required>`
+      + `<label for="certificate-key-password">${localize(locale, "Key password, only if the key has one", "Парола на ключа, само ако има")}</label><input id="certificate-key-password" name="keyPassword" type="password" autocomplete="off" maxlength="256">`
+      + `<label for="certificate-authority">${localize(locale, "Root certificate of the issuing authority (.pem, .crt)", "Коренов сертификат на удостоверителя (.pem, .crt)")}</label><input id="certificate-authority" name="authority" type="file" accept=".pem,.crt,.cer" required>`
+      + passwordConfirm("certificate-password", locale)
+      + `<button type="submit">${localize(locale, "Check and install", "Проверка и инсталиране")}</button></form>`
+    : `<p class="component-detail">${escapeHtml(disabledReason)}</p>`
+  const replace = `<div class="component"><div class="component-name">${localize(locale, "Replace with the hospital's certificate", "Замяна със сертификат на болницата")}</div>`
+    + `<p class="component-detail">${localize(locale,
+      "The files are checked before anything changes: the key belongs to the certificate, the chain leads to the root given, both the clinical and the research address are covered, and at least 30 days remain. A .pfx file is not accepted: Hospital IT exports the certificate and the key as .pem.",
+      "Файловете се проверяват преди каквато и да е промяна: ключът принадлежи на сертификата, веригата води до посочения корен, покрити са клиничният и изследователският адрес и остават поне 30 дни. Файл .pfx не се приема: ИТ отделът изнася сертификата и ключа като .pem.")}</p>`
+    + actionFacts({
+      prerequisites: ["The certificate, its key and the issuing authority's root, from Hospital IT.", "Сертификатът, ключът му и кореновият сертификат на удостоверителя, от ИТ отдела."],
+      outage: ["A few seconds while the web entry point reloads.", "Няколко секунди, докато уеб входът се презареди."],
+      backup: ["No. The previous certificate is kept and put back if the check fails.", "Не. Предишният сертификат се пази и се връща, ако проверката не мине."],
+      boundary: ["Nothing: the previous certificate can be installed again the same way.", "Нищо: предишният сертификат може да се инсталира отново по същия начин."],
+      verification: ["The appliance is checked over the new certificate; on failure the previous one is restored.", "Системата се проверява през новия сертификат; при неуспех се връща предишният."],
+    }, locale)
+    + form + `</div>`
+  return `<section class="section" aria-labelledby="maintenance-certificate">${title}<div class="card">${current}${replace}</div></section>`
 }
 
 /** The script of the Clock section: this browser's clock against the server's, served from /status/clock.js. */

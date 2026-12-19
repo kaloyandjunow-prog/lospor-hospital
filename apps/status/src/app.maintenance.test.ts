@@ -731,3 +731,44 @@ describe("the server step on the Updates page", () => {
     expect(readdirSync(requestsDir)).toEqual([])
   })
 })
+
+describe("hospital certificate from Status", () => {
+  const upload = (app: App, cookie: string, files: Record<string, string>, fields: Record<string, string> = {}) => {
+    const form = new FormData()
+    for (const [name, content] of Object.entries(files)) form.append(name, new File([content], `${name}.pem`))
+    for (const [name, value] of Object.entries(fields)) form.append(name, value)
+    return app.request("/status/maintenance/certificate", { method: "POST", headers: headers({ cookie }), body: form })
+  }
+
+  it("shows the certificate in use and offers the replacement form", async () => {
+    const { app, auth, stateDir } = setup()
+    writeFileSync(join(stateDir, "certificate.v1.json"), JSON.stringify({
+      schemaVersion: 1, signalType: "certificate", mode: "operator", names: ["clinical.example.org", "research.example.org"],
+      issuer: "Hospital Issuing CA", notAfter: "2027-03-18T00:00:00Z",
+    }))
+    const body = await (await app.request("/status/maintenance/certificate", { headers: headers({ cookie: await signIn(auth) }) })).text()
+    expect(body).toContain("Hospital Issuing CA")
+    expect(body).toContain("clinical.example.org, research.example.org")
+    expect(body).toContain('enctype="multipart/form-data"')
+    expect(body).toContain('name="keyPassword"')
+  })
+
+  it("refuses missing or unreadable files before the password, and requests nothing", async () => {
+    const { app, auth, requestsDir } = setup()
+    const cookie = await signIn(auth)
+    const missing = await upload(app, cookie, { chain: "x", key: "y" }, { password: PASSWORD })
+    expect(missing.status).toBe(400)
+    expect(await missing.text()).toContain("Three files are needed")
+    const junk = await upload(app, cookie, { chain: "not a certificate", key: "not a key", authority: "not a root" }, { password: PASSWORD })
+    expect(junk.status).toBe(400)
+    expect(await junk.text()).toContain("A .pfx file needs exporting as .pem first")
+    expect(readdirSync(requestsDir)).toEqual([])
+  })
+
+  it("refuses a recovery session", async () => {
+    const { app, auth, requestsDir } = setup()
+    const response = await upload(app, await signIn(auth, true), { chain: "x", key: "y", authority: "z" }, { password: PASSWORD })
+    expect(response.status).toBe(403)
+    expect(readdirSync(requestsDir)).toEqual([])
+  })
+})
