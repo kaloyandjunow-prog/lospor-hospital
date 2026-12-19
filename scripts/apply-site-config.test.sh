@@ -25,11 +25,14 @@ case "${DOCTOR_RESULTS:-pass}" in
   fail-then-pass) [ "$count" -ge 2 ] ;;
   fail) exit 1 ;;
   needs-lock) flock -n "$DOCTOR_LOCK" true ;;
+  serves-new) grep -qx new-authority "$SERVING" ;;
 esac
 STUB
   cat > "$work/bin/docker" <<'STUB'
 #!/bin/sh
 printf '%s\n' "$*" >> "$DOCKER_LOG"
+# The web entry point serves the certificate it loaded when it was last created.
+case "$*" in *"--force-recreate caddy"*) [ -z "${SERVING:-}" ] || cp "$TLS_FILE" "$SERVING" ;; esac
 exit 0
 STUB
   chmod +x "$work/bin/docker"
@@ -177,6 +180,33 @@ grep -Fq 'HOSPITAL_STATUS_ALLOWED_CIDRS' "$work/site/.data/config/applied.v1.tsv
 grep -qx 'HOSPITAL_STATUS_ALLOWED_CIDRS="10.20.40.0/24"' "$work/site/.data/config/last-known-good/site.env" \
   || fail "last-known-good did not keep the running setting"
 ok "a healthy change is applied, reconciled, and recorded"
+
+# 5b. A hospital certificate from another authority: doctor checks the one the
+#     web entry point serves, so the entry point loads the new files first.
+#     Before 1.25.0 it still served the old certificate and every such change
+#     rolled back.
+fixture
+mkdir -p "$work/site/secrets/tls"
+printf 'old-authority\n' > "$work/site/secrets/tls/fullchain.pem"
+cp "$work/site/secrets/tls/fullchain.pem" "$work/serving"
+printf 'new-authority\n' > "$work/site/secrets/tls/fullchain.pem"
+set_site HOSPITAL_STATUS_ALLOWED_CIDRS '"10.20.41.0/24"'
+if run_apply env DOCTOR_RESULTS=serves-new SERVING="$work/serving" TLS_FILE="$work/site/secrets/tls/fullchain.pem"; then
+  fail "without the reload a certificate from another authority passed (the test no longer reproduces the bug)"
+fi
+fixture
+mkdir -p "$work/site/secrets/tls"
+printf 'old-authority\n' > "$work/site/secrets/tls/fullchain.pem"
+cp "$work/site/secrets/tls/fullchain.pem" "$work/serving"
+printf 'new-authority\n' > "$work/site/secrets/tls/fullchain.pem"
+set_site HOSPITAL_STATUS_ALLOWED_CIDRS '"10.20.41.0/24"'
+run_apply env DOCTOR_RESULTS=serves-new SERVING="$work/serving" TLS_FILE="$work/site/secrets/tls/fullchain.pem" HOSPITAL_SITE_CONFIG_RELOAD_TLS=1 \
+  || fail "a certificate from another authority was refused although the entry point could load it"
+reload_line="$(grep -nx 'compose up -d --no-deps --force-recreate caddy' "$work/docker.log" | head -n 1 | cut -d: -f1)"
+up_line="$(grep -nx 'compose up -d --wait --wait-timeout 300' "$work/docker.log" | head -n 1 | cut -d: -f1)"
+[ -n "$reload_line" ] && [ -n "$up_line" ] && [ "$reload_line" -lt "$up_line" ] \
+  || fail "the web entry point was not reloaded before the services were reconciled"
+ok "a certificate from another authority is loaded before doctor checks it"
 
 # 6. An unhealthy result restores the running configuration, not the edit.
 fixture

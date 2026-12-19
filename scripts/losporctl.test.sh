@@ -23,12 +23,13 @@ fixture() {
   for script in doctor.sh backup-now.sh restore-backup.sh offhost-copy.sh check-for-update.sh prepare-verified-release.sh \
       apply-prepared-release.sh load-offline.sh recover-release-activation.sh apply-site-config.sh \
       appliance-operator.sh rotate-operational-secrets.sh host-os-maintenance.sh; do
-    printf '#!/bin/sh\necho "%s${*:+ $*}" >> "$CALLS"\nexit "${STUB_EXIT:-0}"\n' "$script" > "$home/scripts/$script"
+    printf '#!/bin/sh\necho "${HOSPITAL_SITE_CONFIG_RELOAD_TLS:+reload-tls }%s${*:+ $*}" >> "$CALLS"\nexit "${STUB_EXIT:-0}"\n' "$script" > "$home/scripts/$script"
   done
   printf '#!/bin/sh\nprintf "%%s\\n" "$PROBE_SIGNAL" > "%s"\n' "$home/.data/runtime/update/state/host-observability.v2.json" \
     > "$home/scripts/host-observability-probe.sh"
   cat > "$work/bin/docker" <<'STUB'
 #!/bin/sh
+printf '%s\n' "$*" >> "${DOCKER_CALLS:-/dev/null}"
 case "$*" in
   "version --format {{.Server.Version}}") echo 29.0.1 ;;
   "compose version --short") echo 2.39.1 ;;
@@ -338,12 +339,17 @@ set +e; ctl config certificate operator certs/chain.pem certs/key.pem certs/ca.p
 printf '#!/bin/sh
 exit 1
 ' > "$home/scripts/doctor.sh"
-set +e; ctl config certificate operator "$work/certs/chain.pem" "$work/certs/key.pem" "$work/certs/ca.pem" --yes; result=$?; set -e
+: > "$work/docker.calls"
+set +e; DOCKER_CALLS="$work/docker.calls" ctl config certificate operator "$work/certs/chain.pem" "$work/certs/key.pem" "$work/certs/ca.pem" --yes; result=$?; set -e
+grep -q 'compose up -d --no-deps --force-recreate caddy' "$work/docker.calls" \
+  || fail "the web entry point did not load the certificate put back after a refusal"
 [ "$result" = 1 ] && grep -qx old-chain "$home/secrets/tls/fullchain.pem" && grep -qx old-key "$home/secrets/tls/private.key"   && ! grep -q '^HOSPITAL_TLS_MODE=operator' "$home/site.env"   || fail "a certificate that failed the health check was not rolled back (exit $result)"
 printf '#!/bin/sh
 exit 0
 ' > "$home/scripts/doctor.sh"
 ctl config certificate operator "$work/certs/chain.pem" "$work/certs/key.pem" "$work/certs/ca.pem" --yes || fail "a good certificate was refused"
+grep -qx 'reload-tls apply-site-config.sh --yes' "$work/calls" \
+  || fail "a new hospital certificate was applied without loading it into the web entry point before doctor"
 grep -qx new-chain "$home/secrets/tls/fullchain.pem" && grep -qx 'HOSPITAL_TLS_VERIFY_CA='"$work/certs/ca.pem" "$home/site.env"   || fail "the hospital certificate was not installed"
 [ "$(stat -c %a "$home/secrets/tls/private.key")" = 600 ] || fail "the certificate key is not private"
 ok "addresses, certificate and ports change only their own settings and put everything back when refused"
