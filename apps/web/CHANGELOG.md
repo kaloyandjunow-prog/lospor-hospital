@@ -1,5 +1,21 @@
 # Changelog - LOSPOR Web App
 
+## [10.17.1] - 2026-12-19
+
+Released with PWA 10.17.1. Core and API stay 10.17.0.
+
+### Fixed
+
+- **Choosing a technique for an airway charted without one now saves it.** With no anaesthesia start recorded, the
+  intraoperative prompt for the exact technique (and every prompt like it, such as a block's side) needs its clinical
+  time confirmed. Choosing the technique did nothing and said nothing. The choice is now held and "Confirm the time and
+  save" appears under it, with the time it will be saved at.
+
+### Dependencies
+
+- Next.js 16.5.3, next-intl 4.17.4, Base UI 1.10.0, Sentry 11.28.0, lucide-react 1.94.0, react-hook-form 7.94.0,
+  Playwright 1.66.1.
+
 ## [10.17.0] - 2026-12-17
 
 Released with Core 10.17.0, API 10.17.0 and PWA 10.17.0.
