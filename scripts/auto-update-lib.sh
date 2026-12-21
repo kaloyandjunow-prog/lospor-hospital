@@ -16,8 +16,9 @@
 #     back without a restore. Any other release is downloaded, and then waits
 #     for a person to press Apply in Status.
 #   - Never while a case is in progress: an intraoperative record started in
-#     the last 48 hours and not ended. The install waits for a later poll in the
-#     window. When the database cannot answer, a case is assumed to be in
+#     the last 48 hours and not ended. A planned end is saved as an end still
+#     ahead, so that case is running too. The install waits for a later poll in
+#     the window. When the database cannot answer, a case is assumed to be in
 #     progress: an update is never worth guessing about a running anaesthetic.
 #   - One automatic try per release and step. A download or install that failed
 #     is not retried by itself; a person reads Status first.
@@ -27,7 +28,7 @@
 # person's click writes, and the same prepare and apply scripts run, with the
 # same verification, pre-update backup and rollback.
 
-AUTO_UPDATE_CASES_SQL='SELECT count(*) FROM "IntraoperativeRecord" i JOIN "Case" c ON c.id = i."caseId" WHERE i."startedAt" IS NOT NULL AND i."endedAt" IS NULL AND i."startedAt" > now() - make_interval(hours => 48) AND c.status::text <> '"'"'CANCELLED'"'"''
+AUTO_UPDATE_CASES_SQL='SELECT count(*) FROM "IntraoperativeRecord" i JOIN "Case" c ON c.id = i."caseId" WHERE i."startedAt" IS NOT NULL AND (i."endedAt" IS NULL OR i."endedAt" > now()) AND i."startedAt" > now() - make_interval(hours => 48) AND c.status::text <> '"'"'CANCELLED'"'"''
 
 auto_update_policy() {
   auto_policy_value="$(site_config_value "$update_appliance_home/site.env" HOSPITAL_UPDATE_POLICY 2>/dev/null || true)"
