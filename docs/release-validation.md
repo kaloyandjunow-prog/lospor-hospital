@@ -370,7 +370,7 @@ Since 1.5.0 the release commit is prepared with three commands, run from the
 Hospital repository with the upstream clones beside it:
 
 ```powershell
-npm run release:train -- 9.14.0             # the plan; add --yes to run it
+npm run release:train -- core=9.14.0 api=9.14.0 web=9.14.0 pwa=9.14.0   # the plan; add --yes to run it
 npm run release:vendor -- core=9.14.0 api=9.14.0 web=9.14.0 pwa=9.14.0
 npm run release:version -- 1.5.0 --justification "<why this rollback policy>"
 ```
@@ -380,7 +380,7 @@ npm run release:version -- 1.5.0 --justification "<why this rollback policy>"
   every PR that can be open at once (so their CI runs together; Web, PWA and the API follow as soon as Core is
   tagged), waits until every check is green and every check branch protection requires has appeared, merges (docs: you merge in the browser, it
   waits), and tags the merged commit on `main`. The API is last: its tag starts the cross-repository gate. A temporary GitHub error is retried.
-  `--only repo[,repo]` releases some repositories alone. Without `--yes` it only prints the plan. A stopped run resumes where it stopped.
+  Only the repositories named are released, each with its own version, one step from its own last release (X.Y.Z+1, X.Y+1.0 or X+1.0.0); a skipped number is refused. Without `core=` the apps keep the Core they pin. Without `--yes` it only prints the plan. A stopped run resumes where it stopped.
 - `release:vendor` checks every source before changing any, stamps Hospital
   edits inside vendored paths first, and resolves only the conflicts its rules
   cover (`scripts/vendor-conflict-rules.mjs`: package identity and Core link,
@@ -621,7 +621,7 @@ A fix to one app (for example the phone app) ships as a patch release: the
 same procedure, but only that app moves and only its images are rebuilt.
 
 1. Upstream, release only that repository:
-   `node scripts/upstream-train.mjs 10.9.2 --only lospor-mobile --yes`.
+   `node scripts/upstream-train.mjs pwa=10.9.2 --yes`.
    Core keeps its pin; API and Web keep their version. The vendored api, web
    and pwa only have to share a release line (the same MAJOR.MINOR).
 2. Vendor just that app (`npm run release:vendor -- pwa=10.9.2`), then

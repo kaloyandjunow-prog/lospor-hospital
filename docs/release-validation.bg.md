@@ -363,7 +363,7 @@ GitHub login на поддържащия преди всеки dispatch и от�
 repository, до който са upstream clones:
 
 ```powershell
-npm run release:train -- 9.14.0             # планът; добавете --yes, за да се изпълни
+npm run release:train -- core=9.14.0 api=9.14.0 web=9.14.0 pwa=9.14.0   # планът; добавете --yes, за да се изпълни
 npm run release:vendor -- core=9.14.0 api=9.14.0 web=9.14.0 pwa=9.14.0
 npm run release:version -- 1.5.0 --justification "<защо е тази rollback policy>"
 ```
@@ -372,8 +372,8 @@ npm run release:version -- 1.5.0 --justification "<защо е тази rollback
   docs): фиксира merged commit на Core в Web, PWA и API, push-ва, отваря всеки
   всеки PR, който може да е отворен наведнъж (CI върви паралелно; Web, PWA и API следват веднага щом Core е tag-нат), изчаква всички проверки да са
   зелени и всяка проверка, която branch protection изисква, да се е появила, merge-ва (docs: вие merge-вате в браузъра, а той чака) и слага tag на
-  merged commit в `main`. API е последен: tag-ът му пуска cross-repository gate. Преходна грешка на GitHub се повтаря. `--only repo[,repo]` издава
-  само част от хранилищата. Без `--yes` само показва плана. Спрян run продължава оттам, където е спрял.
+  merged commit в `main`. API е последен: tag-ът му пуска cross-repository gate. Преходна грешка на GitHub се повтаря. Издават се само
+  назованите хранилища, всяко със своя версия, на една стъпка от собственото му последно издание (X.Y.Z+1, X.Y+1.0 или X+1.0.0); прескочен номер се отказва. Без `core=` приложенията запазват Core, който ползват. Без `--yes` само показва плана. Спрян run продължава оттам, където е спрял.
 - `release:vendor` проверява всеки source, преди да промени който и да е,
   първо stamp-ва Hospital промените във vendored пътищата и разрешава само
   конфликтите, които правилата му покриват (`scripts/vendor-conflict-rules.mjs`:
@@ -605,7 +605,7 @@ reinstall или replacement USB месеци след публикацията 
 неговите образи.
 
 1. Upstream пуснете само това repository:
-   `node scripts/upstream-train.mjs 10.9.2 --only lospor-mobile --yes`.
+   `node scripts/upstream-train.mjs pwa=10.9.2 --yes`.
    Core запазва своя pin; API и Web запазват версията си. Вендорираните api,
    web и pwa трябва само да са от една линия (същия MAJOR.MINOR).
 2. Вендорирайте само това приложение (`npm run release:vendor -- pwa=10.9.2`),

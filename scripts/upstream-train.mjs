@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Release the upstream train in one approved run (1.5.0).
 //
-//   node scripts/upstream-train.mjs <X.Y.Z>          print the plan, change nothing
-//   node scripts/upstream-train.mjs <X.Y.Z> --yes    run it
-//   node scripts/upstream-train.mjs <X.Y.Z> --only lospor-mobile[,lospor-app,...] [--yes]
-//                                                    release only those repositories
-//                                                    (a patch of one app; Core keeps its pin)
+//   node scripts/upstream-train.mjs core=10.17.3 api=10.17.3 web=10.17.4 pwa=10.17.3 [docs=X.Y.Z]
+//                              print the plan, change nothing; add --yes to run it
+//
+// Only the repositories named are released, each with its own version, one step
+// from its own last release: X.Y.Z+1, X.Y+1.0 or X+1.0.0. A skipped number is
+// refused, so no repository jumps to match another. Without core=, each app keeps
+// the Core version it pins.
 //
 // Order: Core first, then Web and PWA, then docs, then API (whose tag starts
 // the cross-repository gate, so every other tag must already exist). Every PR that
@@ -13,9 +15,10 @@
 // pin Core's tag, so their PRs open as soon as Core is merged and tagged. Merges and
 // tags then follow in that order. For each repo, on its current release branch:
 //
-//   1. refuse a dirty tree, a branch that is main, a package version that is
-//      not X.Y.Z, or a CHANGELOG without its [X.Y.Z] entry;
-//   2. (Web, PWA, API) pin @lospor/core to vX.Y.Z at the exact merged commit,
+//   1. refuse a dirty tree, a branch that is main, a version that is not one step
+//      from the last release or not the package's, a CHANGELOG without its [X.Y.Z]
+//      entry, or an API release-manifest.json that names another version;
+//   2. (Web, PWA, API) pin @lospor/core to Core's version at the exact merged commit,
 //      in package.json and package-lock.json, and commit that;
 //   3. push the branch and open its PR (or reuse the open one);
 //   4. wait until every check is green AND every check branch protection requires
@@ -47,16 +50,42 @@ export const TRAIN = Object.freeze([
   // `gh pr merge` does merge it): it comes last, and its tag starts the cross-repository gate.
   { repo: "lospor-api", pinsCore: true, protectedMain: false },
 ])
-/** The Hospital vendoring key of each repository, for the "Next:" line. */
-export const VENDOR_KEY = Object.freeze({ "lospor-core": "core", "lospor-api": "api", "lospor-app": "web", "lospor-mobile": "pwa" })
-/** The train, narrowed to `only` (repository names) when given; order is kept. */
-export function selectTrain(only) {
-  if (!only) return TRAIN
+/** The name of each repository on the command line; release:vendor uses the same ones. */
+export const KEY = Object.freeze({ "lospor-core": "core", "lospor-api": "api", "lospor-app": "web", "lospor-mobile": "pwa", "lospor-docs": "docs" })
+/** The entry of each repository in the API's release-manifest.json. */
+const MANIFEST_KEY = Object.freeze({ "lospor-core": "core", "lospor-api": "api", "lospor-app": "web", "lospor-mobile": "mobile", "lospor-docs": "docs" })
+
+/** `core=10.17.3 web=10.17.4` as { "lospor-core": "10.17.3", "lospor-app": "10.17.4" }. */
+export function parseVersions(args) {
+  const versions = {}
+  for (const arg of args) {
+    const [, key, version] = /^([a-z]+)=(.+)$/.exec(arg) ?? refuse(`'${arg}' is not name=X.Y.Z (names: ${Object.values(KEY).join(", ")})`)
+    const repo = Object.keys(KEY).find(name => KEY[name] === key) ?? refuse(`Unknown name '${key}' (names: ${Object.values(KEY).join(", ")})`)
+    if (versions[repo]) refuse(`${key} is named twice`)
+    versions[repo] = version
+  }
+  return versions
+}
+/** The repositories `versions` names, in the train's order. */
+export function selectTrain(versions) {
   const known = TRAIN.map(entry => entry.repo)
-  const unknown = only.filter(repo => !known.includes(repo))
-  if (unknown.length > 0) refuse(`Unknown repository in --only: ${unknown.join(", ")} (known: ${known.join(", ")})`)
-  if (only.length === 0) refuse("--only names no repository")
-  return TRAIN.filter(entry => only.includes(entry.repo))
+  const named = Object.keys(versions)
+  const unknown = named.filter(repo => !known.includes(repo))
+  if (unknown.length > 0) refuse(`Unknown repository: ${unknown.join(", ")} (known: ${known.join(", ")})`)
+  if (named.length === 0) refuse("Name at least one repository")
+  for (const repo of named) if (!VERSION.test(versions[repo])) refuse(`${repo}: '${versions[repo]}' is not X.Y.Z`)
+  return TRAIN.filter(entry => named.includes(entry.repo))
+}
+/** The three versions that may follow `last`: patch, minor, major. */
+export function nextVersions(last) {
+  const [major, minor, patch] = last.split(".").map(Number)
+  return [`${major}.${minor}.${patch + 1}`, `${major}.${minor + 1}.0`, `${major + 1}.0.0`]
+}
+/** The highest vX.Y.Z in the output of `git ls-remote --tags`, or null. */
+export function lastRelease(lsRemote) {
+  const found = [...lsRemote.matchAll(/refs\/tags\/v(\d+)\.(\d+)\.(\d+)(?:\^\{\})?$/gm)].map(match => match.slice(1).map(Number))
+  if (found.length === 0) return null
+  return found.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).at(-1).join(".")
 }
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 /** What GitHub says when the fault is its own and a repeat is likely to work. */
@@ -84,23 +113,21 @@ export function pinCore(packageText, lockText, to, commit) {
   return { pkg, lock }
 }
 
-const needsPinHere = (repo, only) => TRAIN.find(entry => entry.repo === repo).pinsCore && (!only || only.includes("lospor-core"))
-
 /** The plan, as the steps a maintainer reads before approving it. */
-export function plan(version, only) {
-  const train = selectTrain(only)
-  const corePinned = !only || only.includes("lospor-core")
+export function plan(versions) {
+  const train = selectTrain(versions)
+  const core = versions["lospor-core"]
   return train.flatMap(({ repo, pinsCore, protectedMain }) => [
-    `${repo}: check version ${version}, its changelog entry and a clean release branch`,
-    ...(pinsCore && corePinned ? [`${repo}: pin @lospor/core to v${version} at Core's merged commit, and commit`] : []),
-    `${repo}: push the branch and open (or reuse) its PR${needsPinHere(repo, only) ? " once Core is tagged" : ", together with the others, so CI runs at the same time"}`,
+    `${repo}: check that ${versions[repo]} is one step from its last release, its changelog entry and a clean release branch`,
+    ...(pinsCore && core ? [`${repo}: pin @lospor/core to v${core} at Core's merged commit, and commit`] : []),
+    `${repo}: push the branch and open (or reuse) its PR${pinsCore && core ? " once Core is tagged" : ", together with the others, so CI runs at the same time"}`,
     `${repo}: wait for CI, then ${protectedMain ? "wait for you to merge it in the browser (protected main)" : "squash-merge"}`,
-    `${repo}: tag the merged commit on main as v${version} and push the tag`,
+    `${repo}: tag the merged commit on main as v${versions[repo]} and push the tag`,
   ])
 }
 
-export async function runTrain({ version, only, root, exec, say, poll = 30_000, maxWait = 6 * 3_600_000, read = readFileSync, write = writeFileSync, exists = existsSync }) {
-  if (!VERSION.test(version)) refuse(`'${version}' is not X.Y.Z`)
+export async function runTrain({ versions, root, exec, say, poll = 30_000, maxWait = 6 * 3_600_000, read = readFileSync, write = writeFileSync, exists = existsSync }) {
+  const train = selectTrain(versions)
   const git = (repo, ...args) => exec("git", args, join(root, repo)).trim()
   // GitHub now and then answers a read with a server-side error ("GraphQL: Something went wrong"); a
   // train runs for hours across many calls, so one such answer must not end it. Only those answers are
@@ -128,11 +155,9 @@ export async function runTrain({ version, only, root, exec, say, poll = 30_000, 
     }
   }
   let coreCommit = null
-  const tag = `v${version}`
-  const train = selectTrain(only)
-  // A narrowed train that leaves Core out keeps each app's existing Core pin.
-  const corePinned = !only || only.includes("lospor-core")
-  const needsPin = entry => entry.pinsCore && corePinned
+  const coreVersion = versions["lospor-core"]
+  // A train that leaves Core out keeps each app's existing Core pin.
+  const needsPin = entry => entry.pinsCore && Boolean(coreVersion)
   /** repo -> { released } or { number, pushed } once its PR is open. */
   const jobs = new Map()
 
@@ -140,6 +165,8 @@ export async function runTrain({ version, only, root, exec, say, poll = 30_000, 
   //    Nothing is pushed until all of them are: one unready repository stops the train
   //    before any PR exists.
   for (const { repo } of train) {
+    const version = versions[repo]
+    const tag = `v${version}`
     if (!exists(join(root, repo))) refuse(`${repo} is not cloned under ${root}`)
     const existingTag = git(repo, "ls-remote", "--tags", "origin", `refs/tags/${tag}`)
     if (existingTag) {
@@ -148,6 +175,8 @@ export async function runTrain({ version, only, root, exec, say, poll = 30_000, 
       jobs.set(repo, { released: true })
       continue
     }
+    const last = lastRelease(git(repo, "ls-remote", "--tags", "origin", "refs/tags/v*"))
+    if (last && !nextVersions(last).includes(version)) refuse(`${repo}: ${version} does not follow ${last}. The next version is ${nextVersions(last).join(", ")}.`)
     const dir = join(root, repo)
     const branch = git(repo, "branch", "--show-current")
     if (!branch || branch === "main") refuse(`${repo} must be on its release branch, not '${branch || "detached"}'`)
@@ -155,21 +184,29 @@ export async function runTrain({ version, only, root, exec, say, poll = 30_000, 
     const pkg = JSON.parse(read(join(dir, "package.json"), "utf8"))
     if (pkg.version !== version) refuse(`${repo} package.json is ${pkg.version}, not ${version}`)
     if (!read(join(dir, "CHANGELOG.md"), "utf8").includes(`## [${version}]`)) refuse(`${repo} CHANGELOG.md has no [${version}] entry`)
+    // The API's tag starts the cross-repository gate, which checks out what this file names.
+    if (repo === "lospor-api") {
+      const manifest = JSON.parse(read(join(dir, "release-manifest.json"), "utf8"))
+      for (const [name, named] of Object.entries(versions)) {
+        if (manifest[MANIFEST_KEY[name]] !== `v${named}`) refuse(`lospor-api release-manifest.json names ${MANIFEST_KEY[name]} ${manifest[MANIFEST_KEY[name]]}, not v${named}`)
+      }
+    }
   }
 
   // 2. Open a PR for every repository that can have one now, so their CI runs at the
   //    same time. An app that pins Core has to wait until Core's tag exists.
   const open = entry => {
     const { repo } = entry
+    const version = versions[repo]
     const dir = join(root, repo)
     if (needsPin(entry)) {
-      const pinned = pinCore(read(join(dir, "package.json"), "utf8"), read(join(dir, "package-lock.json"), "utf8"), version, coreCommit)
+      const pinned = pinCore(read(join(dir, "package.json"), "utf8"), read(join(dir, "package-lock.json"), "utf8"), coreVersion, coreCommit)
       write(join(dir, "package.json"), pinned.pkg)
       write(join(dir, "package-lock.json"), pinned.lock)
       if (git(repo, "status", "--porcelain", "--untracked-files=no")) {
         git(repo, "add", "package.json", "package-lock.json")
-        git(repo, "commit", "--quiet", "-m", `Core dependency moved to ${version}`)
-        say(`${repo}: pinned Core ${tag} at ${coreCommit}.`)
+        git(repo, "commit", "--quiet", "-m", `Core dependency moved to ${coreVersion}`)
+        say(`${repo}: pinned Core v${coreVersion} at ${coreCommit}.`)
       }
     }
     const branch = git(repo, "branch", "--show-current")
@@ -194,9 +231,11 @@ export async function runTrain({ version, only, root, exec, say, poll = 30_000, 
   // 3. Finish in order: wait until the PR's required checks are green, merge, tag.
   for (const entry of train) {
     const { repo, protectedMain } = entry
+    const version = versions[repo]
+    const tag = `v${version}`
     const job = jobs.get(repo)
     if (job?.released) continue
-    if (!job) refuse(`${repo} needs Core ${tag}, which is not released yet`)
+    if (!job) refuse(`${repo} needs Core v${coreVersion}, which is not released yet`)
     const { number, pushed } = job
 
     let state = gh(repo, "pr", "view", number, "--json", "state", "--jq", ".state")
@@ -272,28 +311,25 @@ function realExec(command, args, cwd) {
 }
 
 async function main() {
-  const [version, ...rest] = process.argv.slice(2)
-  const onlyAt = rest.indexOf("--only")
-  const only = onlyAt === -1 ? undefined : (rest[onlyAt + 1] ?? "").split(",").filter(Boolean)
-  const flags = rest.filter((flag, index) => onlyAt === -1 || (index !== onlyAt && index !== onlyAt + 1))
+  const args = process.argv.slice(2)
+  const flags = args.filter(arg => arg.startsWith("--"))
+  const named = args.filter(arg => !arg.startsWith("--"))
   const root = process.env.LOSPOR_UPSTREAM_ROOT ?? join(fileURLToPath(new URL("..", import.meta.url)), "..", "LOSPOR")
-  if (!version || flags.some(flag => flag !== "--yes")) {
-    console.error("Usage: node scripts/upstream-train.mjs <X.Y.Z> [--only repo[,repo]] [--yes]")
+  if (named.length === 0 || flags.some(flag => flag !== "--yes")) {
+    console.error("Usage: node scripts/upstream-train.mjs core=X.Y.Z api=X.Y.Z web=X.Y.Z pwa=X.Y.Z docs=X.Y.Z [--yes]   (name only what is released)")
     process.exit(2)
   }
-  if (!flags.includes("--yes")) {
-    console.log(`The ${version} train (nothing is changed without --yes):`)
-    try { for (const step of plan(version, only)) console.log(`  ${step}`) } catch (error) {
-      if (!(error instanceof TrainError)) throw error
-      console.error(error.message)
-      process.exit(1)
-    }
-    return
-  }
   try {
-    await runTrain({ version, only, root, exec: realExec, say: line => console.log(line) })
-    const keys = (only ?? Object.keys(VENDOR_KEY)).map(repo => VENDOR_KEY[repo])
-    console.log(`Upstream ${version} released. Next: npm run release:vendor -- ${keys.map(key => `${key}=${version}`).join(" ")}`)
+    const versions = parseVersions(named)
+    if (!flags.includes("--yes")) {
+      const steps = plan(versions)
+      console.log("The train (nothing is changed without --yes):")
+      for (const step of steps) console.log(`  ${step}`)
+      return
+    }
+    await runTrain({ versions, root, exec: realExec, say: line => console.log(line) })
+    const vendored = Object.keys(versions).filter(repo => repo !== "lospor-docs")
+    console.log(`Released. Next: npm run release:vendor -- ${vendored.map(repo => `${KEY[repo]}=${versions[repo]}`).join(" ")}`)
   } catch (error) {
     if (!(error instanceof TrainError)) throw error
     console.error(error.message)
