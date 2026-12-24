@@ -1,5 +1,21 @@
 # Changelog - LOSPOR Web App
 
+## [10.17.2] - 2026-12-24
+
+Released with Core 10.17.2, API 10.17.2 and PWA 10.17.2.
+
+### Fixed
+
+- **A laboratory value confirmed in our unit is no longer marked as unconverted** and shows its high or low flag again
+  (Core 10.17.2).
+- Centring a field above the keyboard no longer reports an error when its timer fires after the page has closed.
+
+### Dependencies
+
+- es-toolkit (GHSA-mc5p-3gj7-h877, high) and postcss-selector-parser (GHSA-67xj-gfww-g738, moderate) updated to fixed
+  versions.
+- next-intl 4.17.5, Sentry 11.29.0, lucide-react 1.96.0.
+
 ## [10.17.1] - 2026-12-19
 
 Released with PWA 10.17.1. Core and API stay 10.17.0.
