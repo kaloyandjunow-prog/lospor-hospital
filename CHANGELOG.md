@@ -1,5 +1,35 @@
 # Changelog - LOSPOR Hospital
 
+## [1.25.1] - 2026-12-24
+
+Vendors Core, API, Web and PWA 10.17.2 and Browser 0.11.5. **No migration.**
+
+### Fixed
+
+- **An automatic update no longer starts while a case with a planned end is in progress.** The planned end is saved
+  ahead of time, and the check read the case as already finished. Sites that turned automatic updates off for this
+  reason can turn them on again after installing this release.
+- **Scanning a patient's questionnaire never takes back a recorded Yes.** A patient's No could clear an allergy, or
+  another Yes, that staff had already recorded. The recorded answer now stays, and the scan names what it kept. For
+  cases where a questionnaire was scanned with an earlier release, check the allergies.
+- **A patient's "I don't know" no longer blocks the scanned questionnaire.** The server refused every answer scanned
+  together with it.
+- **A laboratory value confirmed in our unit shows its high or low flag again**, instead of staying marked as
+  unconverted.
+- **Signing out an idle registered tablet works after sleep and after reopening the app.** The touch that woke a tablet
+  started the time again, so the last person stayed signed in.
+- **Switching quick login off ends only the sessions opened with a PIN**, not password sessions on the same tablet.
+- **A case started from a Time tab left open over midnight** gets the current day and time, not yesterday's.
+- The OMOP export of fasting follows the urgency, as the screens do: the last intakes for an emergency, the assignment
+  otherwise.
+
+### Security
+
+- mysql2 (CVE-2026-139877), es-toolkit, domutils, css-what, parse5, semver and Next.js updated. The appliance never opens
+  a MySQL connection; mysql2 comes with the migration tool.
+- One finding without a fix is accepted in the database image: CVE-2026-146838 in glibc, which concerns a character set
+  the appliance does not use. Debian has no fixed package for this version yet.
+
 ## [1.25.0] - 2026-12-19
 
 A Hospital-only release: Core and API stay 10.17.0, Web and PWA 10.17.1, Browser 0.11.4. **No migration.**
