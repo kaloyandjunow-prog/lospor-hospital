@@ -115,6 +115,14 @@ describe("a scanned answer code", () => {
     expect(fill.medications).toEqual(["Euthyrox 50", "Concor 5mg"])
   })
 
+  it("leaves every question the patient does not know as it is: the profile has no such answer and would refuse the save", () => {
+    const unknown = Object.fromEntries(patientQuestionnaireFlatKeys("ADULT").map(key => [key, "U" as const]))
+    const payload = parsePatientQuestionnairePayload({ v: 1, c: 1, p: "A", q: marks("ADULT", { ...unknown, S2_ALCOHOL_USE: "N" }) })
+    const fill = patientQuestionnaireFill(payload!)
+    expect(fill.answers).toEqual([{ stableKey: "S2_ALCOHOL_USE", state: "NO", optionKey: "NO" }])
+    expect(fill.fields).toEqual({})
+  })
+
   it("reads a child's code against the children's list", () => {
     const payload = parsePatientQuestionnairePayload({ v: 1, c: 1, p: "C", q: marks("PEDIATRIC", { P1_PREMATURITY_NICU: "Y", P1_BORN_BEFORE_37_WEEKS: "Y", BASE_COLDS_APPLICABLE: "Y" }), x: { P1_GESTATIONAL_AGE_KNOWN: 33 }, i: ["Q24.9"], s: "M" })
     const fill = patientQuestionnaireFill(payload!)
