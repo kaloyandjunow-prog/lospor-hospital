@@ -25,7 +25,7 @@ describe("the Unusual readings arithmetic (10.2.0)", () => {
 
   it("counts the cases a set of limits would ask about, and the fixed rules beside them", () => {
     const rows: Array<Array<number | null>> = [
-      [55, 90, 100, 60, 75], // heart rate 55: under the statistical 60, not under the fixed 50
+      [55, 90, 100, 60, 75], // heart rate 55: under the statistical 60, which is stricter than the fixed 50 and so not used
       [70, 120, 60, 50, 60], // DBP 50 under the statistical 55; MAP 60 under the fixed 65; heart rate max 120 over the fixed 100
       [80, 130, 110, 70, 85], // heart rate max 130: over the statistical 125 and the fixed 100
       [null, null, null, null, null], // a case without readings counts, and asks nothing
@@ -34,14 +34,14 @@ describe("the Unusual readings arithmetic (10.2.0)", () => {
     const fixed = { tachycardiaAbove: 100, bradycardiaBelow: 50, hypotension: { sign: "map", from: 65, to: 65 } }
     const out = readingsMath.impactOf(rows, limits, fixed)
     expect(out.cases).toBe(4)
-    expect(out.bradycardia).toBeCloseTo(25) // the first case, 55 < 60
+    expect(out.bradycardia).toBeCloseTo(0) // 55 is not under the fixed 50
     expect(out.hypotension).toBeCloseTo(25) // the second: DBP 50 < 55
     expect(out.tachycardia).toBeCloseTo(25) // the third: 130 > 125
-    expect(out.any).toBeCloseTo(75)
+    expect(out.any).toBeCloseTo(50)
     expect(out.fixedHypotensionTo).toBeCloseTo(25) // MAP 60 < 65 in the second
     expect(out.fixedBradycardia).toBeCloseTo(0)
     expect(out.fixedTachycardia).toBeCloseTo(50) // 120 and 130 are above 100; 90 is not
-    expect(out.anyWithFixed).toBeCloseTo(75)
+    expect(out.anyWithFixed).toBeCloseTo(50)
     expect(readingsMath.impactOf([], limits, fixed).any).toBeNull()
   })
 })

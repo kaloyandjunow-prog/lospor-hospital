@@ -73,7 +73,9 @@ export function patientDisplayOf(link: DisplayLink | null | undefined): PatientD
   const egn = link.personLink
     ? link.personLink.identifierType === "LNCH" ? null : open(link.personLink)
     : link.identifierType === "EGN" ? open(link) : null
-  const admissionNumber = plain ? (link.identifierYear > 0 ? `${plain}/${link.identifierYear}` : plain) : null
+  // Some systems send the number with its year already on it ("12345/2026"): the year is not written twice.
+  const year = link.identifierYear > 0 ? `/${link.identifierYear}` : ""
+  const admissionNumber = plain ? (/\/(19|20)\d{2}$/.test(plain) ? plain : `${plain}${year}`) : null
   const egnPrefix = egn && /^\d{10}$/.test(egn) ? egn.slice(0, 6) : null
   if (!admissionNumber && !egnPrefix) return null
   return { admissionNumber, egnPrefix }

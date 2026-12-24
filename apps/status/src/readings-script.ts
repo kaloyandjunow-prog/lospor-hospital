@@ -56,13 +56,16 @@ function impactOf(rows, limits, fixed) {
   var n = rows.length
   var c = { hypo: 0, brady: 0, tachy: 0, any: 0, fixedHypoLow: 0, fixedHypoHigh: 0, fixedBrady: 0, fixedTachy: 0, anyWithFixed: 0 }
   var hyp = fixed && fixed.hypotension
+  // As the app judges: the statistics never make a heart-rate limit stricter than the fixed one (Core 10.18.0).
+  var hrLow = fixed && limits.hr.low > fixed.bradycardiaBelow ? null : limits.hr.low
+  var hrHigh = fixed && limits.hr.high != null && limits.hr.high < fixed.tachycardiaAbove ? null : limits.hr.high
   var column = hyp ? (hyp.sign === "map" ? COLUMN.mapMin : COLUMN.sbpMin) : -1
   for (var i = 0; i < n; i++) {
     var r = rows[i]
     var below = function (value, limit) { return value != null && limit != null && value < limit }
     var hypo = below(r[COLUMN.sbpMin], limits.sbp.low) || below(r[COLUMN.dbpMin], limits.dbp.low) || below(r[COLUMN.mapMin], limits.map.low)
-    var brady = below(r[COLUMN.hrMin], limits.hr.low)
-    var tachy = r[COLUMN.hrMax] != null && limits.hr.high != null && r[COLUMN.hrMax] > limits.hr.high
+    var brady = below(r[COLUMN.hrMin], hrLow)
+    var tachy = r[COLUMN.hrMax] != null && hrHigh != null && r[COLUMN.hrMax] > hrHigh
     var fixedHypoLow = column >= 0 && below(r[column], hyp.from)
     var fixedHypoHigh = column >= 0 && below(r[column], hyp.to)
     var fixedBrady = fixed ? below(r[COLUMN.hrMin], fixed.bradycardiaBelow) : false
