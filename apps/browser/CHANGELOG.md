@@ -1,5 +1,15 @@
 # Changelog - LOSPOR Database
 
+## [0.11.5] - 2026-12-24
+
+No code change.
+
+### Security
+
+- es-toolkit (GHSA-mc5p-3gj7-h877, high; it comes with the charts) and, in the development tools, parse5
+  (GHSA-wp8c-jm64-5g84), Vite (GHSA-p4f5-76q4-ffq7) and semver (GHSA-rfgr-cjwv-66j6) updated to fixed versions.
+- Next.js 16.5.3. `npm audit` finds nothing.
+
 ## [0.11.4] - 2026-12-06
 
 Released with Hospital 1.17.0. No code change.
