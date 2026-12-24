@@ -121,18 +121,22 @@ async function currentRevision(request: APIRequestContext, caseId: string): Prom
  * assume the revision it tracked before a real page was ever opened is still
  * current.
  *
- * Polls until two consecutive reads agree rather than assuming exactly one
- * autosave fires, so this holds whether the debounce lands zero, one, or (if
- * the debounce ever changes) more than one time.
+ * Polls until the revision has not moved for QUIET_MS rather than assuming
+ * exactly one autosave fires, so this holds whether the debounce lands zero,
+ * one, or more than one time. Two reads 300 ms apart were not enough (10.17.2):
+ * on CI the autosave landed 30 ms after the second one, and the write that
+ * followed was rightly refused as stale.
  */
+const QUIET_MS = 2_500
 async function settledRevision(request: APIRequestContext, caseId: string): Promise<number> {
   let previous: number | null = null
+  let since = Date.now()
   await expect(async () => {
     const current = await currentRevision(request, caseId)
-    const stable = previous === current
+    if (previous !== current) since = Date.now()
     previous = current
-    expect(stable, "revision is still moving").toBe(true)
-  }).toPass({ timeout: 6_000, intervals: [300] })
+    expect(Date.now() - since, "revision is still moving").toBeGreaterThanOrEqual(QUIET_MS)
+  }).toPass({ timeout: 20_000, intervals: [300] })
   return previous!
 }
 

@@ -363,7 +363,8 @@ export type PatientQuestionnaireFill = {
   medications: string[]
 }
 
-const STATE = { Y: "YES", N: "NO", U: "UNKNOWN" } as const
+/** "Don't know" (U) fills nothing: the profile's questions have no such answer, and the server refuses a save that holds one. */
+const STATE = { Y: "YES", N: "NO", U: null } as const
 
 /** Only the baseline questions with a control of their own are form fields; everything else, follow-ups included, is a preopAnswers row. */
 const FIELD_OF = PREOP_LEGACY_FIELD_BY_QUESTION
@@ -380,16 +381,18 @@ export function splitWrittenList(text: string | null | undefined): string[] {
 export function patientQuestionnaireFill(payload: PatientQuestionnairePayload): PatientQuestionnaireFill {
   const fields: Record<string, boolean> = {}
   const answers: PreopAnswerInput[] = []
-  const answer = (stableKey: string, state: "YES" | "NO" | "UNKNOWN", extra: Partial<PreopAnswerInput> = {}) => {
-    answers.push({ stableKey, state, optionKey: state === "UNKNOWN" ? null : state, ...extra })
+  const answer = (stableKey: string, state: "YES" | "NO", extra: Partial<PreopAnswerInput> = {}) => {
+    answers.push({ stableKey, state, optionKey: state, ...extra })
   }
   const keys = patientQuestionnaireFlatKeys(payload.population)
   keys.forEach((key, index) => {
     const mark = payload.marks[index] as keyof typeof STATE | "." | undefined
     if (!mark || mark === ".") return
     const state = STATE[mark]
+    if (!state) return
     const field = FIELD_OF[key]
-    if (field) { if (state !== "UNKNOWN") fields[field] = state === "YES" } else answer(key, state)
+    if (field) fields[field] = state === "YES"
+    else answer(key, state)
     // The form asks whether there was a transfusion and then what happened; the page asks the first only once.
     if (key === "A9_TRANSFUSION_HISTORY" && state === "YES") answer("A9_PREVIOUS_TRANSFUSION", "YES")
   })

@@ -1,5 +1,20 @@
 # Changelog - LOSPOR Core
 
+## [10.17.2] - 2026-12-24
+
+Released with API 10.17.2, Web 10.17.2 and PWA 10.17.2.
+
+### Fixed
+
+- **A patient's "I don't know" no longer blocks the scanned questionnaire.** It was read as an UNKNOWN answer, which the
+  profile does not allow, so the server refused every answer scanned with it. "I don't know" now fills nothing in.
+- **A laboratory value confirmed in our unit is no longer marked as unconverted.** Correcting an unrecognised unit to
+  ours left the mark on the row, and with it no high or low flag.
+
+### Dependencies
+
+- typescript-eslint 8.77. Development only.
+
 ## [10.17.0] - 2026-12-17
 
 Released with API 10.17.0, Web 10.17.0 and PWA 10.17.0.

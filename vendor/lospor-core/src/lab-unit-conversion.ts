@@ -436,7 +436,13 @@ export function withLabEntry<T extends LabEntryRow>(row: T, typed: string, unit:
     // A report unit that is not one of ours came from an import and stays as
     // its provenance; a typed one in another of our units is dropped.
     const fromReport = row.reportedUnit !== undefined && !matchLabUnitOption(row.test, row.reportedUnit)
-    return { ...(fromReport ? row : rest), value: typed, unit: canonical } as T
+    // Either way the value is now in our unit, so it is no longer unconverted.
+    return {
+      ...rest,
+      value: typed,
+      unit: canonical,
+      ...(fromReport ? { reportedUnit: row.reportedUnit, ...(row.reportedValue !== undefined ? { reportedValue: row.reportedValue } : {}) } : {}),
+    } as T
   }
   if (typed.trim() === "") return { ...rest, value: "", unit: canonical, reportedValue: "", reportedUnit: unit } as T
   const conversion = convertLabValue(row.test, typed, unit)

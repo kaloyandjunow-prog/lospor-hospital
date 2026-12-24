@@ -86,4 +86,10 @@ describe("an imported row edited in our unit", () => {
     const imported = { test: "Haemoglobin (Hb)", value: "89", unit: "g/L", reportedValue: "8.9", reportedUnit: "g%" }
     expect(withLabEntry(imported, "90", "g/L")).toEqual({ ...imported, value: "90" })
   })
+
+  it("is no longer unconverted once its value is confirmed in our unit, so it is flagged and read again", () => {
+    const scanned = { test: "Potassium (K⁺)", value: "6.8", unit: "mm/x", reportedValue: "6.8", reportedUnit: "mm/x", unconverted: true as const }
+    expect(withLabEntry(scanned, "6.8", "mmol/L"))
+      .toEqual({ test: "Potassium (K⁺)", value: "6.8", unit: "mmol/L", reportedValue: "6.8", reportedUnit: "mm/x" })
+  })
 })

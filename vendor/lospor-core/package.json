@@ -1,6 +1,6 @@
 {
   "name": "@lospor/core",
-  "version": "10.17.0",
+  "version": "10.17.2",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
@@ -178,7 +178,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.17.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^4.1.12"
   },
   "overrides": {

@@ -82,6 +82,8 @@ ok "each release and step is tried automatically once; a failure waits for a per
 printf '%s\n' "$AUTO_UPDATE_CASES_SQL" | grep -q '"IntraoperativeRecord"' || fail "the case query does not read intraoperative records"
 printf '%s\n' "$AUTO_UPDATE_CASES_SQL" | grep -q '"endedAt" IS NULL' || fail "the case query does not look for unended records"
 printf '%s\n' "$AUTO_UPDATE_CASES_SQL" | grep -q "<> 'CANCELLED'" || fail "the case query is not quoted as SQL"
+# A planned end is saved as an endedAt still ahead: that case is running.
+printf '%s\n' "$AUTO_UPDATE_CASES_SQL" | grep -Fq '(i."endedAt" IS NULL OR i."endedAt" > now())' || fail "a case with a planned end still ahead reads as ended"
 schema="$root/apps/api/prisma/schema.prisma"
 awk '/^model IntraoperativeRecord \{/,/^\}/' "$schema" | grep -Eq '^[[:space:]]+startedAt[[:space:]]+DateTime\?' || fail "IntraoperativeRecord.startedAt is gone"
 awk '/^model IntraoperativeRecord \{/,/^\}/' "$schema" | grep -Eq '^[[:space:]]+endedAt[[:space:]]+DateTime\?' || fail "IntraoperativeRecord.endedAt is gone"

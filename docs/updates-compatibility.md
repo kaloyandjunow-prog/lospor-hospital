@@ -365,7 +365,8 @@ With `automatic`, when the daily check finds a newer release, the agent:
   than the previous release's newest, so the two cannot match by accident. Any
   other release is downloaded and then waits for a person to press **Apply**;
 - never installs while a case is in progress: an intraoperative record started
-  in the last 48 hours and not ended. It waits for a later poll in the window.
+  in the last 48 hours and not ended (a planned end still ahead counts as not
+  ended). It waits for a later poll in the window.
   If the database cannot answer, it assumes a case is in progress;
 - tries each release and step once. A failed download or install is not
   retried by itself.
