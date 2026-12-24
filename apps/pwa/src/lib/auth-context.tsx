@@ -18,6 +18,7 @@ import type {
   LoginResult,
 } from "./administrator-mfa"
 import type { LoginCredential } from "./login-identifier"
+import { clearTabletActivity } from "./tablet-activity"
 import { setClinicalSyncOwner } from "./clinical-sync-kv"
 
 type AuthState = "loading" | "unauthenticated" | "authenticated"
@@ -107,6 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // login response, not re-fetched: a second round-trip here could
         // itself fail or race, and LoginResult's type already guarantees a
         // real identity accompanies "authenticated".
+        await clearTabletActivity()
         setIdentity(result.identity)
         setState("authenticated")
       }
@@ -128,6 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // The same as a password sign-in: the identity is read from the session the server just opened.
       const identity = await getAuthenticatedIdentity()
       if (!identity) throw new Error("Could not establish the signed-in account")
+      await clearTabletActivity()
       setIdentity(identity)
       setState("authenticated")
     } catch (error) {
@@ -154,6 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!completion.identity) {
       throw new Error("MFA completed but the server did not return a usable identity.")
     }
+    await clearTabletActivity()
     setIdentity(completion.identity)
     setState("authenticated")
   }
