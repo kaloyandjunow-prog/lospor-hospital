@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { parseIntraopAutomation } from "@lospor/core/intraop-automation"
 import { VITAL_BANDS } from "@lospor/core/vital-questions"
 
+const order = vi.hoisted((): string[] => [])
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/intraop-automation", async () => {
   const actual = await vi.importActual<typeof import("@/lib/intraop-automation")>("@/lib/intraop-automation")
@@ -9,6 +10,8 @@ vi.mock("@/lib/intraop-automation", async () => {
     tallyTable: actual.tallyTable,
     readIntraopAutomation: async () => parseIntraopAutomation(undefined),
     vitalStats: async () => ({}),
+    // Cases that no longer exist leave the tally before anything is read from it (10.18.0).
+    untallyVanishedCases: async () => { order.push("vanished"); return 0 },
     // Two months of cumulative counts: adults' heart rate 50..109, 120 readings of each.
     vitalStatsHistory: async () => [
       { month: "2026-10", stats: { ADULT: { hr: { min: 50, counts: Array.from({ length: 60 }, () => 1), cases: 40 } } } },
@@ -43,10 +46,12 @@ describe("the Unusual readings view (10.2.0)", () => {
     ]
     const db = {
       institution: { findMany: async () => [{ id: "inst-1" }] },
-      $queryRaw: async () => queries.shift(),
+      $queryRaw: async () => { order.push("read"); return queries.shift() },
     }
+    order.length = 0
     const view = await intraopReadingsControlView(db as never, Date.parse("2026-11-09T10:00:00Z"))
 
+    expect(order.slice(0, 2)).toEqual(["vanished", "read"])
     expect(view.stats.ADULT?.hr).toEqual({ min: 70, counts: [600, ...Array(17).fill(0), 120], cases: 120 })
     // Capped per band, newest first, five figures each.
     expect(view.cases.ADULT).toHaveLength(1_000)
