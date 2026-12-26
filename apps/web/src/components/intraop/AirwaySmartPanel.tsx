@@ -19,12 +19,14 @@ import {
   airwayRecordFields,
   resolveAirwayTime,
   suggestedAirwayDetails,
+  tubeDepthWheel,
   type AirwayPatient,
   type AirwayTimeChoice,
 } from "@lospor/core/airway-smart"
 import { localTimeOf } from "@lospor/core/intraop-time"
 import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
 import { CaseTimeWheel } from "@/components/time/CaseTimeWheel"
+import { DepthWheel } from "@/components/time/DepthWheel"
 import { clinicalRecordId } from "@lospor/core/clinical-record-id"
 
 /**
@@ -75,7 +77,10 @@ export function AirwaySmartPanel({
   const te = useTranslations("intraop.airwayExchange")
   const suggested = useMemo(() => suggestedAirwayDetails(request.device, patient) as Details, [request.device, patient])
   const asks = airwayAsks(request.device)
+  const depths = tubeDepthWheel(request.device, patient)
   const [details, setDetails] = useState<Details>(suggested)
+  const [depth, setDepth] = useState<number | null>(depths?.suggested ?? null)
+  const [depthOpen, setDepthOpen] = useState(false)
   const [how, setHow] = useState<string[]>([])
   const [reason, setReason] = useState<AirwayExchangeReason | null>(request.replaces?.reason ?? null)
   const [choice, setChoice] = useState<AirwayTimeChoice>(request.source === "timeline" ? "timeline" : request.replaces ? "now" : "start")
@@ -116,6 +121,7 @@ export function AirwaySmartPanel({
       : airwayClinicalEvent(request.device, { replaces: !!replacementId, priorTrachealTube })
     const eventId = eventLabel ? (request.eventId ?? clinicalRecordId("airway-event", at)) : undefined
     const kept = Object.fromEntries(asks.filter(ask => details[ask.field] !== undefined && details[ask.field] !== "").map(ask => [ask.field, details[ask.field]]))
+    if (depth != null) kept.tubeDepthCm = depth
     const next = addAirwayDevice(entries, {
       id, device: request.device, details: kept, insertedAt: at, instruments: how,
       ...(eventId ? { sourceEventId: eventId } : {}),
@@ -178,6 +184,20 @@ export function AirwaySmartPanel({
           </div>
         </div>
       ))}
+
+      {depths && (
+        <div className="space-y-1.5">
+          {label(t("depth"))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" data-testid="airway-smart-depth" aria-expanded={depthOpen} className={pill(depth != null)} onClick={() => setDepthOpen(open => !open)}>
+              {depth != null ? `${depth} cm` : "–"}
+              {depth != null && depth === depths.suggested && <span className="ml-1 text-xs font-normal opacity-80">{t("suggested")}</span>}
+            </button>
+            {/* 0 on the wheel leaves the depth unrecorded. */}
+            {depthOpen && <DepthWheel values={depths.values} value={depth ?? 0} onChange={next => setDepth(next || null)} label={t("depth")} testId="airway-smart-depth-wheel" />}
+          </div>
+        </div>
+      )}
 
       {airwayAsksHow(request.device) && (
         <div className="space-y-1.5">

@@ -101,6 +101,10 @@ export function createSectionSnapshotStore() {
     unsaved(caseId: string, section: string, payload: Record<string, unknown>): string[] {
       return differingFieldKeys(snapshots.get(keyOf(caseId, section)), payload)
     },
+    /** The last confirmed payload, if any. */
+    get(caseId: string, section: string): Record<string, unknown> | null {
+      return snapshots.get(keyOf(caseId, section)) ?? null
+    },
     /** Record the payload the server just confirmed. */
     confirm(caseId: string, section: string, payload: Record<string, unknown>): void {
       snapshots.set(keyOf(caseId, section), payload)

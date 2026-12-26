@@ -49,6 +49,14 @@ describe("stamps", () => {
   it("an entry in the now row records the exact minute", () => {
     expect(intraopStampForColumn({ chartStart: start, column: 15, now: at(77, 42) })).toBe(at(77))
   })
+
+  it("an entry in the column the case started in is never before the start", () => {
+    const startedAt = at(3, 20)
+    expect(intraopStampForColumn({ chartStart: start, column: 0, now: at(40), startedAt })).toBe(startedAt)
+    expect(intraopStampForColumn({ chartStart: start, column: 0, now: at(3, 40), startedAt })).toBe(startedAt)
+    expect(intraopStampForColumn({ chartStart: start, column: 0, now: at(4, 10), startedAt })).toBe(at(4))
+    expect(intraopStampForColumn({ chartStart: start, column: 1, now: at(40), startedAt })).toBe(at(5))
+  })
 })
 
 describe("running bars", () => {

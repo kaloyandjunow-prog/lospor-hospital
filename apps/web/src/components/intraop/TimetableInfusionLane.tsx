@@ -1,5 +1,6 @@
 "use client"
 
+import { amountWithStrength } from "@lospor/core/entry-detail"
 import { runsOnAt } from "@lospor/core/intraop-summary"
 import { TOUCH_GRIP } from "./touch-drag"
 import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker, plannedGripHere } from "./PlannedStopMarker"
@@ -25,7 +26,7 @@ import { serverNow } from "@/lib/intraop-clock"
 
 /** An infusion's applied rates as strip stretches, for the ghost drawn while it is dragged. */
 function infusionStretches(seg: TimetableInfusion): StripStretch[] {
-  return stripStretches(seg.startCol, `${seg.rate} ${seg.unit}`,
+  return stripStretches(seg.startCol, amountWithStrength(`${seg.rate} ${seg.unit}`, seg.unit, seg.concentration),
     (seg.rateChanges ?? []).map(change => ({ col: change.col, label: `${change.rate} ${change.unit}`, planned: change.planned })))
 }
 

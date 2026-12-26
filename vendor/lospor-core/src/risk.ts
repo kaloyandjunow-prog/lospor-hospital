@@ -1,4 +1,5 @@
 import { parseLabValue } from "./labs"
+import { procedureGroupOf } from "./procedure-codes"
 
 export type CodedTag = { code?: string; sub?: string; label?: string }
 export type CodedMed = { inn?: string; atcCode?: string; label?: string }
@@ -86,6 +87,15 @@ export function paedRiskBand(score: number): { key: PaedBandKey; severity: RiskS
   return { key: "paed_likely", severity: "high" }
 }
 
+/**
+ * Whether a score's risk band may be shown yet (10.18.0). An unanswered question counts as "no", so a form nobody
+ * has filled in read "low risk". Until every question is answered only the count is shown -- except a band that is
+ * already high, which more answers can only confirm.
+ */
+export function riskBandReady(band: { severity: RiskSeverity }, answered: number, criteria: number): boolean {
+  return answered >= criteria || band.severity === "high"
+}
+
 /** STOP-BANG — likelihood of obstructive sleep apnoea, not an event rate. */
 export function stopBangRiskBand(score: number): RiskBand & { key: StopBangBandKey } {
   if (score <= 2) return { key: "low", severity: "low" }
@@ -132,6 +142,67 @@ export function suggestRcriCreatinine(labResults: LabEntry[]): boolean {
   if (value == null) return false
   if (entry.unit === "mg/dL") return value > 2.0
   return value > 177
+}
+
+// Operations a group of the list names: on the aorta or heart, in the chest or the abdomen, and usually open. Those done
+// as often through a scope (gallbladder, appendix) are left to the exact operation, which says how it was approached.
+const HIGH_RISK_GROUPS: ReadonlySet<string> = new Set([
+  "Aneurysm repair procedures", "Coronary artery bypass grafts (CABG)", "Heart and great vessel bypass procedures",
+  "Heart transplant", "Heart valve replacement and other valve procedures (non-endovascular)", "Open heart cardiopulmonary bypass",
+  "Other coronary artery procedures (excluding CABG and PCI)", "Pericardial procedures", "Septal repair and other therapeutic heart procedures",
+  "Esophagectomy", "Lung transplant", "Lung, pleura, or diaphragm resection (open and thoracoscopic)", "Release of lung and pleura",
+  "Diaphragmatic hernia repair", "Mediastinal procedures, NEC", "Thymectomy",
+  "Colectomy", "Duodenal resection", "Exploration of peritoneal cavity", "Gastrectomy", "Gastro-jejunal bypass (including bariatric)",
+  "GI system lysis of adhesions", "GI system repair (excluding anorectal)", "GI transplant", "Hepatobiliary resection and ablation",
+  "Hepatobiliary and pancreatic procedures, NEC", "Ileostomy and colostomy", "Liver transplant", "Omentectomy or peritoneum resection",
+  "Pancreas transplant", "Pancreatectomy", "Portal and other venous bypass procedures", "Proctectomy or anal resection",
+  "Small bowel resection", "Splenectomy", "Spleen procedures (excluding splenectomy)",
+])
+
+/** An exact ICD-10-PCS operation done openly on the heart, aorta, chest or abdomen; null when it is not an exact operation. */
+function openHighRiskPcs(code: string): boolean | null {
+  if (!/^[0-9A-HJ-NP-Z]{7}$/.test(code)) return null
+  if (code[0] !== "0" || code[4] !== "0") return false
+  const system = code[1]!, part = code[3]!
+  if (system === "2") return true // heart, thoracic aorta and great vessels
+  if (system === "4") return part === "0" // abdominal aorta
+  if (system === "B") return /[C-T]/.test(part) // lungs, pleura, diaphragm
+  if (system === "D") return !/[QR]/.test(part) // the gut but the anus
+  if (system === "F") return true // liver, gallbladder, pancreas
+  if (system === "W") return /[89BCDGHJPQ]/.test(part) // chest wall and cavities, mediastinum, peritoneum, gut, respiratory tract
+  if (system === "U") return /[0-79]/.test(part) // uterus, ovaries, tubes
+  return false
+}
+
+/**
+ * Whether the planned operations look like RCRI "high-risk surgery": open aortic, abdominal or thoracic (10.18.0).
+ * A hint beside the question, never an answer to it.
+ */
+export function suggestHighRiskSurgery(procedures: readonly { code?: unknown; group?: unknown; label?: unknown }[] | null | undefined): boolean {
+  return (procedures ?? []).some(item => {
+    const exact = openHighRiskPcs(typeof item?.code === "string" ? item.code.toUpperCase() : "")
+    if (exact !== null) return exact
+    const group = procedureGroupOf(item as Record<string, unknown>)
+    return group != null && HIGH_RISK_GROUPS.has(group)
+  })
+}
+
+const RCRI_HISTORY = [
+  { key: "rcriIschemicHeart", en: "Ischaemic heart disease", bg: "Исхемична болест на сърцето", coded: (tags: CodedTag[]) => suggestRcriIschemicHeart(tags) },
+  { key: "rcriCHF", en: "Congestive heart failure", bg: "Застойна сърдечна недостатъчност", coded: (tags: CodedTag[]) => suggestRcriCHF(tags) },
+  { key: "rcriCVD", en: "Cerebrovascular disease (TIA or stroke)", bg: "Мозъчно-съдова болест (прекаран ТИА или инсулт)", coded: (tags: CodedTag[]) => suggestRcriCVD(tags) },
+  { key: "rcriInsulinDM", en: "Insulin-dependent diabetes mellitus", bg: "Инсулинозависим захарен диабет", coded: (tags: CodedTag[]) => suggestRcriInsulinDM(tags, []) },
+  { key: "rcriCreatinine", en: "Creatinine > 177 µmol/L", bg: "Креатинин > 177 µmol/L", coded: () => false },
+] as const
+
+/**
+ * Illnesses answered "Yes" only for the RCRI (10.18.0), for the history on the summary and the printed record: a
+ * patient with ischaemic heart disease read as having none unless it was also entered as a comorbidity. One already
+ * listed there is not repeated.
+ */
+export function rcriHistory(preop: Record<string, unknown> | null | undefined, comorbidities: readonly CodedTag[] | null | undefined, locale: string | null | undefined): string[] {
+  if (!preop) return []
+  return RCRI_HISTORY.filter(item => preop[item.key] === true && !item.coded([...(comorbidities ?? [])])).map(item => locale === "bg" ? item.bg : item.en)
 }
 
 export function suggestStopBangBP(comorbidities: CodedTag[], medications: CodedMed[]): boolean {

@@ -261,6 +261,7 @@ function canonicalRouteMode(mode: RouteMode): RouteMode {
       : undefined,
     prepStrength: mode.prepStrength ? { ...mode.prepStrength } : undefined,
     doseLimit: mode.doseLimit ? { ...mode.doseLimit } : undefined,
+    ...(mode.maxCalc ? { maxCalc: { ...mode.maxCalc } } : {}),
   }
 }
 

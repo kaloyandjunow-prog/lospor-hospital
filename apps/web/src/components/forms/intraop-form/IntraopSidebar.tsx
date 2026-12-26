@@ -45,7 +45,7 @@ export function IntraopSidebar({ t, locale, stages, preop, isPediatric, startTim
         { label: t("intraop.startTime"), value: startTime || "—" },
         { label: t("intraop.endTime"), value: endTime || "—" },
         { label: t("intraop.sidebar.duration"), value: durationMinutes == null ? "—" : `${Math.floor(durationMinutes / 60)} h ${durationMinutes % 60} min` },
-        { label: t("intraop.sidebar.technique"), value: techniques.length ? techniques.slice(0, 2).map(value => techniqueDisplayLabel(value, techniqueTree)).join(", ") : "—" },
+        { label: t("intraop.sidebar.technique"), value: techniques.length ? techniques.slice(0, 2).map(value => techniqueDisplayLabel(value, techniqueTree, locale)).join(", ") : "—" },
         ...(preop?.asaScore ? [{ label: "ASA", value: preop.asaScore }] : []),
       ]}
       // The footer below already carries Continue; the panel stays clear of it.

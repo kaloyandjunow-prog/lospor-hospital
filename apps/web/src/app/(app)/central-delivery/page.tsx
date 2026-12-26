@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ChevronLeft, ChevronRight, Send } from "lucide-react"
 import { getLocale, getTranslations } from "next-intl/server"
 import { CentralCaseExportControl } from "@/components/CentralCaseExportControl"
-import { apiServerFetch, getLiveSession } from "@/lib/live-session"
+import { apiServerFetch, getLiveSessionResult } from "@/lib/live-session"
 import { parseCentralDeliveryCaseList } from "@/lib/central-case-export-control"
 
 function pageNumber(raw: string | undefined): number {
@@ -20,8 +20,8 @@ export default async function CentralDeliveryPage({
 }: {
   searchParams?: Promise<{ page?: string }>
 }) {
-  const [session, params, t, locale] = await Promise.all([
-    getLiveSession(),
+  const [{ session }, params, t, locale] = await Promise.all([
+    getLiveSessionResult(),
     searchParams,
     getTranslations("centralDeliveryList"),
     getLocale(),

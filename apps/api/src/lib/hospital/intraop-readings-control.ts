@@ -20,7 +20,7 @@ import {
   type VitalHistogram,
   type VitalStatsTable,
 } from "@lospor/core/vital-questions"
-import { readIntraopAutomation, tallyTable, vitalStats, vitalStatsHistory } from "@/lib/intraop-automation"
+import { readIntraopAutomation, tallyTable, untallyVanishedCases, vitalStats, vitalStatsHistory } from "@/lib/intraop-automation"
 
 /** Months of history the "how the limits moved" chart draws. */
 export const READINGS_HISTORY_MONTHS = 24
@@ -92,6 +92,8 @@ function limitsHistory(months: Array<{ month: string; stats: VitalStatsTable }>)
 export async function intraopReadingsControlView(db: PrismaClient, now = Date.now()) {
   const config = await readIntraopAutomation(db)
 
+  // Cases that no longer exist leave the figures, those of a removed institution too (it is not in the list below).
+  await untallyVanishedCases(db).catch(() => 0)
   // Bring the tally up to date for every institution first (the first read after an update counts the existing cases).
   const institutions = await db.institution.findMany({ select: { id: true } }).catch(() => [] as Array<{ id: string }>)
   for (const institution of institutions) await vitalStats(db, { institutionId: institution.id }, now).catch(() => null)

@@ -23,12 +23,12 @@ import {
   type FastingCategory,
   type FastingPolicy,
 } from "@lospor/core/fasting"
+import { useClinicalModeSwitch } from "@/lib/use-clinical-mode-switch"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
 import { HoursWheelField } from "@/components/HoursWheelField"
 import { Field } from "@/components/ui"
 import { SegmentedSelect } from "@/components/preop/PreopFormWidgets"
 import { PEDIATRIC_PREOP_LABELS } from "@/components/preop/pediatric-preop-labels"
-import { applyClinicalModeSwitch } from "@/lib/clinical-mode-switch"
 import type { PediatricModeCapability } from "@/lib/deployment-capabilities"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
@@ -92,11 +92,7 @@ export function PediatricModeAgeFields({
       ? validateClinicalModeAge("PEDIATRIC", { value: ageValue, unit: ageUnit })
       : { valid: true as const }
 
-  function selectMode(next: ClinicalMode) {
-    if (next === "PEDIATRIC" && !pediatricModeEnabled) return
-    if (pediatricRecordLocked) return
-    applyClinicalModeSwitch(next, { ageYears, ageValue, ageUnit }, setValue as never)
-  }
+  const selectMode = useClinicalModeSwitch({ control, setValue, mode, ageValue, ageUnit, ageYears, pediatricModeEnabled, pediatricRecordLocked })
 
   function updateAge(value: number | null | undefined, unit = ageUnit) {
     setValue("ageValue", value ?? null, { shouldDirty: true })

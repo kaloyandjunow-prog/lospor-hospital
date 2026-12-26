@@ -55,8 +55,8 @@ export function VitalsTable({ model, labels, columns, bp, hr }: { model: RecordT
           </thead>
           <tbody>
             {group.map(v => (
-              <tr key={v.col} className={`border-b border-slate-100 tabular-nums ${typeof v.systolic === "number" && v.systolic < 90 ? "text-red-700 font-semibold" : "text-slate-800"}`}>
-                <td className="py-px pr-2">{model.time(v.col)}</td>
+              <tr key={v.col} data-copied={v.autoFilled || undefined} className={`border-b border-slate-100 tabular-nums ${typeof v.systolic === "number" && v.systolic < 90 ? "text-red-700 font-semibold" : "text-slate-800"}`}>
+                <td className="py-px pr-2">{model.time(v.col)}{v.autoFilled ? "*" : ""}</td>
                 <td className="pr-2">{v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : "—"}</td>
                 <td className="pr-2">{v.heartRate ?? "—"}</td><td className="pr-2">{v.spO2 ?? "—"}</td><td className="pr-2">{v.etco2 ?? "—"}</td><td>{v.temp != null ? Math.round(v.temp * 10) / 10 : "—"}</td>
               </tr>

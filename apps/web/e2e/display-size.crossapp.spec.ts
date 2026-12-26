@@ -1,7 +1,7 @@
 import path from "path"
 import { test, expect } from "@playwright/test"
 import { contextFor, JSON_HEADERS } from "./roles"
-import { E2E_MEMBER_A_EMAIL, E2E_PASSWORD } from "./credentials"
+import { E2E_MEMBER_A_USERNAME, E2E_PASSWORD } from "./credentials"
 import { PWA_BASE } from "./pwa"
 
 // The phone's display size (10.0.0): at 130% the app is laid out for a
@@ -26,7 +26,7 @@ test("at 130% the phone app reflows to fit, intraop and postop included", async 
   try {
     const session = await phone.request.post("/v1/auth/session", {
       headers: { "Content-Type": "application/json", Origin: PWA_BASE, "X-LOSPOR-Client": "pwa", "X-LOSPOR-Client-Version": "9.3.0-e2e" },
-      data: { email: E2E_MEMBER_A_EMAIL, password: E2E_PASSWORD, locale: "en", deviceLabel: "Playwright phone" },
+      data: { username: E2E_MEMBER_A_USERNAME, password: E2E_PASSWORD },
     })
     expect(session.status(), await session.text()).toBe(200)
     // The text size follows the account (10.13.0): set there, as Settings does, and put back after.

@@ -9,6 +9,7 @@ import {
   type CaseActivity,
   type CaseActivityAnswer,
   type CaseActivitySection,
+  caseActivityChanged,
 } from "@lospor/core/case-activity"
 import { getDeviceId } from "@/hooks/useCaseLock"
 
@@ -106,8 +107,10 @@ function start(caseId: string): Store {
       // The first answer glows nothing (what was there on opening is not news), but this screen may have read the
       // case a moment before another person's change: the chart and the forms read again for those.
       const heard = previous ? fresh : caseActivityFresh({ ...answer, latestAt: new Date(startedAt - MISSED_AT_OPEN_MS).toISOString() }, answer)
-      if (Object.keys(heard.entries).length > 0) for (const listener of freshEntryListeners) listener(caseId)
-      const parts = new Set(Object.keys(heard.fields).map(key => key.slice(0, key.indexOf("."))))
+      // The reader's own changes from another device do not glow, but they are read all the same (10.18.0).
+      const changed = caseActivityChanged(previous, answer)
+      if (changed.entries || Object.keys(heard.entries).length > 0) for (const listener of freshEntryListeners) listener(caseId)
+      const parts = new Set([...changed.parts, ...Object.keys(heard.fields).map(key => key.slice(0, key.indexOf(".")))])
       for (const part of ["preop", "postop"] as const) if (parts.has(part)) for (const listener of freshFieldListeners) listener(caseId, part)
       if (Object.keys(fresh.entries).length + Object.keys(fresh.sections).length + Object.keys(fresh.fields).length === 0) return
       const timer = setTimeout(() => {
@@ -268,13 +271,13 @@ export function reportCaseSection(caseId: string, section: CaseActivitySection |
   store.report()
 }
 
-/** Hears of another person's changed preop or postop field the moment the editing cues see it; returns the unsubscribe. */
+/** Hears of a changed preop or postop field the moment the editing cues see it; returns the unsubscribe. */
 export function onCaseActivityFreshFields(listener: (caseId: string, part: "preop" | "postop") => void): () => void {
   freshFieldListeners.add(listener)
   return () => { freshFieldListeners.delete(listener) }
 }
 
-/** Hears of another person's new or changed chart entry the moment the editing cues see it; returns the unsubscribe. */
+/** Hears of a new, changed or deleted chart entry, whoever made it, the moment the editing cues see it; returns the unsubscribe. */
 export function onCaseActivityFreshEntries(listener: (caseId: string) => void): () => void {
   freshEntryListeners.add(listener)
   return () => { freshEntryListeners.delete(listener) }

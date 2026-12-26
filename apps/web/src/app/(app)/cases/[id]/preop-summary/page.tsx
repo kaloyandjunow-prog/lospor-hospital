@@ -1,4 +1,5 @@
-import { apiServerFetch, apiServerJson, getLiveSession } from "@/lib/live-session"
+import { apiServerFetch, apiServerJson, getLiveSessionResult } from "@/lib/live-session"
+import { ServerUnreachable } from "@/components/ServerUnreachable"
 import { OPERATING_THEATRES_OFF, parseOperatingTheatreConfig, type CaseTheatreView } from "@lospor/core/operating-theatres"
 import { notFound, redirect } from "next/navigation"
 import { getLocale } from "next-intl/server"
@@ -14,7 +15,8 @@ import { PreopSummaryView } from "@/components/preop-summary/PreopSummaryView"
  */
 export default async function PreopSummaryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const session = await getLiveSession()
+  const { session, unavailable } = await getLiveSessionResult()
+  if (unavailable) return <ServerUnreachable />
   if (!session?.user?.id) redirect(loginUrlForCallback(`/cases/${encodeURIComponent(id)}/preop-summary`))
 
   // The case read only for what the reader may do (the case menu); the summary works without it.

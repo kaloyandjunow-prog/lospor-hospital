@@ -35,6 +35,8 @@ export type ConflictInfo = {
   section: CaseSection
   localPayload: Record<string, unknown>
   serverRevision: SectionRevision
+  /** The revision the queued edit was made on (10.18.0). */
+  baseRevision?: SectionRevision
 }
 
 /** Something the server refused for good; kept in view until dismissed (9.13.0). */
@@ -540,6 +542,14 @@ export function createAutosaveManager(deps: AutosaveManagerDeps) {
     hydrateSection,
     setRevision,
     getRevision: revisionFor,
+    /** The section as the server last confirmed it to this screen, if that is the copy `revision` names (10.18.0). */
+    confirmedAt(caseId: string, section: CaseSection, revision: SectionRevision | undefined): Record<string, unknown> | null {
+      return revision != null && revisionFor(caseId, section) === revision ? snapshots.get(caseId, section) : null
+    },
+    /** Record some fields as the server now holds them, the rest of the known copy left alone (10.18.0). */
+    confirmFields(caseId: string, section: CaseSection, fields: Record<string, unknown>): void {
+      if (snapshots.get(caseId, section)) snapshots.merge(caseId, section, fields)
+    },
     getState: (caseId: string) => states.get(caseId) ?? EMPTY_STATE(caseId),
     subscribe(listener: (state: AutosaveManagerState) => void) {
       listeners.add(listener)

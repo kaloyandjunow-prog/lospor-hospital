@@ -1,5 +1,70 @@
 # Changelog - LOSPOR Hospital
 
+## [1.26.0] - 2026-12-26
+
+Vendors Core, API, Web and PWA 10.18.0; Browser stays 0.11.5. **No migration.**
+
+**After the update, the new paediatric rules (edition 6) are the default by themselves**, on a new installation too.
+Nothing has to be switched on. A hospital or a person who chose another rule set keeps it, and can move to edition 6 when
+they decide to.
+
+### Added
+
+- **Fentanyl for infants.** 1 mcg/kg is suggested from birth, on a slider from 1 mcg to 3 mcg/kg. Before, a child under 1
+  year had no suggested dose and no range. A child's fluids start at a volume for the weight.
+- **A dose typed by hand is recorded as typed, with a warning when it is outside the range.** This holds for every drug,
+  on the phone and on the web, from the keypad, a keyboard or the quick search. Only numbers are taken, a refused entry
+  says why, and a missing unit is asked for instead of assumed to be mg.
+- **Every diagnosis has a Bulgarian name, and search knows everyday Bulgarian**: thousands of words and abbreviations for
+  diagnoses, operations, drugs and allergies.
+- **New warnings**: a spinal or epidural in a patient on an anticoagulant or antiplatelet, methylergometrine with
+  hypertension or pre-eclampsia, heparins in the allergy check, and a pressure from 180/110 up. None of them blocks
+  anything.
+- **Any allergy can be recorded**, not only a medicine.
+- **Tube depth**, with a suggested value. The suggested tube size is recorded with one tap.
+- **On the phone, a strip over the timeline shows the allergies, age, weight and ASA**, and 120/70 in the quick search
+  records a blood pressure.
+
+### Changed
+
+- **When the server does not answer, the apps wait and go on by themselves** instead of asking for a sign-in.
+- **Copied vital signs are marked and follow the reading they came from.** Copying stops 30 minutes after the last
+  measured reading and during an arrest.
+- **An adult's oral tube depth is suggested as height / 10 + 4 cm**, for both sexes.
+- **Mallampati is not required under 5 years.** A spinal, a block or infiltration alone no longer asks for an airway
+  device.
+- **Quality indicators hide a figure of one to four cases**, also when it is out of many, so some figures shown until now
+  will read as too few to show. "No complications" written as text is no longer counted as a complication.
+- **A hospital's statistics never make a heart-rate limit stricter than the fixed one**, and Status counts heart-rate
+  questions the way the apps ask them.
+- Typing vital signs on the phone no longer jumps to the next field by itself.
+- On the web, one end-case window shows what still runs and what is missing. A case with something running cannot be
+  ended there.
+
+### Fixed
+
+- **A vital sign corrected on the phone reaches the server.** Until now the correction stayed on that phone.
+- **A database outage no longer signs people out**, even in the middle of a case.
+- **Changes waiting to be saved are no longer lost** when the preoperative page on the web refreshes or is left, or when
+  the postoperative page on the phone is left.
+- **Going on to the chart no longer wipes the planned operation.**
+- **Resume puts a reviewed case back in theatre**, and the review countdown cannot close a running case.
+- **A conflict between two people asks only about the fields both of them changed.**
+- End case, Resume and entries made on another device appear on both apps.
+- Cases that no longer exist leave the vital-sign statistics and their case count.
+- The year is not written twice in the hospital number, and search results show the number.
+- The case header no longer says that the record number and national ID are never stored. The appliance keeps them,
+  encrypted.
+- Operations, stages and labels that still appeared in English are in Bulgarian.
+
+### Security
+
+- **CVE-2026-116587 (go-jose) is fixed in the web server image.** It was accepted until now for lack of a fix. Caddy
+  stays 2.11.9, built with smallstep/certificates 0.31.0, which no longer uses the affected library.
+- Two findings in the database image still have no fix from Debian and stay accepted, checked again on 2026-12-26:
+  CVE-2026-91094 (dpkg, used only while the image is built) and CVE-2026-146838 (glibc, a character set the appliance
+  does not use).
+
 ## [1.25.1] - 2026-12-24
 
 Vendors Core, API, Web and PWA 10.17.2 and Browser 0.11.5. **No migration.**

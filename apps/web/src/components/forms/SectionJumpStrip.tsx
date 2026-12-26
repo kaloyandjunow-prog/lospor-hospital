@@ -1,31 +1,86 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useLocale } from "next-intl"
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { OverflowCueScroll } from "@/components/ui/OverflowCueScroll"
 
 export type JumpSection = { id: string; label: string; missing?: boolean }
 
-/** The section nearest the top of the screen, for the highlight. */
-export function useActiveJumpSection(ids: string[], prefix: string): string | null {
+/** Under the page header, where there is no strip to clear. */
+const HEADER_CLEARANCE = 96
+/** Air between the strip and the heading below it. */
+const HEADING_GAP = 12
+
+/** How much of the window's top is covered once the strip is stuck there. */
+function coveredTop(strip: HTMLElement | null): number {
+  if (!strip || strip.offsetHeight === 0) return HEADER_CLEARANCE
+  return (parseFloat(getComputedStyle(strip).top) || 0) + strip.offsetHeight + HEADING_GAP
+}
+
+/**
+ * The section being read, for the highlight, and the jump to one. Read is the last section that has reached the
+ * strip's lower edge, whatever the window's height. A section jumped to stays lit until the page is moved by hand:
+ * near the page's end it cannot come up to the strip.
+ */
+export function useActiveJumpSection(ids: string[], prefix: string, stripRef?: RefObject<HTMLElement | null>) {
   const [active, setActive] = useState<string | null>(ids[0] ?? null)
+  const chosen = useRef<string | null>(null)
   const key = ids.join("|")
   useEffect(() => {
-    const elements = key.split("|").map(id => document.getElementById(`${prefix}${id}`)).filter((item): item is HTMLElement => !!item)
-    if (elements.length === 0 || typeof IntersectionObserver === "undefined") return
-    const visible = new Set<string>()
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        const id = entry.target.id.slice(prefix.length)
-        if (entry.isIntersecting) visible.add(id)
-        else visible.delete(id)
+    let frame = 0
+    const read = () => {
+      frame = 0
+      const covered = coveredTop(stripRef?.current ?? null)
+      let current: string | null = null
+      let currentTop = -Infinity
+      let first: string | null = null
+      for (const id of key.split("|")) {
+        const section = document.getElementById(`${prefix}${id}`)
+        // A section behind another tab has no place on the page.
+        if (!section || section.getClientRects().length === 0) continue
+        const margin = `${covered}px`
+        if (stripRef && section.style.scrollMarginTop !== margin) section.style.scrollMarginTop = margin
+        first ??= id
+        const top = section.getBoundingClientRect().top
+        if (top <= covered + HEADING_GAP && top > currentTop) { current = id; currentTop = top }
       }
-      const first = key.split("|").find(id => visible.has(id))
-      if (first) setActive(first)
-    }, { rootMargin: "-10% 0px -70% 0px" })
-    elements.forEach(item => observer.observe(item))
-    return () => observer.disconnect()
-  }, [key, prefix])
-  return active
+      const next = chosen.current ?? current ?? first
+      if (next) setActive(next)
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(read) }
+    const byHand = () => { chosen.current = null }
+    schedule()
+    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("resize", schedule)
+    const moves = ["wheel", "touchmove", "pointerdown", "keydown"] as const
+    moves.forEach(name => window.addEventListener(name, byHand, { passive: true, capture: true }))
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule)
+    observer?.observe(document.body)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("resize", schedule)
+      moves.forEach(name => window.removeEventListener(name, byHand, { capture: true }))
+      observer?.disconnect()
+    }
+  }, [key, prefix, stripRef])
+  const jump = useCallback((id: string) => {
+    const section = document.getElementById(`${prefix}${id}`)
+    if (!section) return
+    chosen.current = id
+    setActive(id)
+    if (stripRef) section.style.scrollMarginTop = `${coveredTop(stripRef.current)}px`
+    section.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [prefix, stripRef])
+  return { active, jump }
+}
+
+/** Brings the lit chip to the middle of its row, as far as the row can move. */
+function centreChip(chip: HTMLElement | null | undefined) {
+  const rail = chip?.parentElement
+  if (!chip || !rail || rail.scrollWidth <= rail.clientWidth) return
+  const chipBox = chip.getBoundingClientRect(), railBox = rail.getBoundingClientRect()
+  rail.scrollTo({ left: rail.scrollLeft + chipBox.left - railBox.left - (railBox.width - chipBox.width) / 2, behavior: "smooth" })
 }
 
 /**
@@ -41,11 +96,13 @@ export function SectionJumpStrip({ sections, anchorPrefix, testId, className = "
   /** Shown under the links: the allergy warning, where there is one. */
   children?: React.ReactNode
 }) {
-  const active = useActiveJumpSection(sections.map(section => section.id), anchorPrefix)
-  const jump = (id: string) => document.getElementById(`${anchorPrefix}${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+  const bg = useLocale().startsWith("bg")
+  const stripRef = useRef<HTMLDivElement>(null)
+  const { active, jump } = useActiveJumpSection(sections.map(section => section.id), anchorPrefix, stripRef)
+  useEffect(() => { centreChip(stripRef.current?.querySelector<HTMLElement>("[aria-current=true]")) }, [active])
   return (
-    <div className={`sticky top-20 z-[35] -mx-1 space-y-1.5 border-b border-slate-200 bg-white/95 px-1 py-1.5 backdrop-blur dark:border-[#2a2a2a] dark:bg-[#111]/95 ${className}`} data-testid={testId}>
-      <OverflowCueScroll horizontal className="min-w-0" contentClassName="flex gap-1" testId={testId ? `${testId}-rail` : undefined} startLabel="Scroll sections left" endLabel="Scroll sections right">
+    <div ref={stripRef} className={`sticky top-20 z-[35] -mx-1 space-y-1.5 border-b border-slate-200 bg-white/95 px-1 py-1.5 backdrop-blur dark:border-[#2a2a2a] dark:bg-[#111]/95 ${className}`} data-testid={testId}>
+      <OverflowCueScroll horizontal className="min-w-0" contentClassName="flex gap-1" testId={testId ? `${testId}-rail` : undefined} startLabel={bg ? "Разделите наляво" : "Scroll sections left"} endLabel={bg ? "Разделите надясно" : "Scroll sections right"}>
         {sections.map(section => (
           <button
             key={section.id}

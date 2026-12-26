@@ -1,5 +1,6 @@
 "use client"
 
+import { techniqueName } from "@lospor/core/technique-name"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { Loader2 } from "lucide-react"
@@ -107,7 +108,7 @@ export function IndicatorsScreen() {
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               <Panel title={t("byMode")}><TallyList rows={report.activity.byMode} label={key => displayClinicalCode("clinicalMode", key, locale, { label: key })} /></Panel>
-              <Panel title={t("byTechnique")}><TallyList rows={report.activity.byTechnique} label={key => displayClinicalCode("option:TECHNIQUE", key, locale, { label: key })} /></Panel>
+              <Panel title={t("byTechnique")}><TallyList rows={report.activity.byTechnique} label={key => techniqueName(key, locale)} /></Panel>
               <Panel title={t("byTheatre")}>
                 <ul className="space-y-1 text-sm">
                   {report.activity.byTheatre.map(row => (

@@ -384,3 +384,15 @@ describe("an unavailable governed baseline fails closed", () => {
     expect(result.adultRuleFor("Propofol")).toBeUndefined()
   })
 })
+
+describe("the range a typed dose is compared with", () => {
+  const fentanyl = adultRule({ itemKey: "Fentanyl", labelEn: "Fentanyl", profile: doseProfile({ unit: "mcg", defaultRoute: "IV", routeModes: { IV: { mode: "dose", min: 0, max: 500, step: 5, quickValues: [], unit: "mcg", weightBasis: "none" } } }) })
+  const options = [{ label: "Fentanyl", value: "Fentanyl", atcCode: null }] as unknown as DoseSurfaceInputs["drugOptions"]
+
+  it("is the drug's own for the route, and none for an unknown drug, a child with no rule or guidance off", () => {
+    expect(surfaces({ adultDoseProfiles: [fentanyl], drugOptions: options }).doseRangeFor("Fentanyl", "IV")).toEqual({ min: 0, max: 500, unit: "mcg" })
+    expect(surfaces().doseRangeFor("Unknown", "IV")).toBeNull()
+    expect(surfaces({ isPediatric: true, adultDoseProfiles: [fentanyl], drugOptions: options }).doseRangeFor("Fentanyl", "IV")).toBeNull()
+    expect(surfaces({ guidanceEnabled: false, adultDoseProfiles: [fentanyl], drugOptions: options }).doseRangeFor("Fentanyl", "IV")).toBeNull()
+  })
+})

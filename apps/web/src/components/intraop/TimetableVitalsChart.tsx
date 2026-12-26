@@ -81,7 +81,7 @@ export const DivChart = memo(function DivChart({ vitals, colStart, rowColCount, 
     toPlotValue: (v: number) => number = v => v,
   ) {
     const pts = vitals.slice(colStart, colStart + rowColCount).flatMap((row, localIdx) =>
-      row[key] != null ? [{ localIdx, x: dotX(localIdx), y: dotY(toPlotValue(row[key]!)), val: row[key]! }] : []
+      row[key] != null ? [{ localIdx, x: dotX(localIdx), y: dotY(toPlotValue(row[key]!)), val: row[key]!, copied: !!row.autoFilled }] : []
     )
     return (
       <>
@@ -113,7 +113,9 @@ export const DivChart = memo(function DivChart({ vitals, colStart, rowColCount, 
           <div key={`d${p.localIdx}`}
             title={String(p.val)}
             className="absolute rounded-full cursor-default z-10"
-            style={{ left: LABEL_W + p.x - 3, top: p.y - 3, width: 6, height: 6, backgroundColor: color, opacity }}
+            // A copied reading is a hollow dot (10.18.0).
+            data-copied={p.copied || undefined}
+            style={{ left: LABEL_W + p.x - 3, top: p.y - 3, width: 6, height: 6, backgroundColor: p.copied ? "transparent" : color, border: p.copied ? `1px solid ${color}` : undefined, opacity }}
           />
         ))}
       </>

@@ -10,6 +10,7 @@ import {
   parseIndicatorConfig,
   summarizeCaseIndicators,
   SUPPRESS_BELOW,
+  isRealComplication,
   type CaseIndicatorInput,
   type IndicatorRow,
 } from "./index"
@@ -146,6 +147,28 @@ describe("the ward figures (10.0.0)", () => {
     expect(report.time.duration.median).toBeNull()
     expect(report.activity.byMode).toEqual([{ key: "ADULT", count: null }])
     expect(SUPPRESS_BELOW).toBe(5)
+  })
+
+  it("hides one to four cases out of many too (10.18.0)", () => {
+    const rows = (affected: number) => Array.from({ length: 16 }, (_, index) => row(index, { ponv: index < affected, complications: index < affected ? ["Hypotension"] : [] }))
+    const report = (affected: number) => aggregateIndicators(rows(affected), { config: DEFAULT_INDICATOR_CONFIG, viewerId: "me", names: {} })
+    expect(report(1).recovery.ponv).toEqual({ count: null, of: 16, share: null })
+    expect(report(1).intraopEvents.complicationsPer100).toBeNull()
+    expect(report(5).recovery.ponv).toEqual({ count: 5, of: 16, share: 0.313 })
+    expect(report(5).intraopEvents.complicationsPer100).toBe(31.3)
+    expect(report(0).recovery.ponv).toEqual({ count: 0, of: 16, share: 0 })
+  })
+
+  it("does not count \"no complications\" as one (10.18.0)", () => {
+    for (const text of ["Няма", "без усложнения", "Без усложнения.", "Без интраоперативни усложнения", "няма усложнения по време на анестезията", "гладко протичане", "Uncomplicated course", "none", "No complications", "No airway, respiratory or cardiac events", "Stable haemodynamics", "стабилна хемодинамика", "-"]) expect(isRealComplication(text), text).toBe(false)
+    for (const text of ["Hypotension", "Хипотенсия", "Без пулс", "няма пулс", "No pulse", "без усложнения до 10:30, после бронхоспазъм", "no complications until extubation, then laryngospasm", "Нестабилна хемодинамика", "Unstable haemodynamics", "Невъзможна интубация"]) expect(isRealComplication(text), text).toBe(true)
+    expect(summarizeCaseIndicators(input({ complications: ["без усложнения"] }), DEFAULT_INDICATOR_CONFIG).complications).toEqual([])
+    expect(summarizeCaseIndicators(input({ complications: ["Hypotension", "няма"] }), DEFAULT_INDICATOR_CONFIG).complications).toEqual(["Hypotension"])
+  })
+
+  it("counts a saturation below the threshold as a desaturation", () => {
+    const summary = summarizeCaseIndicators(input({ timetable: { ...empty, vitals: vitals({ 0: { spO2: 99 }, 3: { spO2: 84 }, 4: { spO2: 98 } }) } }), DEFAULT_INDICATOR_CONFIG)
+    expect(summary.desaturationMin).toBe(5)
   })
 
   it("names the viewer and letters colleagues unless names are switched on", () => {

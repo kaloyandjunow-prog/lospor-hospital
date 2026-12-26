@@ -10,6 +10,7 @@ import {
   findLabeledValuePath,
   formatTechniquePath,
 } from "@lospor/core/catalog"
+import { techniqueName } from "@lospor/core/technique-name"
 import {
   isGeneralAnesthesiaCase,
   techniqueFamily,
@@ -51,11 +52,10 @@ function techniqueColor(v: string): string {
   return FAMILY_CLASS[techniqueFamily(v)]
 }
 
-// Category-aware label: e.g. "General Inhalational", "Regional Femoral nerve",
-// "Regional Neuraxial Epidural Lumbar". Takes the tree explicitly — callers
-// get it from useOptionLibrary("TECHNIQUE") + buildTree, not module state.
-export function techniqueDisplayLabel(v: string, tree: TechniqueNode[]): string {
-  return formatTechniquePath(v, findLabeledValuePath(v, tree))
+// The technique as the record names it: "Спинална анестезия: еднократна, лумбална" (10.18.0). The tree names what
+// the catalogue does not know (a hospital's own technique).
+export function techniqueDisplayLabel(v: string, tree: TechniqueNode[], locale: string): string {
+  return techniqueName(v, locale, { fallback: code => formatTechniquePath(code, findLabeledValuePath(code, tree)) })
 }
 
 // ── Inline tree picker ────────────────────────────────────────────────────────
@@ -159,8 +159,8 @@ export function TechniqueTree({ value = [], onChange }: {
         {value.map(v => (
           <div key={v}
             className={`inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-full border ${techniqueColor(v)}`}>
-            <span className="text-xs leading-tight">{techniqueDisplayLabel(v, tree)}</span>
-            <button type="button" aria-label={t("intraop.techniquePicker.remove", { name: techniqueDisplayLabel(v, tree) })} onClick={() => remove(v)}
+            <span className="text-xs leading-tight">{techniqueDisplayLabel(v, tree, locale)}</span>
+            <button type="button" aria-label={t("intraop.techniquePicker.remove", { name: techniqueDisplayLabel(v, tree, locale) })} onClick={() => remove(v)}
               className="opacity-70 hover:opacity-100 transition-opacity">
               <X className="h-3 w-3" />
             </button>

@@ -3,7 +3,7 @@ import type { RecordTimetable } from "@lospor/core/record-timetable"
 
 /**
  * The record's timetable as one SVG. Core lays the chart out (`layoutRecordChart`, shared with the phone);
- * this only draws the instructions. Light paper in every theme.
+ * this only draws the instructions. Its words and grid take the sheet's own colours: light on paper, dark on a dark screen.
  */
 function Item({ item }: { item: SceneItem }) {
   switch (item.t) {
@@ -18,10 +18,10 @@ function Item({ item }: { item: SceneItem }) {
   }
 }
 
-export function RecordChart({ model, ...options }: { model: RecordTimetable } & ChartLayoutOptions) {
-  const scene = layoutRecordChart(model, options)
+export function RecordChart({ model, locale, ...options }: { model: RecordTimetable; locale: string } & ChartLayoutOptions) {
+  const scene = layoutRecordChart(model, { ink: "var(--rec-ink)", faint: "var(--rec-faint)", flagInk: "var(--rec-flag)", doseInk: "var(--rec-dose)", ...options })
   return (
-    <svg viewBox={`0 0 ${scene.width} ${scene.height}`} width="100%" role="img" aria-label="Vitals, drugs, infusions and fluids on the time axis"
+    <svg viewBox={`0 0 ${scene.width} ${scene.height}`} width="100%" role="img" aria-label={locale === "bg" ? "Показатели, медикаменти, инфузии и течности по времевата ос" : "Vitals, drugs, infusions and fluids on the time axis"}
       style={{ display: "block", font: `${options.fontSize ?? 9.5}px system-ui, sans-serif` }} data-testid="record-chart">
       {scene.items.map((item, index) => <Item key={index} item={item} />)}
     </svg>

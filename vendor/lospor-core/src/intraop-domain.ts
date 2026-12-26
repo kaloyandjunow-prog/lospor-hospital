@@ -167,6 +167,8 @@ export type AirwayDeviceCompletenessInput = {
   dltSide?: string | null
   dltSize?: string | number | null
   endobronchialSize?: string | number | null
+  /** How deep an oral or nasal tube sits, in cm (10.18.0). Optional: a tube without it is complete. */
+  tubeDepthCm?: string | number | null
 }
 
 function filled(value: unknown): boolean {
@@ -218,17 +220,18 @@ export function airwayDeviceSummary(
 ): string | null {
   const name = words.device(device)
   const cuffing = (cuffed: boolean) => words.attribute(cuffed ? "cuffed" : "uncuffed")
+  const depth = present(input.tubeDepthCm) ? `, ${input.tubeDepthCm} cm` : ""
 
   switch (device) {
     case "LMA":
       return present(input.lmaSize) ? `${name} ${input.lmaSize}` : null
     case "ORAL_ETT":
       return present(input.oralTubeSize) && input.oralCuffed != null
-        ? `${name} ${input.oralTubeSize} ${cuffing(input.oralCuffed)}`
+        ? `${name} ${input.oralTubeSize} ${cuffing(input.oralCuffed)}${depth}`
         : null
     case "NASAL_ETT":
       return present(input.nasalTubeSize) && input.nasalCuffed != null
-        ? `${name} ${input.nasalTubeSize} ${cuffing(input.nasalCuffed)}`
+        ? `${name} ${input.nasalTubeSize} ${cuffing(input.nasalCuffed)}${depth}`
         : null
     case "DOUBLE_LUMEN_TUBE": {
       if (!present(input.dltType) && !present(input.dltSide) && !present(input.dltSize)) return null

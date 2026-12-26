@@ -66,6 +66,15 @@ describe("everything at once, with somewhere to go", () => {
     expect(result.warnings.map(item => item.kind)).toEqual(["missing_complication_documentation"])
   })
 
+  it("takes a complication on the timeline as documented (10.18.0)", () => {
+    const warnings = (log: object[]) => caseReadiness({
+      clinicalMode: "ADULT", preop: COMPLETE_PREOP, postop: COMPLETE_POSTOP,
+      intraop: { ...COMPLETE_INTRAOP, complications: "", keyEvents: { log } },
+    }).warnings.map(item => item.kind)
+    expect(warnings([{ id: "c", type: "complication", label: "Hypotension", ts: "2026-10-04T08:10:00Z" }])).not.toContain("missing_complication_documentation")
+    expect(warnings([{ id: "c", type: "clinical_event", label: "Incision", ts: "2026-10-04T08:10:00Z" }])).toContain("missing_complication_documentation")
+  })
+
   it("agrees with the finalization rules on whether a case may close", () => {
     const cases = [
       { clinicalMode: "ADULT" as const, preop: COMPLETE_PREOP, intraop: COMPLETE_INTRAOP, postop: COMPLETE_POSTOP },

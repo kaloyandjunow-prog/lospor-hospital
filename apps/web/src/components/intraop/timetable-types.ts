@@ -129,6 +129,8 @@ export type TtFP = {
   clinicalPresetScope?: "PLATFORM" | "INSTITUTION" | "USER"
   /** Started as a target-controlled infusion: the rate is the target (2026-10-18). */
   tci?: { model: TciModel; site: TciSite; opioids: boolean }
+  /** The amount typed in the menu's search was refused: said while the box is empty. */
+  notEntered?: string
   /** Opened from a suggestion (10.2.0): the entry it saves carries this tag. */
   suggestion?: string
   anchor: FConflictAnchor

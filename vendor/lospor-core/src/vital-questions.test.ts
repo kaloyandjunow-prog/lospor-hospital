@@ -167,8 +167,21 @@ describe("one reading", () => {
     expect(evaluateVitalReading({ systolic: 145, diastolic: 70 }, { ageDays: ADULT, limits, baseline, hypertensionPercent: 30 }).map(f => f.kind)).not.toContain("hypertension")
     // MAP on its own: 110 is 22% above 90.
     expect(evaluateVitalReading({ ibpMap: 110 }, { ageDays: ADULT, limits, baseline, hypertensionPercent: 20 }).map(f => f.kind)).toContain("hypertension")
-    // Without a baseline, even a very high reading does not ask: the statistics are switched off for hypertension.
-    expect(evaluateVitalReading({ systolic: 240, diastolic: 130 }, { ageDays: ADULT, limits }).map(f => f.kind)).not.toContain("hypertension")
+    // Without a baseline a raised reading does not ask: the statistics are switched off for hypertension.
+    expect(evaluateVitalReading({ systolic: 179, diastolic: 109 }, { ageDays: ADULT, limits }).map(f => f.kind)).not.toContain("hypertension")
+  })
+
+  it("always asks at 180 systolic or 110 diastolic, whatever the baseline (10.18.0)", () => {
+    const baseline = { sbp: 170, map: 125, source: "preop" as const }
+    const kinds = (reading: object, more: object = {}) => evaluateVitalReading(reading, { ageDays: ADULT, limits: null, ...more }).map(f => f.kind)
+    expect(kinds({ systolic: 180, diastolic: 90 }, { baseline, hypertensionPercent: 30 })).toEqual(["hypertension"])
+    expect(kinds({ systolic: 150, diastolic: 110 })).toEqual(["hypertension"])
+    expect(kinds({ systolic: 179, diastolic: 109 })).toEqual([])
+  })
+
+  it("never lets the statistics make a heart-rate limit stricter than the fixed one", () => {
+    const tight = evaluateVitalReading({ heartRate: 58 }, { ageDays: ADULT, limits })
+    expect(tight.flatMap(f => f.triggers).filter(t => t.sign === "hr" && t.rule !== "fixed")).toEqual([])
   })
 
   it("takes the baseline from the preop BP, else the first BP charted in theatre", () => {
@@ -185,8 +198,8 @@ describe("one reading", () => {
     expect(findings[0].triggers).toEqual([{ sign: "hr", value: 45, rule: "fixed", limit: 50 }])
   })
 
-  it("never asks about hypertension without statistics: there is no fixed rule", () => {
-    expect(evaluateVitalReading({ systolic: 230, diastolic: 120 }, { ageDays: ADULT, limits: null })).toEqual([])
+  it("without statistics asks about hypertension only when it is severe", () => {
+    expect(evaluateVitalReading({ systolic: 170, diastolic: 100 }, { ageDays: ADULT, limits: null })).toEqual([])
   })
 
   it("stops automatic logging only inside both limits", () => {

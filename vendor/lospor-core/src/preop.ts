@@ -29,6 +29,19 @@ export const ICD10_BODY_SYSTEMS = [
 export type BodySystem = (typeof ICD10_BODY_SYSTEMS)[number]
 export const ICD10_BODY_SYSTEM_ORDER: readonly BodySystem[] = ICD10_BODY_SYSTEMS
 
+const BODY_SYSTEM_LABELS_BG: Readonly<Partial<Record<BodySystem, string>>> = {
+  "Cardiovascular": "Сърдечно-съдова", "Respiratory": "Дихателна", "Neurological / Psychiatric": "Неврологична / Психиатрична",
+  "Endocrine / Metabolic": "Ендокринна / Метаболитна", "Gastrointestinal / Hepatic": "Гастроинтестинална / Хепатална",
+  "Renal / Urological": "Бъбречна / Урологична", "Haematological": "Хематологична", "Musculoskeletal": "Опорно-двигателна",
+  "Neoplasms": "Неоплазии", "Infectious diseases": "Инфекциозни болести", "Ophthalmological / ENT": "Офталмологична / УНГ",
+  "Obstetric": "Акушерска", "Congenital": "Вродени заболявания", "Other": "Друго",
+}
+
+/** The heading a group of comorbidities stands under, in the reader's language (10.18.0). */
+export function bodySystemLabel(system: BodySystem, locale: string): string {
+  return locale.toLowerCase().startsWith("bg") ? BODY_SYSTEM_LABELS_BG[system] ?? system : system
+}
+
 export function getIcd10BodySystem(code: string): BodySystem {
   if (!code) return "Other"
   const p1 = code.trim().charAt(0).toUpperCase()

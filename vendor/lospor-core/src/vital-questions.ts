@@ -91,7 +91,7 @@ export const FIXED_HEART_RATE: Readonly<Record<VitalBandKey, { tachycardiaAbove:
 /**
  * The fixed hypotension rule (AHA PALS 2020): systolic below 60 in newborns,
  * 70 in infants, 70 + 2 × age in years from 1 to 9 (the child's actual age),
- * 90 from 10 years; adults MAP below 65. There is no fixed hypertension rule.
+ * 90 from 10 years; adults MAP below 65.
  */
 export function fixedHypotension(ageDays: number | null | undefined): { sign: "sbp" | "map"; below: number } | null {
   const band = vitalBandFor(ageDays)
@@ -102,6 +102,12 @@ export function fixedHypotension(ageDays: number | null | undefined): { sign: "s
   const ageYears = Math.floor(ageDays / YEAR)
   return { sign: "sbp", below: ageYears <= 9 ? 70 + 2 * ageYears : 90 }
 }
+
+/**
+ * Severe pressure always asks, whatever the baseline (10.18.0): a first reading of 182/114 used to become the
+ * baseline itself and was never asked about. Reached at the value, not above it.
+ */
+export const SEVERE_HYPERTENSION: Readonly<{ sbp: number; dbp: number }> = Object.freeze({ sbp: 180, dbp: 110 })
 
 export const VITAL_COMPLICATION_KINDS = VITAL_QUESTION_KINDS
 export type VitalComplicationKind = VitalQuestionKind
@@ -269,7 +275,7 @@ export type VitalTrigger = {
   sign: VitalSignKey
   value: number
   rule: "fixed" | "statistics" | "baseline"
-  /** The limit crossed. */
+  /** The limit crossed; for severe hypertension, reached. */
   limit: number
   /** For the baseline rule: the patient's own value it was measured from. */
   reference?: number
@@ -293,7 +299,7 @@ export type VitalEvaluationContext = {
 }
 
 /**
- * Hypertension is judged against the patient's own baseline only (10.2.0).
+ * Hypertension is judged against the patient's own baseline (10.2.0), and always at SEVERE_HYPERTENSION.
  * The hospital-statistics rule for hypertension is kept but switched off: the
  * top of a hospital's readings says little about one patient's pressure.
  * Hypotension keeps its fixed age rule and the statistics, both on.
@@ -366,7 +372,11 @@ export function evaluateVitalReading(
       if (value == null) continue
       const fixed = low ? fixedLow(kind, sign) : fixedHigh(kind, sign)
       const statsAllowed = kind !== "hypertension" || HYPERTENSION_USES_STATISTICS
-      const statsLimit = statsAllowed && context.limits?.[sign]?.active ? (low ? context.limits[sign].low : context.limits[sign].high) : null
+      const ownLimit = statsAllowed && context.limits?.[sign]?.active ? (low ? context.limits[sign].low : context.limits[sign].high) : null
+      // A hospital's statistics never make a heart-rate limit stricter than the fixed one (10.18.0): where most
+      // patients run slow, a rate of 98 was asked about as tachycardia.
+      const statsLimit = sign === "hr" && ownLimit != null && fixed != null && (low ? ownLimit > fixed : ownLimit < fixed) ? null : ownLimit
+      const severe = kind === "hypertension" && (sign === "sbp" || sign === "dbp") ? SEVERE_HYPERTENSION[sign] : null
       const reference = kind === "hypertension" && (sign === "sbp" || sign === "map") ? context.baseline?.[sign] : undefined
       const baselineLimit = reference != null && context.hypertensionPercent != null
         ? hypertensionBaselineLimit(reference, context.hypertensionPercent)
@@ -375,9 +385,10 @@ export function evaluateVitalReading(
       if (fixed != null && (low ? value < fixed : value > fixed)) crossed.push({ sign, value, rule: "fixed", limit: fixed })
       if (statsLimit != null && (low ? value < statsLimit : value > statsLimit)) crossed.push({ sign, value, rule: "statistics", limit: statsLimit })
       if (baselineLimit != null && value > baselineLimit) crossed.push({ sign, value, rule: "baseline", limit: baselineLimit, reference })
+      if (severe != null && value >= severe) crossed.push({ sign, value, rule: "fixed", limit: severe })
       if (crossed.length === 0) continue
       triggers.push(...crossed)
-      const bounds = [fixed, statsLimit, baselineLimit].filter((limit): limit is number => limit != null)
+      const bounds = [fixed, statsLimit, baselineLimit, severe == null ? null : severe - 1].filter((limit): limit is number => limit != null)
       stopAt.push(low
         ? { sign, value: Math.max(...bounds), direction: "atLeast" }
         : { sign, value: Math.min(...bounds), direction: "atMost" })
@@ -639,6 +650,10 @@ export function vitalQuestionText(
     detail = bg
       ? `${name(sign)} ${statistical.value} е ${low ? "по-ниско" : "по-високо"} от ${pct ?? "—"}% от отчитанията тук${sdText} · ${bandLabel}`
       : `${name(sign)} ${statistical.value} is ${low ? "lower" : "higher"} than ${pct ?? "—"}% of readings here${sdText} · ${bandLabel}`
+  } else if (question.kind === "hypertension") {
+    detail = bg
+      ? `${name(lead.sign)} ${lead.value}: от ${lead.limit} ${SIGN_UNIT[lead.sign]} нагоре винаги се пита · ${bandLabel}`
+      : `${name(lead.sign)} ${lead.value}: always asked about from ${lead.limit} ${SIGN_UNIT[lead.sign]} up · ${bandLabel}`
   } else {
     detail = bg
       ? `${name(lead.sign)} ${lead.value} е ${low ? "под" : "над"} фиксираната граница от ${lead.limit} ${SIGN_UNIT[lead.sign]} · ${bandLabel}`

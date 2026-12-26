@@ -8,7 +8,7 @@ import CasePage from "./page"
 const hoisted = vi.hoisted(() => ({ apiServerFetch: vi.fn() }))
 
 vi.mock("@/lib/live-session", () => ({
-  getLiveSession: vi.fn(async () => ({ user: { id: "clinician-1", role: "MEMBER" } })),
+  getLiveSessionResult: vi.fn(async () => ({ session: { user: { id: "clinician-1", role: "MEMBER" } } })),
   apiServerFetch: hoisted.apiServerFetch,
 }))
 vi.mock("next/navigation", () => ({ notFound: vi.fn(), redirect: vi.fn() }))

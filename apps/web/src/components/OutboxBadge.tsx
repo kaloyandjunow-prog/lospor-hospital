@@ -10,21 +10,21 @@ import { useEffect, useRef, useState } from "react"
 import { CloudOff } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
-import type { ConflictInfo, CaseSection } from "@lospor/core/sync"
+import type { ConflictInfo } from "@lospor/core/sync"
 import { caseOutbox, onOutboxChange } from "@/lib/case-outbox"
 import { eventOutboxCount, onEventOutboxChange } from "@/lib/event-outbox"
-import { onConflictDetected, resolveConflict } from "@/lib/autosave-manager"
+import { autosaveManager, onConflictDetected, resolveConflict } from "@/lib/autosave-manager"
+import { conflictingFields, serverSectionValues, untouchedFields } from "@/lib/conflict-fields"
 import { useOutboxFlusher } from "@/hooks/useOutboxFlusher"
 import { ConflictModal } from "@/components/ConflictModal"
 
-type ConflictPrompt = ConflictInfo & { serverValues: Record<string, unknown> }
+type ConflictPrompt = ConflictInfo & { serverValues: Record<string, unknown>; keys: string[]; untouched: Record<string, unknown> }
 
-async function fetchSectionValues(caseId: string, section: CaseSection): Promise<Record<string, unknown>> {
+async function fetchCaseRecord(caseId: string): Promise<Record<string, unknown>> {
   const response = await fetch(`/api/cases/${caseId}`)
   if (!response.ok) throw new Error(`Could not load case ${caseId} (HTTP ${response.status})`)
   const body = await response.json()
-  const sectionValue = body && typeof body === "object" ? (body as Record<string, unknown>)[section] : null
-  return sectionValue && typeof sectionValue === "object" ? sectionValue as Record<string, unknown> : {}
+  return body && typeof body === "object" ? body as Record<string, unknown> : {}
 }
 
 export function OutboxBadge() {
@@ -42,8 +42,18 @@ export function OutboxBadge() {
     const next = queueRef.current.shift()
     if (!next) return
     showingRef.current = true
-    fetchSectionValues(next.caseId, next.section)
-      .then((serverValues) => setPrompt({ ...next, serverValues }))
+    fetchCaseRecord(next.caseId)
+      .then(async (record) => {
+        const serverValues = serverSectionValues(next.section, record)
+        const base = autosaveManager.confirmedAt(next.caseId, next.section, next.baseRevision)
+        const keys = conflictingFields(next.localPayload, serverValues, base)
+        const untouched = untouchedFields(next.localPayload, serverValues, base)
+        if (keys.length > 0) { setPrompt({ ...next, serverValues, keys, untouched }); return }
+        // Nobody else touched what was changed here: there is nothing to ask (10.18.0).
+        await resolveConflict(next, untouched).catch(() => {})
+        showingRef.current = false
+        showNext()
+      })
       .catch(() => {
         // Cannot show the diff without the server's side — leave the patch
         // queued; the next background flush will report the same conflict.
@@ -95,14 +105,14 @@ export function OutboxBadge() {
           open
           localValues={prompt.localPayload}
           serverValues={prompt.serverValues}
+          keys={prompt.keys}
           onClose={() => {
             setPrompt(null)
             showingRef.current = false
             showNext()
           }}
-          onResolve={(merged) => {
-            const { caseId, section } = prompt
-            resolveConflict(caseId, section, merged)
+          onResolve={(theirs) => {
+            resolveConflict(prompt, { ...prompt.untouched, ...theirs })
               .catch(() => {
                 // Left queued; the next background flush reports it again.
               })

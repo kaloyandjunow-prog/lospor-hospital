@@ -223,6 +223,29 @@ export function suggestedProcedureCodes(tag: StoredProcedure | null | undefined)
   return importedProcedureOf(tag)?.suggestedCodes ?? []
 }
 
+const CYRILLIC = /[а-я]/i
+
+/**
+ * A procedure as chosen, with the Bulgarian names the phone's form dropped on "Continue" before 10.18.0.
+ * They are read from what it kept: the label, and the line under it ("0SRS019 · Замяна на …", or the section).
+ */
+export function withBulgarianNames<T extends { label?: unknown; [key: string]: unknown }>(tag: T): T {
+  const group = optional(tag.group)
+  const label = optional(tag.label)
+  if (!group || !label || optional(tag.labelBg) || label === group || !CYRILLIC.test(label)) return tag
+  if (tag.system !== ICD10PCS_SYSTEM && tag.system !== PROCEDURE_GROUP_SYSTEM) return tag
+  const sub = optional(tag.sub) ?? ""
+  const exact = tag.system === ICD10PCS_SYSTEM
+  const prefix = `${String(tag.code)} · `
+  const kept = exact ? (sub.startsWith(prefix) ? sub.slice(prefix.length) : "") : sub
+  return {
+    ...tag,
+    labelEn: group,
+    labelBg: label,
+    ...(CYRILLIC.test(kept) ? { [exact ? "descriptionBg" : "domainBg"]: kept } : {}),
+  }
+}
+
 /**
  * A stored procedure refined to the operation picked, keeping who recorded it
  * and what the hospital sent. Shared by the web and mobile pickers so both
@@ -272,8 +295,9 @@ export function backToProcedureGroup(tag: StoredProcedure): Record<string, unkno
  * "Cholecystectomy: Resection of Gallbladder, Percutaneous Endoscopic Approach
  * [0FT44ZZ]". Anything else reads as its label, as it always has.
  */
-export function procedureDisplayText(tag: { label?: unknown; [key: string]: unknown } | null | undefined): string {
-  if (!tag) return ""
+export function procedureDisplayText(stored: { label?: unknown; [key: string]: unknown } | null | undefined): string {
+  if (!stored) return ""
+  const tag = withBulgarianNames(stored)
   const label = typeof tag.label === "string" ? tag.label.trim() : ""
   if (!isExactProcedure(tag) || typeof tag.description !== "string" || !tag.description.trim()) return label
   // In the language the procedure was chosen in: a Bulgarian label reads on
@@ -292,6 +316,13 @@ export function plannedProcedureText(items: unknown): string {
     .map(item => item && typeof item === "object" ? procedureDisplayText(item as Record<string, unknown>) : "")
     .filter(Boolean)
     .join("; ")
+}
+
+/** The line as the procedures read now, for a record whose saved line lost its Bulgarian names; otherwise as saved. */
+export function plannedProcedureAsChosen(preop: { plannedProcedure?: string | null; proceduresJson?: unknown }): string | null {
+  const items = preop.proceduresJson
+  const lost = Array.isArray(items) && items.some(item => item && typeof item === "object" && withBulgarianNames(item) !== item)
+  return lost ? plannedProcedureText(items) : preop.plannedProcedure ?? null
 }
 
 /**

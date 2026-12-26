@@ -2,6 +2,7 @@ import { infusionEntryWeightKg, infusionRecord } from "@lospor/core/infusion-ent
 import { PUMP_RATE_UNIT } from "@lospor/core/infusion-volume"
 import { infusionCalculationBasis, type WeightBasisMap } from "@lospor/core/intraop-totals"
 import type { createDoseSurfaces } from "./dose-surfaces"
+import { DEFAULT_INF } from "./flyout-state"
 import type { RateChangeState } from "./RateChangeDialog"
 import { TCI_DRUG_SPECS, TCI_MODEL_DRUG, type TciModel } from "@lospor/core/tci"
 
@@ -28,7 +29,7 @@ export function rateDialogSurface(input: {
   weights: { tbw?: number | null; ibw?: number | null; basis: WeightBasisMap }
   /** A TCI infusion changes its target, in its model's range (2026-10-18). */
   tciModel?: TciModel
-}): Pick<RateChangeState, "units" | "rateMin" | "rateMax" | "rateStep" | "doseLimit" | "quickValues" | "concentrationOptions" | "ruleUnit" | "doseUnit" | "weightKg" | "tci"> {
+}): Pick<RateChangeState, "units" | "rateMin" | "rateMax" | "rateStep" | "doseLimit" | "quickValues" | "concentrationOptions" | "ruleUnit" | "doseUnit" | "weightKg" | "tci" | "noticeRange"> {
   if (input.tciModel) {
     const spec = TCI_DRUG_SPECS[TCI_MODEL_DRUG[input.tciModel]]
     return {
@@ -55,9 +56,13 @@ export function rateDialogSurface(input: {
       ruleUnit: pediatric.unit,
       doseUnit,
       weightKg,
+      noticeRange: { min: pediatric.min, max: pediatric.max, step: pediatric.step, unit: pediatric.unit },
     }
   }
+  // A child is compared with the child's own rule, never with the adult range the slider falls back to.
+  const known = input.isPediatric ? pediatric : input.guidance && input.cfg !== DEFAULT_INF ? { ...input.cfg, unit: input.cfg.units[0] } : null
   return {
+    ...(known?.unit ? { noticeRange: { min: known.min, max: known.max, step: known.step, unit: known.unit } } : {}),
     units: input.cfg.units,
     rateMin: input.guidance ? input.cfg.min : 0,
     rateMax: input.guidance ? input.cfg.max : 100_000,

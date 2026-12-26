@@ -43,7 +43,7 @@ export type CasePatchOutcome = {
    */
   dropped?: true
   /** Set when result is "conflict": the queued edit and what the server has now, unresolved. */
-  conflict?: { localPayload: Record<string, unknown>; serverRevision: SectionRevision }
+  conflict?: { localPayload: Record<string, unknown>; serverRevision: SectionRevision; baseRevision?: SectionRevision }
 }
 
 /** What flushOne needs in order to decide whether a 409 is safe to auto-retry. */
@@ -705,7 +705,7 @@ export function createCaseOutbox(deps: OutboxDeps) {
             // The queued patch is left exactly as stored: not cleared, not
             // resent. A blind retry here would silently overwrite whatever
             // the server now has with this stale offline payload.
-            return { result: "conflict", conflict: { localPayload: { ...sendable }, serverRevision: conflictBase } }
+            return { result: "conflict", conflict: { localPayload: { ...sendable }, serverRevision: conflictBase, baseRevision: parsed.baseUpdatedAt ?? null } }
           }
           parsed.baseUpdatedAt = conflictBase
           try {

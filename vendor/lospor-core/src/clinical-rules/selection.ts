@@ -1,3 +1,4 @@
+import { UNRANGED_DOSE_MAX } from "../dose-range"
 import {
   normalizeAdministrationRoute,
 } from "../clinical-rule-vocabulary"
@@ -87,7 +88,7 @@ export function resolvePediatricInfusionProfileSurface(input: {
           : [route],
         mode: "rate" as const,
         min: 0,
-        max: 100_000,
+        max: UNRANGED_DOSE_MAX,
         step: 0.1,
         quickValues: [],
         unit: input.rule.manualUnit ?? "",
@@ -195,7 +196,7 @@ export function resolvePediatricDrugProfileSurface(input: {
       routes: [route],
       mode: "dose",
       min: 0,
-      max: 100_000,
+      max: UNRANGED_DOSE_MAX,
       step: 0.1,
       quickValues: [],
       unit: input.rule.manualUnit ?? "",

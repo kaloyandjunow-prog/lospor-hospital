@@ -1,4 +1,5 @@
-import { apiServerFetch, getLiveSession } from "@/lib/live-session"
+import { apiServerFetch, getLiveSessionResult } from "@/lib/live-session"
+import { ServerUnreachable } from "@/components/ServerUnreachable"
 import { LiveCaseUpdater } from "@/components/LiveCaseUpdater"
 import { notFound, redirect } from "next/navigation"
 import { CaseSummary } from "@/components/CaseSummary"
@@ -51,7 +52,8 @@ export default async function CasePage({
 
   // Printing moved to /cases/[id]/print (which also handles the mobile
   // print-token flow) — this page is the live summary and needs a session.
-  const session = await getLiveSession()
+  const { session, unavailable } = await getLiveSessionResult()
+  if (unavailable) return <ServerUnreachable />
   if (!session?.user?.id) redirect(loginUrlForCallback(`/cases/${encodeURIComponent(id)}`))
   const [response, centralControl] = await Promise.all([
     apiServerFetch(`/v1/cases/${encodeURIComponent(id)}`),

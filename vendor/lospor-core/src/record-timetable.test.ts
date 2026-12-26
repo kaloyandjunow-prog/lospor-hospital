@@ -54,6 +54,11 @@ describe("the record's timetable model", () => {
     expect(model.flags).toEqual([{ col: 1, label: "Induction" }])
   })
 
+  it("says which vitals were copied, not measured (10.18.0)", () => {
+    const { vitals } = buildRecordTimetable({ vitals: [{ heartRate: 70 }, { heartRate: 70, autoFilled: true }] }, { startedAt: START, timezone: "UTC" }, "en")
+    expect(vitals.map(v => v.autoFilled ?? false)).toEqual([false, true])
+  })
+
   it("keeps the vitals that have a reading and times a column", () => {
     expect(model.vitals.map(v => v.col)).toEqual([0, 2])
     expect(model.time(6)).toBe("08:30")

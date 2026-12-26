@@ -204,7 +204,7 @@ export function TimetableMenuHost({ children, log, applyOps, gridStartMs, starte
   const lastStartOf = (target: ContinuousTarget) => [...sortIntraopEvents(logRef.current)].reverse()
     .find(event => { const ref = intraopItemRef(event); return ref?.role === "start" && ref.kind === target.kind && ref.key === target.key && Date.parse(event.ts) < cellOf(target.col).end })
 
-  const stampAt = (col: number) => gridStartMs == null ? now().toISOString() : intraopStampForColumn({ chartStart: gridStartMs, column: col, now: now() })
+  const stampAt = (col: number) => gridStartMs == null ? now().toISOString() : intraopStampForColumn({ chartStart: gridStartMs, column: col, now: now(), startedAt })
 
   /** Dropping a bar's end grip: before "now" stops there, after "now" plans the stop, on a stopped bar fixes the end. No question. */
   function onEndDrop(target: ContinuousTarget, stopped: boolean) {

@@ -1,5 +1,6 @@
 import type { TciModel, TciSite } from "./tci-models"
 import type { DoseLimit } from "./catalog/dose-profile"
+import { UNRANGED_DOSE_MAX } from "./dose-range"
 import {
   alternativeDoseUnits,
   convertDoseRate,
@@ -115,7 +116,7 @@ export function infusionEntrySurface(input: InfusionEntryInput & { entryUnit: st
     }
   }
   const max = convertInfusionEntry({ ...input, value: limited.max, from: input.unit, to: input.entryUnit })
-  if (max == null || !(max > 0)) return { min: 0, max: 100_000, step: 0.1 }
+  if (max == null || !(max > 0)) return { min: 0, max: UNRANGED_DOSE_MAX, step: 0.1 }
   const step = input.entryUnit === PUMP_RATE_UNIT ? 0.1 : niceStep((convertInfusionEntry({ ...input, value: input.step, from: input.unit, to: input.entryUnit }) ?? 0.1))
   return { min: 0, max, step }
 }
@@ -244,7 +245,7 @@ export function infusionConfirmProblem(input: {
   return null
 }
 
-export type DoseConfirmProblem = "dose" | "strength" | "formulation"
+export type DoseConfirmProblem = "dose" | "unit" | "strength" | "formulation"
 
 /**
  * The same for a bolus: why Administer is held back, so the screen says so.
@@ -252,9 +253,12 @@ export type DoseConfirmProblem = "dose" | "strength" | "formulation"
  */
 export function doseConfirmProblem(input: {
   dose: number | string | null | undefined
+  /** The drug came with no unit and none is chosen yet: it is asked for, never assumed. */
+  unitMissing?: boolean
   strengthMissing?: boolean
   formulationMissing?: boolean
 }): DoseConfirmProblem | null {
   const problem = infusionConfirmProblem({ ...input, rate: input.dose })
-  return problem === "rate" ? "dose" : problem
+  if (problem === "rate") return "dose"
+  return input.unitMissing ? "unit" : problem
 }

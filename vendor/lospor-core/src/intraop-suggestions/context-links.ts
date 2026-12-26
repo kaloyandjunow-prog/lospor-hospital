@@ -1,16 +1,17 @@
 import { AIRWAY_DEVICES } from "../catalog/airway-management"
 import { CLINICAL_EVENT_CATS } from "../catalog/intraop-events"
-import { canonicalTechnique } from "../intraop-domain"
+import { canonicalTechnique, type AirwayDeviceCompletenessInput } from "../intraop-domain"
 import { normalizeAdministrationRoute } from "../clinical-rule-vocabulary"
 import { airwayClinicalEvent } from "../airway-smart"
 import { airwayDeviceEntriesOf, airwayPrimaryConflict, hasActiveTrachealTube, isPrimaryAirwayDevice } from "../airway-device-entries"
-import { addAirwayDevice, airwayRecordFields } from "../airway-smart"
+import { addAirwayDevice, airwayRecordFields, suggestedAirwayDetails, type AirwayPatient } from "../airway-smart"
 import type { IntraopEventOps } from "../intraop-timetable-edit"
 import type { LogEvent } from "../intraop-types"
 import { automationEnabled, type IntraopAutomationSettings, type UserAutomationSwitches } from "../intraop-automation"
 import { CONTEXT_LINK_IDS, AUTOMATIONS } from "./automations"
 import { drugClasses } from "./context"
 import { TECHNIQUE_LEAVES, TECHNIQUE_SIDES, techniqueHasSide, isPropofolTciModel, type TechniqueSide } from "../technique-smart"
+import { techniqueName } from "../technique-name"
 import { clinicalRelationForEventLabel, contextAnswerEventId, type ClinicalRelation } from "../intraop-automation-actions"
 
 /** The first six induction agents in the catalogue. Midazolam and fentanyl are
@@ -31,6 +32,8 @@ export type ContextLinkChoice = {
   value: string
   label: string
   labelBg: string
+  /** A tube or a laryngeal mask: the size suggested for this patient, recorded with one tap (10.18.0). */
+  suggestedSize?: { label: string; labelBg: string; details: AirwayDeviceCompletenessInput }
 }
 
 export type ContextLinkItem = {
@@ -69,6 +72,8 @@ export type ContextLinkContext = {
   airwayDevices?: readonly string[]
   airwayDeviceEntries?: readonly Record<string, unknown>[]
   presentsIntubated?: boolean
+  /** What a size is suggested from; without it none is. */
+  airwayPatient?: AirwayPatient
   /** Null means the clinical start is not documented yet. */
   startedAt?: string | null
   timeZone?: string | null
@@ -82,7 +87,7 @@ export type ContextLinkAnswer =
   | { type: "technique"; code: string; side?: TechniqueSide; at?: string; timeConfirmed?: boolean }
   | { type: "side"; side: TechniqueSide; at?: string; timeConfirmed?: boolean }
   | { type: "event"; at?: string; timeConfirmed?: boolean }
-  | { type: "induction"; code: string; airwayDevice?: string; at?: string; timeConfirmed?: boolean; replaceArrivalTube?: boolean }
+  | { type: "induction"; code: string; airwayDevice?: string; /** The suggested size was tapped, not the device alone. */ withSuggestedSize?: boolean; at?: string; timeConfirmed?: boolean; replaceArrivalTube?: boolean }
 
 const none: IntraopEventOps = { add: [], update: [], remove: [] }
 const iso = (value: Date | string | number) => new Date(value).toISOString()
@@ -95,7 +100,8 @@ const copyFor = (id: string) => AUTOMATIONS.find(item => item.id === id) ?? {
 
 const choices = (codes: readonly string[]): ContextLinkChoice[] => codes.flatMap(code => {
   const hit = TECHNIQUE_LEAVES.find(item => item.code === code)
-  return hit ? [{ value: hit.code, label: hit.label, labelBg: hit.labelBg }] : []
+  // The full name: "Lumbar" alone is a spinal, an epidural and a combined one.
+  return hit ? [{ value: hit.code, label: techniqueName(hit.code, "en"), labelBg: techniqueName(hit.code, "bg") }] : []
 })
 
 const exact = (predicate: (code: string, ancestors: readonly string[]) => boolean): ContextLinkChoice[] =>
@@ -107,7 +113,26 @@ const epiduralChoices = () => exact((code, ancestors) => ancestors.includes("EPI
 const spinalChoices = () => exact((code, ancestors) => ancestors.includes("SPINAL") || ancestors.includes("CSE") || code === "DPE")
 const blockChoices = () => exact((_code, ancestors) => ancestors.includes("PERIPHERAL"))
 
-const airwayChoices = (): ContextLinkChoice[] => AIRWAY_DEVICES.map(([value, label, labelBg]) => ({ value, label, labelBg }))
+/**
+ * The size as it reads on the button: "8.0 cuffed", "8,0 с маншет", "size 4", "№ 4". None for a nasal tube: the
+ * guidance only knows the oral size, and one tap must not record that for the nose.
+ */
+function suggestedSizeOf(device: string, patient: AirwayPatient | undefined): ContextLinkChoice["suggestedSize"] {
+  if (!patient || device === "NASAL_ETT") return undefined
+  const details = suggestedAirwayDetails(device, patient)
+  if (details.oralTubeSize != null) {
+    const size = Number(details.oralTubeSize).toFixed(1)
+    const cuffed = details.oralCuffed
+    return { details, label: `${size}${cuffed ? " cuffed" : ""}`, labelBg: `${size.replace(".", ",")}${cuffed ? " с маншет" : ""}` }
+  }
+  if (details.lmaSize != null) return { details, label: `size ${details.lmaSize}`, labelBg: `№ ${String(details.lmaSize).replace(".", ",")}` }
+  return undefined
+}
+
+const airwayChoices = (patient: AirwayPatient | undefined): ContextLinkChoice[] => AIRWAY_DEVICES.map(([value, label, labelBg]) => {
+  const suggestedSize = suggestedSizeOf(value, patient)
+  return { value, label, labelBg, ...(suggestedSize ? { suggestedSize } : {}) }
+})
 
 const eventColor = (label: string): string =>
   CLINICAL_EVENT_CATS.flatMap(category => category.events).find(event => event.label === label)?.color ?? "#64748b"
@@ -164,7 +189,7 @@ function item(
     techniques: context.techniques,
     techniqueSides: context.techniqueSides ?? {},
     techniqueChoices: options.techniqueChoices ?? [],
-    airwayChoices: airwayChoices(),
+    airwayChoices: airwayChoices(context.airwayPatient),
     airwayDevices: context.airwayDevices ?? [],
     airwayDeviceEntries: context.airwayDeviceEntries ?? [],
     presentsIntubated: context.presentsIntubated === true,
@@ -249,9 +274,8 @@ export function contextLinkSuggestions(log: readonly LogEvent[], context: Contex
     if (missing) {
       const source = contextSource(`technique-side:${missing}`, iso(context.now))
       if (!answerExists(log, CONTEXT_LINK_IDS.perineuralSide, source.id)) {
-        const hit = TECHNIQUE_LEAVES.find(item => item.code === canonicalTechnique(missing))
         result.push(item(CONTEXT_LINK_IDS.perineuralSide, "side", source, context,
-          [`${hit?.label ?? missing}: which side?`, `${hit?.labelBg ?? missing}: коя страна?`], { techniqueCode: canonicalTechnique(missing) }))
+          [`${techniqueName(missing, "en")}: which side?`, `${techniqueName(missing, "bg")}: коя страна?`], { techniqueCode: canonicalTechnique(missing) }))
       }
     }
   }
@@ -326,9 +350,8 @@ export function contextLinkSuggestions(log: readonly LogEvent[], context: Contex
       if (hasTechniqueEvent(log, label, code)) continue
       const source = contextSource(`technique-event:${code}`, iso(context.now))
       if (answerExists(log, CONTEXT_LINK_IDS.techniqueEvent, source.id)) continue
-      const hit = TECHNIQUE_LEAVES.find(item => item.code === code)
       result.push(item(CONTEXT_LINK_IDS.techniqueEvent, "technique-event", source, context,
-        [`${hit?.label ?? code}: record the ${label.toLowerCase()} event?`, `${hit?.labelBg ?? code}: да се запише ли събитието „${eventLabelBg(label)}“?`], {
+        [`${techniqueName(code, "en")}: record the ${label.toLowerCase()} event?`, `${techniqueName(code, "bg")}: да се запише ли събитието „${eventLabelBg(label)}“?`], {
           techniqueChoices: choices([code]), techniqueCode: code, eventLabel: label,
           clinicalRelation: clinicalRelationForEventLabel(label) ?? undefined,
         }))
@@ -437,7 +460,9 @@ export function contextLinkAnswerOps(item: ContextLinkItem, answer: ContextLinkA
     // never points at an event that was not created.
     let airwayAdded = false
     if (answer.airwayDevice) {
-      if (!item.airwayChoices.some(choice => choice.value === answer.airwayDevice)) return none
+      const choice = item.airwayChoices.find(candidate => candidate.value === answer.airwayDevice)
+      if (!choice) return none
+      const details = answer.withSuggestedSize ? choice.suggestedSize?.details ?? {} : {}
       const entries = airwayDeviceEntriesOf({ airwayDevices: item.airwayDevices, airwayDeviceEntries: item.airwayDeviceEntries })
       const conflict = airwayPrimaryConflict(entries, answer.airwayDevice)
       const replacementRequired = conflict != null || (item.presentsIntubated && isPrimaryAirwayDevice(answer.airwayDevice))
@@ -449,10 +474,10 @@ export function contextLinkAnswerOps(item: ContextLinkItem, answer: ContextLinkA
         const id = `context-airway-${item.source.id}`
         const airwayEventId = `context-airway-event-${item.source.id}`
         const next = conflict
-          ? addAirwayDevice(entries, { id, device: answer.airwayDevice, details: {}, insertedAt: at, sourceEventId: airwayEventId, replaces: { id: conflict.id, reason: "planned" } })
+          ? addAirwayDevice(entries, { id, device: answer.airwayDevice, details, insertedAt: at, sourceEventId: airwayEventId, replaces: { id: conflict.id, reason: "planned" } })
           : item.presentsIntubated
-            ? [...entries, { id, device: answer.airwayDevice, details: {}, insertedAt: at, sourceEventId: airwayEventId, status: "in_use" as const, reason: "planned" as const }]
-            : addAirwayDevice(entries, { id, device: answer.airwayDevice, details: {}, insertedAt: at, sourceEventId: airwayEventId })
+            ? [...entries, { id, device: answer.airwayDevice, details, insertedAt: at, sourceEventId: airwayEventId, status: "in_use" as const, reason: "planned" as const }]
+            : addAirwayDevice(entries, { id, device: answer.airwayDevice, details, insertedAt: at, sourceEventId: airwayEventId })
         fullPatch = { ...fullPatch, ...airwayRecordFields(next) }
         airwayAdded = true
       }

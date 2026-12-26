@@ -11,24 +11,21 @@ export type EndCaseRequest = { at: string | null; nonce: number }
 
 /**
  * The chart's End case window: open or not, and the end it was opened at (null: now). A request from the time section
- * runs the readiness check first, as the chart's End now does, then opens the window; it is asked once per nonce, with
- * the request and callbacks read at that moment. Leaving the chart while the window is open ends the request, so it does
+ * opens the window, once per nonce. What the record lacks is asked in the window itself (10.18.0), never before it. Leaving the chart while the window is open ends the request, so it does
  * not open again on the next visit.
  */
 export function useEndCaseWindow(
   request: EndCaseRequest | null,
-  before: ((endAt?: string | null) => boolean) | undefined,
   done: (() => void) | undefined,
 ) {
   const [open, setOpen] = useState(false)
   const [at, setAt] = useState<string | null>(null)
-  const ask = useRef({ request, before, done })
-  useEffect(() => { ask.current = { request, before, done } })
+  const ask = useRef({ request, done })
+  useEffect(() => { ask.current = { request, done } })
   const nonce = request?.nonce
   useEffect(() => {
-    const { request: current, before: check, done: finish } = ask.current
+    const { request: current } = ask.current
     if (nonce == null || !current) return
-    if (check?.(current.at) === false) { finish?.(); return }
     setAt(current.at)
     setOpen(true)
   }, [nonce])

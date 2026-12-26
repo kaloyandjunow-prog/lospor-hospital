@@ -1,3 +1,5 @@
+import { hasCyrillic, medicineSynonymAtc, soundOfName, soundScore } from "./bulgarian-search"
+
 /**
  * The medication list a clinician picks home medications and allergies from,
  * and the one search over it.
@@ -22,6 +24,8 @@ export type MedicationRow = {
   nhisCode: string | null
 }
 
+
+
 const fold = (value: string) => value.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
 /** One entry per product as a clinician sees it: CL009 lists every pack size. */
@@ -40,6 +44,8 @@ function productKey(row: MedicationRow): string {
 export function searchMedications(rows: readonly MedicationRow[], query: string, limit = 10): MedicationRow[] {
   const q = fold(query.trim())
   if (!q) return []
+  // Typed in Bulgarian (10.18.0): matched by sound, the names being in Latin letters.
+  const bulgarian = hasCyrillic(q) ? { synonyms: new Set(medicineSynonymAtc(query)), usable: soundOfName(query).length >= 2 } : null
   const atcQuery = /^[a-z]\d{2}([a-z]{1,2}(\d{1,2})?)?$/.test(q) ? q.toUpperCase() : null
   const seen = new Set<string>()
   const scored: { row: MedicationRow; score: number; order: number }[] = []
@@ -49,11 +55,16 @@ export function searchMedications(rows: readonly MedicationRow[], query: string,
     const nameMatch = name.includes(q)
     const innMatch = inn.includes(q)
     const atcMatch = atcQuery !== null && row.atc.startsWith(atcQuery)
-    if (!nameMatch && !innMatch && !atcMatch) return
+    const nameSound = bulgarian?.usable ? soundScore(query, row.name) : null
+    const innSound = bulgarian?.usable ? soundScore(query, row.inn) : null
+    const synonym = bulgarian?.synonyms.has(row.atc) ?? false
+    if (!nameMatch && !innMatch && !atcMatch && nameSound === null && innSound === null && !synonym) return
     const key = productKey(row)
     if (seen.has(key)) return
     seen.add(key)
-    const score = atcMatch && !nameMatch && !innMatch
+    const score = synonym ? 0 : nameSound !== null || innSound !== null
+      ? (nameSound ?? 3) + (innSound ?? 3)
+      : atcMatch && !nameMatch && !innMatch
       ? 1
       : (name.startsWith(q) ? 0 : nameMatch ? 1 : 2) + (inn.startsWith(q) ? 0 : innMatch ? 1 : 2)
     scored.push({ row, score, order })

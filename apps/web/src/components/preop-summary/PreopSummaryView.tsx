@@ -133,7 +133,7 @@ export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionR
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 dark:border-[#2a2a2a] bg-white p-5 sm:p-8 shadow-sm overflow-x-auto">
+      <div className="rounded-xl border border-slate-200 dark:border-[#2a2a2a] case-sheet bg-white p-5 sm:p-8 shadow-sm overflow-x-auto">
         <div className="min-w-[640px]">
           <PreopSummaryFirstPage data={data} locale={locale} printedAt={printedAt} />
         </div>

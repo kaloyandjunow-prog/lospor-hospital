@@ -75,11 +75,11 @@ describe("trends by month and year (10.10)", () => {
     expect(monthsBetween("2025-11", "2026-02")).toEqual(["2025-11", "2025-12", "2026-01", "2026-02"])
     const rows = [
       ...Array.from({ length: 6 }, (_, index) => row(`2025-11-${String(index + 1).padStart(2, "0")}T08:00:00Z`)),
-      ...Array.from({ length: 7 }, (_, index) => row(`2026-01-${String(index + 1).padStart(2, "0")}T08:00:00Z`, { asa: index < 3 ? "III" : "II" })),
+      ...Array.from({ length: 7 }, (_, index) => row(`2026-01-${String(index + 1).padStart(2, "0")}T08:00:00Z`, { asa: index < 5 ? "III" : "II" })),
     ]
     const trends = indicatorTrends(rows, { config, through: "2026-02" })
     expect(trends.months.map(point => [point.key, point.cases])).toEqual([["2025-11", 6], ["2025-12", 0], ["2026-01", 7], ["2026-02", 0]])
-    expect(trends.months[2].asa3OrAbove).toEqual({ count: 3, of: 7, share: 0.429 })
+    expect(trends.months[2].asa3OrAbove).toEqual({ count: 5, of: 7, share: 0.714 })
     expect(trends.years.map(point => [point.key, point.cases])).toEqual([["2025", 6], ["2026", 7]])
   })
 
@@ -93,7 +93,10 @@ describe("trends by month and year (10.10)", () => {
     const rows = Array.from({ length: 8 }, (_, index) => row(`2026-06-${String(index + 1).padStart(2, "0")}T08:00:00Z`))
     const cancellations = [{ reason: "PATIENT_CONDITION", day: "2026-06-10" }, { reason: "OTHER", day: "2026-06-11" }]
     const trends = indicatorTrends(rows, { config, cancellations, through: "2026-06" })
-    expect(trends.months[0].cancelled).toEqual({ count: 2, of: 10, share: 0.2 })
+    // Two of ten is too few to show (10.18.0); five of thirteen is not.
+    expect(trends.months[0].cancelled).toEqual({ count: null, of: 10, share: null })
+    const five = [...cancellations, ...Array.from({ length: 3 }, () => ({ reason: "OTHER", day: "2026-06-12" }))]
+    expect(indicatorTrends(rows, { config, cancellations: five, through: "2026-06" }).months[0].cancelled).toEqual({ count: 5, of: 13, share: 0.385 })
   })
 
   it("is empty with nothing recorded", () => {
@@ -102,7 +105,7 @@ describe("trends by month and year (10.10)", () => {
 })
 
 describe("the trend figures both apps draw (10.10)", () => {
-  const rows = Array.from({ length: 10 }, (_, index) => row(`2026-07-${String(index + 1).padStart(2, "0")}T08:00:00Z`, { asa: index < 4 ? "III" : "II" }))
+  const rows = Array.from({ length: 10 }, (_, index) => row(`2026-07-${String(index + 1).padStart(2, "0")}T08:00:00Z`, { asa: index < 5 ? "III" : "II" }))
   const [july] = indicatorTrends(rows, { config, through: "2026-07" }).months
 
   it("reads every listed figure, each in its section, with no figure twice", () => {
@@ -114,7 +117,7 @@ describe("the trend figures both apps draw (10.10)", () => {
   })
 
   it("gives a share as a percentage with what it was counted from, and a median with its middle half", () => {
-    expect(trendValue(july, "asa3OrAbove")).toEqual({ value: 40, count: 4, of: 10 })
+    expect(trendValue(july, "asa3OrAbove")).toEqual({ value: 50, count: 5, of: 10 })
     expect(trendValue(july, "duration")).toEqual({ value: 60, low: 60, high: 60, of: 10 })
     expect(trendValue(july, "cases")).toEqual({ value: 10 })
   })

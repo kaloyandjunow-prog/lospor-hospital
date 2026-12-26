@@ -1,6 +1,9 @@
 "use client"
 
 import { usePostopAutosave } from "@/components/forms/postop/usePostopAutosave"
+import { useSectionValues } from "@/hooks/useSectionValues"
+import { DispositionButtons } from "@/components/forms/postop/DispositionButtons"
+import { PostopWardWarning } from "@/components/forms/postop/PostopWardWarning"
 import { useLiveSectionPull } from "@/app/(app)/cases/new/useLiveSectionPull"
 import { useForm, useWatch, Controller, type Resolver } from "react-hook-form"
 import { useEffect, useMemo, useState } from "react"
@@ -146,6 +149,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
   const { setScore, projected } = usePostopScoreProjection(defaultValues, setValue)
 
   usePostopAutosave({ control, getValues, onAutoSave })
+  useSectionValues("postop", caseId, (name, value) => setValue(name as keyof PostopData, value as never))
   useLiveSectionPull("postop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId)
 
   const aldreteWatched = useWatch({ control, name: ["aldreteActivity", "aldreteRespiration", "aldreteCirculation", "aldreteConsciousness", "aldreteSpO2"] })
@@ -256,7 +260,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
           factsTitle={t("preop.sidebar.scores")}
           facts={sidebarScores}
           action={(
-            <Button type="submit" disabled={submitting} className="w-full gap-2 bg-green-600 hover:bg-green-700">
+            <Button type="submit" disabled={submitting} className="h-auto min-h-9 w-full gap-2 whitespace-normal bg-green-600 py-2 hover:bg-green-700">
               <Save className="h-4 w-4" /> {submitting ? t("common.saving") : t("postop.saveCase")}
             </Button>
           )}
@@ -361,29 +365,18 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
         <div className="space-y-1">
           <Label>{t("postop.dispatchTo")} <span className="text-red-500">*</span></Label>
           <Controller name="disposition" control={control} render={({ field }) => (
-            <div className="flex gap-3">
-              {dispositionOptions.map(opt => (
-                <button key={opt.value} type="button"
-                  onClick={() => {
-                    const next = field.value === opt.value ? undefined : opt.value
-                    field.onChange(next)
-                    if (next !== "WARD" && next !== "PACU") {
-                      setValue("handoverItems", [], { shouldDirty: true })
-                      setValue("dispositionNotes", "", { shouldDirty: true })
-                    }
-                  }}
-                  className={`flex-1 rounded-lg border-2 py-3 font-semibold text-sm transition-all ${
-                    field.value === opt.value
-                      ? opt.color + " scale-105 shadow-sm"
-                      : "border-slate-200 dark:border-[#3a3a3a] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-[#555] hover:bg-slate-50 dark:hover:bg-[#1e1e1e]"
-                  }`}>
-                  {displayOption("DISPOSITION", opt, locale)}
-                </button>
-              ))}
-            </div>
+            <DispositionButtons options={dispositionOptions} value={field.value} onChange={next => {
+              field.onChange(next)
+              if (next === "WARD" || next === "PACU") return
+              setValue("handoverItems", [], { shouldDirty: true })
+              setValue("dispositionNotes", "", { shouldDirty: true })
+            }} />
           )} />
         </div>
 
+        {disposition === "WARD" && aldreteStatus !== "ready" && (
+          <PostopWardWarning score={aldreteTotal ?? null} scale={isPediatric ? "Steward" : "Aldrete"} />
+        )}
         {/* Handover checklist — WARD or PACU only */}
         {showHandover && (disposition === "WARD" || disposition === "PACU") && (
           <div data-tour="postop-handover" className="space-y-4 pt-2 border-t border-slate-100 dark:border-[#2a2a2a]">

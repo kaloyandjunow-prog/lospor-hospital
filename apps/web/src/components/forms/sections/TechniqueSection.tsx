@@ -1,5 +1,6 @@
 "use client"
 import type { ReactNode } from "react"
+import { useLocale } from "next-intl"
 import { Controller, type Control } from "react-hook-form"
 import { SectionCard } from "@/components/forms/shared/SectionCard"
 import { TechniqueTree, techniqueDisplayLabel, type TechniqueNode } from "@/components/TechniqueTree"
@@ -15,9 +16,10 @@ export function TechniqueSection({ t, control, techniques, techniqueTree, presen
   /** Smart selection (10.2.0). Without it this is the Legacy section, the list you drill down through. */
   smart?: ReactNode
 }) {
+  const locale = useLocale()
   return (
     <SectionCard title={t("intraop.techniqueSection")} collapsible required
-      badge={techniques.length ? techniques.slice(0, 2).map(v => techniqueDisplayLabel(v, techniqueTree)).join(", ") : undefined}>
+      badge={techniques.length ? techniques.slice(0, 2).map(v => techniqueDisplayLabel(v, techniqueTree, locale)).join(", ") : undefined}>
       <div className="space-y-4">
         <div className="flex items-start gap-3">
           <div className="flex-1 min-w-0">

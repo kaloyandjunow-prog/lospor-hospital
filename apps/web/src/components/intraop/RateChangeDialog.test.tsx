@@ -181,3 +181,25 @@ describe("RateChangeDialog with no rate (2026-10-18)", () => {
     expect(screen.getByRole("button", { name: "Pick time" })).toHaveProperty("disabled", true)
   })
 })
+
+describe("RateChangeDialog and a rate outside the range (core dose-entry)", () => {
+  const show = (patch: Partial<RateChangeState>) => render(
+    <RateChangeDialog
+      state={{ ...state, noticeRange: { min: 0.01, max: 1, step: 0.01, unit: "mcg/kg/min" }, ...patch }} displayName="Noradrenaline" concentrations={undefined}
+      weightBasis={null} hours={[]} minutes={[]} labels={{ setNewRatePrompt: "", pickRateChangeTime: "", concentration: "Concentration" }}
+      onPatch={vi.fn()} onApply={vi.fn()} onConfirmTime={vi.fn()} onDismiss={vi.fn()}
+    />,
+  )
+
+  it("warns, and the change can still be started", () => {
+    show({ rate: 50 })
+    expect(screen.getByTestId("dose-range-notice").textContent).toBe("50 mcg/kg/min is above the usual range (0.01–1 mcg/kg/min). Check the dose and the unit.")
+    expect(screen.getByRole("button", { name: "Start now" })).toHaveProperty("disabled", false)
+  })
+
+  it("says nothing inside the range, or where this patient has none", () => {
+    show({ rate: 0.5 })
+    show({ rate: 50, noticeRange: undefined })
+    expect(screen.queryByTestId("dose-range-notice")).toBeNull()
+  })
+})

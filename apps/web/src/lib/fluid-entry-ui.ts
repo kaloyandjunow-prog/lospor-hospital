@@ -1,6 +1,7 @@
 import {
   calculateFluidVolumeMl,
   calculatePediatricMaintenanceRateMlPerHour,
+  fluidStartVolume,
   FLUID_RATE_SLIDER,
   resolveFluidEntryModeProfile,
   resolvePediatricMaintenanceWeightKg,
@@ -37,7 +38,8 @@ export type FluidDoseSelectorSurface = {
   route: string
   concentrationOptions: string[]
   defaultConcentration?: string
-  suggestedVolume: number
+  /** What the sheet opens with; null leaves the box empty (a child with no weight, or a fluid with no volume of its own). */
+  suggestedVolume: number | null
 }
 
 export type FluidDoseSelectorFallback = Omit<
@@ -81,6 +83,9 @@ export { selectApplicablePediatricFluidProfile } from "@lospor/core/clinical-rul
 export function resolveFluidDoseSelectorSurface(input: {
   profile?: DoseProfile | null
   route?: string | null
+  concentration?: string | null
+  /** Who and what it is for: a child's fluid starts by weight (Core fluidStartVolume). */
+  patient?: { name: string; category?: string | null; clinicalMode: "ADULT" | "PEDIATRIC"; weightKg?: number | null }
   fallback: FluidDoseSelectorFallback
 }): FluidDoseSelectorSurface {
   const profile = input.profile
@@ -104,12 +109,18 @@ export function resolveFluidDoseSelectorSurface(input: {
   const max = routeProfile?.max ?? profile?.max ?? input.fallback.max
   const step = routeProfile?.step ?? profile?.step ?? input.fallback.step
   const unit = routeProfile?.unit ?? profile?.unit ?? input.fallback.unit
-  const suggestedVolume = routeProfile?.suggestedVolume
-    ?? profile?.suggestedVolumeByRoute?.[route]
-    ?? profile?.suggestedVolume
-    ?? quickValues[0]
-    ?? input.fallback.suggestedVolume
-    ?? min
+  const child = input.patient?.clinicalMode === "PEDIATRIC"
+  // Core's rule, the same as the phone's: by weight for a child, never an adult bag.
+  const suggestedVolume = fluidStartVolume({
+    name: input.patient?.name ?? "",
+    category: input.patient?.category,
+    concentration: input.concentration ?? defaultConcentration,
+    profile: profile as Parameters<typeof fluidStartVolume>[0]["profile"],
+    route,
+    quickValues,
+    clinicalMode: child ? "PEDIATRIC" : "ADULT",
+    weightKg: input.patient?.weightKg,
+  }) ?? (child ? null : input.fallback.suggestedVolume ?? min)
 
   return {
     min,

@@ -10,7 +10,9 @@ vi.mock("next/headers", () => ({
   cookies: mocks.cookies,
 }))
 
-import { getLiveSession, getLiveSessionResult } from "./live-session"
+import { getLiveSessionResult } from "./live-session"
+
+const getLiveSession = async () => (await getLiveSessionResult()).session
 
 const session = {
   user: {
@@ -29,7 +31,7 @@ const session = {
   },
 }
 
-describe("getLiveSession", () => {
+describe("getLiveSessionResult", () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     mocks.cookies.mockResolvedValue({
@@ -68,10 +70,13 @@ describe("getLiveSession", () => {
     await expect(getLiveSession()).resolves.toBeNull()
   })
 
-  it("returns null when the API is unavailable", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"))
-
-    await expect(getLiveSession()).resolves.toBeNull()
+  it("tells a server that does not answer from a session that is over (10.18.0)", async () => {
+    const request = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"))
+    await expect(getLiveSessionResult()).resolves.toEqual({ session: null, unavailable: true })
+    request.mockResolvedValue(new Response(JSON.stringify({ code: "AUTH_UNAVAILABLE" }), { status: 503 }))
+    await expect(getLiveSessionResult()).resolves.toEqual({ session: null, unavailable: true })
+    request.mockResolvedValue(new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 }))
+    expect((await getLiveSessionResult()).unavailable).toBeUndefined()
   })
 
   it("preserves CLINICAL_APP_FORBIDDEN for the login surface", async () => {

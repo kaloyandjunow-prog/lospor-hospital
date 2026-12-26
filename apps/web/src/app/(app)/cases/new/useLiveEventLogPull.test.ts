@@ -4,8 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { LogEvent } from "@/types/timetable"
 
 const pending = vi.fn(async () => 0)
+const confirmed = vi.fn((): Record<string, unknown> | null => null)
+const confirmFields = vi.fn()
+const toForm = vi.fn()
 vi.mock("@/lib/autosave-manager", () => ({
+  sectionValuesFromServer: (detail: unknown) => toForm(detail),
   autosaveManager: {
+    getRevision: () => 1, confirmedAt: () => confirmed(), confirmFields: (...args: unknown[]) => confirmFields(...args),
     refreshPending: () => pending(),
     runExclusive: <T,>(_caseId: string, operation: () => Promise<T>) => operation(),
   },
@@ -44,6 +49,25 @@ describe("the web chart taking in a colleague's entries", () => {
     expect(logRef.current).toEqual([mine, hers])
     expect(heard).toHaveBeenCalledTimes(1)
     window.removeEventListener(INTRAOP_REMOTE_LOG_EVENT, heard)
+  })
+
+  it("takes the end of a case ended, or resumed, on another device (10.18.0)", async () => {
+    const answer = (endedAt: string | null) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      intraop: { startedAt: "2026-12-12T08:00:00.000Z", endedAt, timezone: "UTC", keyEvents: { log: [mine] } },
+    }), { status: 200 })))
+    confirmed.mockReturnValue({ endedAt: null })
+    answer("2026-12-12T09:30:00.000Z")
+    await pullOnce("c1", { current: [mine] }, vi.fn())
+    expect(toForm).toHaveBeenLastCalledWith({ caseId: "c1", section: "intraop", values: { endTime: "09:30", endedAt: "2026-12-12T09:30:00.000Z", endTimeNextDay: false } })
+    expect(confirmFields).toHaveBeenCalledTimes(1)
+
+    confirmed.mockReturnValue({ endedAt: "2026-12-12T09:30:00.000Z" })
+    await pullOnce("c1", { current: [mine] }, vi.fn())
+    expect(toForm).toHaveBeenCalledTimes(1)
+
+    answer(null)
+    await pullOnce("c1", { current: [mine] }, vi.fn())
+    expect(toForm).toHaveBeenLastCalledWith({ caseId: "c1", section: "intraop", values: { endTime: "", endedAt: null, endTimeNextDay: false } })
   })
 
   it("waits while something of this screen is still to be saved", async () => {

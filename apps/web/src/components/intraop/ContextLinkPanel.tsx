@@ -96,6 +96,10 @@ export function ContextLinkPanel({ entry, attention, sheets, onClose }: {
     if (replace) setStep("airway-device")
     else if (technique) commit({ type: "induction", code: technique, at: timeIso ?? undefined, timeConfirmed, replaceArrivalTube: false })
   }
+  const chooseDevice = (airwayDevice: string, withSuggestedSize?: boolean) => commit({
+    type: "induction", code: technique!, airwayDevice, ...(withSuggestedSize ? { withSuggestedSize } : {}),
+    at: timeIso ?? undefined, timeConfirmed, ...(replaceArrivalTube === true ? { replaceArrivalTube: true } : {}),
+  })
   const title = locale === "bg" ? link.titleBg : link.titleEn
   const prompt = locale === "bg" ? link.promptBg : link.promptEn
   const label = (choice: { label: string; labelBg: string }) => locale === "bg" ? choice.labelBg : choice.label
@@ -162,7 +166,11 @@ export function ContextLinkPanel({ entry, attention, sheets, onClose }: {
         </div>
       )}
       {step === "airway-device" && (
-        <div className="mt-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("contextChooseAirway")}</p><div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">{link.airwayChoices.map(choice => <button key={choice.value} type="button" className="rounded-lg border border-indigo-400 px-3 py-2 text-left text-sm text-indigo-700 dark:text-indigo-200" onClick={() => commit({ type: "induction", code: technique!, airwayDevice: choice.value, at: timeIso ?? undefined, timeConfirmed, ...(replaceArrivalTube === true ? { replaceArrivalTube: true } : {}) })}>{label(choice)}</button>)}</div></div>
+        <div className="mt-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("contextChooseAirway")}</p><div className="grid max-h-48 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">{link.airwayChoices.map(choice => <div key={choice.value} className="flex gap-1.5">
+          <button type="button" className="flex-1 rounded-lg border border-indigo-400 px-3 py-2 text-left text-sm text-indigo-700 dark:text-indigo-200" onClick={() => chooseDevice(choice.value)}>{label(choice)}</button>
+          {/* The size suggested for this patient: one tap records the device with it. */}
+          {choice.suggestedSize && <button type="button" data-testid={`context-link-size-${choice.value}`} aria-label={`${label(choice)} ${label(choice.suggestedSize)}`} className="shrink-0 rounded-lg border border-emerald-500 px-3 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300" onClick={() => chooseDevice(choice.value, true)}>{label(choice.suggestedSize)}</button>}
+        </div>)}</div></div>
       )}
       {awaitingTime && timeIso && (
         <div data-testid="context-link-confirm-time" className="mt-4 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200">

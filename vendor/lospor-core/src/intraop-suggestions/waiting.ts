@@ -122,6 +122,7 @@ export function suggestionLines(log: LogEvent[], context: SuggestionContext | nu
       airwayDevices: context.airwayDevices,
       airwayDeviceEntries: context.airwayDeviceEntries,
       presentsIntubated: context.presentsIntubated,
+      airwayPatient: context.patient.airway,
       startedAt: context.startedAt ?? null,
       timeZone: context.timeZone,
       now: context.now,

@@ -64,7 +64,7 @@ function renderForm(preopProfile: PreopAssessmentProfile | null, layoutMode: "ta
   )
 }
 
-const yesButton = (container: HTMLElement, id: string) => container.querySelector(`[aria-label="${id}: Yes"]`)
+const yesButton = (container: HTMLElement, id: string) => container.querySelector(`[aria-labelledby="${id}-label"] button`)
 
 describe.each(["scroll", "tabs", "sidebar"] as const)("the preoperative form driven by the profile (%s layout)", layoutMode => {
   it("keeps the bundled baseline when there is no profile, and draws no extra questions", () => {

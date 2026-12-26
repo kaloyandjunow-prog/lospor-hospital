@@ -71,7 +71,14 @@
   --font-geist-mono: "Geist Mono", ui-monospace, "Cascadia Mono", monospace;
 }
 
-@custom-variant dark (&:is(.dark *));
+/* The dark theme is for the screen: whatever is printed, from any page, is light paper (10.18.0). */
+@custom-variant dark {
+  @media not print {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -190,6 +197,7 @@
 .bg-slate-50  { background-color: #eeeeed; }
 
 /* ── Dark mode: neutral text + background overrides (unlayered beats @layer utilities) ── */
+@media not print {
 .dark .bg-white       { background-color: #1c1c1c; }
 .dark .bg-slate-50    { background-color: #111111; }
 .dark .text-slate-900,
@@ -200,6 +208,33 @@
 .dark .text-slate-400 { color: #707070; }
 .dark .border-slate-200 { border-color: #2e2e2e; }
 .dark .border-slate-300 { border-color: #3a3a3a; }
+
+/* The case record and the preop summary are written as paper. On screen they follow the theme like every other
+   page: the paper's colours, each with its dark counterpart, kept in this one place (10.18.0). */
+.dark .case-sheet { color: #e5e5e5; color-scheme: dark; --rec-ink: #cbd5e1; --rec-faint: #2e2e2e; --rec-flag: #a5b4fc; --rec-dose: #7dd3fc; }
+.dark .case-sheet .rec-sheet { background: #161616; border-color: #2a2a2a; }
+.dark .case-sheet .text-slate-400 { color: #8f8f8f; }
+.dark .case-sheet .text-slate-500 { color: #a3a3a3; }
+.dark .case-sheet .border-slate-100 { border-color: #262626; }
+.dark .case-sheet .border-slate-400,
+.dark .case-sheet .border-slate-500 { border-color: #555555; }
+.dark .case-sheet :is(.border-slate-700, .border-slate-800, .border-slate-900, .border-black) { border-color: #7a7a7a; }
+.dark .case-sheet .bg-slate-100 { background-color: #222222; }
+.dark .case-sheet :is(.text-blue-800, .text-blue-900) { color: #93c5fd; }
+.dark .case-sheet .border-blue-900 { border-color: #3b5f9e; }
+.dark .case-sheet .bg-blue-100 { background-color: #1e3a5f; }
+.dark .case-sheet :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900) { color: #fca5a5; }
+.dark .case-sheet :is(.bg-red-50, .bg-red-100) { background-color: #3a1616; }
+.dark .case-sheet .border-red-300 { border-color: #7f1d1d; }
+.dark .case-sheet :is(.text-amber-700, .text-amber-800) { color: #fcd34d; }
+.dark .case-sheet .bg-amber-100 { background-color: #3a2a0a; }
+.dark .case-sheet .border-amber-300 { border-color: #854d0e; }
+.dark .case-sheet :is(.text-green-700, .text-green-800) { color: #86efac; }
+.dark .case-sheet :is(.bg-green-50, .bg-green-100) { background-color: #12301d; }
+.dark .case-sheet :is(.border-green-200, .border-green-300) { border-color: #166534; }
+.dark .case-sheet .text-orange-900 { color: #fdba74; }
+.dark .case-sheet .bg-orange-50 { background-color: #3a2010; }
+}
 
 @layer base {
   * {
@@ -215,6 +250,9 @@
 
 /* ── Print isolation ─────────────────────────────────────────────────────── */
 @media print {
+  /* The theme's own colours are variables: on paper they are the light ones. */
+  .dark { --background: #ffffff; --foreground: #111111; --card: #ffffff; --card-foreground: #111111; --popover: #ffffff; --popover-foreground: #111111; --border: #e2e8f0; }
+
   .no-print { display: none !important; }
 
   /* Reset app shell so protocol pages fill the paper edge-to-edge */

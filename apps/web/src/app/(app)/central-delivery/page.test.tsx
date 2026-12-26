@@ -6,7 +6,7 @@ import CentralDeliveryPage from "./page"
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), accountKind: "CLINICAL" }))
 
 vi.mock("@/lib/live-session", () => ({
-  getLiveSession: vi.fn(async () => ({ user: { id: "finalizer-1", accountKind: mocks.accountKind } })),
+  getLiveSessionResult: vi.fn(async () => ({ session: { user: { id: "finalizer-1", accountKind: mocks.accountKind } } })),
   apiServerFetch: mocks.fetch,
 }))
 vi.mock("next-intl/server", () => ({

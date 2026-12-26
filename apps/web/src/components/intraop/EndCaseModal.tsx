@@ -1,4 +1,6 @@
 "use client"
+import { amountWithStrength } from "@lospor/core/entry-detail"
+import { tciTargetText } from "@lospor/core/tci"
 import { portalHost } from "@/lib/portal-host"
 import { useState } from "react"
 import { useLocale } from "next-intl"
@@ -14,6 +16,7 @@ import type { IntraopAttentionEntry } from "@/lib/use-intraop-attention"
 import { IntraopAttentionPanel } from "./IntraopAttentionPanel"
 import { useTciPatient } from "./tci-patient-context"
 import { NumberStepper } from "@/components/NumberStepper"
+import { EndCaseMissingPart, type EndCaseMissing } from "./EndCaseMissing"
 
 type EndCaseDecision = "discontinue" | "continue" | null
 
@@ -34,6 +37,8 @@ export interface EndCaseModalProps {
   onResolveAfterEnd?: (key: string, action: IntraopAttentionAction) => void
   /** The end chosen in the time section (an end that has passed), or null for now: fluids are counted up to it. */
   endAt?: string | null
+  /** What the record still lacks, answered or skipped in the same window; a required part keeps Confirm locked. */
+  missing?: EndCaseMissing | null
   onDismiss: () => void
   onConfirm: (result: {
     continuedItems: string[]
@@ -47,7 +52,7 @@ export interface EndCaseModalProps {
   }) => void
 }
 
-export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weightBasis, ibw = null, tbw = null, afterEnd = [], onResolveAfterEnd, endAt = null, onDismiss, onConfirm }: EndCaseModalProps) {
+export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weightBasis, ibw = null, tbw = null, afterEnd = [], onResolveAfterEnd, endAt = null, missing = null, onDismiss, onConfirm }: EndCaseModalProps) {
   const locale = useLocale()
   const copy = useIntraopUiCopy()
   // A TCI infusion is totalled by its model, for this patient (2026-10-18).
@@ -55,6 +60,12 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
   const [decisions, setDecisions] = useState<Record<string, EndCaseDecision>>({})
   const [fluidAmounts, setFluidAmounts] = useState<Record<string, string>>({})
   const [fluidFullBag, setFluidFullBag] = useState<Record<string, boolean | null>>({})
+
+  // Volumes on screen outside their range: Confirm waits, or another amount than the one shown would be recorded.
+  const [invalidFluids, setInvalidFluids] = useState<ReadonlySet<string>>(new Set())
+  const markInvalid = (id: string) => (invalid: boolean) => setInvalidFluids(current => { const next = new Set(current); if (invalid) next.add(id); else next.delete(id); return next })
+  const [, askAgain] = useState(0)
+  const missingItems = missing?.items(endAt) ?? []
 
   function setDecision(key: string, val: EndCaseDecision) {
     setDecisions(prev => ({ ...prev, [key]: prev[key] === val ? null : val }))
@@ -82,7 +93,9 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
     return Number.isFinite(amount) && amount >= 0
   })
   // Nothing may remain after the end.
-  const canConfirm = allDecisionsMade && allFluidAmountsComplete && afterEnd.length === 0
+  const runningSettled = allDecisionsMade && allFluidAmountsComplete && invalidFluids.size === 0 && afterEnd.length === 0
+  const canConfirm = runningSettled && !missingItems.some(item => item.required)
+  const anythingRuns = agents.length > 0 || infusions.length > 0 || fluids.length > 0 || gasSettings.length > 0
 
   function handleConfirm() {
     if (!canConfirm) return
@@ -93,18 +106,19 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
     const finalizedFluidWithAmounts: { id: string; amount: number; category: string; endTs: string }[] = []
     const discontinuedGasIds: string[] = []
     const continuesAfterEnd: string[] = []
+    const fluidName = (name: string) => displayClinicalCode("option:INTRAOP_FLUID", name, locale, { label: name })
     const fluidEndTs = endAt ?? serverNow().toISOString()
 
     for (const a of agents) {
       const d = decisions[`agent-${a.startCol}`]
-      if (d === "continue") continuedItems.push(`${a.name} (inhalational agent)`)
+      if (d === "continue") continuedItems.push(`${displayClinicalCode("option:INHALATIONAL_AGENT", a.name, locale, { label: a.name })} (${locale === "bg" ? "инхалационен анестетик" : "inhalational agent"})`)
       // 10.8.0: either way the record stops at the end; "continue" marks it as going on after the case.
       if (d === "discontinue" || d === "continue") discontinuedAgentCols.push(a.startCol)
       if (d === "continue") continuesAfterEnd.push(`agent-${a.startCol}`)
     }
     for (const inf of infusions) {
       const d = decisions[`inf-${inf.id}`]
-      if (d === "continue") continuedItems.push(`${inf.name} infusion (${inf.rate} ${inf.unit})`)
+      if (d === "continue") continuedItems.push(`${displayClinicalCode("option:INTRAOP_INFUSION", inf.name, locale, { label: inf.name })}: ${locale === "bg" ? "инфузия" : "infusion"} (${tciTargetText(inf) ?? amountWithStrength(`${inf.rate} ${inf.unit}`, inf.unit, inf.concentration)})`)
       if (d === "continue") continuesAfterEnd.push(`inf-${inf.id}`)
       if (d === "discontinue" || d === "continue") {
         const tot = calcInfusionTotal(inf, ibw, tbw, weightBasis, null, tciPatient)
@@ -117,8 +131,8 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
       const cat = f.category ?? "Crystalloids"
       if (d === "continue") continuedItems.push(
         f.fluidEntryMode === "RATE"
-          ? `${f.name} (fluid at ${currentFluidRate(f) ?? f.rate ?? ""} mL/h)`
-          : `${f.name} (fluid)`,
+          ? `${fluidName(f.name)} (${currentFluidRate(f) ?? f.rate ?? ""} mL/h)`
+          : fluidName(f.name),
       )
       if (d === "continue") continuesAfterEnd.push(`fluid-${f.id}`)
       if (d !== "discontinue" && d !== "continue") continue
@@ -147,10 +161,16 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
       <div className="bg-white dark:bg-[#1e1e1e] rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4 max-h-[80vh] overflow-y-auto">
         <div className="mb-4">
           <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">{copy.endCase.title}</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{copy.endCase.instruction}</p>
         </div>
 
-        {agents.length === 0 && infusions.length === 0 && fluids.length === 0 && gasSettings.length === 0 && (
+        {(anythingRuns || afterEnd.length > 0) && (
+          <div data-testid="end-case-running">
+            <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">{copy.endCase.running}</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{copy.endCase.instruction}</p>
+          </div>
+        )}
+
+        {!anythingRuns && canConfirm && (
           <p className="text-sm text-slate-400 py-4 text-center">{copy.endCase.ready}</p>
         )}
 
@@ -248,7 +268,7 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
                       <div className="min-w-0 flex-1">
                         <NumberStepper ariaLabel={copy.endCase.actualVolumeAria(f.name)} value={displayedAmount === "" ? null : Number(displayedAmount)}
                           onChange={next => setFluidAmounts(previous => ({ ...previous, [f.id]: next == null ? "" : String(next) }))}
-                          min={0} max={5000} stepFn={() => 10} unit="mL" />
+                          min={0} max={5000} stepFn={() => 10} unit="mL" onInvalid={markInvalid(f.id)} />
                       </div>
                     </div>
                   </div>
@@ -274,7 +294,7 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
                         {/* 10.13.2: +/- in 10 mL and the slider, as every other amount; it was a bare typed box. */}
                         <NumberStepper ariaLabel={copy.endCase.partialVolumeAria(f.name)} value={curAmt}
                           onChange={next => setFluidAmounts(previous => ({ ...previous, [f.id]: next == null ? "" : String(next) }))}
-                          min={0} max={bagVol} stepFn={() => 10} unit="mL" showSlider />
+                          min={0} max={bagVol} stepFn={() => 10} unit="mL" showSlider onInvalid={markInvalid(f.id)} />
                       </div>
                     )}
                   </div>
@@ -302,11 +322,12 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
         })}
 
         {afterEnd.length > 0 && <IntraopAttentionPanel entries={afterEnd} onAnswer={onResolveAfterEnd} endCase />}
-        {!canConfirm && (agents.length > 0 || infusions.length > 0 || fluids.length > 0 || gasSettings.length > 0) && (
+        {!runningSettled && anythingRuns && (
           <p className="pt-3 text-right text-xs text-amber-600 dark:text-amber-400">
             {copy.endCase.incomplete}
           </p>
         )}
+        {missing && <EndCaseMissingPart missing={missing} items={missingItems} onChanged={() => askAgain(count => count + 1)} onLeave={onDismiss} />}
         <div className="flex justify-end gap-2 pt-4">
           <button type="button" onClick={onDismiss}
             className="text-sm px-4 py-2 rounded-lg border border-slate-200 dark:border-[#3a3a3a] text-slate-500 hover:bg-slate-50 dark:hover:bg-[#2a2a2a] transition-colors">

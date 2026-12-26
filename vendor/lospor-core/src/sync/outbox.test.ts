@@ -204,7 +204,7 @@ describe("createCaseOutbox", () => {
 
     await expect(box.flushOne("case-1", "preop")).resolves.toEqual({
       result: "conflict",
-      conflict: { localPayload: { asaScore: "III" }, serverRevision: 7 },
+      conflict: { localPayload: { asaScore: "III" }, serverRevision: 7, baseRevision: 3 },
     })
     expect(shouldRetryConflict).toHaveBeenCalledWith({
       caseId: "case-1",

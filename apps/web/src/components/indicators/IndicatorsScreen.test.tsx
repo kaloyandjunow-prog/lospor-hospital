@@ -100,11 +100,11 @@ describe("the unit indicators screen (10.0.0)", () => {
   })
 
   it("counts procedures cancelled before anaesthesia, with their reasons", async () => {
-    fetchMock.mockReturnValue(ok(response(Array.from({ length: 8 }, (_, index) => row(index)), { cancellations: ["NO_THEATRE_TIME_OR_STAFF", "NO_THEATRE_TIME_OR_STAFF"] })))
+    fetchMock.mockReturnValue(ok(response(Array.from({ length: 15 }, (_, index) => row(index)), { cancellations: Array(5).fill("NO_THEATRE_TIME_OR_STAFF") })))
     renderScreen()
     await waitFor(() => expect(screen.getByText(ind.cancelled)).toBeTruthy())
-    // 2 of 10 scheduled.
-    expect(screen.getByText("20 % (2/10)")).toBeTruthy()
+    // 5 of 20 scheduled; fewer than 5 would show as "<5" (10.18.0).
+    expect(screen.getByText("25 % (5/20)")).toBeTruthy()
     expect(screen.getByText("No theatre time or staff")).toBeTruthy()
   })
 

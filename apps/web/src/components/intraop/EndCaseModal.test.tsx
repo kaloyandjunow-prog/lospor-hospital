@@ -49,7 +49,7 @@ describe("EndCaseModal fluid completion", () => {
     expect(result?.finalizedFluidWithAmounts).toHaveLength(2)
     expect(result?.finalizedFluidWithAmounts[0]).toMatchObject({ id: "fluid-1", amount: 123 })
     expect(result?.continuesAfterEnd).toEqual(["fluid-fluid-2"])
-    expect(result?.continuedItems).toEqual(["Plasma-Lyte (fluid at 120 mL/h)"])
+    expect(result?.continuedItems).toEqual(["Plasma-Lyte (120 mL/h)"])
   })
 
   it("requires an explicit full or partial bag choice before ending the case", () => {

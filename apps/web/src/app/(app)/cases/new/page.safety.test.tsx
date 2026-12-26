@@ -192,7 +192,8 @@ describe("hospital patient reference", () => {
     fireEvent.change(screen.getByLabelText("newNumber"), { target: { value: "NEW-00099" } })
     fireEvent.change(screen.getByLabelText("repeatNumber"), { target: { value: "NEW-00099" } })
     fireEvent.click(screen.getByRole("button", { name: "review" }))
-    expect(patchFetch).not.toHaveBeenCalled()
+    // The background presence signal may fall in between on a busy machine; nothing else may be sent before the confirmation.
+    expect(patchFetch.mock.calls.map(call => String((call as unknown[])[0])).filter(url => !url.endsWith("/presence"))).toEqual([])
     fireEvent.change(screen.getByLabelText("reason"), { target: { value: "admitted under the wrong number" } })
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "confirm" })) })
     // Correcting the patient is its own endpoint now, and carries what the

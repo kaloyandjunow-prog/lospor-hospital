@@ -239,10 +239,12 @@ describe("children, on the fixed rules alone", () => {
     expect(keys([vital("r1", 0, { systolic: 80, diastolic: 40 })], child)).toEqual([])
   })
 
-  it("ask about a heart rate past the band's limits, and never about hypertension", () => {
+  it("ask about a heart rate past the band's limits, and about hypertension only when it is severe", () => {
     expect(keys([vital("r1", 0, { heartRate: 125 })], child)).toEqual(["vital:tachycardia:r1"])
     expect(keys([vital("r1", 0, { heartRate: 65 })], child)).toEqual(["vital:bradycardia:r1"])
-    expect(keys([vital("r1", 0, { heartRate: 100, systolic: 190, diastolic: 120 })], child)).toEqual([])
+    expect(keys([vital("r1", 0, { heartRate: 100, systolic: 150, diastolic: 90 })], child)).toEqual([])
+    // 180/110 and above is asked about at every age (10.18.0).
+    expect(keys([vital("r1", 0, { heartRate: 100, systolic: 190, diastolic: 120 })], child)).toEqual(["vital:hypertension:r1"])
   })
 })
 

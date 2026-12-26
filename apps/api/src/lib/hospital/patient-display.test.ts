@@ -31,6 +31,13 @@ describe("patientDisplayOf", () => {
     expect(JSON.stringify(display)).not.toContain("0008")
   })
 
+  it("does not write the year twice when the number already carries it", () => {
+    const shown = (value: string) => patientDisplayOf({ id: "a", identifierType: "IZ", identifierYear: 2026, ...link(value), personLink: null } as never)?.admissionNumber
+    expect(shown("1234/2026")).toBe("1234/2026")
+    expect(shown("1234/2025")).toBe("1234/2025")
+    expect(shown("1234")).toBe("1234/2026")
+  })
+
   it("never cuts an ЛНЧ into a birth date: it has none, so the ЕГН prefix is empty", () => {
     const display = patientDisplayOf({
       id: "a", identifierType: "IZ", identifierYear: 2026, ...link("1234"),

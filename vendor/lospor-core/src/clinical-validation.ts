@@ -1,8 +1,10 @@
 import { hasPerformedProcedure, hasPlannedProcedure } from "./procedure-codes"
-import { isPediatricAge, type ClinicalMode, type PediatricAgeUnit } from "./pediatric"
+import { isPediatricAge, normalizePediatricAge, type ClinicalMode, type PediatricAgeUnit } from "./pediatric"
 import { intraopEventsAfter, intraopUnconfirmedStops } from "./intraop-commands"
 import { intraopRunningAtEnd } from "./intraop-menu"
-import { parseLogEvents } from "./intraop-types"
+import { techniqueFamily } from "./intraop-domain"
+import { parseLogEvents, type LogEvent } from "./intraop-types"
+import { isArrestStart } from "./intraop-suggestions/implied-arrest"
 import { allergyConflicts, allergyRecords } from "./allergy-drug-check"
 
 export type ClinicalSection = "preop" | "intraop" | "postop"
@@ -452,6 +454,19 @@ function preopVitalsMissing(
   }
 }
 
+/** Below this a child does not open the mouth on request, and Mallampati cannot be scored. */
+export const MALLAMPATI_FROM_DAYS = 5 * 365.25
+
+/** Whether the Mallampati class is asked for before the case can go on (10.18.0): not of a child under 5 years. */
+export function mallampatiRequired(preop: Record<string, unknown>): boolean {
+  if (preop.airwayUnobtainable === true) return false
+  if (preop.clinicalMode !== "PEDIATRIC") return true
+  const { ageValue: value, ageUnit: unit } = preop
+  if (typeof value !== "number" || (unit !== "DAYS" && unit !== "MONTHS" && unit !== "YEARS")) return true
+  const age = normalizePediatricAge({ value, unit })
+  return !age || age.approximateDays < 0 || age.approximateDays >= Math.floor(MALLAMPATI_FROM_DAYS)
+}
+
 export function evaluatePreopReadiness(
   preop: Record<string, unknown> | null | undefined,
   vitals: PreopVitalsRequirement = ALL_PREOP_VITALS_REQUIRED,
@@ -472,7 +487,7 @@ export function evaluatePreopReadiness(
   if (missingVitals.bloodPressure) issues.push(issue("missing_blood_pressure", "bpSystolic"))
   if (missingVitals.heartRate) issues.push(issue("missing_heart_rate", "heartRate"))
   if (missingVitals.respiratoryRate) issues.push(issue("missing_respiratory_rate", "respiratoryRate"))
-  if (preop.airwayUnobtainable !== true && !preop.mallampati) {
+  if (!preop.mallampati && mallampatiRequired(preop)) {
     issues.push(issue("missing_airway", "mallampati"))
   }
   if (!preop.asaScore) issues.push(issue("missing_asa", "asaScore"))
@@ -584,14 +599,19 @@ export function evaluateIntraopReadiness(
       || ["crystalloidsMl", "colloidsMl", "bloodMl", "infusionsMl"].some(field =>
         typeof intraop[field] === "number" && Number(intraop[field]) > 0,
       )
-    if (!hasAirway) warning("missing_airway_documentation", "intraop.airwayDevices")
+    // A spinal, a block or infiltration alone has no airway device to record (10.18.0).
+    const techniques = Array.isArray(intraop.techniques) ? intraop.techniques.filter((code): code is string => typeof code === "string") : []
+    const airwayExpected = techniques.length === 0 || techniques.some(code => !["neuraxial", "block", "local"].includes(techniqueFamily(code)))
+    if (!hasAirway && airwayExpected) warning("missing_airway_documentation", "intraop.airwayDevices")
     if (!hasArray("positions")) warning("missing_position", "intraop.positions")
     if (!hasMonitoring) warning("missing_monitoring", "intraop.monitoring")
     if (!hasArray("vascularAccesses")) warning("missing_vascular_access", "intraop.vascularAccesses")
     if (!hasVitals) warning("missing_vitals", "intraop.vitals")
     if (!hasMedication) warning("missing_medications", "intraop.medications")
     if (!hasFluids) warning("missing_fluids", "intraop.fluids")
-    if (!String(intraop.complications ?? "").trim()) {
+    // A complication entered on the timeline is documentation too (10.18.0).
+    const hasTimelineComplication = eventTypes.has("complication") || keyEvents.some(event => isArrestStart(event as LogEvent))
+    if (!String(intraop.complications ?? "").trim() && !hasTimelineComplication) {
       warning("missing_complication_documentation", "intraop.complications")
     }
   }
@@ -829,7 +849,9 @@ export function evaluatePreopSectionCompletion(
         : physicalFilled ? "incomplete" : "empty",
     airway: airwayComplete
       ? "complete"
-      : filled("mallampati", "mouthOpeningCm", "thyromental", "neckMobility") ? "incomplete" : "empty",
+      : mallampatiRequired(value)
+        ? filled("mallampati", "mouthOpeningCm", "thyromental", "neckMobility") ? "incomplete" : "empty"
+        : filled("mouthOpeningCm", "thyromental", "neckMobility") ? "complete" : "optional",
     labs: filled("labResults") ? "complete" : "optional",
     risk_scores: value.asaScore ? "complete" : "incomplete",
   }

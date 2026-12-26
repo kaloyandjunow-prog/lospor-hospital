@@ -1,7 +1,8 @@
 "use client"
 
 import { BOLUS_SCENARIOS, INFUSION_SCENARIOS, type ScenarioGroup } from "@lospor/core"
-import { ScenarioPicker, type BrowseCategory } from "./ScenarioPicker"
+import { ScenarioPicker, type BrowseCategory, type QuickMedication } from "./ScenarioPicker"
+import type { QuickMedicationEntry } from "./quick-medication"
 import { AnchoredPopover } from "./AnchoredPopover"
 import { DRUG_GROUP_COLORS } from "@lospor/core/catalog"
 
@@ -50,7 +51,8 @@ type SharedProps = {
   displayItem: (name: string) => string
   displayScenario: (group: ScenarioGroup) => string
   displayCategory: (category: string) => string
-  onPick: (name: string, unit?: string, manualEntryOnly?: boolean) => void
+  onPick: (name: string, unit?: string, manualEntryOnly?: boolean, entry?: QuickMedicationEntry) => void
+  quick?: QuickMedication
   labels: Labels
 }
 
@@ -131,6 +133,7 @@ export function MedicationPickerPortals({
   displayGroupName,
   drugLabels,
   infusionLabels,
+  quick,
   onOpen,
 }: {
   drugPicker: { ci: number; rect: DOMRect } | null
@@ -150,6 +153,8 @@ export function MedicationPickerPortals({
   displayGroupName: (category: string) => string
   drugLabels: Labels
   infusionLabels: Labels
+  /** An amount typed after a name in the menu's search; the medicine's units and routes come from the dose panel. */
+  quick: (mode: "bolus" | "infusion") => QuickMedication
   onOpen: (
     column: number,
     name: string,
@@ -157,6 +162,7 @@ export function MedicationPickerPortals({
     rect: DOMRect,
     mode: "bolus" | "infusion",
     manualEntryOnly?: boolean,
+    entry?: QuickMedicationEntry,
   ) => void
 }) {
   return (
@@ -170,9 +176,10 @@ export function MedicationPickerPortals({
             displayItem={displayDrugName}
             displayScenario={displayScenarioName}
             displayCategory={displayGroupName}
-            onPick={(name, unit, manual) => {
+            quick={quick("bolus")}
+            onPick={(name, unit, manual, entry) => {
               closeDrug()
-              onOpen(drugPicker.ci, name, unit ?? "mg", drugPicker.rect, "bolus", manual)
+              onOpen(drugPicker.ci, name, unit ?? "", drugPicker.rect, "bolus", manual, entry)
             }}
             labels={drugLabels}
           />
@@ -188,7 +195,8 @@ export function MedicationPickerPortals({
             displayItem={displayInfusionName}
             displayScenario={displayScenarioName}
             displayCategory={displayGroupName}
-            onPick={(name, unit, manual) => {
+            quick={quick("infusion")}
+            onPick={(name, unit, manual, entry) => {
               closeInfusion()
               onOpen(
                 infusionPicker.ci,
@@ -197,6 +205,7 @@ export function MedicationPickerPortals({
                 infusionPicker.rect,
                 "infusion",
                 manual,
+                entry,
               )
             }}
             labels={infusionLabels}

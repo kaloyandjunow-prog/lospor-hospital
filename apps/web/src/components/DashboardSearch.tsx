@@ -66,13 +66,13 @@ function ageLabel(preop: CaseRow["preop"], locale: string): string {
 
 function asaBadge(asa: string | null) {
   if (!asa) return null
-  const map: Record<string, string> = { I: "bg-green-100 text-green-800", II: "bg-blue-100 text-blue-800", III: "bg-amber-100 text-amber-800", IV: "bg-red-100 text-red-800", V: "bg-red-200 text-red-900", VI: "bg-slate-200 text-slate-700" }
+  const map: Record<string, string> = { I: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300", II: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300", III: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300", IV: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300", V: "bg-red-200 text-red-900 dark:bg-red-900/40 dark:text-red-300", VI: "bg-slate-200 text-slate-700 dark:bg-[#333]" }
   return <span className={`text-xs font-semibold px-1.5 py-0.5 rounded shrink-0 ${map[asa] ?? ""}`}>ASA {asa}</span>
 }
 
 function dispositionBadge(d: string | null, locale: string) {
   if (!d) return null
-  const map: Record<string, string> = { WARD: "bg-green-100 text-green-800", PACU: "bg-amber-100 text-amber-800", ICU: "bg-red-100 text-red-800" }
+  const map: Record<string, string> = { WARD: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300", PACU: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300", ICU: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300" }
   return <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${map[d] ?? ""}`}>{displayClinicalCode("option:DISPOSITION", d, locale)}</span>
 }
 

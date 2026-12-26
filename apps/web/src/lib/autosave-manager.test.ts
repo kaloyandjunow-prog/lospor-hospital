@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 // import; neither is needed to exercise the failure classifier.
 vi.mock("./kv-idb", () => ({ idbKV: { get: vi.fn(), set: vi.fn(), delete: vi.fn() } }))
 
-const { AutosaveHttpError, autosaveManager, classifyError, isNetworkSaveError, resolveConflict } =
+const { AutosaveHttpError, autosaveManager, classifyError, isNetworkSaveError, resolveConflict, SECTION_VALUES_EVENT } =
   await import("./autosave-manager")
 
 /**
@@ -90,7 +90,12 @@ describe("resolveConflict", () => {
     const clearOne = vi.spyOn(autosaveManager.outbox, "clearOne").mockResolvedValue(undefined)
     const setRevision = vi.spyOn(autosaveManager, "setRevision")
 
-    await resolveConflict("case-1", "preop", { asaScore: "III" })
+    // The other version was chosen for the notes: they are not sent, and the open form is told of them.
+    const told = vi.fn()
+    window.addEventListener(SECTION_VALUES_EVENT, told)
+    await resolveConflict({ caseId: "case-1", section: "preop", localPayload: { asaScore: "III", notes: "mine" }, serverRevision: 10 }, { notes: "theirs" })
+    window.removeEventListener(SECTION_VALUES_EVENT, told)
+    expect((told.mock.calls[0]![0] as CustomEvent).detail).toEqual({ caseId: "case-1", section: "preop", values: { notes: "theirs" } })
 
     expect(fetchMock).toHaveBeenCalledWith("/api/cases/case-1", expect.objectContaining({
       method: "PATCH",
@@ -98,6 +103,16 @@ describe("resolveConflict", () => {
     }))
     expect(clearOne).toHaveBeenCalledWith("case-1", "preop")
     expect(setRevision).toHaveBeenCalledWith("case-1", "preop", 11)
+  })
+
+  it("sends nothing when the other version was chosen for everything (10.18.0)", async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    const clearOne = vi.spyOn(autosaveManager.outbox, "clearOne").mockResolvedValue(undefined)
+    await resolveConflict({ caseId: "case-2", section: "preop", localPayload: { notes: "mine" }, serverRevision: 10 }, { notes: "theirs" })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(clearOne).toHaveBeenCalledWith("case-2", "preop")
+    expect(autosaveManager.getRevision("case-2", "preop")).toBe(10)
   })
 
   it("throws and leaves the patch queued when the override itself fails", async () => {
@@ -108,7 +123,7 @@ describe("resolveConflict", () => {
     }))
     const clearOne = vi.spyOn(autosaveManager.outbox, "clearOne").mockResolvedValue(undefined)
 
-    await expect(resolveConflict("case-1", "preop", { asaScore: "III" })).rejects.toThrow("db unavailable")
+    await expect(resolveConflict({ caseId: "case-1", section: "preop", localPayload: { asaScore: "III" }, serverRevision: 10 }, {})).rejects.toThrow("db unavailable")
     expect(clearOne).not.toHaveBeenCalled()
   })
 })

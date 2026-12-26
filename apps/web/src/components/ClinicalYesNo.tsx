@@ -29,6 +29,7 @@ export function ClinicalYesNo({
   value,
   onChange,
   label,
+  name,
   id,
   tone = "primary",
   className,
@@ -36,6 +37,8 @@ export function ClinicalYesNo({
   value: boolean | null
   onChange: (value: boolean | null) => void
   label?: React.ReactNode
+  /** The question for a screen reader, where the visible words stand beside the control and not in it (10.18.0). */
+  name?: string
   id: string
   tone?: "primary" | "danger"
   className?: string
@@ -53,7 +56,7 @@ export function ClinicalYesNo({
         // back from a mis-tap is to record a different wrong answer.
         onClick={() => onChange(selected ? null : optionValue)}
         aria-pressed={selected}
-        aria-label={`${typeof label === "string" ? label : id}: ${text}`}
+        aria-label={`${name ?? (typeof label === "string" ? label : id)}: ${text}`}
         className={cn(
           "min-w-12 rounded-md border px-2.5 py-0.5 text-sm font-medium transition-colors",
           "focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",

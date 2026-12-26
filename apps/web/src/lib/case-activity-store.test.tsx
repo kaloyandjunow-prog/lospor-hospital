@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CASE_ACTIVITY_GLOW_MS, CASE_ACTIVITY_POLL_MS } from "@lospor/core/case-activity"
-import { STORE_GRACE_MS, onCaseActivityFreshFields, reportCaseSection, useCaseActivityStore } from "./case-activity-store"
+import { STORE_GRACE_MS, onCaseActivityFreshEntries, onCaseActivityFreshFields, reportCaseSection, useCaseActivityStore } from "./case-activity-store"
 import { activitySectionOfAnchor } from "@/components/case-activity/CaseActivityLayer"
 
 const people = [{ name: "Иван", you: true, userId: "ivan", section: null }, { name: "Мария", you: false, userId: "maria", section: "preop:airway" }]
@@ -59,6 +59,20 @@ describe("the web editing cues store", () => {
     unmount()
     await act(async () => { await vi.advanceTimersByTimeAsync(STORE_GRACE_MS) })
     expect((fetchMock.mock.calls.at(-1)![1] as RequestInit).method).toBe("DELETE")
+  })
+
+  it("reads again for the reader's own entry from another device, without a glow (10.18.0)", async () => {
+    vi.stubGlobal("fetch", serve({ value: true }, [activity("2026-12-12T08:00:00.000Z", "ivan"), activity("2026-12-12T08:05:00.000Z", "ivan")]))
+    const heard = vi.fn()
+    const off = onCaseActivityFreshEntries(heard)
+    const { result, unmount } = renderHook(() => useCaseActivityStore("case-own"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    heard.mockClear()
+    await act(async () => { await vi.advanceTimersByTimeAsync(CASE_ACTIVITY_POLL_MS) })
+    expect(heard).toHaveBeenCalledWith("case-own")
+    expect(result.current.glow.entries).toEqual({})
+    off()
+    unmount()
   })
 
   it("keeps the store, and the section it reported, when the screen is closed and opened again at once", async () => {

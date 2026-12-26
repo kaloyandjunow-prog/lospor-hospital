@@ -7,7 +7,7 @@ import type { IntraopFormFields } from "@/components/forms/IntraopForm"
 import { DrugsFluidTotalsHybrid } from "@/components/forms/sections/DrugsFluidTotalsHybrid"
 
 export type DrugTotals = {
-  bolusList: { name: string; total: number; unit: string; count: number; mgTotal: number | null }[]
+  bolusList: { name: string; concentration?: string; total: number; unit: string; count: number; mgTotal: number | null }[]
   infusionList: { name: string; total: number; unit: string; display: string; mgTotal: number | null; weightUsed: number | null; weightBasis: "IBW" | "TBW" | "none" | null; volumeMl?: number | null
     tci?: { calculated: number | null; pump: number | null; unavailable?: "patient" | "model"; pumpNeedsStrength?: true } }[]
   weightNote: string | null
@@ -73,8 +73,8 @@ function LegacyDrugsFluidTotalsSection({ t, control, watch, liveDrugTotals, live
         <div className="space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-wide text-violet-500 dark:text-violet-400">{provisional ? "≈ " : ""}{t("intraop.totals.bolusDrugs")}</p>
           {liveDrugTotals.bolusList.map(row => (
-            <div key={row.name} className="flex items-center gap-2 text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-200 w-44 truncate">{row.name}</span>
+            <div key={`${row.name}-${row.unit}-${row.concentration ?? ""}`} className="flex items-center gap-2 text-sm">
+              <span className="font-medium text-slate-700 dark:text-slate-200 w-44 truncate">{row.name}{row.concentration ? ` ${row.concentration}` : ""}</span>
               <span className="font-mono text-slate-600 dark:text-slate-300">{row.total} {row.unit}</span>
               {row.count > 1 && <span className="text-xs text-slate-400">({t("intraop.totals.doseCount", { count: row.count })})</span>}
             </div>

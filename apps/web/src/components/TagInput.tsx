@@ -20,6 +20,8 @@ interface Props<T> {
   disabled?: boolean
   allowFreeText?: boolean
   minSearchLength?: number
+  /** Suggestions known without asking the server, shown above its own (10.18.0: allergens that are not medicines). */
+  extraSuggestions?: (query: string) => T[]
   /**
    * Offer what was typed as the dropdown's last row, so an entry that is not
    * in the list can be added as written (10.6.0, current medications). The
@@ -36,15 +38,18 @@ export function TagInput<T>({
   placeholder = "Type to search…", disabled,
   allowFreeText = true,
   minSearchLength = 3,
+  extraSuggestions,
   freeTextRow,
 }: Props<T>) {
   const freeText = allowFreeText || !!freeTextRow
   const [query, setQuery]             = useState("")
-  const [suggestions, setSuggestions] = useState<T[]>([])
+  const [found, setSuggestions]       = useState<T[]>([])
   const [open, setOpen]               = useState(false)
   const [highlighted, setHighlighted] = useState(0)
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 0 })
   const inputRef                      = useRef<HTMLInputElement>(null)
+  const known = query.trim().length >= minSearchLength ? extraSuggestions?.(query.trim()) ?? [] : []
+  const suggestions = known.length ? [...known, ...found] : found
   const containerRef                  = useRef<HTMLDivElement>(null)
   const debounceRef                   = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -273,7 +278,7 @@ export function TagInput<T>({
           {(value ?? []).map(tag => (
             <span
               key={tag.label}
-              className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 text-xs font-medium px-2 py-0.5 rounded-full max-w-[320px]"
+              className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 text-xs font-medium px-2 py-0.5 rounded-full max-w-[320px]"
             >
               <span className="truncate">{tag.label}</span>
               {tag.sub && <span className="text-blue-400 text-xs"> ({tag.sub})</span>}

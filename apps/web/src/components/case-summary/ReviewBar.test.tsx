@@ -9,7 +9,7 @@ import { ReviewBar } from "./ReviewBar"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 
-function renderBar(status: "DRAFT" | "IN_PROGRESS" | "COMPLETE" | "CANCELLED", canWrite = true) {
+function renderBar(status: "DRAFT" | "IN_PROGRESS" | "AWAITING_POSTOP" | "COMPLETE" | "CANCELLED", canWrite = true) {
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
       <ReviewBar
@@ -45,5 +45,12 @@ describe("the status bar above the case summary", () => {
     const { container } = renderBar("COMPLETE")
     expect(editLinks(container)).toHaveLength(0)
     expect(container.querySelector('a[href="/cases/case-1/print"]')).toBeTruthy()
+  })
+
+  it("says an ended case awaits its postop, as the lists do, and stays open for it (10.18.0)", () => {
+    const { container } = renderBar("AWAITING_POSTOP")
+    expect(screen.queryByText("Draft")).toBeNull()
+    expect(screen.getAllByText(/postop/i).length).toBeGreaterThan(0)
+    expect(editLinks(container).length).toBeGreaterThanOrEqual(3)
   })
 })

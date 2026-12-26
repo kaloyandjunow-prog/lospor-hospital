@@ -28,6 +28,7 @@ import { createPediatricInfusionProfileSeeds } from "../pediatric-infusion-profi
 import { createPediatricDrugProfileV2Payloads } from "../pediatric-drug-profiles-v2"
 import { createPediatricDrugProfileV3Payloads } from "../pediatric-drug-profiles-v3"
 import { createPediatricDrugProfileV4Payloads } from "../pediatric-drug-profiles-v4"
+import { createPediatricFentanylV6Payloads } from "../pediatric-drug-profiles-v6"
 import {
   LOSPOR_PEDIATRIC_RULESET_KEY,
   LOSPOR_PEDIATRIC_RULESET_NAME,
@@ -36,6 +37,7 @@ import {
   LOSPOR_PEDIATRIC_V3_RULESET_VERSION,
   LOSPOR_PEDIATRIC_V4_RULESET_VERSION,
   LOSPOR_PEDIATRIC_V5_RULESET_VERSION,
+  LOSPOR_PEDIATRIC_V6_RULESET_VERSION,
   PEDIATRIC_MAX_AGE_DAYS_EXCLUSIVE,
   type ClinicalRuleSeed,
   type DrugPolicyOverride,
@@ -483,6 +485,28 @@ const V4_BLOOD_PRODUCT_ML_PER_KG: Readonly<Record<string, number>> = {
   "Cryoprecipitate": 5,
 }
 
+/** Fluids a child is given as a bolus: v6 starts them at 10 mL/kg, never above an adult bag of 500 mL. */
+const V6_BOLUS_FLUIDS: ReadonlySet<string> = new Set([
+  "Saline", "Lactated Ringer's / Hartmann's", "Plasma-Lyte", "Ringer's acetate", "Ringer's solution", "Gelatin 4%", "Albumin 5%",
+])
+
+/**
+ * A v5 fluid rule as v6 has it: no adult 500 mL to start from. Balanced crystalloids, saline, gelatin and albumin 5%
+ * start at 10 mL/kg; glucose and the special fluids start empty. Blood products already go by weight.
+ */
+function pediatricFluidV6(payload: PediatricFluidProfileRulePayload): PediatricFluidProfileRulePayload {
+  if (payload.category === "Blood products") return payload
+  const { suggestedVolume: _adult, ...profile } = payload.profile
+  void _adult
+  const bolus = V6_BOLUS_FLUIDS.has(payload.itemKey)
+  return parsedPediatricFluidProfile({
+    ...payload,
+    profile: bolus
+      ? { ...profile, step: 5, quickValues: [10, 20, 50, 100, 250, 500], doseCalc: { perKg: 10, basis: "TBW" as const, roundTo: 5, cap: 500 }, hint: "10 mL/kg" }
+      : profile,
+  })
+}
+
 function pediatricFluidSeeds(fluids: readonly FluidCatalogEntry[] = FLUID_CATALOG, edition: "v1" | "v2" | "v3" | "v4" = "v3"): ClinicalRuleSeed[] {
   return fluids.map(entry => {
     const perKg = edition === "v4" ? V4_BLOOD_PRODUCT_ML_PER_KG[entry.name] : undefined
@@ -668,6 +692,31 @@ export function createLosporPediatricV5Draft(): PlatformClinicalDraft {
     description: `${v4.description} v5 adds the inhaled agents' range, step and quick buttons as rules.`,
     version: LOSPOR_PEDIATRIC_V5_RULESET_VERSION,
     rules: [...v4.rules, ...pediatricAgentSeeds()],
+  }
+}
+
+/**
+ * The paediatric v6 rules: v5, with fentanyl from birth (see
+ * pediatric-drug-profiles-v6). Every other rule is v5's own. v5 is released and
+ * fingerprinted: nothing here reaches it.
+ */
+export function createLosporPediatricV6Draft(): PlatformClinicalDraft {
+  const v5 = createLosporPediatricV5Draft()
+  let replaced = false
+  const rules = v5.rules.flatMap((rule): ClinicalRuleSeed[] => {
+    if (rule.payload.kind === "PEDIATRIC_FLUID_PROFILE") return [{ ...rule, payload: pediatricFluidV6(rule.payload) }]
+    if (rule.payload.kind !== "PEDIATRIC_DRUG_PROFILE" || rule.payload.medicationKey !== "Fentanyl") return [rule]
+    if (replaced) return []
+    replaced = true
+    return createPediatricFentanylV6Payloads().map(payload => ({ payload, sourceRefs: [...rule.sourceRefs] }))
+  })
+  if (!replaced) throw new Error("Pediatric v5 has no fentanyl rule for v6 to replace")
+  return {
+    ...v5,
+    id: "lospor-pediatrics-v6",
+    description: `${v5.description} v6 gives fentanyl from birth (it started at 1 year): 1 mcg/kg IV or IM, with a slider from 1 mcg to 3 mcg/kg. Fluids no longer start at an adult 500 mL: balanced crystalloids, saline, gelatin and albumin 5% start at 10 mL/kg (at most 500 mL), the others empty.`,
+    version: LOSPOR_PEDIATRIC_V6_RULESET_VERSION,
+    rules,
   }
 }
 

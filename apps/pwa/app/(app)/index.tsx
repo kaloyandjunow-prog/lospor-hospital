@@ -739,7 +739,7 @@ export default function DashboardScreen() {
         query={query}
         setQuery={setQuery}
         onCloseSearch={() => { setSearchOpen(false); if (!query.trim()) setQuery("") }}
-        searchResults={filteredCases.slice(0, 20).map(c => ({ id: c.id, label: getCaseLabel(c, t("unnamedCase"), language), caseCode: c.caseCode, status: statusLabel(c.status, language), href: routeFor(c, queuedIntraopCaseIds.has(c.id)) }))}
+        searchResults={filteredCases.slice(0, 20).map(c => ({ id: c.id, label: getCaseLabel(c, t("unnamedCase"), language), caseCode: c.caseCode, admissionNumber: readPatientDisplay(c.patientDisplay)?.admissionNumber ?? null, status: statusLabel(c.status, language), href: routeFor(c, queuedIntraopCaseIds.has(c.id)) }))}
         onOpenResult={href => router.push(href)}
         t={t}
       />

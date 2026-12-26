@@ -1,3 +1,4 @@
+import { amountWithStrength } from "./entry-detail"
 import { INTRAOP_COLUMN_MINUTES } from "./intraop-engine"
 import { eventClockTimes } from "./intraop-summary"
 
@@ -5,7 +6,7 @@ import { eventClockTimes } from "./intraop-summary"
 // summary, the web and the print draw the chart from `record-timetable`; what is left here is the two
 // time helpers the record's time tests and its fallback still use.
 
-type ProjectedDrug = { eventId?: string; colIdx?: number; name?: string; dose?: string; unit?: string }
+type ProjectedDrug = { eventId?: string; colIdx?: number; name?: string; dose?: string; unit?: string; concentration?: string }
 
 export function colToHHMM(col: number, startISO?: string | null): string {
   if (!startISO) return `+${col * INTRAOP_COLUMN_MINUTES}m`
@@ -39,6 +40,6 @@ export function buildDrugLogEntries(kev: unknown, startISO?: string | null, time
       col: d.colIdx ?? 0,
       time: (d.eventId ? exact.get(d.eventId) : undefined) ?? colToHHMM(d.colIdx ?? 0, startISO),
       name: String(d.name ?? ""),
-      dose: `${d.dose ?? ""} ${d.unit ?? ""}`.trim(),
+      dose: amountWithStrength(`${d.dose ?? ""} ${d.unit ?? ""}`.trim(), d.unit, d.concentration),
     }))
 }

@@ -12,6 +12,8 @@ import type {
   PediatricPremedAnnotation,
   PediatricPremedCategory,
 } from "@lospor/core/pediatric-premedication-library"
+import { useDoseBox } from "@/lib/dose-input"
+import { doseEntryNotice } from "@lospor/core/dose-entry"
 import { useIntraopUiCopy } from "./ui-copy"
 
 // Premedication drug categories/doses live in the OptionLibrary table
@@ -73,6 +75,8 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
   const displayCategory = (category: string) => displayClinicalCode("optionGroup", category, locale, { label: category })
   const displayEntry = (entry: string) => displayOptionEntry("PREMED_DRUG", entry, locale)
 
+  const box = useDoseBox({ value: doseVal, unit: doseUnit, item: activeDrug, onAccept: text => setDoseVal(text === "" ? "" : parseFloat(text) || 0) })
+
   function remove(item: string) { onChange(selected.filter(d => d !== item).join("; ")) }
 
   function openDosePicker(drugName: string) {
@@ -119,6 +123,11 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
   const catInfo = categories.find(c => c.category === activeCat)
   const doseCfg = activeDrug && doses[activeDrug] ? { ...doses[activeDrug], ...(routeView ?? {}) } : null
   const annotation = activeDrug ? annotations[activeDrug] : undefined
+
+  // Compared only with a range that is this patient's: a child the rules gave no dose has none.
+  const doseNotice = prospectiveGuidanceEnabled && showDoseGuidance && doseCfg && (!annotation || annotation.kind === "calculated")
+    ? doseEntryNotice({ dose: doseVal, unit: doseUnit, min: doseCfg.min, max: doseCfg.max, rangeUnit: doseCfg.unit, locale })?.text
+    : undefined
 
   function selectRoute(next: string) {
     setRoute(next)
@@ -233,12 +242,15 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
                 min={prospectiveGuidanceEnabled && showDoseGuidance ? doseCfg?.min : undefined}
                 max={prospectiveGuidanceEnabled && showDoseGuidance ? doseCfg?.max : undefined}
                 step={prospectiveGuidanceEnabled ? doseCfg?.step : "any"}
-                onChange={e => setDoseVal(e.target.value === "" ? "" : parseFloat(e.target.value) || 0)}
+                onKeyDown={box.onKeyDown}
+                onChange={box.onChange}
                 onFocus={e => e.target.select()}
                 className="flex-1 text-center text-lg font-semibold bg-transparent outline-none border-b-2 border-slate-200 dark:border-[#3a3a3a] focus:border-blue-500 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-800 dark:text-slate-100"
               />
               <span className="text-sm text-slate-500 dark:text-slate-400 whitespace-nowrap font-medium">{doseUnit}</span>
             </div>
+            {box.refusal && <p role="alert" data-testid="dose-refused" className="text-xs font-semibold text-amber-600 dark:text-amber-400">{box.refusal}</p>}
+            {doseNotice && <p role="alert" data-testid="dose-range-notice" className="text-xs font-semibold text-amber-600 dark:text-amber-400">{doseNotice}</p>}
             {prospectiveGuidanceEnabled && showDoseGuidance && doseCfg && doseCfg.min !== doseCfg.max && (
               <input type="range"
                 min={doseCfg.min} max={doseCfg.max} step={doseCfg.step}

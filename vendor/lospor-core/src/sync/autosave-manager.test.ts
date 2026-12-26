@@ -208,7 +208,7 @@ describe("createAutosaveManager", () => {
 
     await expect(autosave.saveSection("case-1", "preop", { asaScore: "III" })).resolves.toEqual({
       result: "conflict",
-      conflict: { localPayload: { asaScore: "III" }, serverRevision: 9 },
+      conflict: { localPayload: { asaScore: "III" }, serverRevision: 9, baseRevision: 3 },
     })
     expect(autosave.getState("case-1")).toMatchObject({
       status: "conflict",
@@ -220,6 +220,7 @@ describe("createAutosaveManager", () => {
       section: "preop",
       localPayload: { asaScore: "III" },
       serverRevision: 9,
+      baseRevision: 3,
     })
     // Not cleared, not resent — still there for a background flush to re-report
     // until the clinician resolves it.
@@ -258,6 +259,7 @@ describe("createAutosaveManager", () => {
       section: "postop",
       localPayload: { painScoreNRS: 5 },
       serverRevision: "server-t9",
+      baseRevision: 1,
     })
     expect(flusher.getState("case-1")).toMatchObject({ status: "conflict", pending: 1 })
   })

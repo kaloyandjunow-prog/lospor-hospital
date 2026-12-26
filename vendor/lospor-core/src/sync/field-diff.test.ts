@@ -107,3 +107,13 @@ describe("differingFieldKeys, a colleague emptying a field", () => {
     expect(differingFieldKeys(open, theirs, { undefinedClears: true })).toEqual(["smoking"])
   })
 })
+
+describe("the confirmed copy (10.18.0)", () => {
+  it("is read back, and is nothing before the first confirmation", () => {
+    const store = createSectionSnapshotStore()
+    expect(store.get("c", "preop")).toBeNull()
+    store.confirm("c", "preop", { a: 1 })
+    store.merge("c", "preop", { b: 2 })
+    expect(store.get("c", "preop")).toEqual({ a: 1, b: 2 })
+  })
+})

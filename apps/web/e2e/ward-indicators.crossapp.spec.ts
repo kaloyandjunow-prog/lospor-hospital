@@ -45,7 +45,7 @@ async function chartCase(request: APIRequestContext, index: number): Promise<str
     expect(response.ok(), `${event.type}: ${await response.text()}`).toBeTruthy()
   }
   for (let column = 0; column < 12; column += 1) {
-    const low = index < 3 && column >= 2 && column <= 4
+    const low = index < 5 && column >= 2 && column <= 4
     await post({ id: `v-${id}-${column}`, type: "vital", ts: at(column * 5 + 1), systolic: low ? 90 : 120, diastolic: low ? 45 : 70, heartRate: 70, spO2: 98, temp: index === 0 && column === 6 ? 35.4 : 36.6 })
   }
   await post({ id: `d1-${id}`, type: "drug", ts: at(2), name: "Fentanyl", dose: "100", unit: "mcg", route: "IV" })
@@ -101,14 +101,15 @@ test("the unit indicators count the department's cases on web and phone", async 
     }
     expect(report.cases).toBe(6)
     const adult = report.intraopEvents.hypotension.find(row => row.band === "ADULT")!
-    expect(adult).toMatchObject({ cases: 6, withHypotension: { count: 3, of: 6 } })
-    expect(adult.minutes.median).toBe(7.5)
-    expect(report.intraopEvents.hypothermia.count).toBe(1)
+    expect(adult).toMatchObject({ cases: 6, withHypotension: { count: 5, of: 6 } })
+    expect(adult.minutes.median).toBe(15)
+    // One to four cases are hidden, not shown as a figure (10.18.0).
+    expect(report.intraopEvents.hypothermia.count).toBeNull()
     expect(report.drugs.morphineMg.median).toBe(10)
-    expect(report.drugs).toMatchObject({ sugammadex: { count: 4 }, tiva: { count: 1 }, volatile: { count: 5 } })
+    expect(report.drugs).toMatchObject({ sugammadex: { count: null }, tiva: { count: null }, volatile: { count: 5 } })
     // Of the three Apfel 3 cases, two had ondansetron and dexamethasone.
     expect(report.drugs.ponvProphylaxisHighRisk).toMatchObject({ count: null, of: 3 })
-    expect(report.recovery).toMatchObject({ painAboveThreshold: { count: 2, of: 6 }, ponv: { count: 1 } })
+    expect(report.recovery).toMatchObject({ painAboveThreshold: { count: null, of: 6 }, ponv: { count: null } })
     expect(report.drugs.byClinician.find(row => row.isMe)?.name).toBeTruthy()
     expect(report.environment.kgCo2ePerCase.median).toBeGreaterThan(0)
 
@@ -119,7 +120,7 @@ test("the unit indicators count the department's cases on web and phone", async 
     await expect(page.getByTestId("indicators-cases")).toBeVisible({ timeout: 60_000 })
     await page.getByRole("combobox").filter({ hasText: /All procedures/ }).selectOption(PROCEDURE)
     await expect(page.getByTestId("indicators-cases")).toHaveText("6 cases", { timeout: 30_000 })
-    await expect(page.getByTestId("indicators-hypotension")).toContainText("50 % (3/6)")
+    await expect(page.getByTestId("indicators-hypotension")).toContainText("83 % (5/6)")
     await expect(page.getByTestId("indicators-clinicians")).toContainText("(You)")
     for (const section of ["activity", "time", "case-mix", "airway", "drugs", "environment", "fluids", "events", "recovery", "documentation"]) {
       await expect(page.getByTestId(`indicators-${section}`)).toBeVisible()

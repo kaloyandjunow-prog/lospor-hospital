@@ -165,10 +165,31 @@ describe("intraop auto-fill limits (1.4.9)", () => {
 
   it("never reaches more than 30 minutes back from now", () => {
     const planned = planAutoFillVitalEvents({
-      log, chartStart, fromCol: 1, toCol: 24, preferences: on, now: minutes(122),
+      log: [...log, vital("2026-09-26T11:31:00.000Z", { etco2: 35 })], chartStart, fromCol: 1, toCol: 24, preferences: on, now: minutes(122),
     })
     // now is column 24; the last 30 minutes are columns 19..24.
     expect(planned.map(item => item.col)).toEqual([19, 20, 21, 22, 23, 24])
+  })
+
+  it("copies a reading for 30 minutes after it was measured, then leaves the rows empty (10.18.0)", () => {
+    const cols = (entries: typeof log) => planAutoFillVitalEvents({ log: entries, chartStart, fromCol: 1, toCol: 20, preferences: on }).map(item => item.col)
+    expect(cols(log)).toEqual([1, 2, 3, 4, 5, 6])
+    // A copy does not start the 30 minutes again; a new reading does.
+    expect(cols([...log, vital("2026-09-26T10:30:00.000Z", { etco2: 35, autoFilled: true })])).toEqual([1, 2, 3, 4, 5])
+    expect(cols([...log, vital("2026-09-26T10:50:00.000Z", { etco2: 38 })])).toEqual([1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15, 16])
+  })
+
+  it("copies nothing from an arrest until a reading made after it (10.18.0)", () => {
+    const event = (minute: number, type: "complication" | "clinical_event", label: string) => ({ id: `${label}${minute}`, ts: minutes(minute).toISOString(), type, label })
+    const cols = (entries: typeof log) => planAutoFillVitalEvents({ log: entries, chartStart, fromCol: 1, toCol: 6, preferences: on }).map(item => item.col)
+    const arrest = event(12, "complication", "Cardiac arrest")
+    const rosc = event(16, "clinical_event", "ROSC")
+    expect(cols([...log, arrest])).toEqual([1])
+    expect(cols([...log, event(12, "clinical_event", "CPR started")])).toEqual([1])
+    expect(cols([...log, arrest, rosc])).toEqual([1])
+    expect(cols([...log, arrest, rosc, vital(minutes(20).toISOString(), { etco2: 40 })])).toEqual([1, 5, 6])
+    // A reading taken during the compressions is not carried past them either.
+    expect(cols([...log, arrest, vital(minutes(14).toISOString(), { etco2: 12 }), rosc])).toEqual([1])
   })
 
   it("never fills the future or past the case end", () => {
@@ -182,7 +203,7 @@ describe("intraop auto-fill limits (1.4.9)", () => {
 
   it("stops at the pause instant", () => {
     expect(planAutoFillVitalEvents({
-      log, chartStart, fromCol: 1, toCol: 20, preferences: on, now: minutes(70), pauseAt: minutes(60).getTime(),
+      log: [...log, vital("2026-09-26T10:41:00.000Z", { etco2: 35 })], chartStart, fromCol: 1, toCol: 20, preferences: on, now: minutes(70), pauseAt: minutes(60).getTime(),
     }).map(item => item.col)).toEqual([9, 10, 11])
   })
 
@@ -203,10 +224,10 @@ describe("arterial line vitals (10.2.0)", () => {
     expect(vitalFieldVisibility(true, ["nbpMonitor"]).showIbp).toBe(false)
   })
 
-  it("accepts the four new pressures as whole numbers from zero", () => {
+  it("accepts the four new pressures as whole numbers from 0 to 400", () => {
     for (const key of ["ibpSystolic", "ibpDiastolic", "ibpMap", "nibpMap"] as const) {
       expect(INTRAOP_VITAL_KEYS).toContain(key)
-      expect(INTRAOP_VITAL_RULES[key]).toEqual({ min: 0, integer: true })
+      expect(INTRAOP_VITAL_RULES[key]).toEqual({ min: 0, max: 400, integer: true })
     }
   })
 })

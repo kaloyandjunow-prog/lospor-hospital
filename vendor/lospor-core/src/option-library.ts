@@ -374,6 +374,29 @@ export type DrugCategory = {
   drugs: { name: string; unit: string }[]
 }
 
+/**
+ * The unit of the route a drug opens on, for a drug whose units are written per
+ * route only (fentanyl, sufentanil, clonidine). Without it such a drug was
+ * called "mg", and a child with no dose rule was charted in it.
+ */
+function defaultRouteUnit(metadata: ReturnType<typeof meta>): string | undefined {
+  const modes = metadataObject(metadata, "routeModes")
+  if (!modes) return undefined
+  const route = metadataString(metadata, "defaultRoute")
+    ?? metadataStrings(metadata, "routes")[0]
+    ?? Object.keys(modes)[0]
+  return route ? metadataString(metadataObject(modes, route), "unit") : undefined
+}
+
+/** A drug's own unit, or its route's; "" where the library gives none, and then the clinician is asked. */
+export function drugOptionUnit(option: Pick<LibraryOption, "metadata">): string {
+  const metadata = option.metadata ?? {}
+  return metadataString(metadata, "unit")
+    || metadataString(metadata, "defaultUnit")
+    || defaultRouteUnit(metadata)
+    || ""
+}
+
 export function groupDrugCategories(
   options: LibraryOption[],
   colorFor: (category: string) => string,
@@ -384,9 +407,7 @@ export function groupDrugCategories(
     if (!byGroup.has(category)) byGroup.set(category, { cat: category, color: colorFor(category), drugs: [] })
     byGroup.get(category)!.drugs.push({
       name: option.label,
-      unit: metadataString(meta(option), "unit")
-        ?? metadataString(meta(option), "defaultUnit")
-        ?? "mg",
+      unit: drugOptionUnit(option),
     })
   }
   return [...byGroup.values()]

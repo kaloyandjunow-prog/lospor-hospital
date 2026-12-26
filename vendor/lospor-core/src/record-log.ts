@@ -2,6 +2,8 @@ import { describeIntraopEvent, eventClockTimes, isChartedIntraopEvent, type Sema
 import { clinicalDisplayLabel, type ClinicalLocale } from "./display"
 import { resolveIntraopEventLabel } from "./clinical-display"
 import type { RecordLogKind } from "./record-labels"
+import type { LogEvent } from "./intraop-types"
+import { isArrestEnd, isArrestStart } from "./intraop-suggestions/implied-arrest"
 
 /**
  * The printed record's event log (mock E, 2026-11-08): every charted entry in the order it happened, deleted
@@ -12,7 +14,7 @@ import type { RecordLogKind } from "./record-labels"
  */
 export type RecordLogRow = {
   id: string
-  /** Time of day in the case's zone (UTC when it has none). */
+  /** Time of day in the case's zone (UTC when it has none); "≈" before a time nobody has confirmed (10.18.0). */
   time: string
   kind: RecordLogKind
   text: string
@@ -47,6 +49,9 @@ const cardName = (suggestion: string | undefined) => {
   return parts && parts[1] ? parts[1] : null
 }
 
+/** "≈ 10:12" for a time worked out by the app and not yet confirmed by a clinician. */
+const shownTime = (event: LogLike, time: string) => event.timeApproximate ? `≈ ${time}` : time
+
 export function buildRecordEventLog(
   log: readonly unknown[] | null | undefined,
   deleted: readonly unknown[] | null | undefined,
@@ -70,12 +75,12 @@ export function buildRecordEventLog(
     const complication = type === "complication"
     const text = type === "clinical_event" ? resolveIntraopEventLabel(event.label ?? descriptor.text, lang)
       : complication ? clinicalDisplayLabel("complication", event.label ?? "", lang, { label: event.label ?? "" })
-      : descriptor.text
+      : descriptor.detail ? `${descriptor.text} (${descriptor.detail})` : descriptor.text
     const card = cardName(event.suggestion)
     const deletedAt = isGone ? (event as DeletedLogEvent).deletedAt : null
     const row: RecordLogRow = {
       id: key,
-      time: clocks.get(key) ?? utcClock(event.ts!),
+      time: shownTime(event, clocks.get(key) ?? utcClock(event.ts!)),
       kind: KIND_BY_TYPE[type]!,
       text,
       complication,
@@ -89,19 +94,21 @@ export function buildRecordEventLog(
 }
 
 /**
- * An episode on the record: a complication, with what was given while it lasted. A complication that has
- * not ended (or was a moment) is looked at for half an hour after it began.
+ * An episode on the record: a complication, with what was given and done while it lasted: medicines, shocks and
+ * the steps of a resuscitation. A complication that has not ended (or was a moment) is looked at for half an hour
+ * after it began; an arrest until ROSC or death.
  */
 export type RecordEpisodeEntry = {
   id: string
   label: string
   from: string
   to?: string
-  /** What was given during it, in the order given. */
+  /** What was given or done during it, in that order. */
   treated: Array<{ time: string; text: string; card: boolean }>
 }
 
 const EPISODE_WINDOW_MS = 30 * 60_000
+const RESUSCITATION_STEPS: ReadonlySet<string> = new Set(["CPR started", "ROSC", "ROSB", "Death (exitus letalis)"])
 
 export function buildRecordEpisodes(
   log: readonly unknown[] | null | undefined,
@@ -114,23 +121,31 @@ export function buildRecordEpisodes(
   const clocks = eventClockTimes(usable.map(e => ({ id: e.id, ts: e.ts })), timeZone)
   const endClocks = eventClockTimes(usable.filter(e => validTs((e as { endTs?: unknown }).endTs)).map(e => ({ id: `${e.id}:end`, ts: (e as { endTs: string }).endTs })), timeZone)
   const clock = (id: string, ts: string) => clocks.get(id) ?? utcClock(ts)
-  const doses = usable.filter(e => e.type === "drug")
+  const actions = usable.filter(e => e.type === "drug" || e.type === "defibrillation" || (e.type === "clinical_event" && RESUSCITATION_STEPS.has(e.label ?? "")))
+  const arrestEnds = usable.filter(e => isArrestEnd(e as LogEvent)).map(e => ({ id: e.id!, ts: e.ts! }))
   return usable
     .filter(e => e.type === "complication")
     .sort((a, b) => Date.parse(a.ts!) - Date.parse(b.ts!))
     .map(e => {
       const start = Date.parse(e.ts!)
       const endTs = (e as { endTs?: string }).endTs
-      const end = validTs(endTs) && Date.parse(endTs) > start ? Date.parse(endTs) : start + EPISODE_WINDOW_MS
-      const treated = doses
+      const ended = validTs(endTs) && Date.parse(endTs) > start
+      const arrestEnd = !ended && isArrestStart(e as LogEvent)
+        ? arrestEnds.filter(item => Date.parse(item.ts) > start).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))[0] : undefined
+      const end = ended ? Date.parse(endTs) : arrestEnd ? Date.parse(arrestEnd.ts) : start + EPISODE_WINDOW_MS
+      const treated = actions
         .filter(d => Date.parse(d.ts!) >= start && Date.parse(d.ts!) <= end)
         .sort((a, b) => Date.parse(a.ts!) - Date.parse(b.ts!))
-        .map(d => ({ time: clock(d.id!, d.ts!), text: describeIntraopEvent(d, { language: lang }).text, card: cardName(d.suggestion) != null }))
+        .map(d => ({
+          time: shownTime(d, clock(d.id!, d.ts!)),
+          text: d.type === "clinical_event" ? resolveIntraopEventLabel(d.label!, lang) : describeIntraopEvent(d, { language: lang }).text,
+          card: cardName(d.suggestion) != null,
+        }))
       return {
         id: e.id!,
         label: clinicalDisplayLabel("complication", e.label ?? "", lang, { label: e.label ?? "" }),
         from: clock(e.id!, e.ts!),
-        ...(validTs(endTs) && Date.parse(endTs) > start ? { to: endClocks.get(`${e.id}:end`) ?? utcClock(endTs) } : {}),
+        ...(ended ? { to: endClocks.get(`${e.id}:end`) ?? utcClock(endTs) } : arrestEnd ? { to: clock(arrestEnd.id, arrestEnd.ts) } : {}),
         treated,
       }
     })

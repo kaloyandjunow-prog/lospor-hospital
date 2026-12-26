@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { AlertTriangle, CheckCircle2 } from "lucide-react"
 import type { BroselowResult } from "@lospor/core/broselow"
 import { BroselowBadge } from "@/components/BroselowBadge"
+import { listOfLabels } from "@/components/preop-summary/facts"
 import { useUnitPreferences } from "@/hooks/useUnitPreferences"
 import { cmToInches, kgToLb } from "@/lib/unit-conversion"
 
@@ -60,9 +61,8 @@ export function CaseSidebar({ stages, sections, anchorPrefix, patient, broselow,
   const t = useTranslations()
   const locale = useLocale()
   const { heightUnit, weightUnit } = useUnitPreferences()
-  const active = useActiveJumpSection(sections.map(section => section.id), anchorPrefix)
+  const { active, jump: jumpTo } = useActiveJumpSection(sections.map(section => section.id), anchorPrefix)
   const missingCount = sections.filter(section => section.missing).length
-  const jumpTo = (id: string) => document.getElementById(`${anchorPrefix}${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
   const heightText = patient?.heightCm ? (heightUnit === "in" ? `${Math.round(cmToInches(patient.heightCm) * 10) / 10} in` : `${patient.heightCm} cm`) : null
   const weightText = patient?.weightKg ? (weightUnit === "lb" ? `${Math.round(kgToLb(patient.weightKg) * 10) / 10} lb` : `${patient.weightKg} kg`) : null
   const stageLabels = [t("case.stepsShort.preop"), t("case.stepsShort.intraop"), t("case.stepsShort.postop"), t("case.stepsShort.summary")]
@@ -188,7 +188,7 @@ export function CaseSidebar({ stages, sections, anchorPrefix, patient, broselow,
 export function sidebarPatientOf(preop: {
   ageValue?: number | null; ageUnit?: string | null; ageYears?: number | null; sex?: string | null
   heightCm?: number | null; weightKg?: number | null; bmi?: number | null
-  allergies?: boolean | null; allergyDetails?: { label: string }[] | null
+  allergies?: boolean | null; allergyDetails?: unknown
 } | null | undefined, locale: string): SidebarPatient | null {
   if (!preop) return null
   const bg = locale === "bg"
@@ -200,6 +200,6 @@ export function sidebarPatientOf(preop: {
     weightKg: preop.weightKg ?? null,
     bmi: preop.bmi ?? (preop.heightCm && preop.weightKg ? preop.weightKg / ((preop.heightCm / 100) ** 2) : null),
     allergy: preop.allergies === true,
-    allergyDetails: (preop.allergyDetails ?? []).map(item => item.label).filter(Boolean),
+    allergyDetails: listOfLabels(preop.allergyDetails).map(item => item.label).filter((label): label is string => !!label),
   }
 }

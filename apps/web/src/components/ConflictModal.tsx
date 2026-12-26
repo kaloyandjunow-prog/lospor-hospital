@@ -5,86 +5,6 @@ import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { AlertCircle } from "lucide-react"
 
-// ── Field label map — shows human-friendly names for known preop/postop fields ──
-const FIELD_LABELS: Record<string, string> = {
-  ageYears:              "Age (years)",
-  sex:                   "Sex",
-  heightCm:              "Height (cm)",
-  weightKg:              "Weight (kg)",
-  bloodType:             "Blood type",
-  rhFactor:              "Rh factor",
-  diagnosis:             "Diagnosis",
-  plannedProcedure:      "Planned procedure",
-  teamNotes:             "Team notes",
-  highRiskSurgery:       "High-risk surgery",
-  emergencySurgery:      "Emergency surgery",
-  allergies:             "Allergies",
-  allergyDetails:        "Allergy details",
-  latexAllergy:          "Latex allergy",
-  currentMedications:    "Current medications",
-  familyAnesthesiaProblems: "Family anaesthesia history",
-  familyAnesthesiaDetails:  "Family details",
-  unexplainedAnaesthesiaComplications: "Unexplained anaesthesia complications",
-  malignantHyperthermiaHistory:        "Malignant hyperthermia history",
-  dentalProsthetics:     "Dental prosthetics",
-  looseTeeth:            "Loose teeth",
-  smoking:               "Smoking",
-  substanceAbuse:        "Substance abuse",
-  bpSystolic:            "BP systolic (mmHg)",
-  bpDiastolic:           "BP diastolic (mmHg)",
-  heartRate:             "Heart rate (bpm)",
-  heartArrhythmia:       "Arrhythmia",
-  spO2:                  "SpO₂ (%)",
-  temperature:           "Temperature (°C)",
-  respiratoryRate:       "Respiratory rate (/min)",
-  mallampati:            "Mallampati",
-  mouthOpeningCm:        "Mouth opening (cm)",
-  thyromental:           "Thyromental distance (cm)",
-  neckMobility:          "Neck mobility",
-  upperLipBiteTest:      "Upper lip bite test",
-  retrognathia:          "Retrognathia",
-  prominentIncisors:     "Prominent incisors",
-  facialHair:            "Facial hair",
-  difficultAirwayHistory: "Difficult airway history",
-  anticipatedDifficultAirway: "Anticipated difficult airway",
-  difficultAirwayNotes:  "Difficult airway notes",
-  cormackLehane:         "Cormack-Lehane grade",
-  asaScore:              "ASA class",
-  physicalExamReport:    "Physical exam report",
-  notes:                 "Notes",
-  // postop
-  aldreteActivity:       "Aldrete: Activity",
-  aldreteRespiration:    "Aldrete: Respiration",
-  aldreteCirculation:    "Aldrete: Circulation",
-  aldreteConsciousness:  "Aldrete: Consciousness",
-  aldreteSpO2:           "Aldrete: SpO₂",
-  stewardConsciousness:  "Steward: Consciousness",
-  stewardAirway:         "Steward: Airway",
-  stewardMovement:       "Steward: Movement",
-  painScoreNRS:          "Pain score (NRS)",
-  flaccFace:             "FLACC: Face",
-  flaccLegs:             "FLACC: Legs",
-  flaccActivity:         "FLACC: Activity",
-  flaccCry:              "FLACC: Cry",
-  flaccConsolability:    "FLACC: Consolability",
-  fpsrScore:             "FPS-R",
-  nipsFacialExpression:  "NIPS: Facial expression",
-  nipsCry:               "NIPS: Cry",
-  nipsBreathing:         "NIPS: Breathing",
-  nipsArms:              "NIPS: Arms",
-  nipsLegs:              "NIPS: Legs",
-  nipsArousal:           "NIPS: State of arousal",
-  paedEyeContact:        "PAED: Eye contact",
-  paedPurposeful:        "PAED: Purposeful actions",
-  paedAware:             "PAED: Aware of surroundings",
-  paedRestless:          "PAED: Restless",
-  paedInconsolable:      "PAED: Inconsolable",
-  ponv:                  "PONV",
-  temperatureCelsius:    "Temperature (°C)",
-  disposition:           "Disposition",
-  dispositionNotes:      "Disposition notes",
-}
-
 function displayValue(v: unknown, yes: string, no: string): string {
   if (v === null || v === undefined) return "—"
   if (typeof v === "boolean") return v ? yes : no
@@ -94,26 +14,6 @@ function displayValue(v: unknown, yes: string, no: string): string {
   }
   if (typeof v === "object") return JSON.stringify(v)
   return String(v)
-}
-
-// Skip fields that are metadata / always differ due to timestamps
-const SKIP_FIELDS = new Set(["id", "caseId", "updatedAt", "createdAt", "bmi", "rcriScore", "apfelScore", "stopBangScore"])
-
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true
-  if (a == null && b == null) return true
-  if (a == null || b == null) return false
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false
-    return a.every((item, i) => deepEqual(item, b[i]))
-  }
-  if (typeof a === "object" && typeof b === "object") {
-    const keysA = Object.keys(a as object)
-    const keysB = Object.keys(b as object)
-    if (keysA.length !== keysB.length) return false
-    return keysA.every(k => deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
-  }
-  return false
 }
 
 type Choice = "local" | "server"
@@ -130,31 +30,20 @@ export interface ConflictModalProps {
   onClose: () => void
   localValues: Record<string, unknown>
   serverValues: Record<string, unknown>
-  onResolve: (resolved: Record<string, unknown>) => void
+  /** The fields changed on both sides, the only ones asked about (10.18.0). */
+  keys: readonly string[]
+  /** Called with the fields where the other version was chosen, and its values. */
+  onResolve: (theirs: Record<string, unknown>) => void
 }
 
-export function ConflictModal({ open, onClose, localValues, serverValues, onResolve }: ConflictModalProps) {
+export function ConflictModal({ open, onClose, localValues, serverValues, keys, onResolve }: ConflictModalProps) {
   const t = useTranslations()
-  const fields = useMemo<ConflictField[]>(() => {
-    const allKeys = new Set([...Object.keys(localValues), ...Object.keys(serverValues)])
-    const result: ConflictField[] = []
-    for (const key of allKeys) {
-      if (SKIP_FIELDS.has(key)) continue
-      const local  = localValues[key]
-      const server = serverValues[key]
-      if (!deepEqual(local, server)) {
-        result.push({
-          key,
-          label: Object.hasOwn(FIELD_LABELS, key)
-            ? t(`case.conflict.fields.${key}`)
-            : key.replace(/([A-Z])/g, " $1").replace(/^./, s => s.toUpperCase()),
-          localValue:  local,
-          serverValue: server,
-        })
-      }
-    }
-    return result
-  }, [localValues, serverValues, t])
+  const fields = useMemo<ConflictField[]>(() => keys.map(key => ({
+    key,
+    label: t.has(`case.conflict.fields.${key}`) ? t(`case.conflict.fields.${key}`) : t("case.conflict.otherField", { field: key }),
+    localValue: localValues[key],
+    serverValue: serverValues[key],
+  })), [keys, localValues, serverValues, t])
 
   const [choices, setChoices] = useState<Record<string, Choice>>({})
 
@@ -163,17 +52,7 @@ export function ConflictModal({ open, onClose, localValues, serverValues, onReso
   const allResolved = fields.every(f => (choices[f.key] ?? "local") !== undefined)
 
   function handleResolve() {
-    // Start with serverValues as base, then apply chosen sides
-    const merged: Record<string, unknown> = { ...serverValues }
-    for (const field of fields) {
-      const choice = choices[field.key] ?? "local"
-      merged[field.key] = choice === "local" ? field.localValue : field.serverValue
-    }
-    // Also carry over any local fields not in serverValues (new data)
-    for (const key of Object.keys(localValues)) {
-      if (!(key in serverValues)) merged[key] = localValues[key]
-    }
-    onResolve(merged)
+    onResolve(Object.fromEntries(fields.filter(field => choices[field.key] === "server").map(field => [field.key, field.serverValue])))
   }
 
   return (

@@ -1,7 +1,7 @@
 import { useState, type RefObject } from "react"
 import type { UseFormGetValues } from "react-hook-form"
 import { evaluateIntraopReadiness, type ClinicalIssueCode } from "@lospor/core/clinical-validation"
-import { buildIntraopSubmission, intraopTimeErrors } from "@/lib/intraop-submit"
+import { intraopAutosaveValues, intraopTimeErrors } from "@/lib/intraop-submit"
 import type { TimetableData, IntraopLogEvent } from "@/components/IntraopTimetable"
 import { INTRAOP_ISSUE_KEYS } from "../intraop-issue-copy"
 import type { IntraopData, IntraopFormFields } from "../intraopSchema"
@@ -10,11 +10,10 @@ import type { IntraopData, IntraopFormFields } from "../intraopSchema"
  * Continue, manual save and submit. Continue checks readiness first: blockers
  * stop it, warnings ask once, and a clean record goes straight through.
  */
-export function useIntraopSubmit({ getValues, timetable, eventLog, startTime, presentsIntubated, airwayNA, onSubmit, onAutoSave, setActiveTab, timelineSectionRef, t }: {
+export function useIntraopSubmit({ getValues, timetable, eventLog, presentsIntubated, airwayNA, onSubmit, onAutoSave, setActiveTab, timelineSectionRef, t }: {
   getValues: UseFormGetValues<IntraopFormFields>
   timetable: TimetableData
   eventLog?: IntraopLogEvent[]
-  startTime: string
   presentsIntubated: boolean
   airwayNA: boolean
   onSubmit: (data: IntraopData) => void
@@ -33,11 +32,9 @@ export function useIntraopSubmit({ getValues, timetable, eventLog, startTime, pr
   }
 
   function handleSubmitWithTimetable(formData: IntraopData) {
-    // Columns are chart positions; the API stores wall-clock times. The
-    // conversion lives in @/lib/intraop-submit, where it has a test.
-    const { vitals, drugsAdministered } = buildIntraopSubmission(timetable, startTime)
-    // The chart itself is never sent: its events are already saved one by one.
-    onSubmit({ ...formData, vitals, drugsAdministered })
+    // Nothing read off the chart is sent (10.18.0): its events are already saved one by one, and a second copy of
+    // the vitals and drugs made Continue clash with entries from another device.
+    onSubmit(intraopAutosaveValues(formData) as IntraopData)
   }
 
   function doSubmit() {

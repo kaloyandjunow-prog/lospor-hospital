@@ -9,6 +9,7 @@ import {
   isExactProcedure,
   procedureGroupOf,
   suggestedProcedureCodes,
+  withBulgarianNames,
 } from "@lospor/core/procedure-codes"
 import type { Tag } from "@/components/TagInput"
 
@@ -42,7 +43,8 @@ export function ProcedureOperationPicker({ value, onChange, disabled }: Props) {
 
   return (
     <div className="space-y-1.5">
-      {(value ?? []).map((tag, index) => {
+      {(value ?? []).map((stored, index) => {
+        const tag = withBulgarianNames(stored)
         const group = procedureGroupOf(tag)
         if (!group) return null
         const exact = isExactProcedure(tag)

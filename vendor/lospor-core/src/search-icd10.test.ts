@@ -8,7 +8,9 @@ import {
   searchIcd10,
   selectIcd10Candidates,
   type Icd10SearchRow,
+  orderIcd10Synonyms,
 } from "./search"
+import { diagnosisSynonymCodes } from "./bulgarian-search"
 
 /**
  * A stand-in for the vocabulary, ordered by code as both the database (with its
@@ -50,7 +52,9 @@ function routePlan(rows: Icd10SearchRow[], q: string, useBg: boolean): Icd10Sear
     .filter(r => matches(r.labelEn))
     .sort((a, b) => a.code.localeCompare(b.code))
     .slice(0, ICD10_LABEL_TAKE)
-  return [byBgLabel, byCode, byEnLabel]
+  const meant = diagnosisSynonymCodes(q)
+  const byMeaning = orderIcd10Synonyms(rows.filter(r => meant.includes(r.code)), q)
+  return [...(byMeaning.length ? [byMeaning] : []), byBgLabel, byCode, byEnLabel]
 }
 
 const QUERIES = [

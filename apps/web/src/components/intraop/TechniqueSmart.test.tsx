@@ -98,9 +98,9 @@ describe("Smart selection, the Technique section (10.2.0)", () => {
     expect(onChange).toHaveBeenCalledWith(["GENERAL_BALANCED", "BLOCK_TAP"], {}, ["BLOCK_TAP"])
   })
 
-  it("keeps usual-technique pills to the leaf name because the breadcrumb has the path", () => {
+  it("gives a usual technique its whole name: the last level alone can be a spinal or an epidural (10.18.0)", () => {
     setup({ recents: ["GENERAL_BALANCED"] })
-    expect(screen.getByTestId("technique-recent-GENERAL_BALANCED").textContent).toBe("Balanced (inhaled + IV)")
+    expect(screen.getByTestId("technique-recent-GENERAL_BALANCED").textContent).toBe("General Anaesthesia: balanced (inhaled + IV)")
   })
 
   it("keeps browse rows to their local label while retaining the full path for assistive technology", () => {

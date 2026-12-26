@@ -2,7 +2,9 @@
 
 import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
 import type { LogEvent } from "@/types/timetable"
-import { autosaveManager } from "@/lib/autosave-manager"
+import type { CaseDetailIntraop } from "@/types/case-detail"
+import { dbIntraopToForm } from "./case-record-mapping"
+import { autosaveManager, sectionValuesFromServer } from "@/lib/autosave-manager"
 import { onCaseActivityFreshEntries } from "@/lib/case-activity-store"
 import { INTRAOP_REMOTE_LOG_EVENT, chartLooksBusy } from "@/lib/chart-live-pull"
 
@@ -67,7 +69,8 @@ export async function pullOnce(
     const before = logRef.current
     const response = await fetch(`/api/cases/${caseId}`, { cache: "no-store" })
     if (!response.ok) return "busy" as const
-    const record = await response.json() as { intraop?: { keyEvents?: { log?: unknown } } }
+    const record = await response.json() as { intraop?: CaseDetailIntraop & { keyEvents?: { log?: unknown } } }
+    if (record.intraop) takeEnd(caseId, record.intraop)
     const log = record.intraop?.keyEvents?.log
     if (!Array.isArray(log)) return "done" as const
     // Something of theirs happened meanwhile: drop this read, the next try reads again.
@@ -78,4 +81,19 @@ export async function pullOnce(
     window.dispatchEvent(new CustomEvent(INTRAOP_REMOTE_LOG_EVENT, { detail: { caseId } }))
     return "done" as const
   })
+}
+
+/**
+ * The case was ended or resumed on another device (10.18.0): the open form takes that end, or it would go on
+ * offering "End case" and charting. Nothing of this screen's own is waiting when this runs.
+ */
+function takeEnd(caseId: string, intraop: CaseDetailIntraop) {
+  const known = autosaveManager.confirmedAt(caseId, "intraop", autosaveManager.getRevision(caseId, "intraop"))
+  if (!known) return
+  const { endTime, endedAt, endTimeNextDay } = dbIntraopToForm(intraop)
+  const instant = (value: unknown) => typeof value === "string" && value ? Date.parse(value) : null
+  if (instant(known.endedAt) === instant(endedAt)) return
+  const values = { endTime: endTime ?? "", endedAt: endedAt ?? null, endTimeNextDay: endTimeNextDay ?? false }
+  autosaveManager.confirmFields(caseId, "intraop", values)
+  sectionValuesFromServer({ caseId, section: "intraop", values })
 }

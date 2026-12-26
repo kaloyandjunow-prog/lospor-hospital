@@ -1,3 +1,4 @@
+import { diagnosisSynonymCodes, procedureSynonymGroups, unfinishedProcedureGroups } from "./bulgarian-search"
 import { procedureGroupTag, procedureQueryWords } from "./procedure-codes"
 
 export type ClinicalSearchKind = "icd10" | "procedure" | "medication"
@@ -97,6 +98,17 @@ export function mergeIcd10Results(
   return results
 }
 
+/** The chapters of ICD-10, filed among the codes under their Roman numerals. */
+export const ICD10_CHAPTERS = [
+  "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
+  "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII",
+] as const
+
+/** A chapter or a block ("H40-H42 Глаукома"): a heading over diagnoses, so its name must not take their place in a search. */
+export function isIcd10Heading(code: string): boolean {
+  return code.includes("-") || (ICD10_CHAPTERS as readonly string[]).includes(code)
+}
+
 /** Whether a label matches, using the same prefix/substring rule as the API. */
 export function icd10LabelMatches(label: string | null | undefined, query: string): boolean {
   if (!label) return false
@@ -123,25 +135,35 @@ export function selectIcd10Candidates(
   const trimmed = query.trim()
   if (trimmed.length < CLINICAL_SEARCH_MIN_LENGTH.icd10) return []
 
+  // An abbreviation or everyday name ("ХОББ", "АХ") means its codes before anything its letters happen to match.
+  const byCodeOf = diagnosisSynonymCodes(trimmed)
+  const bySynonym = byCodeOf.length === 0 ? [] : orderIcd10Synonyms(rows.filter(row => byCodeOf.includes(row.code)), trimmed)
+
   const codePrefix = trimmed.toUpperCase()
   const byCode = rows
     .filter(row => row.code.toUpperCase().startsWith(codePrefix))
     .slice(0, ICD10_CODE_TAKE)
 
   if (isIcd10CodeLikeQuery(trimmed) || byCode.length >= ICD10_CODE_CONFIDENCE) {
-    return [byCode]
+    return [...(bySynonym.length ? [bySynonym] : []), byCode]
   }
 
   const byBgLabel = locale === "bg"
-    ? rows.filter(row => icd10LabelMatches(row.labelBg, trimmed)).slice(0, ICD10_LABEL_TAKE)
+    ? rows.filter(row => !isIcd10Heading(row.code) && icd10LabelMatches(row.labelBg, trimmed)).slice(0, ICD10_LABEL_TAKE)
     : []
   const byEnLabel = rows
     .filter(row => icd10LabelMatches(row.labelEn, trimmed))
     .slice(0, ICD10_LABEL_TAKE)
 
-  // The synonym group the API also queries is intentionally absent: the
-  // Icd10Synonym table is empty, so it contributes nothing to either side.
-  return [byBgLabel, byCode, byEnLabel]
+  // The Icd10Synonym table the API also queries is intentionally absent: it is
+  // empty, so it contributes nothing to either side.
+  return [...(bySynonym.length ? [bySynonym] : []), byBgLabel, byCode, byEnLabel]
+}
+
+/** The rows an abbreviation means, the likeliest first, as the list has them. */
+export function orderIcd10Synonyms(rows: readonly Icd10SearchRow[], query: string): Icd10SearchRow[] {
+  const codes = diagnosisSynonymCodes(query)
+  return [...rows].sort((a, b) => codes.indexOf(a.code) - codes.indexOf(b.code))
 }
 
 /** Full offline search over a row set — what mobile calls with no network. */
@@ -248,6 +270,7 @@ export const PROCEDURE_COMMON_GROUPS: ReadonlySet<string> = new Set([
   "Amputation of lower extremity", "Skin graft procedures",
 ])
 
+const PROCEDURE_SCORE_SYNONYM = 10_000
 const PROCEDURE_SCORE_COMMON = 2000
 const PROCEDURE_SCORE_GROUP = 500
 const PROCEDURE_SCORE_CODE = 200
@@ -317,12 +340,19 @@ export function searchProcedures(
   const typed = q.split(/\s+/).filter(Boolean)
   const read = procedureQueryWords(q)
   const words = typed.map((word, i) => read[i] && read[i] !== word ? [word, read[i]] : [word])
+  // An everyday name ("секцио", "ТПТ") means its groups, ahead of whatever its letters match.
+  const meant = procedureSynonymGroups(q)
+  // Still being typed ("циркумциз"): what it is on its way to is shown too, in its usual place.
+  const near = meant.length > 0 ? [] : unfinishedProcedureGroups(q)
   const bestPerGroup = new Map<string, { row: ProcedureSearchRow; score: number }>()
   for (const row of rows) {
-    const matches = row.code.toLowerCase().startsWith(q) || wordsMatch(row, words)
+    const synonym = meant.indexOf(row.group)
+    // Abbreviations are short and sit inside unrelated words ("тур" in "руптура"): only what they mean is shown.
+    if (meant.length > 0 && synonym < 0 && q.length <= 4) continue
+    const matches = synonym >= 0 || near.includes(row.group) || row.code.toLowerCase().startsWith(q) || wordsMatch(row, words)
     if (!matches) continue
 
-    const score = procedureScore(row, q)
+    const score = procedureScore(row, q) + (synonym >= 0 ? PROCEDURE_SCORE_SYNONYM - synonym : 0)
     const key = row.group.toLowerCase().trim()
     const existing = bestPerGroup.get(key)
     if (!existing || score > existing.score) bestPerGroup.set(key, { row, score })
