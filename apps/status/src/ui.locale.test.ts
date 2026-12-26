@@ -145,12 +145,11 @@ describe("Bulgarian status messages keep the reviewed wording", () => {
 describe("a newer rule set than the one in use", () => {
   const baseline = (newer?: { presetId: string; version: number; installed: boolean }) => ({ ...VIEW.guidance.baselines.adult, newer })
 
-  it("says where to pick it, or that it was not installed; nothing when the newest is in use", () => {
+  it("names the newer set, or says it was not installed; nothing when the newest is in use", () => {
     const available = newerBaselineNote(baseline({ presetId: "lospor-adults-v6", version: 6, installed: true }), "bg")
-    expect(available).toContain("Има по-нов набор: v6.")
-    expect(available).toContain("„Клинични набори от правила“")
+    expect(available).toContain(">Има нов набор клинични насоки – v6</p>")
     expect(newerBaselineNote(baseline({ presetId: "lospor-adults-v6", version: 6, installed: false }), "bg")).toContain("не е инсталиран")
-    expect(newerBaselineNote(baseline({ presetId: "lospor-adults-v6", version: 6, installed: true }), "en")).toContain("A newer set is available: v6.")
+    expect(newerBaselineNote(baseline({ presetId: "lospor-adults-v6", version: 6, installed: true }), "en")).toContain(">New clinical guidance set available – v6</p>")
     expect(newerBaselineNote(baseline(), "bg")).toBe("")
   })
 })

@@ -992,8 +992,8 @@ export function newerBaselineNote(baseline: ClinicalBaselineReadiness, locale: S
   const { newer, selected } = baseline
   if (!newer || !selected) return ""
   const [en, bg] = newer.installed
-    ? [`A newer set is available: v${newer.version}. v${selected.version} stays in use because someone chose it. An administrator can switch in the clinical app, under “Clinical rulesets”.`,
-      `Има по-нов набор: v${newer.version}. Работи v${selected.version}, защото е избран от човек. Администратор може да го смени в клиничното приложение, в „Клинични набори от правила“.`]
+    ? [`New clinical guidance set available – v${newer.version}`,
+      `Има нов набор клинични насоки – v${newer.version}`]
     : [`The newer set of this release, v${newer.version}, is not installed; v${selected.version} stays in use. Run the update again.`,
       `По-новият набор на това издание, v${newer.version}, не е инсталиран; работи v${selected.version}. Изпълнете обновяването отново.`]
   return `<p class="notice" data-baseline-newer="${newer.installed ? "available" : "missing"}">${escapeHtml(localize(locale, en, bg))}</p>`
