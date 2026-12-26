@@ -351,3 +351,15 @@ describe("arterial line in the summary (10.2.0)", () => {
     expect(vitalSummaryParts({ systolic: 118, diastolic: 72 })).toEqual(["118/72"])
   })
 })
+
+describe("what goes on after the case (10.18.0)", () => {
+  it("is never described as stopped", () => {
+    for (const type of ["infusion_stop", "fluid_end", "agent_stop", "gas_stop", "jet_stop"]) {
+      for (const [language, words] of [["bg", /продължава следоперативно/], ["en", /continues? after surgery/]] as const) {
+        expect(describeIntraopEvent({ type, name: "X", continuesAfterEnd: true }, { language }).text, type).toMatch(words)
+        expect(describeIntraopEvent({ type, name: "X" }, { language }).text, type).not.toMatch(words)
+      }
+    }
+    expect(describeIntraopEvent({ type: "fluid_end", name: "Ringer", administeredVolumeMl: 300, continuesAfterEnd: true }, { language: "bg" }).text).toBe("Ringer — продължава следоперативно · 300 mL")
+  })
+})

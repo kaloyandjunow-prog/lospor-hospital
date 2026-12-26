@@ -11,7 +11,7 @@
  * Never blocks. The clinician acknowledges and gives the drug; the
  * acknowledgement is recorded on the dose (`LogEvent.allergyAck`).
  *
- * The families and cross-reactions below were reviewed clinically for 1.5.0.
+ * The families and cross-reactions below were reviewed clinically for 1.5.0; the heparins were added in 10.18.0.
  * Deliberately not warned, because the evidence does not support it:
  * sulfonamide antibiotics against furosemide, egg or soy against propofol,
  * iodine or seafood against anything in the catalogue, and one opioid family
@@ -20,6 +20,8 @@
 
 import { DRUG_CATALOG } from "./catalog/intraop-drugs"
 import { INFUSION_CATALOG } from "./catalog/intraop-infusions"
+import { MEDICATION_NAMES_BG } from "./catalog/medication-names-bg"
+import { medicineSynonymAtc, soundOfName } from "./bulgarian-search"
 
 export type AllergyMatchLevel = "same_substance" | "same_class" | "cross_reaction"
 
@@ -32,6 +34,7 @@ export type AllergyFamilyId =
   | "nmba_aminosteroid" | "nmba_benzylisoquinolinium" | "nmba_depolarising"
   | "opioid_phenanthrene" | "opioid_phenylpiperidine" | "opioid_methadone" | "opioid_tramadol"
   | "benzodiazepines" | "barbiturates" | "setrons"
+  | "heparin_unfractionated" | "heparins_lmw"
   | "fish"
 
 type Family = {
@@ -69,6 +72,8 @@ export const ALLERGY_FAMILIES: Record<AllergyFamilyId, Family> = {
   benzodiazepines: { atc: ["N05BA", "N05CD"], keywords: ["benzodiazepine", "бензодиазепин", "diazepam", "диазепам", "midazolam", "мидазолам", "lorazepam", "лоразепам", "remimazolam", "ремимазолам"] },
   barbiturates: { atc: ["N01AF", "N03AA", "N05CA"], keywords: ["barbiturate", "барбитурат", "thiopental", "тиопентал", "phenobarbital", "фенобарбитал"] },
   setrons: { atc: ["A04AA"], keywords: ["ondansetron", "ондансетрон", "granisetron", "гранисетрон", "palonosetron", "палоносетрон"] },
+  heparin_unfractionated: { atc: ["B01AB01", "B01AB51", "C05BA03"], keywords: ["heparin", "хепарин"] },
+  heparins_lmw: { atc: ["B01AB04", "B01AB05", "B01AB06", "B01AB07", "B01AB08", "B01AB10", "B01AB12"], keywords: ["low molecular weight heparin", "low-molecular-weight heparin", "lmwh", "нискомолекулен хепарин", "нискомолекулярен хепарин", "нискомолекулни хепарини", "нмх", "enoxaparin", "еноксапарин", "clexane", "клексан", "nadroparin", "надропарин", "fraxiparine", "фраксипарин", "dalteparin", "далтепарин", "fragmin", "фрагмин", "tinzaparin", "тинзапарин", "bemiparin", "бемипарин", "zibor", "зибор", "parnaparin", "парнапарин", "reviparin", "ревипарин"] },
   fish: { atc: [], keywords: ["fish", "риба", "рибен"], allergyOnly: true },
 }
 
@@ -89,6 +94,9 @@ const CROSS_REACTIONS: ReadonlyArray<readonly [AllergyFamilyId, AllergyFamilyId]
   ["penicillins", "carbapenems"],
   ["nsaids", "pyrazolones"],
   ["nsaids", "coxibs"],
+  // Heparin and the low-molecular-weight heparins: they cross-react in part, in both directions (10.18.0).
+  ["heparin_unfractionated", "heparins_lmw"],
+  ["heparins_lmw", "heparin_unfractionated"],
   // Any muscle relaxant against every other: cross-sensitisation in NMBA anaphylaxis.
   ...NMBA_FAMILIES.flatMap(from => NMBA_FAMILIES.filter(to => to !== from).map(to => [from, to] as const)),
 ]
@@ -125,6 +133,23 @@ function names(value: string | null | undefined): string[] {
   return norm(value).split("/").map(part => part.trim()).filter(Boolean)
 }
 
+/**
+ * What a medicine's names sound like (10.18.0): the stored names and their Bulgarian ones, so "адреналин",
+ * "норадреналин" or "нефракциониран хепарин" typed by hand is the medicine it names. What stands in brackets is a
+ * name of its own; a name too short to be told from another word is left out.
+ */
+function nameSounds(values: readonly (string | null | undefined)[]): string[] {
+  const all = values.flatMap(value => value ? [value, MEDICATION_NAMES_BG[value]] : [])
+  return [...new Set(all.flatMap(value => (value ?? "").split(/[/()]/)).map(soundOfName).filter(sound => sound.replace(/ /g, "").length >= 5))]
+}
+
+/** A typed allergy naming a medicine, alone or among other words ("алергия към адреналин"): whole words only. */
+function saysName(text: string | null | undefined, sounds: readonly string[]): boolean {
+  if (!text) return false
+  const said = ` ${soundOfName(text)} `
+  return sounds.some(sound => said.includes(` ${sound} `))
+}
+
 /** Every allergy the preoperative assessment records, in one shape. */
 export function allergyRecords(preop: { allergies?: unknown; allergyDetails?: unknown } | null | undefined): AllergyRecord[] {
   if (!preop || preop.allergies === false) return []
@@ -157,6 +182,8 @@ function familiesOfAtc(atc: string | null | undefined): AllergyFamilyId[] {
     .filter(id => ALLERGY_FAMILIES[id].atc.some(prefix => code.startsWith(prefix)))
 }
 
+const LMW_HEPARIN_PHRASE = /low[ -]molecular[ -]weight heparin|нискомолекул\S* хепарин/
+
 function familiesOfText(text: string): AllergyFamilyId[] {
   const value = norm(text)
   if (!value) return []
@@ -164,6 +191,8 @@ function familiesOfText(text: string): AllergyFamilyId[] {
   for (const id of Object.keys(ALLERGY_FAMILIES) as AllergyFamilyId[]) {
     if (ALLERGY_FAMILIES[id].keywords.some(word => value.includes(word))) found.add(id)
   }
+  // "Low-molecular-weight heparin" holds the word heparin, but means only the other family.
+  if (found.has("heparins_lmw") && LMW_HEPARIN_PHRASE.test(value)) found.delete("heparin_unfractionated")
   if (ALL_NMBA_KEYWORDS.some(word => value.includes(word))) NMBA_FAMILIES.forEach(id => found.add(id))
   if (ALL_OPIOID_KEYWORDS.some(word => value.includes(word))) {
     // "Opioids" in a typed allergy is taken as the phenanthrenes it almost
@@ -203,6 +232,9 @@ function matchOne(record: AllergyRecord, drug: DrugIdentity): AllergyConflict | 
   if (allergyAtc && drugAtc && allergyAtc === drugAtc) return conflict("same_substance")
   const allergyNames = new Set([...names(record.label), ...names(record.inn)])
   if ([...names(drug.name), ...names(drug.inn)].some(name => allergyNames.has(name))) return conflict("same_substance")
+  const drugSounds = nameSounds([drug.name, drug.inn])
+  if (saysName(record.label, drugSounds) || saysName(record.inn, drugSounds)) return conflict("same_substance")
+  if (drugAtc && medicineSynonymAtc(record.label).includes(drugAtc)) return conflict("same_substance")
 
   const aFamilies = allergyFamilies(record)
   const dFamilies = drugFamilies(drug)
@@ -230,6 +262,8 @@ export function allergyConflicts(allergies: readonly AllergyRecord[], drug: Drug
 /** Every name a drug in the theatre catalogues goes by, for a typed allergy naming one exactly. */
 const CATALOG_NAMES = new Set([...DRUG_CATALOG, ...INFUSION_CATALOG].flatMap(entry => names(entry.name)))
 
+const CATALOG_SOUNDS = nameSounds([...DRUG_CATALOG, ...INFUSION_CATALOG].map(entry => entry.name))
+
 /**
  * Allergies nothing here can check: no code, no word this list knows, and no
  * catalogue drug of that name. Shown as such, so a clinician does not take
@@ -239,6 +273,7 @@ export function uncheckedAllergies(allergies: readonly AllergyRecord[]): string[
   return allergies
     .filter(record => !norm(record.atcCode)
       && allergyFamilies(record).length === 0
-      && ![...names(record.label), ...names(record.inn)].some(name => CATALOG_NAMES.has(name)))
+      && ![...names(record.label), ...names(record.inn)].some(name => CATALOG_NAMES.has(name))
+      && !saysName(record.label, CATALOG_SOUNDS) && !saysName(record.inn, CATALOG_SOUNDS))
     .map(record => record.label)
 }

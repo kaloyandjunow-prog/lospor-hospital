@@ -188,7 +188,7 @@ export function synthesizePediatricDrugOptions(
       atcCode: null,
       inn: rule.inn,
       metadata: {
-        unit: rule.profile?.unit ?? rule.unit?.display ?? rule.manualUnit ?? "mg",
+        unit: rule.profile?.unit ?? rule.unit?.display ?? rule.manualUnit ?? "",
         routes: [...(rule.profile?.routes ?? ["IV"])],
       },
     })

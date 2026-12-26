@@ -27,6 +27,17 @@ describe("the printed record's event log", () => {
     expect(rows.filter(r => r.deletedTime).length).toBe(1)
   })
 
+  it("marks a time nobody confirmed, and says what continues after surgery (10.18.0)", () => {
+    const rows = buildRecordEventLog([
+      { id: "x", ts: "2026-11-07T08:05:00.000Z", type: "drug", name: "Epinephrine / Adrenaline", dose: "1", unit: "mg", timeApproximate: true },
+      { id: "y", ts: "2026-11-07T09:00:00.000Z", type: "infusion_stop", name: "Noradrenaline", continuesAfterEnd: true },
+      { id: "z", ts: "2026-11-07T09:00:00.000Z", type: "infusion_stop", name: "Propofol" },
+    ], [], "Europe/Sofia", "bg")
+    expect(rows.map(row => [row.time, row.text])).toEqual([
+      ["≈ 10:05", "Epinephrine / Adrenaline 1 mg"], ["11:00", "Noradrenaline — продължава следоперативно"], ["11:00", "Propofol — спряна"],
+    ])
+  })
+
   it("names the treatment card an entry was made from, in the reader's language", () => {
     const en = buildRecordEventLog(log, [], null, "en").find(r => r.id === "d2")!
     const bg = buildRecordEventLog(log, [], null, "bg").find(r => r.id === "d2")!
@@ -77,6 +88,23 @@ describe("the record's episodes", () => {
     expect(first!.treated.map(t => [t.time, t.card])).toEqual([["10:12", true]])
     expect(second!.to).toBeUndefined()
     expect(second!.treated).toHaveLength(1)
+  })
+  it("lists the shocks and the steps of a resuscitation, until ROSC (10.18.0)", () => {
+    const at = (minute: string) => `2026-11-07T08:${minute}:00.000Z`
+    const [arrest] = buildRecordEpisodes([
+      { id: "a", ts: at("10"), type: "complication", label: "Cardiac arrest" },
+      { id: "b", ts: at("11"), type: "clinical_event", label: "CPR started" },
+      { id: "c", ts: at("12"), type: "defibrillation", energyJ: 200 },
+      { id: "d", ts: at("14"), type: "drug", name: "Epinephrine / Adrenaline", dose: "1", unit: "mg", timeApproximate: true },
+      { id: "e", ts: at("52"), type: "clinical_event", label: "ROSC" },
+      { id: "f", ts: at("20"), type: "clinical_event", label: "Incision" },
+      { id: "g", ts: at("55"), type: "drug", name: "Amiodarone", dose: "300", unit: "mg" },
+    ], "Europe/Sofia", "bg")
+    expect(arrest!.to).toBe("10:52")
+    expect(arrest!.treated.map(item => [item.time, item.text])).toEqual([
+      ["10:11", "Начало на кардиопулмонална ресусцитация (КПР)"], ["10:12", "Дефибрилация · 200 J"],
+      ["≈ 10:14", "Epinephrine / Adrenaline 1 mg"], ["10:52", "Възстановяване на спонтанното кръвообращение (ROSC)"],
+    ])
   })
   it("gives no episodes for an empty log", () => {
     expect(buildRecordEpisodes(undefined, null, "en")).toEqual([])

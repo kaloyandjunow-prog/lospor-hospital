@@ -8,6 +8,7 @@ import {
 } from "./intraop-commands"
 import { sortIntraopEvents } from "./intraop-engine"
 import { intraopOpenTourniquets, TOURNIQUET_OFF } from "./intraop-edits"
+import { chartedEntryDetail } from "./entry-detail"
 import { describeIntraopEvent } from "./intraop-summary"
 import { resolveIntraopEventLabel } from "./clinical-display"
 import { clinicalDisplayLabel } from "./display"
@@ -281,7 +282,8 @@ export function intraopAttentionText(item: IntraopAttentionItem, locale: string)
   const event = item.event
   if (event.type === "drug") {
     const name = event.name ? clinicalDisplayLabel("option:INTRAOP_DRUG", event.name, language, { label: event.name }) : ""
-    return `${name} ${event.dose ?? ""} ${event.unit ?? ""}`.trim()
+    const detail = chartedEntryDetail(event, language)
+    return `${name} ${event.dose ?? ""} ${event.unit ?? ""}`.trim() + (detail ? ` (${detail})` : "")
   }
   if (event.type === "clinical_event" && event.label) return resolveIntraopEventLabel(event.label, language)
   // No event-type label for these: they read as the record names them, never as

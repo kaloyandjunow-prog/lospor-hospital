@@ -1,5 +1,57 @@
 # Changelog - LOSPOR Core
 
+## [10.18.0] - 2026-12-26
+
+Released with API 10.18.0, Web 10.18.0 and PWA 10.18.0.
+
+### Added
+
+- **Paediatric rules, edition 6: fentanyl from birth.** 1 mcg/kg IV or IM is suggested at every age, on a slider from
+  1 mcg to 3 mcg/kg. Before, the rule began at 1 year, so an infant had no dose, no range and no mcg. Intranasal
+  fentanyl still begins at 1 year. A route can now carry a maximum per kilogram (`maxCalc`). The edition also carries
+  the starting volume of a child's fluids by weight.
+- **One rule for a dose typed by hand** (`dose-entry`), for the keypad, a keyboard and the quick search. The number is
+  kept as typed. Outside the range it carries a warning and is still accepted. Only numbers are taken, up to a technical
+  maximum (100,000; 100,000,000 for international units), and a refused entry says why. A drug with no unit is no longer
+  taken to be in mg.
+- **A drug with its dose, or a blood pressure such as 120/70, can be read from one typed line** (`quick-amount`).
+- **Every diagnosis has a Bulgarian name.** 592 ICD-10 rows that the NHIS list does not have are named by us.
+- **Search in everyday Bulgarian**: thousands of words, abbreviations and spellings for diagnoses, operations, drugs and
+  allergies. All of them lead to entries already on the lists.
+- **Allergens that are not medicines** (foods, latex and others), and the heparins in the allergy check. Heparin and the
+  low-molecular-weight heparins caution for one another.
+- **Two warnings that read the patient**: a spinal or epidural in someone who takes an anticoagulant or an antiplatelet
+  other than aspirin alone, and methylergometrine with hypertension or pre-eclampsia. Neither blocks anything.
+- **Tube depth**, from 0 to 30 cm, with a suggested value, and a suggested depth for an adult's nasal tube.
+- **The ASA suggestion reads severe operative diagnoses**, and a hint names high-risk surgery.
+
+### Changed
+
+- **An adult's oral tube depth is suggested as height / 10 + 4 cm**, for both sexes.
+- **Copied vital signs keep their mark and follow the reading they came from.** Correcting or removing a reading corrects
+  or removes its copies. Copying stops 30 minutes after the last measured reading, and nothing is copied from an arrest
+  until a reading is made after it.
+- **A pressure from 180/110 up always asks**, whatever the patient's own baseline. A pressure or heart rate turns red at
+  the limits for the patient's age, and one above 400 is refused. A hospital's statistics never make a heart-rate limit
+  stricter than the fixed one.
+- **Mallampati is not required under 5 years**, and a spinal, a block or infiltration alone no longer asks for an airway
+  device.
+- **Quality indicators hide a figure of one to four cases**, also when it is out of many: "1 of 16" can point at a
+  patient. "No complications" written as text no longer counts as a complication, and one entered on the timeline does.
+- Local anaesthetics open on the route of the chosen technique. Entries show strength, concentration and dose per
+  kilogram.
+- Technique names and body systems are written in full, in Bulgarian too.
+
+### Fixed
+
+- **An operation whose Bulgarian names were dropped reads in Bulgarian again.**
+- **A save conflict asks only about the fields changed on both sides.**
+- **A change by the same person on another device is seen**, and so are End case and Resume.
+- What goes on after the case is no longer described as stopped.
+- The printed log marks unconfirmed times, and an arrest lists its shocks, CPR and return of circulation.
+- An entry in the first column is never stamped before the start of the case.
+- Heparin, adrenaline and every other medicine in the catalogue are recognised in an allergy typed in Bulgarian.
+
 ## [10.17.2] - 2026-12-24
 
 Released with API 10.17.2, Web 10.17.2 and PWA 10.17.2.

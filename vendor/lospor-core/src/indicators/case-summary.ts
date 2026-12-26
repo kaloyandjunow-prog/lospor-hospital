@@ -12,7 +12,7 @@ import { gasFootprint } from "./volatile"
  * numbers and flags only: no free text, no identifiers beyond the theatre and
  * the anaesthesiologist the ward figures are grouped by.
  */
-export const CASE_SUMMARY_VERSION = 4
+export const CASE_SUMMARY_VERSION = 5
 
 export type CaseIndicatorSummary = {
   v: number
@@ -128,6 +128,18 @@ export type CaseIndicatorInput = {
 const ANTIEMETICS = /ondansetron|granisetron|tropisetron|palonosetron|dexamethasone|droperidol|haloperidol|metoclopramide|dimenhydrinate|cyclizine|aprepitant|fosaprepitant|promethazine|scopolamine|hyoscine|amisulpride/i
 const AIRWAY_COMPLICATIONS = /laryngospasm|bronchospasm|aspiration|hypoxia|desaturation/i
 
+const NOTHING_HAPPENED = /^(няма|не|без|none|no|nil|n\/?a|[-–—]|б\.? ?о\.?|без особености|гладко|гладко протичане|неусложнен[оа]?|неусложнен[оа]? (ход|протичане|анестезия|интервенция)|uneventful|uncomplicated|(uncomplicated|uneventful) (course|anaesthetic|anesthetic|anaesthesia|anesthesia|procedure|case)|(хемодинамично )?стабил(ен|на|но)( пациент(ка)?)?|(стабилна хемодинамика|хемодинамиката? (е )?стабилна)|(haemo|hemo)dynamically stable|stable (haemo|hemo)dynamics|stable)$/
+const NO_COMPLICATIONS = /^(няма|без|не са|не се|no|nil|none|without)\s(?!.*(?:^|\s)(но|после|след|освен|but|except|then|until|до)(?:\s|$)).*(усложнени|инцидент|нежелани събития|complication|adverse event|incident|\sevents?$|\sevents?\s(noted|observed|recorded))/
+
+/**
+ * Whether the free text of the complications box says that something happened (10.18.0). "No complications",
+ * "гладко протичане" or "stable haemodynamics" was counted as a complication of its own.
+ */
+export function isRealComplication(label: string): boolean {
+  const text = label.trim().toLowerCase().replace(/[.!;,\s]+$/, "").replace(/\s+/g, " ")
+  return text !== "" && !NOTHING_HAPPENED.test(text) && !NO_COMPLICATIONS.test(text)
+}
+
 /** The lowest mean pressure a column carries, from the cuff and the arterial line. */
 function meanArterial(entry: VitalsEntry | undefined): number | null {
   if (!entry) return null
@@ -239,6 +251,7 @@ export function summarizeCaseIndicators(input: CaseIndicatorInput, config: Indic
           : postop?.fpsrScore != null ? ["FPS_R", postop.fpsrScore]
             : [null, null]
   const local = localParts(input.startedAt, input.timezone)
+  const complications = input.complications.filter(isRealComplication)
   const finalizedLagMin = input.finalizedAt && end ? Math.max(0, Math.round((input.finalizedAt.getTime() - end.getTime()) / 60_000)) : null
 
   return {
@@ -289,9 +302,9 @@ export function summarizeCaseIndicators(input: CaseIndicatorInput, config: Indic
     airwayDevice: input.airwayDevice,
     videoLaryngoscope: input.airwayTools.includes("VIDEO_LARY"),
     cormackLehane: input.cormackLehane,
-    airwayComplication: input.complications.some(label => AIRWAY_COMPLICATIONS.test(label)),
+    airwayComplication: complications.some(label => AIRWAY_COMPLICATIONS.test(label)),
 
-    complications: input.complications,
+    complications,
 
     painScale: pain[0],
     painScore: pain[1],

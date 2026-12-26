@@ -23,6 +23,8 @@ export const LOSPOR_PEDIATRIC_V4_RULESET_VERSION = 4 as const
 export const LOSPOR_ADULT_V4_RULESET_VERSION = 4 as const
 export const LOSPOR_PEDIATRIC_V5_RULESET_VERSION = 5 as const
 export const LOSPOR_ADULT_V5_RULESET_VERSION = 5 as const
+/** Paediatric only: the adult rules stay at v5. */
+export const LOSPOR_PEDIATRIC_V6_RULESET_VERSION = 6 as const
 
 export const PEDIATRIC_MAX_AGE_DAYS_EXCLUSIVE = 18 * 365.2425
 

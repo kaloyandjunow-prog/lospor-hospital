@@ -11,15 +11,19 @@ import type {
 } from "./intraop-types"
 import { INTRAOP_COLUMN_MINUTES } from "./intraop-engine"
 import { localTimeOf } from "./intraop-time"
+import { FIXED_HEART_RATE, fixedHypotension, vitalBandFor } from "./vital-questions"
 import { segmentEventIds } from "./intraop-save-state"
 import { POSITIONS } from "./catalog/position"
 import { resolveIntraopEventLabel } from "./clinical-display"
+import { chartedEntryDetail } from "./entry-detail"
 import { tciPointsUpTo, tciPrediction, type TciModel, type TciPatient, type TciSite } from "./tci"
 
 export type DrugTotal = {
   name: string
   unit: string
   total: number
+  /** The strength of a volume, when it was recorded: millilitres of two strengths are two rows, never one sum (10.18.0). */
+  concentration?: string
   /** How many separate doses were summed — "3 × 2 mg" reads differently from one 6 mg dose. */
   count: number
 }
@@ -153,6 +157,8 @@ export type SemanticEventDescriptor = {
   text: string
   color: string
   sub?: string
+  /** The strength, route, model or weight the number stands on (10.18.0); see chartedEntryDetail. */
+  detail?: string
 }
 
 export type EventDescriptorOptions = {
@@ -229,6 +235,7 @@ const EVENT_WORDS = {
     phaseChanged: "Phase changed", casePhase: "Case phase",
     complication: "Complication", complicationEpisode: "Complication · episode", complicationOpen: "Complication · still logging",
     defibrillation: "Defibrillation", cardioversion: "Cardioversion", synchronised: "synchronised", shock: "Shock",
+    continues: (name: string) => `${name} continues after surgery`, gasContinues: "Gas settings continue after surgery", jetContinues: "Jet ventilation continues after surgery",
     jet: "Jet ventilation", jetStarted: "Jet ventilation started", jetChanged: "Jet ventilation changed", jetStopped: "Jet ventilation stopped",
   },
   bg: {
@@ -241,6 +248,7 @@ const EVENT_WORDS = {
     phaseChanged: "Промяна на етапа", casePhase: "Етап",
     complication: "Усложнение", complicationEpisode: "Усложнение · епизод", complicationOpen: "Усложнение · записва се",
     defibrillation: "Дефибрилация", cardioversion: "Кардиоверсия", synchronised: "синхронизирана", shock: "Шок",
+    continues: (name: string) => `${name} — продължава следоперативно`, gasContinues: "Свеж газ — продължава следоперативно", jetContinues: "Jet вентилация — продължава следоперативно",
     jet: "Jet вентилация", jetStarted: "Jet вентилация — начало", jetChanged: "Jet вентилация — промяна", jetStopped: "Jet вентилация — спряна",
   },
 } as const
@@ -271,10 +279,13 @@ function positionName(value: string | undefined, language: "en" | "bg"): string 
   return entry ? (language === "bg" ? entry.labelBg : entry.label) : value
 }
 
-export function describeIntraopEvent(
-  event: SemanticLogEvent,
-  options: EventDescriptorOptions = {},
-): SemanticEventDescriptor {
+export function describeIntraopEvent(event: SemanticLogEvent, options: EventDescriptorOptions = {}): SemanticEventDescriptor {
+  const detail = chartedEntryDetail(event, options.language ?? "en")
+  const described = describeEntry(event, options)
+  return detail ? { ...described, detail } : described
+}
+
+function describeEntry(event: SemanticLogEvent, options: EventDescriptorOptions): SemanticEventDescriptor {
   const language = options.language?.toLowerCase().startsWith("bg") ? "bg" : "en"
   const w = EVENT_WORDS[language]
   switch (event.type) {
@@ -342,7 +353,7 @@ export function describeIntraopEvent(
     case "infusion_stop":
       return {
         key: "infusion_stopped",
-        text: w.stopped(event.name ?? w.infusion),
+        text: event.continuesAfterEnd ? w.continues(event.name ?? w.infusion) : w.stopped(event.name ?? w.infusion),
         color: "#64748b",
         sub: w.infusion,
       }
@@ -371,9 +382,7 @@ export function describeIntraopEvent(
     case "fluid_end":
       return {
         key: "fluid_completed",
-        text: event.administeredVolumeMl != null
-          ? `${w.complete(event.name ?? w.fluid)} · ${event.administeredVolumeMl} mL`
-          : w.complete(event.name ?? w.fluid),
+        text: `${(event.continuesAfterEnd ? w.continues : w.complete)(event.name ?? w.fluid)}${event.administeredVolumeMl != null ? ` · ${event.administeredVolumeMl} mL` : ""}`,
         color: "#64748b",
         sub: w.fluid,
       }
@@ -387,7 +396,7 @@ export function describeIntraopEvent(
     case "agent_stop":
       return {
         key: "agent_stopped",
-        text: w.off(event.name ?? w.agent),
+        text: event.continuesAfterEnd ? w.continues(event.name ?? w.agent) : w.off(event.name ?? w.agent),
         color: "#64748b",
         sub: w.volatile,
       }
@@ -408,7 +417,7 @@ export function describeIntraopEvent(
     case "gas_stop":
       return {
         key: "gas_stopped",
-        text: w.gasStopped,
+        text: event.continuesAfterEnd ? w.gasContinues : w.gasStopped,
         color: "#64748b",
         sub: w.gasSettings,
       }
@@ -421,7 +430,7 @@ export function describeIntraopEvent(
         sub: event.type === "jet_start" ? w.jetStarted : w.jetChanged,
       }
     case "jet_stop":
-      return { key: "jet_stopped", text: w.jetStopped, color: "#64748b", sub: w.jet }
+      return { key: "jet_stopped", text: event.continuesAfterEnd ? w.jetContinues : w.jetStopped, color: "#64748b", sub: w.jet }
     case "position_change":
       return {
         key: "position_changed",
@@ -525,8 +534,9 @@ export function calculateDrugTotals(
 ): DrugTotal[] {
   const totals = new Map<string, DrugTotal>()
   for (const drug of timetable?.drugs ?? []) {
-    const key = `${drug.name}\u0000${drug.unit}`
-    const existing = totals.get(key) ?? { name: drug.name, unit: drug.unit, total: 0, count: 0 }
+    const concentration = /^\s*m?l\b/i.test(drug.unit ?? "") && drug.concentration ? drug.concentration : undefined
+    const key = `${drug.name}\u0000${drug.unit}\u0000${concentration ?? ""}`
+    const existing = totals.get(key) ?? { name: drug.name, unit: drug.unit, ...(concentration ? { concentration } : {}), total: 0, count: 0 }
     existing.total += numeric(drug.dose)
     existing.count += 1
     totals.set(key, existing)
@@ -875,22 +885,39 @@ export function vitalSummaryParts(vital?: VitalsEntry, language?: string): strin
   return parts
 }
 
+/** Where a row's pressure and heart rate turn red. Without an age, or in an adult, the adult limits. */
+export function rowVitalLimits(ageDays?: number | null): { systolicBelow: number; heartRateBelow: number; heartRateAbove: number } {
+  const adult = { systolicBelow: 90, heartRateBelow: 50, heartRateAbove: 130 }
+  const band = vitalBandFor(ageDays)
+  const hypotension = fixedHypotension(ageDays)
+  if (!band || hypotension?.sign !== "sbp") return adult
+  return {
+    systolicBelow: hypotension.below,
+    heartRateBelow: FIXED_HEART_RATE[band.key].bradycardiaBelow,
+    // Never sooner than in an adult: the older child's limits are for a question, not for an alarm colour.
+    heartRateAbove: Math.max(adult.heartRateAbove, FIXED_HEART_RATE[band.key].tachycardiaAbove),
+  }
+}
+
 export function buildRowSummary(
   vital: VitalsEntry | undefined,
   rowEvents: LogEvent[],
   labelOf: (event: LogEvent) => string,
   language?: string,
+  /** The patient's age in days: a healthy infant's pressure and heart rate are not red. */
+  ageDays?: number | null,
 ): RowSummary {
+  const limits = rowVitalLimits(ageDays)
   const a = vitalAbbreviations(language)
   const criticalParts: string[] = []
   const normalParts: string[] = []
   if (vital?.systolic != null) {
     const value = `${a.bp} ${vital.systolic}/${vital.diastolic ?? "?"}`
-    ;(vital.systolic < 90 ? criticalParts : normalParts).push(value)
+    ;(vital.systolic < limits.systolicBelow ? criticalParts : normalParts).push(value)
   }
   if (vital?.heartRate != null) {
     const value = `${a.hr} ${vital.heartRate}`
-    ;(vital.heartRate < 50 || vital.heartRate > 130 ? criticalParts : normalParts).push(value)
+    ;(vital.heartRate < limits.heartRateBelow || vital.heartRate > limits.heartRateAbove ? criticalParts : normalParts).push(value)
   }
   if (vital?.spO2 != null) {
     const value = `SpO2 ${vital.spO2}`

@@ -1,3 +1,4 @@
+import { isArrestEnd, isArrestStart, withImpliedArrest } from "./intraop-suggestions/implied-arrest"
 import type { LogEvent, VitalsEntry } from "./intraop-types"
 import { INTRAOP_COLUMN_MS } from "./intraop-engine"
 
@@ -27,6 +28,8 @@ export const INTRAOP_AUTOFILL_MAX_BACKFILL_COLUMNS = INTRAOP_AUTOFILL_MAX_BACKFI
  * case is still running, so a forgotten chart cannot grow on its own.
  */
 export const INTRAOP_AUTOFILL_PAUSE_MS = 60 * 60_000
+/** A reading is copied forward for this long after it was measured; then the rows stay empty until a new one (10.18.0). */
+export const INTRAOP_AUTOFILL_MAX_AGE_MS = 30 * 60_000
 
 export function latestVitalEvent(log: LogEvent[]): LogEvent | undefined {
   return log.find(event => event.type === "vital")
@@ -129,6 +132,59 @@ export function buildAutoFilledVitalEvent(
   return keys.some(key => typeof copied[key] === "number") ? copied : null
 }
 
+/**
+ * The auto-filled copies made from a reading: the copies after it and before the next reading a clinician made,
+ * still holding its values. A copy a clinician edited is theirs (it lost its mark) and is never among them.
+ */
+export function autoFilledCopiesOf(log: readonly LogEvent[], source: LogEvent): LogEvent[] {
+  const from = vitalTimestampMs(source)
+  if (from === null || source.autoFilled) return []
+  const until = log.reduce((nearest, event) => {
+    const ms = vitalTimestampMs(event)
+    return event.id !== source.id && !event.autoFilled && ms !== null && ms > from ? Math.min(nearest, ms) : nearest
+  }, Infinity)
+  return log.filter(event => {
+    const ms = vitalTimestampMs(event)
+    if (!event.autoFilled || ms === null || ms <= from || ms >= until) return false
+    const carried = autoFillVitalKeys(true).filter(key => typeof event[key] === "number")
+    return carried.length > 0 && carried.every(key => event[key] === source[key])
+  })
+}
+
+/**
+ * Copies follow the reading they were made from: when an edit removes a clinician's reading its copies go with
+ * it, and when an edit corrects it they take the corrected values. Without this a mistyped pressure that was
+ * undone stayed on the chart in every row it had been carried into.
+ *
+ * Give it the log before and after an edit; it returns the after log (the same array when nothing follows).
+ */
+export function followAutoFilledCopies(before: readonly LogEvent[], after: LogEvent[]): LogEvent[] {
+  const afterById = new Map(after.map(event => [event.id, event]))
+  const gone = new Set<string>()
+  const corrected = new Map<string, LogEvent>()
+  for (const source of before) {
+    if (source.type !== "vital" || source.autoFilled) continue
+    const now = afterById.get(source.id)
+    const changed = !now || autoFillVitalKeys(true).some(key => now[key] !== source[key])
+    if (!changed) continue
+    for (const copy of autoFilledCopiesOf(before, source)) {
+      // Already handled by the edit itself, or taken over by the clinician in it.
+      const current = afterById.get(copy.id)
+      if (!current?.autoFilled) continue
+      const next: LogEvent = { ...current }
+      for (const key of autoFillVitalKeys(true)) {
+        if (typeof copy[key] !== "number") continue
+        if (typeof now?.[key] === "number") next[key] = now[key]
+        else delete next[key]
+      }
+      if (autoFillVitalKeys(true).some(key => typeof next[key] === "number")) corrected.set(copy.id, next)
+      else gone.add(copy.id)
+    }
+  }
+  if (gone.size === 0 && corrected.size === 0) return after
+  return after.filter(event => !gone.has(event.id)).map(event => corrected.get(event.id) ?? event)
+}
+
 function vitalTimestampMs(event: LogEvent): number | null {
   if (event.type !== "vital") return null
   const ms = new Date(event.ts).getTime()
@@ -140,6 +196,28 @@ function hasVitalInColumn(log: LogEvent[], colStartMs: number, colEndMs: number)
     const ms = vitalTimestampMs(event)
     return ms !== null && ms >= colStartMs && ms < colEndMs
   })
+}
+
+/** When the last reading a clinician made was measured, before an instant; copies do not count. */
+function lastMeasuredVitalMs(log: readonly LogEvent[], beforeMs: number): number | null {
+  let latest: number | null = null
+  for (const event of log) {
+    if (event.autoFilled || !autoFillVitalKeys(true).some(key => typeof event[key] === "number")) continue
+    const ms = vitalTimestampMs(event)
+    if (ms !== null && ms < beforeMs && (latest === null || ms > latest)) latest = ms
+  }
+  return latest
+}
+
+/** Each cardiac arrest (or CPR nobody logged an arrest for) until ROSC, death or its own end; open-ended when none came. */
+function arrestPeriods(log: readonly LogEvent[]): { from: number; to: number }[] {
+  const events = withImpliedArrest(log)
+  const ends = events.filter(isArrestEnd).map(event => Date.parse(event.ts))
+  return events.filter(isArrestStart).map(event => {
+    const from = Date.parse(event.ts)
+    const own = event.endTs ? Date.parse(event.endTs) : NaN
+    return { from, to: Math.min(...ends.filter(end => end >= from), own > from ? own : Infinity) }
+  }).filter(period => Number.isFinite(period.from))
 }
 
 function latestVitalBeforeColumn(log: LogEvent[], chartStartMs: number, colStartMs: number): LogEvent | undefined {
@@ -245,6 +323,7 @@ export function planAutoFillVitalEvents({
   }
   if (lastCol < firstCol) return []
 
+  const arrests = arrestPeriods(log)
   const workingLog = [...log]
   const planned: PlannedAutoFilledVitalEvent[] = []
 
@@ -252,6 +331,11 @@ export function planAutoFillVitalEvents({
     const colStartMs = chartStartMs + col * COLUMN_INTERVAL_MS
     const colEndMs = colStartMs + COLUMN_INTERVAL_MS
     if (hasVitalInColumn(workingLog, colStartMs, colEndMs)) continue
+
+    const measuredMs = lastMeasuredVitalMs(log, colStartMs)
+    if (measuredMs === null || colStartMs - measuredMs > INTRAOP_AUTOFILL_MAX_AGE_MS) continue
+    // Never a reading from before an arrest carried into it or past it: nothing during it, then only what was measured since.
+    if (arrests.some(arrest => colEndMs > arrest.from && (colStartMs < arrest.to || measuredMs < arrest.to))) continue
 
     const source = latestVitalBeforeColumn(workingLog, chartStartMs, colStartMs)
     if (!source) continue
@@ -318,13 +402,20 @@ export function vitalFieldVisibility(
  */
 export type IntraopVitalRule = { min?: number; max?: number; integer?: boolean }
 
+/**
+ * The most a pressure or a heart rate can be saved as. Nothing real is refused: the limits sit well above any
+ * reading a monitor shows, so what they stop is a slip ("4984" for a rate of 98).
+ */
+export const INTRAOP_PRESSURE_MAX = 400
+export const INTRAOP_HEART_RATE_MAX = 400
+
 export const INTRAOP_VITAL_RULES: Readonly<Record<IntraopVitalKey, IntraopVitalRule>> = Object.freeze({
   // These observations can legitimately reach alarming extremes. Persistence
   // checks their shape; the warning bands below ask for confirmation without
   // rewriting or refusing what the clinician observed.
-  systolic:  { min: 0, integer: true },
-  diastolic: { min: 0, integer: true },
-  heartRate: { min: 0, integer: true },
+  systolic:  { min: 0, max: INTRAOP_PRESSURE_MAX, integer: true },
+  diastolic: { min: 0, max: INTRAOP_PRESSURE_MAX, integer: true },
+  heartRate: { min: 0, max: INTRAOP_HEART_RATE_MAX, integer: true },
   spO2:      { min: 0, max: 100 },
   etco2:     { min: 0 },
   temp:      {},
@@ -333,10 +424,10 @@ export const INTRAOP_VITAL_RULES: Readonly<Record<IntraopVitalKey, IntraopVitalR
   // Millimetres of mercury, whatever unit the clinician entered.
   cvp:       {},
   // The arterial line and the cuff mean. Persistence checks shape only; the warning bands below ask.
-  ibpSystolic:  { min: 0, integer: true },
-  ibpDiastolic: { min: 0, integer: true },
-  ibpMap:       { min: 0, integer: true },
-  nibpMap:      { min: 0, integer: true },
+  ibpSystolic:  { min: 0, max: INTRAOP_PRESSURE_MAX, integer: true },
+  ibpDiastolic: { min: 0, max: INTRAOP_PRESSURE_MAX, integer: true },
+  ibpMap:       { min: 0, max: INTRAOP_PRESSURE_MAX, integer: true },
+  nibpMap:      { min: 0, max: INTRAOP_PRESSURE_MAX, integer: true },
 })
 
 export type IntraopVitalHardError = "not_finite" | "not_integer" | "below_min" | "above_max"
@@ -376,6 +467,27 @@ export function intraopVitalWarning(
   if (rule?.min != null && value < rule.min) return "low"
   if (rule?.max != null && value > rule.max) return "high"
   return null
+}
+
+/**
+ * Whether what is typed in a vitals box is finished, so the cursor may move to the next box. A box used to
+ * move on after two digits, which cut a diastolic of 114 to 11. Two digits are finished only when a third
+ * would make a value nobody has: a diastolic of 300 or more, an EtCO2 of 200 mmHg or more. In kPa a value is
+ * finished with its first decimal.
+ */
+export function vitalEntryIsComplete(
+  key: "systolic" | "diastolic" | "heartRate" | "spO2" | "etco2",
+  text: string,
+  unit?: "mmHg" | "kPa",
+): boolean {
+  const typed = text.trim()
+  if (key === "etco2" && unit === "kPa") return /^\d{1,2}[.,]\d$/.test(typed)
+  if (!/^\d+$/.test(typed)) return false
+  if (typed.length >= 3) return true
+  if (typed.length < 2) return false
+  if (key === "diastolic") return Number(typed) >= 30
+  if (key === "etco2") return Number(typed) >= 20
+  return false
 }
 
 export function invalidIntraopVitalFields(

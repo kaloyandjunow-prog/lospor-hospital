@@ -104,3 +104,32 @@ describe("congenital heart defect (10.17.0)", () => {
     expect(suggestASAFromTags([{ label: "vessel", code: "Q27.3" }], null)?.reasonCodes).toEqual(["comorbidities_present"])
   })
 })
+
+describe("the operative diagnosis (10.18.0)", () => {
+  const forDiagnosis = (code: string) => suggestASAFromTags([], null, [{ label: code, code }])
+  it("suggests V for a ruptured aortic aneurysm", () => {
+    for (const code of ["I71.1", "I71.3", "I71.5", "I71.8"]) expect(forDiagnosis(code), code).toMatchObject({ cls: "V", reasonCodes: ["ruptured_aortic_aneurysm"] })
+    expect(forDiagnosis("I71.4")).toBeNull()
+  })
+  it("suggests IV and says to consider V", () => {
+    for (const code of ["I60.9", "I61.0", "I62.0", "S06.4", "S06.5", "S06.6", "T07", "K55.0", "I71.0", "R57.0", "I46.9"]) expect(forDiagnosis(code), code).toMatchObject({ cls: "IV", considerV: true })
+  })
+  it("suggests plain IV for the other severe conditions", () => {
+    for (const code of ["A41.9", "A40.0", "R65.1", "D65", "J80", "J96.0", "I26.0", "I20.0", "I63.9", "I64", "K72.0", "O14.2", "O15.0"]) {
+      expect(forDiagnosis(code), code).toMatchObject({ cls: "IV" })
+      expect(forDiagnosis(code)?.considerV, code).toBeUndefined()
+    }
+  })
+  it("says nothing for an ordinary diagnosis, and never calls it a comorbidity", () => {
+    for (const code of ["K40.9", "S72.0", "K80.2", "J44.9", "I10"]) expect(forDiagnosis(code), code).toBeNull()
+    expect(suggestASAFromTags([{ label: "I10", code: "I10" }], null, [{ label: "K40.9", code: "K40.9" }])).toMatchObject({ cls: "II", reasonCodes: ["hypertension"] })
+  })
+  it("keeps a past stroke at III, and reads a severe comorbidity the same way", () => {
+    expect(suggestASAFromTags([{ label: "I63.9", code: "I63.9" }], null)?.cls).toBe("III")
+    expect(suggestASAFromTags([{ label: "A41.9", code: "A41.9" }], null)?.cls).toBe("IV")
+  })
+  it("names each reason in both languages", () => {
+    expect(asaReasonLabel("ruptured_aortic_aneurysm", "bg")).toBe("Руптурирала аортна аневризма")
+    expect(asaSuggestionRule("acute_stroke")).toEqual({ cls: "IV", label: "Acute stroke" })
+  })
+})

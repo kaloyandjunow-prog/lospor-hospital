@@ -1,5 +1,6 @@
 import { AIRWAY_DEVICES, AIRWAY_TOOLS } from "./catalog/airway-management"
 import {
+  TUBE_DEPTH_CM,
   airwayToolsFromEntries,
   legacyFieldsFromEntries,
   replaceAirwayDevice,
@@ -116,6 +117,37 @@ export function suggestedAirwayDetails(device: string, patient: AirwayPatient): 
     return size == null || /required/i.test(lma?.value ?? "") ? {} : { lmaSize: nearest(LMA_SIZES, size) }
   }
   return {}
+}
+
+/** The wheel a tube's depth is picked on, in cm, and the depth it opens filled in with, if there is one. 0 on it means no depth is recorded. */
+export type TubeDepthWheel = { values: number[]; suggested: number | null }
+
+/**
+ * The depth wheel (10.18.0), at the lips or at the nostril: 0 to 30 cm, by a half for a child. It is filled in with the
+ * equipment card's depth for an oral tube and, for an adult's nasal tube, with 26 cm for a woman and 28 cm for a man at the
+ * nostril (Reed and Clinton 1997, https://read.qxmd.com/read/9408424). Without a suggestion (no height or sex, under
+ * 2 years, a child's nasal tube) it starts empty.
+ */
+const ADULT_NASAL_DEPTH_CM: Readonly<Record<string, number>> = { FEMALE: 26, F: 26, MALE: 28, M: 28 }
+
+export function tubeDepthWheel(device: string, patient: AirwayPatient): TubeDepthWheel | null {
+  if (device !== "ORAL_ETT" && device !== "NASAL_ETT") return null
+  const child = patient.clinicalMode === "PEDIATRIC"
+  const step = child ? 0.5 : 1
+  const values = Array.from({ length: TUBE_DEPTH_CM.max / step + 1 }, (_, index) => index * step)
+  if (device === "NASAL_ETT") return { values, suggested: child ? null : ADULT_NASAL_DEPTH_CM[patient.sex ?? ""] ?? null }
+  if ((!child && !patient.heightCm)) return { values, suggested: null }
+  const text = calcEquipment({ ...patient }).flatMap(category => category.items).find(item => item.label === "ETT depth (lip)")?.value
+  const depth = /manual/i.test(text ?? "") ? null : firstNumber(text)
+  return { values, suggested: depth != null && values.includes(depth) ? depth : null }
+}
+
+/** The depth that digits typed while the wheel is open turn it to: 23 is 23 cm and, where the wheel has halves, 155 is 15.5. */
+export function tubeDepthFromDigits(digits: string, values: readonly number[]): number | null {
+  if (!/^\d+$/.test(digits)) return null
+  const typed = Number(digits)
+  if (values.includes(typed)) return typed
+  return digits.length === 3 && values.includes(typed / 10) ? typed / 10 : null
 }
 
 /* ---------- what each device asks ---------- */

@@ -7,10 +7,10 @@
  * the intraoperative record stays the only source for that.
  */
 import { AIRWAY_DEVICES, AIRWAY_TOOLS } from "./catalog/airway-management"
-import { TECHNIQUE_TREE } from "./catalog/technique"
 import type { TreeNode } from "./catalog/types"
 import { VASCULAR_ACCESS_TREE } from "./catalog/vascular-access"
 import { techniqueFamily } from "./intraop-domain"
+import { techniqueName } from "./technique-name"
 import { CONSENT_TECHNIQUES, type ConsentTechnique } from "./preop-documents"
 
 /** A planned line: the intraoperative access shape, where size and depth stay optional. */
@@ -101,31 +101,6 @@ function treePath(tree: readonly TreeNode[], code: string, language: "en" | "bg"
   return null
 }
 
-/** Grouping levels of the technique menu, left out of a printed name. */
-const TECHNIQUE_GROUPS = new Set(["REGIONAL", "NEURAXIAL", "PERIPHERAL", "BLOCK_UPPER", "BLOCK_LOWER", "BLOCK_TRUNK", "BLOCK_HEAD_NECK", "BLOCK_OPHTHALMIC"])
-
-function treeNodes(tree: readonly TreeNode[], code: string): TreeNode[] | null {
-  for (const node of tree) {
-    if (node.v === code) return [node]
-    const below = node.children ? treeNodes(node.children, code) : null
-    if (below) return [node, ...below]
-  }
-  return null
-}
-
-/** Lower-case a word that is not an abbreviation ("Лумбална" but not "ТИВА"). */
-const lowerFirst = (label: string) => /^\p{Lu}\p{Ll}/u.test(label) ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label
-
-/** "Спинална анестезия: еднократна, лумбална": the technique, then its details, without the menu's grouping levels. */
-function techniqueText(code: string, language: "en" | "bg"): string {
-  if (code.startsWith("OTHER:")) return code.slice(6)
-  const nodes = treeNodes(TECHNIQUE_TREE, code)
-  if (!nodes) return code
-  const labels = nodes.filter(node => !TECHNIQUE_GROUPS.has(node.v)).map(node => language === "bg" ? node.labelBg ?? node.label : node.label)
-  const [head, ...details] = labels
-  return details.length > 0 ? `${head}: ${details.map(lowerFirst).join(", ")}` : head ?? code
-}
-
 /** A line as its kind and site: "Central line (Internal jugular)", "Arterial (Radial)", "Peripheral IV". */
 function accessText(access: PlannedVascularAccess, language: "en" | "bg"): string {
   const path = treePath(VASCULAR_ACCESS_TREE, access.site, language)
@@ -152,7 +127,7 @@ export function plannedAnaesthesiaText(value: unknown, language: "en" | "bg"): s
   const plan = normalizePlannedAnaesthesia(value)
   const other = (code: string) => code.startsWith("OTHER:") ? code.slice(6) : code
   const parts = [
-    ...plan.techniques.map(code => techniqueText(code, language)),
+    ...plan.techniques.map(code => techniqueName(code, language)),
     ...plan.airwayDevices.map(code => listLabel(AIRWAY_DEVICES, code, language) ?? other(code)),
     ...plan.airwayTools.map(code => listLabel(AIRWAY_TOOLS, code, language) ?? other(code)),
     ...plan.vascularAccesses.map(access => accessText(access, language)),

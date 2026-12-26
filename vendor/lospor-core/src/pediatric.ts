@@ -222,9 +222,10 @@ export function displayPediatricAge(
   input: Pick<PediatricAgeInput, "value" | "unit">,
   locale: "en" | "bg" = "en",
 ): string {
+  const one = input.value === 1
   const labels = locale === "bg"
-    ? { DAYS: "d", MONTHS: "mo", YEARS: "y" }
-    : { DAYS: "days", MONTHS: "months", YEARS: "years" }
+    ? { DAYS: one ? "ден" : "дни", MONTHS: one ? "месец" : "месеца", YEARS: "г." }
+    : { DAYS: one ? "day" : "days", MONTHS: one ? "month" : "months", YEARS: one ? "year" : "years" }
   return `${input.value} ${labels[input.unit]}`
 }
 
@@ -527,7 +528,7 @@ export function fastingClockTimes(
 }
 
 /**
- * Age and sex in one short label for case lists and headers: "64 г. · М", "3 mo · F". Age 0 is a
+ * Age and sex in one short label for case lists and headers: "64 г. · М", "3 месеца · Ж". Age 0 is a
  * recorded age, not a missing one. Empty when neither is known.
  */
 export function ageSexLabel(

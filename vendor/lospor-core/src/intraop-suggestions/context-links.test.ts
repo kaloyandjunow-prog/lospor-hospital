@@ -40,6 +40,26 @@ describe("context links", () => {
     })
   })
 
+  it("suggests the tube's size for this patient, recorded only when that button is tapped", () => {
+    const agent: LogEvent = { id: "prop", ts: T, type: "drug", name: "Propofol", dose: "160", unit: "mg", category: "Induction" }
+    const man = { clinicalMode: "ADULT" as const, ageYears: 40, weightKg: 80, heightCm: 178, sex: "MALE" }
+    const link = contextLinkSuggestions([agent], { ...context(), airwayPatient: man }).find(item => item.kind === "induction")!
+    const size = link.airwayChoices.find(choice => choice.value === "ORAL_ETT")!.suggestedSize!
+    expect(size.details).toMatchObject({ oralTubeSize: 8, oralCuffed: true })
+    expect([size.label, size.labelBg]).toEqual(["8.0 cuffed", "8,0 с маншет"])
+    for (const device of ["FACE_MASK", "NASAL_ETT"]) expect(link.airwayChoices.find(choice => choice.value === device)!.suggestedSize).toBeUndefined()
+
+    const code = link.techniqueChoices.find(choice => choice.value.startsWith("GENERAL_"))!.value
+    const tube = (withSuggestedSize?: boolean) => {
+      const ops = contextLinkAnswerOps(link, { type: "induction", code, airwayDevice: "ORAL_ETT", withSuggestedSize, at: T }, T)
+      return ops.add.map(event => event.intraopPatch).find(patch => patch?.airwayDeviceEntries)!
+    }
+    expect(tube(true)).toMatchObject({ oralTubeSize: 8, oralCuffed: true })
+    expect(tube().oralTubeSize ?? null).toBeNull()
+    // Without the patient's record nothing is suggested.
+    expect(contextLinkSuggestions([agent], context()).find(item => item.kind === "induction")!.airwayChoices.some(choice => choice.suggestedSize)).toBe(false)
+  })
+
   it("coalesces a route signal with its already-charted clinical event", () => {
     const route: LogEvent = { id: "epidural-drug", ts: T, type: "drug", name: "Bupivacaine", dose: "20", unit: "mg", drugRoute: "EPIDURAL" }
     const placement: LogEvent = { id: "epidural-event", ts: T, type: "clinical_event", label: "Epidural in" }

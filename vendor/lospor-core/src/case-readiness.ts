@@ -109,6 +109,12 @@ export const READINESS_KINDS: readonly ReadinessKind[] = [
   "other",
 ]
 
+/**
+ * Whether End case asks about a missing part. No fluids is ordinary for a short operation, so it is not asked there
+ * (10.18.0); the summary still says it.
+ */
+export const askedAtCaseEnd = (kind: string): boolean => kind !== "missing_fluids"
+
 export type ReadinessItem = {
   kind: ReadinessKind
   /** A blocker stops finalization; a warning is worth a look and stops nothing. */

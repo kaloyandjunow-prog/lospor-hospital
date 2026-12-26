@@ -1,7 +1,9 @@
 export type ASASuggestion = {
-  cls: "I" | "II" | "III" | "IV"
+  cls: "I" | "II" | "III" | "IV" | "V"
   reasons: string[]
   reasonCodes: string[]
+  /** The suggestion is IV, but a reason may well mean V: say so beside it (10.18.0). */
+  considerV?: true
 }
 
 type ASARule = [prefix: string, minLength: number, cls: 2 | 3 | 4, reasonCode: string, label: string, labelBg: string]
@@ -76,16 +78,69 @@ const ASA_RULES: ASARule[] = [
   ["F17.2", 5, 2, "nicotine_dependence", "Nicotine dependence (smoker)", "Никотинова зависимост (тютюнопушене)"],
 ]
 
+type SevereRule = [prefix: string, cls: 4 | 5, reasonCode: string, label: string, labelBg: string, considerV?: true]
+
+// Acute, life-threatening conditions (10.18.0), read from the operative diagnosis as well as the comorbidities. WHO
+// ICD-10 codes. The ordinary diagnosis (a hernia, a fracture) says nothing here: it is no comorbidity.
+const SEVERE_RULES: SevereRule[] = [
+  ["I71.1", 5, "ruptured_aortic_aneurysm", "Ruptured aortic aneurysm", "Руптурирала аортна аневризма"],
+  ["I71.3", 5, "ruptured_aortic_aneurysm", "Ruptured aortic aneurysm", "Руптурирала аортна аневризма"],
+  ["I71.5", 5, "ruptured_aortic_aneurysm", "Ruptured aortic aneurysm", "Руптурирала аортна аневризма"],
+  ["I71.8", 5, "ruptured_aortic_aneurysm", "Ruptured aortic aneurysm", "Руптурирала аортна аневризма"],
+  ["I71.0", 4, "aortic_dissection", "Aortic dissection", "Аортна дисекация", true],
+  ["I60", 4, "intracranial_haemorrhage", "Intracranial haemorrhage", "Вътречерепен кръвоизлив", true],
+  ["I61", 4, "intracranial_haemorrhage", "Intracranial haemorrhage", "Вътречерепен кръвоизлив", true],
+  ["I62", 4, "intracranial_haemorrhage", "Intracranial haemorrhage", "Вътречерепен кръвоизлив", true],
+  ["S06.4", 4, "intracranial_haemorrhage", "Intracranial haemorrhage", "Вътречерепен кръвоизлив", true],
+  ["S06.5", 4, "intracranial_haemorrhage", "Intracranial haemorrhage", "Вътречерепен кръвоизлив", true],
+  ["S06.6", 4, "intracranial_haemorrhage", "Intracranial haemorrhage", "Вътречерепен кръвоизлив", true],
+  ["T07", 4, "polytrauma", "Multiple injuries (polytrauma)", "Политравма", true],
+  ["K55.0", 4, "acute_intestinal_ischaemia", "Acute intestinal ischaemia", "Остра чревна исхемия", true],
+  ["R57", 4, "shock", "Shock", "Шок", true],
+  ["I46", 4, "cardiac_arrest", "Cardiac arrest", "Сърдечен арест", true],
+  ["A40", 4, "sepsis", "Sepsis", "Сепсис"],
+  ["A41", 4, "sepsis", "Sepsis", "Сепсис"],
+  ["R65.1", 4, "sepsis", "Sepsis", "Сепсис"],
+  ["D65", 4, "dic", "Disseminated intravascular coagulation (DIC)", "Дисеминирана интравазална коагулация (ДИК)"],
+  ["J80", 4, "ards", "Acute respiratory distress syndrome (ARDS)", "Остър респираторен дистрес синдром (ОРДС)"],
+  ["J96.0", 4, "acute_respiratory_failure", "Acute respiratory failure", "Остра дихателна недостатъчност"],
+  ["I26.0", 4, "massive_pulmonary_embolism", "Pulmonary embolism with acute cor pulmonale", "Белодробна емболия с остро белодробно сърце"],
+  ["I20.0", 4, "unstable_angina", "Unstable angina", "Нестабилна стенокардия"],
+  ["K72.0", 4, "acute_liver_failure", "Acute liver failure", "Остра чернодробна недостатъчност"],
+  ["O14.2", 4, "hellp", "HELLP syndrome", "HELLP синдром"],
+  ["O15", 4, "eclampsia", "Eclampsia", "Еклампсия"],
+]
+
+// A stroke the patient is operated for is acute; one among the comorbidities is history and stays III.
+const DIAGNOSIS_ONLY_RULES: SevereRule[] = [
+  ["I63", 4, "acute_stroke", "Acute stroke", "Остър инсулт"],
+  ["I64", 4, "acute_stroke", "Acute stroke", "Остър инсулт"],
+]
+
+type ASATag = { label?: string; code?: string; sub?: string }
+const codeOf = (tag: ASATag) => (tag.code ?? tag.sub ?? "").toUpperCase()
+
+/**
+ * The ASA class the coded conditions point to: a prompt, never a choice made for the clinician. The operative
+ * diagnoses count only for the severe conditions above.
+ */
 export function suggestASAFromTags(
   tags: { label: string; code?: string; sub?: string }[],
   bmi: number | null,
+  diagnoses: readonly ASATag[] = [],
 ): ASASuggestion | null {
-  if (tags.length === 0 && !bmi) return null
+  const severe = [
+    ...tags.map(tag => SEVERE_RULES.find(rule => codeOf(tag).startsWith(rule[0]))),
+    ...diagnoses.map(tag => [...SEVERE_RULES, ...DIAGNOSIS_ONLY_RULES].find(rule => codeOf(tag).startsWith(rule[0]))),
+  ].filter((rule): rule is SevereRule => !!rule)
+  if (tags.length === 0 && !bmi && severe.length === 0) return null
   const groups = {
+    5: new Map<string, string>(),
     4: new Map<string, string>(),
     3: new Map<string, string>(),
     2: new Map<string, string>(),
   }
+  for (const [, cls, reasonCode, label] of severe) groups[cls].set(reasonCode, label)
   for (const tag of tags) {
     const code = (tag.code ?? tag.sub ?? "").toUpperCase()
     for (const [prefix, minLen, cls, reasonCode, label] of ASA_RULES) {
@@ -102,7 +157,8 @@ export function suggestASAFromTags(
     reasonCodes: [...reasons.keys()].slice(0, 4),
     reasons: [...reasons.values()].slice(0, 4),
   })
-  if (groups[4].size > 0) return result("IV", groups[4])
+  if (groups[5].size > 0) return result("V", groups[5])
+  if (groups[4].size > 0) return { ...result("IV", groups[4]), ...(severe.some(rule => rule[5]) ? { considerV: true as const } : {}) }
   if (groups[3].size > 0) return result("III", groups[3])
   if (groups[2].size > 0) return result("II", groups[2])
   if (tags.length > 0) return { cls: "II", reasonCodes: ["comorbidities_present"], reasons: ["Comorbidities present"] }
@@ -120,7 +176,7 @@ export function suggestASAFromTags(
  * Bump it when a changed table ships. Until the first appliance release no case
  * holds a suggestion, so changes made before then stay in this version.
  */
-export const ASA_SUGGESTION_RULES_VERSION = "2026.12.1"
+export const ASA_SUGGESTION_RULES_VERSION = "2026.12.2"
 
 const BMI_RULES: Record<string, { cls: ASASuggestion["cls"]; label: string; labelBg: string }> = {
   morbid_obesity_bmi: { cls: "III", label: "Morbid obesity (BMI ≥ 40)", labelBg: "Морбидно затлъстяване (ИТМ ≥ 40)" },
@@ -128,12 +184,14 @@ const BMI_RULES: Record<string, { cls: ASASuggestion["cls"]; label: string; labe
   comorbidities_present: { cls: "II", label: "Comorbidities present (none matched a rule)", labelBg: "Придружаващи заболявания (без съвпадение с правило)" },
 }
 
-const ROMAN = { 2: "II", 3: "III", 4: "IV" } as const
+const ROMAN = { 2: "II", 3: "III", 4: "IV", 5: "V" } as const
 
 /** The class and wording of the rule a reason code came from, in the reader's language. */
 export function asaSuggestionRule(reasonCode: string, locale: "en" | "bg" = "en"): { cls: ASASuggestion["cls"]; label: string } | null {
   const rule = ASA_RULES.find(item => item[3] === reasonCode)
   if (rule) return { cls: ROMAN[rule[2]], label: locale === "bg" ? rule[5] : rule[4] }
+  const severe = [...SEVERE_RULES, ...DIAGNOSIS_ONLY_RULES].find(item => item[2] === reasonCode)
+  if (severe) return { cls: ROMAN[severe[1]], label: locale === "bg" ? severe[4] : severe[3] }
   const bmiRule = BMI_RULES[reasonCode]
   return bmiRule ? { cls: bmiRule.cls, label: locale === "bg" ? bmiRule.labelBg : bmiRule.label } : null
 }

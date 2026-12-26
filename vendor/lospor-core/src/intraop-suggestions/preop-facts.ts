@@ -1,3 +1,4 @@
+import type { AirwayPatient } from "../airway-smart"
 import { preopAgeDays } from "../vital-questions"
 import type { SuggestionPatient, SuggestionPreop } from "./context"
 
@@ -16,6 +17,8 @@ export type SuggestionPreopRecord = {
   ageYears?: number | null
   ageApproxDays?: number | null
   weightKg?: number | null
+  heightCm?: number | null
+  clinicalMode?: string | null
   sex?: string | null
   malignantHyperthermiaHistory?: boolean | null
   familyAnesthesiaProblems?: boolean | null
@@ -48,6 +51,18 @@ const isBetaBlocker = (tag: Tag) => (tag.atcCode ?? "").toUpperCase().startsWith
 
 const SEXES = new Set(["MALE", "FEMALE"])
 
+/** The same patient the Airway tab sizes a tube for; nobody when the record does not say adult or child, as equipment.ts asks. */
+function airwayPatientOf(record: SuggestionPreopRecord): AirwayPatient | undefined {
+  if (record.clinicalMode !== "PEDIATRIC" && record.clinicalMode !== "ADULT") return undefined
+  return {
+    clinicalMode: record.clinicalMode,
+    ageYears: record.ageYears ?? null,
+    age: record.ageValue != null && (record.ageUnit === "DAYS" || record.ageUnit === "MONTHS" || record.ageUnit === "YEARS")
+      ? { value: record.ageValue, unit: record.ageUnit } : null,
+    weightKg: record.weightKg ?? null, heightCm: record.heightCm ?? null, sex: record.sex ?? null,
+  }
+}
+
 export function suggestionFactsFromPreop(
   record: SuggestionPreopRecord | null | undefined,
   /** Ideal body weight, when the screen could work it out (local anaesthetic maximum, LAST). */
@@ -56,12 +71,14 @@ export function suggestionFactsFromPreop(
   const comorbidities = record?.comorbidities ?? []
   const medications = record?.currentMedications ?? []
   const weight = record?.weightKg
+  const airway = record ? airwayPatientOf(record) : undefined
   return {
     patient: {
       ageDays: preopAgeDays(record ?? null),
       weightKg: typeof weight === "number" && weight > 0 ? weight : null,
       idealWeightKg: typeof idealWeightKg === "number" && idealWeightKg > 0 ? idealWeightKg : null,
       sex: record?.sex && SEXES.has(record.sex) ? record.sex as "MALE" | "FEMALE" : null,
+      ...(airway ? { airway } : {}),
     },
     preop: {
       // P1 asks about the patient's own history and the family's anaesthetic problems.

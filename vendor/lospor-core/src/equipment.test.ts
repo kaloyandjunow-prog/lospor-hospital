@@ -26,7 +26,7 @@ describe("fixed equipment guidance", () => {
         cat: "Airway", color: "#3b82f6",
         items: [
           { label: "ETT size", value: "7.5", note: "cuffed" },
-          { label: "ETT depth (lip)", value: "18 cm" },
+          { label: "ETT depth (lip)", value: "21 cm" },
           { label: "LMA size", value: "5" },
           { label: "Laryngoscope", value: "Mac 3" },
           { label: "Guedel OPA", value: "Size 5" },
@@ -155,7 +155,7 @@ describe("fixed equipment guidance", () => {
   })
 
   it("publishes versioned source metadata with the fixed resolver", () => {
-    expect(EQUIPMENT_GUIDANCE_VERSION).toBe("LOSPOR_FIXED_EQUIPMENT_2026_08_01")
+    expect(EQUIPMENT_GUIDANCE_VERSION).toBe("LOSPOR_FIXED_EQUIPMENT_2026_12_25")
     expect(EQUIPMENT_GUIDANCE_SOURCE_REFS.length).toBeGreaterThanOrEqual(5)
   })
 })

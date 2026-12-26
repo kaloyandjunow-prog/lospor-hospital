@@ -691,6 +691,8 @@ export function parseLogEvent(value: unknown): LogEvent | null {
   if (typeof value.recordedAt === "string" && Number.isFinite(Date.parse(value.recordedAt))) {
     event.recordedAt = value.recordedAt
   }
+  // Dropped here until 10.18.0: once a chart was read back, a copied reading looked measured.
+  if (value.autoFilled === true) event.autoFilled = true
   if (value.stopConfirmed === true) event.stopConfirmed = true
   if (value.continuesAfterEnd === true) event.continuesAfterEnd = true
   if (typeof value.endTs === "string" && Number.isFinite(Date.parse(value.endTs))) event.endTs = value.endTs

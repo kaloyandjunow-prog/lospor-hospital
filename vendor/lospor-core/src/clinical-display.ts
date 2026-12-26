@@ -136,6 +136,11 @@ export function complicationDisplayLabel(label: string, locale: ClinicalLocale |
   return clinicalDisplayLabel("complication", canonical, locale === "bg" ? "bg" : "en", { label: canonical })
 }
 
+/** Events the app charts itself, which no picker offers and so no catalogue names (10.18.0). */
+const EVENTS_WRITTEN_BY_THE_APP: Readonly<Record<string, Record<ClinicalLocale, string>>> = {
+  "Anaesthesia start": { en: "Anaesthesia start", bg: "Начало на анестезията" },
+}
+
 /**
  * A clinical event's display label: a known option code resolves through the
  * option domain; anything else (free text, an older unmapped code) falls back
@@ -147,10 +152,16 @@ export function resolveIntraopEventLabel(label: string, locale: ClinicalLocale):
   // A complication reads as the complications catalogue names it, whichever
   // button charted it: one name in the picker, the list, the log and print.
   if (ALL_COMPLICATIONS.includes(canonicalComplicationLabel(label))) return complicationDisplayLabel(label, locale)
+  const written = EVENTS_WRITTEN_BY_THE_APP[label]
+  if (written) return written[locale]
   const option = resolveClinicalDisplay("option:INTRAOP_EVENT", label, locale)
-  return option.known
-    ? option.label
-    : clinicalDisplayLabel("complication", label, locale, { label })
+  if (option.known) return option.label
+  // "Name (detail)": the name is translated, the detail stays as typed.
+  const open = label.indexOf(" (")
+  if (open > 0 && resolveClinicalDisplay("option:INTRAOP_EVENT", label.slice(0, open), locale).known) {
+    return `${resolveIntraopEventLabel(label.slice(0, open), locale)}${label.slice(open)}`
+  }
+  return clinicalDisplayLabel("complication", label, locale, { label })
 }
 
 export function displayGasMix(

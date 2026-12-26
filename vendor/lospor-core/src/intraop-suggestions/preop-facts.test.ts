@@ -12,6 +12,8 @@ describe("the suggestion facts from the preoperative record", () => {
   it("reads the patient: age in days, weight, ideal weight and sex", () => {
     const { patient } = suggestionFactsFromPreop({ ageValue: 6, ageUnit: "MONTHS", weightKg: 7.2, sex: "FEMALE" }, 6.8)
     expect(patient).toEqual({ ageDays: 183, weightKg: 7.2, idealWeightKg: 6.8, sex: "FEMALE" })
+    expect(suggestionFactsFromPreop({ ageValue: 6, ageUnit: "YEARS", ageYears: 6, weightKg: 20, heightCm: 115, sex: "MALE", clinicalMode: "PEDIATRIC" }).patient.airway)
+      .toEqual({ clinicalMode: "PEDIATRIC", ageYears: 6, age: { value: 6, unit: "YEARS" }, weightKg: 20, heightCm: 115, sex: "MALE" })
     expect(suggestionFactsFromPreop({ weightKg: 0, sex: "UNKNOWN" }).patient).toMatchObject({ weightKg: null, sex: null })
   })
 

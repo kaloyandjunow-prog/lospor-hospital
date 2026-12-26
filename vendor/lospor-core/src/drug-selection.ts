@@ -3,6 +3,7 @@ import type {
   DoseLimit,
   DoseProfile,
   LocalAnaestheticFormulation,
+  MaxCalc,
   RouteMode,
   WeightBasis,
 } from "./catalog/dose-profile"
@@ -193,6 +194,32 @@ function calculatedDose(input: {
   }
 }
 
+/**
+ * The slider maximum for this patient. Weight-based where the route declares
+ * `maxCalc`: rounded down to the step, never above the authored maximum, and
+ * always at least one step above the minimum so the slider keeps a range. The
+ * ideal weight is capped at the actual one, as the dose is, and the actual
+ * weight serves when no ideal weight is known.
+ */
+function patientMaximum(input: {
+  maxCalc?: MaxCalc
+  min: number
+  max: number
+  step: number
+  patient: DrugSelectionPatientContext
+}): number {
+  if (!input.maxCalc) return input.max
+  const actual = finitePositive(input.patient.totalBodyWeightKg) ? input.patient.totalBodyWeightKg : null
+  const ideal = finitePositive(input.patient.idealBodyWeightKg) ? input.patient.idealBodyWeightKg : null
+  const weight = input.maxCalc.basis === "TBW" || ideal == null
+    ? actual ?? ideal
+    : Math.min(ideal, actual ?? ideal)
+  if (weight == null) return input.max
+  const steps = Math.floor(Number((weight * input.maxCalc.perKg / input.step).toPrecision(12)))
+  const calculated = Number((steps * input.step).toPrecision(12))
+  return Math.min(input.max, Math.max(calculated, input.min + input.step))
+}
+
 export function resolveDrugSelectionSurface(input: {
   profile: DoseProfile
   route?: string | null
@@ -205,8 +232,14 @@ export function resolveDrugSelectionSurface(input: {
   const route = activeRoute(profile, input.route)
   const routeProfile = profile.routeModes?.[route]
   const min = routeProfile?.min ?? profile.min ?? 0
-  const max = routeProfile?.max ?? profile.max ?? Math.max(min + 1, 100)
   const step = routeProfile?.step ?? profile.step ?? profile.variableStep?.[0]?.step ?? 1
+  const max = patientMaximum({
+    maxCalc: routeProfile?.maxCalc,
+    min,
+    max: routeProfile?.max ?? profile.max ?? Math.max(min + 1, 100),
+    step,
+    patient: input.patient ?? {},
+  })
   const concentrationOptions = routeProfile?.concentrationOptions
     ?? profile.concentrationOptions
     ?? []
@@ -231,6 +264,9 @@ export function resolveDrugSelectionSurface(input: {
     patient: input.patient ?? {},
     allowWeightBasisFallback: input.allowWeightBasisFallback ?? false,
   })
+  // A quick button above this patient's own maximum is not offered.
+  const quickValues = (routeProfile?.quickValues ?? profile.quickValues)
+    .filter(value => !routeProfile?.maxCalc || value <= max)
   return {
     route,
     routes: [...profile.routes],
@@ -240,12 +276,12 @@ export function resolveDrugSelectionSurface(input: {
     step,
     quickValues: input.clampQuickValuesToCalculatedDose
       ? clampQuickValues({
-          quickValues: [...(routeProfile?.quickValues ?? profile.quickValues)],
+          quickValues,
           calculatedDose: calculation.dose,
           max,
         })
-      : [...(routeProfile?.quickValues ?? profile.quickValues)],
-    unit: routeProfile?.unit ?? profile.unit ?? "mg",
+      : quickValues,
+    unit: routeProfile?.unit ?? profile.unit ?? "",
     ...calculation,
     concentrationOptions: [...concentrationOptions],
     concentration,

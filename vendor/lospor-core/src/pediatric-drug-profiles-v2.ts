@@ -6,6 +6,7 @@ import {
   type DoseProfile,
   type DoseProfileInput,
   type DrugCatalogEntry,
+  type MaxCalc,
   type RouteModeInput,
 } from "./catalog"
 import {
@@ -53,6 +54,10 @@ type SimpleSurface = {
 export type RouteSurface = {
   routes: string[]
   unit: string
+  /** The slider minimum; 0 unless said. */
+  min?: number
+  /** A maximum by weight, below `max` (v6). */
+  maxCalc?: MaxCalc
   max: number
   step: number
   quickValues?: number[]
@@ -193,13 +198,14 @@ export function routeSurface(routes: Record<string, RouteSurface>, defaultRoute?
   const routeModes = Object.fromEntries(Object.entries(routes).map(([route, surface]) => [
     route,
     {
-      min: 0,
+      min: surface.min ?? 0,
       max: surface.max,
       step: surface.step,
       quickValues: surface.quickValues ?? [],
       unit: surface.unit,
       weightBasis: surface.calculation?.basis ?? "none",
       doseCalc: surface.calculation,
+      ...(surface.maxCalc ? { maxCalc: surface.maxCalc } : {}),
       concentrationOptions: surface.concentrationOptions,
       concentrationUnit: surface.concentrationUnit,
       defaultConcentration: surface.defaultConcentration,

@@ -17,7 +17,7 @@ export type IndicatorRow = CaseIndicatorSummary & {
   assigneeId: string
 }
 
-/** A share of cases: `of` the cases it is out of, `share` 0–1, null when too few. */
+/** A share of cases: `of` the cases it is out of, `share` 0–1; both figures null when either is too few. */
 export type Share = { count: number | null; of: number; share: number | null }
 /** A spread: median and quartiles, null when too few. */
 export type Spread = { n: number; median: number | null; q1: number | null; q3: number | null }
@@ -165,8 +165,9 @@ function hidden(count: number): number | null {
   return count > 0 && count < SUPPRESS_BELOW ? null : count
 }
 
+/** Hidden when it rests on fewer than five cases, or when it is itself one to four of them ("1 of 16" points at a patient). */
 export function share(count: number, of: number): Share {
-  if (of < SUPPRESS_BELOW) return { count: null, of, share: null }
+  if (of < SUPPRESS_BELOW || hidden(count) === null) return { count: null, of, share: null }
   return { count, of, share: Math.round((count / of) * 1000) / 1000 }
 }
 
@@ -295,6 +296,7 @@ export function aggregateIndicators(
     }
   })
   const monitoredSpo2 = rows.filter(row => row.spo2CoveredMin > 0)
+  const withComplications = rows.filter(row => row.complications.length > 0).length
   const complicationCount = rows.reduce((sum, row) => sum + row.complications.length, 0)
 
   // Recovery
@@ -380,7 +382,7 @@ export function aggregateIndicators(
       desaturation: count(row => row.desaturationMin > 0, monitoredSpo2),
       desaturationMinutes: spread(monitoredSpo2.filter(row => row.desaturationMin > 0).map(row => row.desaturationMin)),
       hypothermia: count(row => row.hypothermia === true, rows.filter(row => row.hypothermia != null)),
-      complicationsPer100: n >= SUPPRESS_BELOW ? Math.round((complicationCount / n) * 1000) / 10 : null,
+      complicationsPer100: n >= SUPPRESS_BELOW && hidden(withComplications) !== null ? Math.round((complicationCount / n) * 1000) / 10 : null,
       topComplications: tally(rows.flatMap(row => row.complications), 10),
     },
     recovery: {

@@ -19,7 +19,9 @@ export const IMPLIED_ARREST_PREFIX = "implied-arrest:"
 
 const ARREST = "Cardiac arrest"
 const ENDS = new Set(["ROSC", "Death (exitus letalis)"])
-const isArrest = (event: LogEvent) => (event.type === "complication" || event.type === "clinical_event") && event.label === ARREST
+export const isArrestStart = (event: LogEvent) => (event.type === "complication" || event.type === "clinical_event") && event.label === ARREST
+
+export const isArrestEnd = (event: LogEvent) => event.type === "clinical_event" && event.label != null && ENDS.has(event.label)
 
 export function withImpliedArrest(log: readonly LogEvent[]): LogEvent[] {
   const ordered = [...log].sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))
@@ -30,10 +32,10 @@ export function withImpliedArrest(log: readonly LogEvent[]): LogEvent[] {
   // Logged arrests taken into an implied one.
   const absorbed = new Set<string>()
   for (const event of ordered) {
-    if (isArrest(event)) {
+    if (isArrestStart(event)) {
       if (openImplied) absorbed.add(event.id)
       open = true
-    } else if (event.type === "clinical_event" && event.label != null && ENDS.has(event.label)) { open = false; openImplied = null }
+    } else if (isArrestEnd(event)) { open = false; openImplied = null }
     else if (event.type === "clinical_event" && event.label === "CPR started" && !open) {
       openImplied = { id: `${IMPLIED_ARREST_PREFIX}${event.id}`, ts: event.ts, type: "complication", label: ARREST } as LogEvent
       implied.push(openImplied)

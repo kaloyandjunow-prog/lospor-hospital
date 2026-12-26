@@ -199,19 +199,26 @@ export function newIntraopTimelineIssues(
  * The stamp for an entry made in a chart row: the exact minute when the row is
  * the one "now" falls in, otherwise the start of that row. Entering a stop in
  * the 21:30 row therefore records 21:30, not the moment the button was tapped.
+ *
+ * With `startedAt`, an entry in the row the case started in is never stamped before
+ * the start: that row begins up to five minutes earlier (a case started at 10:03).
  */
 export function intraopStampForColumn({
   chartStart,
   column,
   now,
+  startedAt,
 }: {
   chartStart: Date | string | number
   column: number
   now: Date | string | number
+  startedAt?: Date | string | number | null
 }): string {
   const startMs = ms(chartStart)
   const nowMs = ms(now)
-  const rowStart = startMs + Math.max(0, Math.floor(column)) * INTRAOP_COLUMN_MS
+  const columnStart = startMs + Math.max(0, Math.floor(column)) * INTRAOP_COLUMN_MS
+  const caseStart = startedAt == null ? NaN : ms(startedAt)
+  const rowStart = caseStart > columnStart && caseStart < columnStart + INTRAOP_COLUMN_MS ? caseStart : columnStart
   const nowColumn = Math.floor((nowMs - startMs) / INTRAOP_COLUMN_MS)
   if (Math.floor(column) === nowColumn) {
     const minute = Math.floor(nowMs / 60_000) * 60_000

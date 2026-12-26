@@ -1,3 +1,4 @@
+import type { AirwayPatient } from "../airway-smart"
 import { intraopAtcCode } from "../catalog"
 import { intraopRunningItemsAt, type IntraopRunningItem } from "../intraop-commands"
 import { sortIntraopEvents } from "../intraop-engine"
@@ -18,6 +19,8 @@ export type SuggestionPatient = {
   /** Ideal body weight in kg, when it could be worked out. */
   idealWeightKg?: number | null
   sex?: "MALE" | "FEMALE" | null
+  /** What a tube or a laryngeal mask is sized by (10.18.0). Absent: no size is suggested. */
+  airway?: AirwayPatient
 }
 
 /** Facts from the preoperative record the suggestions use (P1-P4, R1, anaphylaxis). */

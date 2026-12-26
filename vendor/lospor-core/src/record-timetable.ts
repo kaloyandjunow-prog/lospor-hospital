@@ -1,8 +1,9 @@
 import { clinicalDisplayLabel, formatClinicalGasMixLabel, type ClinicalLocale } from "./display"
-import { summaryLaneDomain } from "./clinical-display"
+import { resolveIntraopEventLabel, summaryLaneDomain } from "./clinical-display"
 import { INTRAOP_COLUMN_MINUTES } from "./intraop-engine"
 import { colToHHMM } from "./summary-timetable"
 import { localTimeOf } from "./intraop-time"
+import { amountWithStrength } from "./entry-detail"
 import { tciTargetText } from "./tci"
 import type {
   AgentSegment, GasSettingsSegment, LegacyKeyEvents, PositionSegment, TimetableFluid, TimetableInfusion, VitalsEntry,
@@ -19,7 +20,7 @@ export type RecordLane =
   | { kind: "bolus"; name: string; doses: RecordDose[] }
   | { kind: "bars"; tone: "infusion" | "agent" | "gas" | "fluid" | "position"; name: string; bars: RecordBar[]; total?: string }
 
-export type RecordVitalPoint = { col: number } & Pick<VitalsEntry, "systolic" | "diastolic" | "heartRate" | "spO2" | "etco2" | "temp">
+export type RecordVitalPoint = { col: number } & Pick<VitalsEntry, "systolic" | "diastolic" | "heartRate" | "spO2" | "etco2" | "temp"> & { /** Copied from the reading before, not measured (10.18.0). */ autoFilled?: true }
 export type RecordEpisode = { fromCol: number; toCol: number; label: string }
 export type RecordFlag = { col: number; label: string }
 
@@ -60,6 +61,12 @@ function cutAt(startCol: number, endCol: number, first: string, changes: Array<{
   return bars.filter(b => b.endCol >= b.startCol)
 }
 
+/** A new rate: the number alone, with its unit or strength when that changed too. */
+function changedRate(change: { rate: unknown; unit?: string; concentration?: string }, from: { unit: string; concentration?: string }): string {
+  const amount = change.unit && change.unit !== from.unit ? `${change.rate} ${change.unit}` : `${change.rate}`
+  return change.concentration && change.concentration !== from.concentration ? `${amount} ${change.concentration}` : amount
+}
+
 const barEnd = (seg: { endCol?: number; startCol?: number }, lastCol: number) => (finite(seg.endCol) ? seg.endCol : lastCol)
 
 function gasLabel(g: GasSettingsSegment, locale: ClinicalLocale): string {
@@ -96,15 +103,15 @@ export function buildRecordTimetable(kev: unknown, clock: RecordClock, locale: s
   for (const d of [...drugs].sort((a, b) => a.colIdx - b.colIdx)) {
     const name = clinicalDisplayLabel("option:INTRAOP_DRUG", d.name, lang, { label: d.name })
     const lane = byDrug.get(d.name) ?? { kind: "bolus" as const, name, doses: [] }
-    lane.doses.push({ col: d.colIdx, label: `${d.dose} ${d.unit}`.trim(), card: !!(d.eventId && cardOf.get(d.eventId)) || (typeof d.suggestion === "string" && d.suggestion.startsWith("card:")) })
+    lane.doses.push({ col: d.colIdx, label: amountWithStrength(`${d.dose} ${d.unit}`.trim(), d.unit, d.concentration), card: !!(d.eventId && cardOf.get(d.eventId)) || (typeof d.suggestion === "string" && d.suggestion.startsWith("card:")) })
     byDrug.set(d.name, lane)
   }
 
   const lanes: RecordLane[] = [...byDrug.values()]
   for (const i of infusions) {
     const end = barEnd(i, lastCol)
-    const first = tciTargetText(i) ?? `${i.rate} ${i.unit}`.trim()
-    const changes = (i.rateChanges ?? []).filter(c => !c.planned).map(c => ({ col: c.col, label: `${c.rate}` }))
+    const first = tciTargetText(i) ?? amountWithStrength(`${i.rate} ${i.unit}`.trim(), i.unit, i.concentration)
+    const changes = (i.rateChanges ?? []).filter(c => !c.planned).map(c => ({ col: c.col, label: changedRate(c, i) }))
     lanes.push({ kind: "bars", tone: "infusion", name: laneName("infusion", i.name, lang), bars: cutAt(i.startCol, end, first, changes) })
   }
   for (const a of agents) {
@@ -117,7 +124,7 @@ export function buildRecordTimetable(kev: unknown, clock: RecordClock, locale: s
     const bars: RecordBar[] = []
     for (const g of gas) {
       const end = barEnd(g, lastCol)
-      const changes = (g.settingsChanges ?? []).filter(c => !c.planned).map(c => ({ col: c.col, label: `FGF ${c.fgf} L/min` }))
+      const changes = (g.settingsChanges ?? []).filter(c => !c.planned).map(c => ({ col: c.col, label: gasLabel({ ...g, ...c } as GasSettingsSegment, lang) }))
       bars.push(...cutAt(g.startCol, end, gasLabel(g, lang), changes))
     }
     lanes.push({ kind: "bars", tone: "gas", name: lang === "bg" ? "Поток на свежи газове" : "FGF", bars })
@@ -125,7 +132,12 @@ export function buildRecordTimetable(kev: unknown, clock: RecordClock, locale: s
   const byFluid = new Map<string, { name: string; bars: RecordBar[] }>()
   for (const f of fluids) {
     const entry = byFluid.get(f.name) ?? { name: laneName("fluid", f.name, lang), bars: [] }
-    entry.bars.push({ startCol: f.startCol, endCol: barEnd(f, lastCol), label: f.volume ? `${f.volume} mL` : "" })
+    // A fluid run at a rate shows the rate and each change of it, as an infusion does; a bag shows its volume.
+    if (f.fluidEntryMode === "RATE" && f.rate) {
+      const rate = (value: unknown, unit: string | undefined) => `${value} ${unit || "mL/h"}`
+      const changes = (f.rateChanges ?? []).filter(c => !c.planned).map(c => ({ col: c.col, label: rate(c.rate, c.unit) }))
+      entry.bars.push(...cutAt(f.startCol, barEnd(f, lastCol), rate(f.rate, f.unit), changes))
+    } else entry.bars.push({ startCol: f.startCol, endCol: barEnd(f, lastCol), label: f.volume ? `${f.volume} mL` : "" })
     byFluid.set(f.name, entry)
   }
   for (const f of byFluid.values()) lanes.push({ kind: "bars", tone: "fluid", name: f.name, bars: f.bars })
@@ -160,9 +172,9 @@ export function buildRecordTimetable(kev: unknown, clock: RecordClock, locale: s
     episodes.push({ fromCol: from, toCol: Math.max(from, to), label: clinicalDisplayLabel("complication", String(e.label ?? ""), lang, { label: String(e.label ?? "") }) })
   }
 
-  const flags = events.filter(e => e.label && e.kind !== "complication").map(e => ({ col: e.colIdx, label: String(e.label) }))
+  const flags = events.filter(e => e.label && e.kind !== "complication").map(e => ({ col: e.colIdx, label: resolveIntraopEventLabel(String(e.label), lang) }))
   const points: RecordVitalPoint[] = vitals
-    .map((v, col) => ({ col, systolic: v.systolic, diastolic: v.diastolic, heartRate: v.heartRate, spO2: v.spO2, etco2: v.etco2, temp: v.temp }))
+    .map((v, col) => ({ col, systolic: v.systolic, diastolic: v.diastolic, heartRate: v.heartRate, spO2: v.spO2, etco2: v.etco2, temp: v.temp, ...(v.autoFilled ? { autoFilled: true as const } : {}) }))
     .filter(v => [v.systolic, v.diastolic, v.heartRate, v.spO2, v.etco2, v.temp].some(finite))
 
   return { firstCol: 0, lastCol, vitals: points, lanes, episodes, flags, time }

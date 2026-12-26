@@ -7,10 +7,12 @@ import {
 } from "./pediatric"
 import { suggestsDifficultAirwayEquipment, type AirwayFindings } from "./risk"
 
-export const EQUIPMENT_GUIDANCE_VERSION = "LOSPOR_FIXED_EQUIPMENT_2026_08_01" as const
+export const EQUIPMENT_GUIDANCE_VERSION = "LOSPOR_FIXED_EQUIPMENT_2026_12_25" as const
 
 export const EQUIPMENT_GUIDANCE_SOURCE_REFS = [
   "LOSPOR_ADULT_EQUIPMENT_V7_3",
+  // Adult oral tube depth, height/10 + 4 cm (the Chula formula).
+  "https://search.bvsalud.org/gim/resource/en/sea-39296",
   "https://www.anzcor.org/home/paediatric-advanced-life-support/guideline-12-2-paediatric-advanced-life-support-pals",
   "https://www.teleflex.com/la/en/product-areas/anesthesia/airway-management/lma-airways/",
   "https://www.aarc.org/wp-content/uploads/2022/10/cpg-artificial-airway-suctioning.pdf",
@@ -80,7 +82,7 @@ function adultEquipment(input: EquipmentInput): EquipmentCategory[] {
     : Math.max((isFemale ? 45.5 : 50) + 0.906 * (height - 152.4), 0)
 
   const ettSize = isFemale ? 7.5 : 8.0
-  const ettDepth = height ? Math.round(height / 10 + (isFemale ? 1 : 2)) : ettSize * 3
+  const ettDepth = height ? Math.round(height / 10 + 4) : ettSize * 3
 
   function lmaSize(): string {
     if (w < 5) return "1"

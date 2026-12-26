@@ -1,3 +1,5 @@
+import { roundDoseToStep } from "./dosing"
+
 /** Canonical fluid-entry modes shared by the web, mobile and API projection. */
 export const FLUID_ENTRY_MODES = ["VOLUME", "RATE"] as const
 export type FluidEntryMode = typeof FLUID_ENTRY_MODES[number]
@@ -188,6 +190,32 @@ export function isBloodProductFluid(input: FluidProductIdentity): boolean {
   const name = normalized(input.name)
   return category === "BLOOD PRODUCTS"
     || /\b(PRBC|PACKED RED|FRESH FROZEN PLASMA|FFP|PLATELETS?|CRYOPRECIPITATE|WHOLE BLOOD|CELL SALVAGE|AUTOLOGOUS BLOOD)\b/.test(name)
+}
+
+/**
+ * The volume a fluid's sheet opens with (10.18.0), the same on the phone and the web; null leaves the box empty.
+ *
+ * By weight when the rule says so (10 mL/kg for a child, blood products too), and empty without a weight. A child is
+ * never started on an adult bag because a rule has no volume of its own, and a strength that is not a maintenance
+ * fluid (saline 3%, 20%) never inherits a volume by weight.
+ */
+export function fluidStartVolume(input: FluidProductIdentity & {
+  profile?: { doseCalc?: { perKg?: number; roundTo?: number; cap?: number }; suggestedVolume?: number; suggestedVolumeByRoute?: Record<string, number>; routeModes?: Record<string, { suggestedVolume?: number } | undefined> } | null
+  route?: string | null
+  quickValues?: readonly number[]
+  clinicalMode: "ADULT" | "PEDIATRIC"
+  weightKg?: number | null
+}): number | null {
+  const { profile, route } = input
+  const calc = profile?.doseCalc
+  if (calc?.perKg != null) {
+    if (!input.weightKg || input.weightKg <= 0) return null
+    if (normalized(input.category) === "CRYSTALLOIDS" && !isMaintenanceCompatibleFluid(input)) return null
+    const volume = roundDoseToStep(input.weightKg * calc.perKg, calc.roundTo ?? 5)
+    return calc.cap != null ? Math.min(volume, calc.cap) : volume
+  }
+  const own = (route ? profile?.routeModes?.[route]?.suggestedVolume ?? profile?.suggestedVolumeByRoute?.[route] : undefined) ?? profile?.suggestedVolume
+  return own ?? (input.clinicalMode === "PEDIATRIC" ? null : input.quickValues?.[0] ?? null)
 }
 
 /** Products for which 4/2/1 is a maintenance-rate suggestion, not a special dose. */

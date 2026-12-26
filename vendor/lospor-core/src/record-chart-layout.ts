@@ -25,6 +25,9 @@ export type ChartLayoutOptions = {
   /** Text and grid colours, so the chart reads on paper and on a dark phone. */
   ink?: string
   faint?: string
+  /** The words of an event flag and of a dose: the paper's dark blues are unreadable on a dark screen (10.18.0). */
+  flagInk?: string
+  doseInk?: string
 }
 
 const COLUMN_MINUTES = 5
@@ -66,6 +69,8 @@ export function layoutRecordChart(model: RecordTimetable, options: ChartLayoutOp
   const graphHeight = options.graphHeight ?? 175
   const ink = options.ink ?? "#334155"
   const faint = options.faint ?? "#e2e8f0"
+  const flagInk = options.flagInk ?? CHART_COLORS.flagText
+  const doseInk = options.doseInk ?? CHART_COLORS.dose
   const { firstCol, lastCol } = model
   const span = Math.max(1, lastCol - firstCol + 1)
   const x = (col: number) => left + ((Math.min(Math.max(col, firstCol), lastCol + 1) - firstCol) / span) * (width - left - MARGIN_RIGHT)
@@ -80,6 +85,12 @@ export function layoutRecordChart(model: RecordTimetable, options: ChartLayoutOp
   const y = (v: number) => top + (1 - (v - 40) / 140) * (graphHeight - top - bottom)
   const trace = (key: "systolic" | "diastolic" | "heartRate") =>
     model.vitals.filter(v => typeof v[key] === "number").map((v, i) => `${i ? "L" : "M"}${x(v.col + 0.5).toFixed(1)} ${y(v[key] as number).toFixed(1)}`).join(" ")
+
+  // A line needs two readings: a single one is drawn as a dot, or the chart would look as if nothing was measured.
+  const single = (key: "systolic" | "diastolic" | "heartRate", fill: string) => {
+    const read = model.vitals.filter(v => typeof v[key] === "number")
+    if (read.length === 1) items.push({ t: "rect", x: x(read[0]!.col + 0.5) - 2.5, y: y(read[0]![key] as number) - 2.5, w: 5, h: 5, rx: 2.5, fill })
+  }
 
   const rows: Array<BolusRow | BarsRow> = model.lanes.map(lane => lane.kind === "bolus"
     ? placeDoses(lane, c => x(c + 0.5), left, width, fs)
@@ -96,10 +107,13 @@ export function layoutRecordChart(model: RecordTimetable, options: ChartLayoutOp
   items.push({ t: "path", d: trace("diastolic"), stroke: CHART_COLORS.sbp, width: 1.1, dash: "3 3", opacity: 0.7 })
   items.push({ t: "path", d: trace("systolic"), stroke: CHART_COLORS.sbp, width: 1.7 })
   items.push({ t: "path", d: trace("heartRate"), stroke: CHART_COLORS.hr, width: 1.5 })
+  single("diastolic", CHART_COLORS.sbp)
+  single("systolic", CHART_COLORS.sbp)
+  single("heartRate", CHART_COLORS.hr)
   model.flags.forEach((f, i) => {
     items.push({ t: "line", x1: x(f.col), x2: x(f.col), y1: top - 4, y2: graphHeight - bottom, stroke: CHART_COLORS.flag, width: 0.8, dash: "3 3", opacity: 0.7 })
     const flip = x(f.col) > left + (width - left) * 0.8
-    items.push({ t: "text", x: x(f.col) + (flip ? -3 : 3), y: 12 + (i % flagRows) * 11, text: f.label, anchor: flip ? "end" : "start", fill: CHART_COLORS.flagText, size: fs })
+    items.push({ t: "text", x: x(f.col) + (flip ? -3 : 3), y: 12 + (i % flagRows) * 11, text: f.label, anchor: flip ? "end" : "start", fill: flagInk, size: fs })
   })
 
   let rowTop = graphHeight
@@ -109,7 +123,7 @@ export function layoutRecordChart(model: RecordTimetable, options: ChartLayoutOp
     items.push({ t: "text", x: left - 6, y: yc + 3.5, text: row.lane.name, anchor: "end", fill: ink, size: fs, weight: 600 })
     if (row.kind === "bolus") {
       for (const p of row.placed) {
-        const colour = p.card ? CHART_COLORS.card : CHART_COLORS.dose
+        const colour = p.card ? CHART_COLORS.card : doseInk
         const ty = p.track === 1 ? yc - 8 : p.track === 2 ? yc + 10 : yc + 3.5
         items.push({ t: "path", d: `M${p.px} ${yc - 5} l4.5 5 l-4.5 5 l-4.5 -5z`, fill: colour })
         if (p.track >= 0) items.push({ t: "text", x: p.flip ? p.px - 8 : p.px + 8, y: ty, text: p.text, anchor: p.flip ? "end" : "start", fill: colour, size: fs, weight: 700 })

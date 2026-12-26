@@ -44,6 +44,8 @@ export type RecordLabelSet = {
   dose: string
   fromCard: string
   episodeLegend: string
+  /** Under the vitals when some were copied forward by the app and not measured (10.18.0). */
+  copiedVitals: string
   fgf: string
   signatures: { anaesthesiologist: string; nurse: string; surgeon: string }
   page: string
@@ -59,8 +61,8 @@ export const RECORD_LABELS: Record<RecordLocale, RecordLabelSet> = {
     eventLog: "Event log", eventLogNote: "everything charted, in the order it happened (deleted entries stay, struck through)",
     time: "Time", kind: "Kind", entry: "Entry", note: "Note", deletedAt: "Deleted",
     vitals: "Vitals recorded", vitalsEveryFive: "every 5 minutes", viewTable: "View table", readings: "readings",
-    timetable: "Intraoperative timetable", episodes: "Episodes & what was done", drugTotals: "Drug totals", infusionSuffix: "(infusion)",
-    fluidBalance: "Fluid balance", recovery: "Recovery", transferredTo: "Transferred to", dose: "Dose", fromCard: "from a treatment card", episodeLegend: "episode", fgf: "FGF",
+    timetable: "Intraoperative timetable", episodes: "Episodes & what was given and done during them", drugTotals: "Drug totals", infusionSuffix: "(infusion)",
+    fluidBalance: "Fluid balance", recovery: "Recovery", transferredTo: "Transferred to", dose: "Dose", fromCard: "from a treatment card", episodeLegend: "episode", copiedVitals: "* copied automatically from the previous reading, not measured", fgf: "FGF",
     signatures: { anaesthesiologist: "Anaesthesiologist — name & signature", nurse: "Anaesthesia nurse — name & signature", surgeon: "Surgeon — name & signature" },
     page: "Page", of: "of",
     kinds: { event: "Event", drug: "Drug", fluid: "Fluid", airway: "Airway", agent: "Agent", fgf: "FGF", infusion: "Infusion", jet: "Jet", complication: "Complication", position: "Position" },
@@ -72,8 +74,8 @@ export const RECORD_LABELS: Record<RecordLocale, RecordLabelSet> = {
     eventLog: "Дневник", eventLogNote: "всичко отбелязано, по реда на настъпване (изтритите записи остават, задраскани)",
     time: "Час", kind: "Вид", entry: "Запис", note: "Бележка", deletedAt: "Изтрито в",
     vitals: "Жизнени показатели", vitalsEveryFive: "на всеки 5 минути", viewTable: "Покажи таблицата", readings: "измервания",
-    timetable: "Времева линия", episodes: "Епизоди и предприети действия", drugTotals: "Общо медикаменти", infusionSuffix: "(инфузия)",
-    fluidBalance: "Воден баланс", recovery: "Възстановяване от анестезия", transferredTo: "Превежда се в", dose: "Доза", fromCard: "от карта за лечение", episodeLegend: "епизод", fgf: "Поток на свежи газове",
+    timetable: "Времева линия", episodes: "Епизоди и какво е дадено и направено по време на тях", drugTotals: "Общо медикаменти", infusionSuffix: "(инфузия)",
+    fluidBalance: "Воден баланс", recovery: "Възстановяване от анестезия", transferredTo: "Превежда се в", dose: "Доза", fromCard: "от карта за лечение", episodeLegend: "епизод", copiedVitals: "* автоматично копирано от предишното измерване, не е измерено", fgf: "Поток на свежи газове",
     signatures: { anaesthesiologist: "Анестезиолог — име и подпис", nurse: "Анестезиологична сестра — име и подпис", surgeon: "Хирург — име и подпис" },
     page: "Стр.", of: "от",
     kinds: { event: "Събитие", drug: "Медикамент", fluid: "Течности", airway: "Дих. път", agent: "Анестетик", fgf: "Поток на свежи газове", infusion: "Инфузия", jet: "Джет", complication: "Усложнение", position: "Позиция" },

@@ -1,6 +1,7 @@
 import { canonicalComplicationLabel } from "./complications"
 import { intraopStampForColumn } from "./intraop-commands"
 import { INTRAOP_COLUMN_MS } from "./intraop-engine"
+import { followAutoFilledCopies } from "./intraop-vitals"
 import type {
   AgentSegment,
   ClinicalEvent,
@@ -47,6 +48,8 @@ export type TimetableEditContext = {
   after: TimetableData
   chartStart: Date | string | number
   now: Date | string | number
+  /** The start of the case: nothing entered in its column is stamped before it. */
+  startedAt?: Date | string | number | null
   newId: () => string
   /**
    * Entries this editor deleted earlier, by id (10.0.0). An undo brings a
@@ -80,7 +83,7 @@ export function timetableEditToEventOps(context: TimetableEditContext): IntraopE
     const prior = priorId ? context.retired?.get(priorId) : undefined
     const priorMs = prior ? Date.parse(prior.ts) : NaN
     if (Number.isFinite(priorMs) && Math.floor((priorMs - chartStartMs) / INTRAOP_COLUMN_MS) === Math.floor(column)) return prior!.ts
-    return intraopStampForColumn({ chartStart: context.chartStart, column, now: context.now })
+    return intraopStampForColumn({ chartStart: context.chartStart, column, now: context.now, startedAt: context.startedAt })
   }
   const updated = new Map<string, LogEvent>()
   const update = (id: string | undefined, patch: Partial<LogEvent>) => {
@@ -470,6 +473,25 @@ export function applyIntraopEventOps(log: LogEvent[], ops: IntraopEventOps): Log
   const kept = log.filter(event => !removed.has(event.id)).map(event => updates.get(event.id) ?? added.get(event.id) ?? event)
   const present = new Set(kept.map(event => event.id))
   return [...kept, ...[...added.values()].filter(event => !present.has(event.id)), ...unnamed]
+}
+
+/**
+ * The operations with the auto-filled copies following their reading (Core followAutoFilledCopies): a reading
+ * removed or corrected takes its untouched copies with it.
+ */
+export function withFollowingCopies(log: LogEvent[], ops: IntraopEventOps): IntraopEventOps {
+  const edited = applyIntraopEventOps(log, ops)
+  const followed = followAutoFilledCopies(log, edited)
+  if (followed === edited) return ops
+  const kept = new Map(followed.map(event => [event.id, event]))
+  const removed = edited.filter(event => !kept.has(event.id)).map(event => event.id)
+  const updated = edited.filter(event => kept.has(event.id) && kept.get(event.id) !== event).map(event => kept.get(event.id)!)
+  const touched = new Set([...removed, ...updated.map(event => event.id)])
+  return {
+    add: ops.add,
+    update: [...ops.update.filter(event => !touched.has(event.id)), ...updated],
+    remove: [...new Set([...ops.remove, ...removed])],
+  }
 }
 
 /** True when there is nothing to write. */

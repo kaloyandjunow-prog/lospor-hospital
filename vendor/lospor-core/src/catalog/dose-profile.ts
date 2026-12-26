@@ -64,6 +64,16 @@ export type DoseLimit = {
   suggested?: number
 }
 
+/**
+ * A slider maximum that follows the patient's weight (paediatric v6): `perKg`
+ * times the weight, rounded down to the slider step. The route's own `max`
+ * stays the ceiling, and is the maximum when no weight is known.
+ */
+export type MaxCalc = {
+  perKg: number
+  basis?: "TBW" | "IBW"
+}
+
 export type RouteMode = {
   mode: DoseModeKind
   min: number
@@ -84,6 +94,7 @@ export type RouteMode = {
   suggestedRate?: number
   prepStrength?: PrepStrength
   doseLimit?: DoseLimit
+  maxCalc?: MaxCalc
 }
 
 export type RouteModeInput = Omit<RouteMode, "mode" | "quickValues" | "weightBasis"> & {
@@ -311,6 +322,23 @@ function parseDoseLimit(
   return { unit: record.unit, max, ...(suggested == null ? {} : { suggested }) }
 }
 
+function parseMaxCalc(
+  value: unknown,
+  name: string,
+  kind: DoseKind,
+  path: string,
+): MaxCalc | undefined {
+  if (value == null) return undefined
+  if (typeof value !== "object" || Array.isArray(value)) fail(name, kind, path, "must be an object")
+  const record = value as Record<string, unknown>
+  return {
+    perKg: finiteNumber(record.perKg, name, kind, `${path}.perKg`, true),
+    ...(record.basis == null
+      ? {}
+      : { basis: oneOf(record.basis, ["TBW", "IBW"] as const, name, kind, `${path}.basis`) }),
+  }
+}
+
 function parseFluidRate(
   value: unknown,
   name: string,
@@ -397,6 +425,7 @@ function parseRouteMode(
   if (defaultFormulation && !formulationOptions?.includes(defaultFormulation)) {
     fail(name, kind, `${path}.defaultFormulation`, "must be one of formulationOptions")
   }
+  const maxCalc = parseMaxCalc(record.maxCalc, name, kind, `${path}.maxCalc`)
   return {
     mode: record.mode == null
       ? "dose"
@@ -427,6 +456,8 @@ function parseRouteMode(
     suggestedRate: optionalNumber(record.suggestedRate, name, kind, `${path}.suggestedRate`),
     prepStrength: parsePrepStrength(record.prepStrength, name, kind, `${path}.prepStrength`),
     doseLimit: parseDoseLimit(record.doseLimit, name, kind, `${path}.doseLimit`),
+    // Only when declared: a released rule set must keep its exact content.
+    ...(maxCalc ? { maxCalc } : {}),
   }
 }
 
