@@ -26,6 +26,8 @@ export type PopoverPlacement = {
   top: number
   /** True when the panel is rendered upwards from `top`. */
   showAbove: boolean
+  /** The room on that side: a taller panel scrolls inside it rather than running off the screen. */
+  maxHeight: number
 }
 
 /** Gap kept between the panel and the viewport edge. */
@@ -51,7 +53,9 @@ export function positionPopover({
   align = "left",
   belowGap = 4,
 }: PositionPopoverInput): PopoverPlacement {
-  const showAbove = viewport.height - anchor.bottom < flipBelowSpace
+  const below = viewport.height - anchor.bottom
+  // Above only when there is more room there: flipped from a cell near the top, the panel ran off the screen.
+  const showAbove = below < flipBelowSpace && anchor.top > below
 
   const preferredLeft = align === "center"
     ? anchor.left + anchor.width / 2 - width / 2
@@ -68,7 +72,9 @@ export function positionPopover({
   // Below: it hangs a few pixels under the anchor.
   const top = showAbove ? anchor.top - 4 : anchor.bottom + belowGap
 
-  return { left, top, showAbove }
+  const maxHeight = Math.max(0, (showAbove ? top : viewport.height - top) - EDGE_MARGIN)
+
+  return { left, top, showAbove, maxHeight }
 }
 
 /** Width that fits the viewport, never below a usable minimum. */

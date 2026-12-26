@@ -72,6 +72,12 @@ describe("searching in Bulgarian", () => {
   })
 })
 
+describe("one gallstone or many", () => {
+  it.each(["камък в жлъчката", "камъни в жлъчката", "камък в жлъчния мехур"])("%s finds gallstone disease", query => {
+    expect(diagnosisSynonymCodes(query)[0]).toBe("K80")
+  })
+})
+
 describe("the abbreviations the clinical lead corrected", () => {
   it("finds the aortic valve by АоС and АоИ, and embolism by БТЕ only", () => {
     expect(diagnosisSynonymCodes("АоС")).toEqual(["I35.0"])

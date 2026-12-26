@@ -143,7 +143,7 @@ export function DosingFlyout({
         const detailed = hasDetailedBolus || hasDetailedFluid || fp.mode === "infusion" // syringe, units and readout
         const viewport = { width: window.innerWidth, height: window.innerHeight }
         const POP_W = fitPopoverWidth(detailed ? 300 : 220, viewport.width)
-        const { left, top, showAbove } = positionPopover({
+        const { left, top, showAbove, maxHeight } = positionPopover({
           anchor: fp.anchor,
           width: POP_W,
           viewport,
@@ -168,7 +168,8 @@ export function DosingFlyout({
             onClick={e => e.stopPropagation()}
           >
             <OverflowCueScroll
-              className={inlineHost ? "max-h-[min(70vh,32rem)]" : "max-h-[calc(100vh-16px)]"}
+              className={inlineHost ? "max-h-[min(70vh,32rem)]" : ""}
+              style={inlineHost ? undefined : { maxHeight }}
               contentClassName="space-y-2 p-3"
               testId={inlineHost ? "card-inline-dose-scroll" : "dose-flyout-scroll"}
               startLabel="Scroll dose picker up"

@@ -75,3 +75,25 @@ describe("createEventMutationJournal", () => {
     expect(await journal.load("case-1")).toEqual([expect.objectContaining({ operationId: "retry" })])
   })
 })
+
+describe("two edits of one reading before the first is sent", () => {
+  const edit = (operationId: string, event: Record<string, unknown>) =>
+    mutation({ operationId, kind: "event.upsert", event: { id: "event-1", type: "vital", ...event } } as Partial<EventMutation>)
+
+  it("sends what both changed", async () => {
+    const journal = createEventMutationJournal({ kv: memoryKV(), send: vi.fn(), isNetworkError: () => false })
+    await journal.stage(edit("a", { systolic: 110, changedVitals: ["systolic"] }))
+    await journal.stage(edit("b", { systolic: 110, heartRate: 70, changedVitals: ["heartRate"] }))
+    expect(await journal.load("case-1")).toEqual([expect.objectContaining({
+      operationId: "b", event: expect.objectContaining({ changedVitals: ["systolic", "heartRate"] }),
+    })])
+  })
+
+  it("stays a whole reading when the waiting one is whole", async () => {
+    const journal = createEventMutationJournal({ kv: memoryKV(), send: vi.fn(), isNetworkError: () => false })
+    await journal.stage(edit("a", { systolic: 110 }))
+    await journal.stage(edit("b", { systolic: 110, heartRate: 70, changedVitals: ["heartRate"] }))
+    const [waiting] = await journal.load("case-1")
+    expect(waiting.kind === "event.upsert" && waiting.event).not.toHaveProperty("changedVitals")
+  })
+})

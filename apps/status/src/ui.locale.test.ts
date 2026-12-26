@@ -4,12 +4,14 @@ import {
   CODE_MESSAGE,
   CODE_MESSAGE_BG,
   EVENT_MESSAGE_BG,
+  newerBaselineNote,
   renderServices,
   renderLogin,
   renderMfaLogin,
   renderMfaRecoveryCodes,
   renderRelease,
 } from "./ui.js"
+import { VIEW } from "./control-plane-view.fixture.js"
 import { BACKUP_FAILURE_CODES } from "./signals.js"
 import { STATUS_SECURITY_EVENT_CODES } from "./auth.js"
 
@@ -137,5 +139,17 @@ describe("Bulgarian status messages keep the reviewed wording", () => {
     for (const [code, text] of Object.entries(table)) {
       for (const [pattern, use] of retired) expect(text, `${code} should say: ${use}`).not.toMatch(pattern)
     }
+  })
+})
+
+describe("a newer rule set than the one in use", () => {
+  const baseline = (newer?: { presetId: string; version: number; installed: boolean }) => ({ ...VIEW.guidance.baselines.adult, newer })
+
+  it("names the newer set, or says it was not installed; nothing when the newest is in use", () => {
+    const available = newerBaselineNote(baseline({ presetId: "lospor-adults-v6", version: 6, installed: true }), "bg")
+    expect(available).toContain(">Има нов набор клинични насоки – v6</p>")
+    expect(newerBaselineNote(baseline({ presetId: "lospor-adults-v6", version: 6, installed: false }), "bg")).toContain("не е инсталиран")
+    expect(newerBaselineNote(baseline({ presetId: "lospor-adults-v6", version: 6, installed: true }), "en")).toContain(">New clinical guidance set available – v6</p>")
+    expect(newerBaselineNote(baseline(), "bg")).toBe("")
   })
 })

@@ -1,3 +1,4 @@
+import { mergeChangedVitals } from "../intraop-vitals"
 import type { KVAdapter, SectionRevision } from "./protocol"
 import { createSingleFlightQueue } from "./single-flight-queue"
 import type { SendOneOutcome } from "./pending-events"
@@ -124,9 +125,13 @@ export function createEventMutationJournal(deps: EventMutationJournalDeps) {
       const current = await load(operation.caseId)
       // Only the final pending intent for one event matters. A new delete
       // supersedes an unsent edit; a new edit supersedes an unsent delete.
+      const waiting = current.find((item) => item.eventId === operation.eventId)
+      const staged = operation.kind === "event.upsert" && waiting?.kind === "event.upsert"
+        ? { ...operation, event: mergeChangedVitals(waiting.event, operation.event) }
+        : operation
       const next = [
         ...current.filter((item) => item.eventId !== operation.eventId),
-        operation,
+        staged,
       ]
       await deps.kv.set(eventMutationKey(operation.caseId), JSON.stringify(next))
       const ids = await loadIndex()

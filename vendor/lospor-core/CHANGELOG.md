@@ -1,5 +1,15 @@
 # Changelog - LOSPOR Core
 
+## [10.18.1] - 2026-12-26
+
+Released with API 10.18.1, Web 10.18.1 and PWA 10.18.1.
+
+### Fixed
+
+- **Editing a vital-signs reading no longer brings back old values.** An edit now names the values it changed
+  (`changedVitals`), so a screen that has not yet seen a colleague's correction does not write the old ones over it.
+- "камък в жлъчката" finds gallstones (K80), like the plural already did.
+
 ## [10.18.0] - 2026-12-26
 
 Released with API 10.18.0, Web 10.18.0 and PWA 10.18.0.

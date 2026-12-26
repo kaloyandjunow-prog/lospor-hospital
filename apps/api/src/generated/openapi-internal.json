@@ -27337,6 +27337,21 @@
                 "type": "null"
               }
             ]
+          },
+          "newer": {
+            "type": "object",
+            "properties": {
+              "presetId": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "installed": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [

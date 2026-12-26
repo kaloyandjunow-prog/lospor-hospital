@@ -5,6 +5,7 @@ import type { LogEvent } from "@/types/timetable"
 import { autosaveManager, onEventRefused } from "@/lib/autosave-manager"
 import { randomId } from "@/lib/random-id"
 import { applyIntraopEventOps, type IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
+import { withChangedVitals } from "@lospor/core/intraop-vitals"
 import { withArrestEndRespace } from "@lospor/core/intraop-suggestions"
 import { useLiveEventLogPull } from "./useLiveEventLogPull"
 
@@ -77,6 +78,9 @@ export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: 
     if (!caseId) return
     // ROSC or Death logged from anywhere spreads the doses tapped during that arrest (10.2.0).
     const ops = withArrestEndRespace(logRef.current as Parameters<typeof withArrestEndRespace>[0], requested)
+    // An edited reading is sent with what this edit changed, so a correction made meanwhile on another screen stays.
+    const shown = new Map(logRef.current.map(event => [event.id, event]))
+    const updates = ops.update.map(event => withChangedVitals(shown.get(event.id), event) as unknown as Record<string, unknown> & { id: string })
     logRef.current = applyIntraopEventOps(logRef.current as Parameters<typeof applyIntraopEventOps>[0], ops) as LogEvent[]
     setEventLog(prev => applyIntraopEventOps(prev as Parameters<typeof applyIntraopEventOps>[0], ops) as LogEvent[])
     const base = () => autosaveManager.getRevision(caseId, "intraop")
@@ -90,7 +94,7 @@ export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: 
           eventId: `web-batch-${randomId()}`,
           ops: {
             add: ops.add as unknown as Record<string, unknown>[],
-            update: ops.update as unknown as Record<string, unknown>[],
+            update: updates,
             remove: [...ops.remove],
           },
           baseRevision: base(),
@@ -105,10 +109,10 @@ export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: 
           baseRevision: base(), queuedAt: serverNow().toISOString(),
         })
       }
-      for (const event of ops.update) {
+      for (const event of updates) {
         await autosaveManager.stageEventMutation({
           operationId: `web-upsert-${randomId()}`, caseId, kind: "event.upsert", eventId: event.id,
-          event: event as Record<string, unknown>, baseRevision: base(), queuedAt: serverNow().toISOString(),
+          event, baseRevision: base(), queuedAt: serverNow().toISOString(),
         })
       }
       for (const event of ops.add) {

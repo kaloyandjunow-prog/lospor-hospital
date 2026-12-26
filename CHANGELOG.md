@@ -1,5 +1,35 @@
 # Changelog - LOSPOR Hospital
 
+## [1.27.0] - 2026-12-26
+
+Vendors Core, API, Web and PWA 10.18.1; Browser stays 0.11.5. **No migration.** Fixes found by testing 1.26.0 on a
+running appliance.
+
+**The paediatric rules, edition 6, now reach every hospital.** Where a person chose the rule set in use, 1.26.0 did not
+install edition 6 at all, so nobody could pick it. The update now installs it and leaves the choice as it is. Status says
+"New clinical guidance set available", and an administrator can switch to it in the clinical app, under "Clinical
+rulesets".
+
+### Fixed
+
+- **Editing a vital-signs reading no longer brings back old values.** When a colleague had just corrected the same
+  reading on another device, the edit wrote the old pressure over the corrected one. It now changes only the values that
+  were edited.
+- **End case no longer misses a fluid or an infusion started a moment ago** on the web.
+- **On the phone, Edit on a vital-signs reading opens the entry sheet with its values.** Before, it opened an editor
+  without them.
+- A quick second correction by the same person reaches the other screens.
+- The dosing panel on the web stays on the screen, the End case buttons are not cut off, and long questionnaire answers
+  do not overlap.
+- On the phone, medicines saved as plain text are shown as a list, the airway device is written in words, the undo bar
+  shows the corrected values, and the language button on the sign-in screen is wider.
+- "камък в жлъчката" finds gallstones.
+
+### Security
+
+- The two findings in the database image that have no fix from Debian stay accepted, checked again on 2026-12-26:
+  CVE-2026-91094 (dpkg) and CVE-2026-146838 (glibc).
+
 ## [1.26.0] - 2026-12-26
 
 Vendors Core, API, Web and PWA 10.18.0; Browser stays 0.11.5. **No migration.**

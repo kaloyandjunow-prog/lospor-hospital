@@ -1060,6 +1060,11 @@ export const schemas = {
     },
     expected: ref("ClinicalBaselineIdentity"),
     selected: nullable(ref("ClinicalBaselineSelected")),
+    newer: object({
+      presetId: { type: "string" },
+      version: { type: "integer" },
+      installed: { type: "boolean" },
+    }),
   }, ["mode", "baselineReady", "reasonCode", "expected", "selected"]),
   PediatricCapabilities: object({
     enabled: { type: "boolean" },

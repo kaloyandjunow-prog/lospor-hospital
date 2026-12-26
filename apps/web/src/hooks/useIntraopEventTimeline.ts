@@ -88,19 +88,26 @@ export function useIntraopEventTimeline({ eventLog, startedAt, startTime, timezo
   const startMs = effectiveStartedAt ? Date.parse(effectiveStartedAt) : NaN
   const chartStartMs = Number.isFinite(startMs) ? gridOriginMs(startMs) : null
 
-  // "Now", advanced when the five-minute row changes: running bars end there.
+  // "Now", advanced when the five-minute row changes (running bars end there) and when a planned entry's time comes.
   const [nowMs, setNowMs] = useState(() => serverNow().getTime())
   useEffect(() => {
     if (endedAt) return
     const timer = setInterval(() => {
-      setNowMs(previous => { const now = serverNow().getTime(); return Math.floor(now / COLUMN_MS) === Math.floor(previous / COLUMN_MS) ? previous : now })
+      setNowMs(previous => {
+        const now = serverNow().getTime()
+        const due = log.some(event => { const at = Date.parse(event.ts); return at > previous && at <= now })
+        return due || Math.floor(now / COLUMN_MS) !== Math.floor(previous / COLUMN_MS) ? now : previous
+      })
     }, 10_000)
     return () => clearInterval(timer)
-  }, [endedAt])
+  }, [endedAt, log])
 
   const timetable = useMemo<TimetableData>(() => {
     if (chartStartMs === null) return legacyTimetable
-    return projectIntraopEvents(log, { start: chartStartMs, openThrough: nowMs, endedAt: endedAt ?? null }) as TimetableData
+    // Read afresh with every change of the log: against the "now" of the last row, an entry made since would still count
+    // as planned, and End case would not ask about a fluid that has just been started.
+    const openThrough = Math.max(nowMs, serverNow().getTime())
+    return projectIntraopEvents(log, { start: chartStartMs, openThrough, endedAt: endedAt ?? null }) as TimetableData
   }, [chartStartMs, endedAt, legacyTimetable, log, nowMs])
 
   // What the last render showed: an edit is compared with this.
