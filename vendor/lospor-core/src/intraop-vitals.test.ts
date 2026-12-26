@@ -5,6 +5,7 @@ import {
   INTRAOP_VITAL_KEYS,
   INTRAOP_VITAL_RULES,
   activeTimetableColumnForTimestamp,
+  applyChangedVitals,
   intraopVitalHardError,
   intraopVitalWarning,
   invalidIntraopVitalFields,
@@ -13,6 +14,7 @@ import {
   normalizeAutoFillVitalsPreferences,
   planAutoFillVitalEvents,
   vitalFieldVisibility,
+  withChangedVitals,
 } from "./intraop-vitals"
 
 const vital = (ts: string, patch: Partial<LogEvent>): LogEvent => ({
@@ -229,5 +231,40 @@ describe("arterial line vitals (10.2.0)", () => {
       expect(INTRAOP_VITAL_KEYS).toContain(key)
       expect(INTRAOP_VITAL_RULES[key]).toEqual({ min: 0, max: 400, integer: true })
     }
+  })
+})
+
+describe("an edit of a reading that another screen has corrected", () => {
+  const seen = { id: "v", type: "vital", ts: "2026-12-26T10:00:00.000Z", systolic: 120, diastolic: 70, heartRate: 80 }
+  const stored = { ...seen, systolic: 90, diastolic: 50 }
+
+  it("keeps the other screen's correction and takes what this edit changed", () => {
+    const sent = withChangedVitals(seen, { ...seen, heartRate: 60 })
+    expect(sent).toMatchObject({ changedVitals: ["heartRate"] })
+    expect(applyChangedVitals(stored, sent)).toEqual({ ...stored, heartRate: 60 })
+  })
+
+  it("a cleared value and a changed time count as changes", () => {
+    const { heartRate: _cleared, ...rest } = seen
+    const sent = withChangedVitals(seen, { ...rest, ts: "2026-12-26T10:05:00.000Z" })
+    expect(applyChangedVitals(stored, sent)).toEqual({ id: "v", type: "vital", ts: "2026-12-26T10:05:00.000Z", systolic: 90, diastolic: 50 })
+  })
+
+  it("a value the other screen cleared stays cleared", () => {
+    const { diastolic: _gone, ...cleared } = stored
+    expect(applyChangedVitals(cleared, withChangedVitals(seen, { ...seen, heartRate: 60 }))).toEqual({ ...cleared, heartRate: 60 })
+  })
+
+  it("a copied reading never replaces one a clinician has taken over", () => {
+    const copy = { ...seen, autoFilled: true }
+    expect(applyChangedVitals(stored, withChangedVitals(copy, { ...copy, systolic: 130 }))).toEqual(stored)
+  })
+
+  it("is the edit as sent from an older app, for a new reading, and for anything but a reading; the list is never kept", () => {
+    expect(applyChangedVitals(stored, seen)).toEqual(seen)
+    expect(applyChangedVitals(undefined, { ...seen, changedVitals: ["systolic"] })).toEqual(seen)
+    const drug = { id: "d", type: "drug", dose: "4" }
+    expect(withChangedVitals(drug, { ...drug, dose: "8" })).toEqual({ ...drug, dose: "8" })
+    expect(applyChangedVitals(drug, { ...drug, dose: "8", changedVitals: [] })).toEqual({ ...drug, dose: "8" })
   })
 })

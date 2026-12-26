@@ -506,3 +506,51 @@ export function invalidIntraopVitalFields(
   }
   return issues
 }
+
+/**
+ * Which of a reading's numbers an edit changed, sent beside the edited reading under this name. Another screen may
+ * have corrected the same reading meanwhile: the server then takes only these from the edit, so a heart rate typed on
+ * a screen that still shows the old pressure does not write that pressure back. Never stored.
+ */
+export const CHANGED_VITALS_FIELD = "changedVitals"
+
+const EDITABLE_VITAL_FIELDS = ["ts", ...INTRAOP_VITAL_KEYS] as const
+
+/** The edited reading as it is sent, naming what the edit changed; anything but an edit of a reading goes as it is. */
+export function withChangedVitals<T extends object>(before: object | undefined, after: T): T {
+  const was = before as Record<string, unknown> | undefined
+  const now = after as Record<string, unknown>
+  if (was?.type !== "vital" || now.type !== "vital") return after
+  return { ...after, [CHANGED_VITALS_FIELD]: EDITABLE_VITAL_FIELDS.filter(key => (was[key] ?? null) !== (now[key] ?? null)) }
+}
+
+/** An edit that replaces one still waiting to be sent carries what both changed. */
+export function mergeChangedVitals<T extends Record<string, unknown>>(waiting: Record<string, unknown>, next: T): T {
+  const later = next[CHANGED_VITALS_FIELD]
+  if (!Array.isArray(later)) return next
+  const earlier = waiting[CHANGED_VITALS_FIELD]
+  if (Array.isArray(earlier)) return { ...next, [CHANGED_VITALS_FIELD]: [...new Set([...earlier, ...later])] }
+  // The one waiting was to be sent whole (a new reading, or an older app's edit), so this one is too.
+  const whole = { ...next }
+  delete whole[CHANGED_VITALS_FIELD]
+  return whole
+}
+
+/**
+ * The reading to store for an edit: what the edit changed, over the reading as it is stored now. Without the list (an
+ * older app) or a stored reading, the edit as it came. A copy that only follows its source never replaces a reading a
+ * clinician has taken over meanwhile.
+ */
+export function applyChangedVitals<T extends object>(stored: object | undefined, edit: T): T {
+  const { [CHANGED_VITALS_FIELD]: changed, ...sent } = edit as Record<string, unknown>
+  const current = stored as Record<string, unknown> | undefined
+  if (!Array.isArray(changed) || sent.type !== "vital" || current?.type !== "vital") return sent as T
+  if (sent.autoFilled && !current.autoFilled) return current as T
+  const next = { ...sent }
+  for (const key of EDITABLE_VITAL_FIELDS) {
+    if (changed.includes(key)) continue
+    if (current[key] == null) delete next[key]
+    else next[key] = current[key]
+  }
+  return next as T
+}

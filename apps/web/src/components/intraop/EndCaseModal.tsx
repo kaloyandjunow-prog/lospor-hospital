@@ -178,12 +178,12 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
           const key = `agent-${a.startCol}`
           const d = decisions[key]
           return (
-            <div key={a.startCol} className="flex items-center justify-between gap-2 py-3 border-b border-slate-100 dark:border-[#2e2e2e]">
+            <div key={a.startCol} className="flex flex-wrap items-center justify-between gap-2 py-3 border-b border-slate-100 dark:border-[#2e2e2e]">
               <div>
                 <span className="text-sm font-semibold text-purple-700 dark:text-purple-300">{displayClinicalCode("option:INHALATIONAL_AGENT", a.name, locale, { label: a.name })}</span>
                 <span className="ml-2 text-xs text-slate-400">{copy.inhalationalTag}</span>
               </div>
-              <div className="flex gap-1.5 shrink-0">
+              <div className="flex flex-wrap gap-1.5">
                 <button type="button" onClick={() => setDecision(key, "discontinue")}
                   className={`${pillBase} ${d === "discontinue" ? "bg-red-500 text-white border-red-500" : "border-red-300 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"}`}>
                   {copy.discontinue}
@@ -203,12 +203,12 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
           const tot = d === "discontinue" ? calcInfusionTotal(inf, ibw, tbw, weightBasis, null, tciPatient) : null
           return (
             <div key={inf.id} className="py-3 border-b border-slate-100 dark:border-[#2e2e2e] space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-sm font-semibold" style={{ color: inf.color }}>{displayClinicalCode("option:INTRAOP_INFUSION", inf.name, locale, { label: inf.name })}</span>
                   <span className="ml-2 text-xs text-slate-400">{inf.rate} {inf.unit}</span>
                 </div>
-                <div className="flex gap-1.5 shrink-0">
+                <div className="flex flex-wrap gap-1.5">
                   <button type="button" onClick={() => setDecision(key, "discontinue")}
                     className={`${pillBase} ${d === "discontinue" ? "bg-red-500 text-white border-red-500" : "border-red-300 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"}`}>
                     {copy.discontinue}
@@ -235,13 +235,13 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
           const currentRate = currentFluidRate(f)
           return (
             <div key={f.id} className="py-3 border-b border-slate-100 dark:border-[#2e2e2e] space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-sm font-semibold" style={{ color: f.color }}>{displayClinicalCode("option:INTRAOP_FLUID", f.name, locale, { label: f.name })}</span>
                   <span className="ml-2 text-xs text-slate-400">{displayClinicalCode("optionGroup", f.category ?? "Other", locale, { label: f.category ?? "Other" })}</span>
                   {isRate && <span className="ml-2 text-xs font-semibold text-cyan-600 dark:text-cyan-400">{currentRate ?? f.rate ?? ""} mL/h</span>}
                 </div>
-                <div className="flex gap-1.5 shrink-0">
+                <div className="flex flex-wrap gap-1.5">
                   <button type="button" onClick={() => setDecision(key, "discontinue")}
                     className={`${pillBase} ${d === "discontinue" ? "bg-red-500 text-white border-red-500" : "border-red-300 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"}`}>
                     {copy.discontinue}
@@ -308,7 +308,7 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
           const key = `gas-${g.id}`
           const d = decisions[key]
           return (
-            <div key={g.id} className="flex items-center justify-between gap-2 py-3 border-b border-slate-100 dark:border-[#2e2e2e]">
+            <div key={g.id} className="flex flex-wrap items-center justify-between gap-2 py-3 border-b border-slate-100 dark:border-[#2e2e2e]">
               <div>
                 <span className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">{copy.endCase.gasSettings}</span>
                 <span className="ml-2 text-xs text-slate-400">FGF {g.fgf}L/min · FiO2 {g.fio2}%</span>

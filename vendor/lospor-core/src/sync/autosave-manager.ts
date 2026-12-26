@@ -18,6 +18,7 @@ import {
   type EventMutation,
   type EventMutationJournalDeps,
 } from "./event-mutation-journal"
+import { mergeChangedVitals } from "../intraop-vitals"
 import { createCaseWriteQueue } from "./case-write-queue"
 import { createSendOrder, sameSendOrderEntry, type SendOrderEntry } from "./send-order"
 import { createSectionSnapshotStore } from "./field-diff"
@@ -416,7 +417,7 @@ export function createAutosaveManager(deps: AutosaveManagerDeps) {
         await sendOrder.remove(operation.caseId, (entry) => entry.kind === "event" && entry.id === operation.eventId)
       } else if (operation.kind === "event.upsert") {
         await pendingEvents.updatePending(operation.caseId, (events) => events.map((event) =>
-          event.id === operation.eventId ? { ...event, ...operation.event, id: event.id } : event))
+          event.id === operation.eventId ? { ...event, ...mergeChangedVitals(event, operation.event), id: event.id } : event))
       }
       return true
     })

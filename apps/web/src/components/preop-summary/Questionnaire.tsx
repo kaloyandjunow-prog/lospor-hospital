@@ -68,7 +68,7 @@ export function Questionnaire({ items, lang, L, variant }: {
             return (
               <div key={item.stableKey} className={`flex gap-2 break-inside-avoid ${depth ? "pl-3 text-slate-600" : ""}`} data-answer={item.answer ?? "NONE"}>
                 <span className="min-w-0 flex-1">{depth ? "– " : ""}{item.label[lang]}</span>
-                <span className={`shrink-0 text-right ${item.answer === "YES" ? "font-bold text-slate-900" : "text-slate-600"}`}>{answer}</span>
+                <span className={`max-w-[60%] shrink-0 text-right ${item.answer === "YES" ? "font-bold text-slate-900" : "text-slate-600"}`}>{answer}</span>
               </div>
             )
           })}

@@ -418,6 +418,14 @@ describe("Status control-plane client", () => {
     await expect(client.get()).rejects.toMatchObject({ code: "CONTROL_INVALID_RESPONSE" })
   })
 
+  it("accepts the note of a newer rule set, and refuses a malformed one", async () => {
+    const read = (newer: unknown) => new ControlPlaneClient("http://api:3002/v1/internal/hospital/control-plane/", "s".repeat(32), 1_000, vi.fn(async () => json({
+      ...VIEW, guidance: { ...VIEW.guidance, baselines: { ...VIEW.guidance.baselines, adult: { ...VIEW.guidance.baselines.adult, newer } } },
+    })) as unknown as typeof fetch).get()
+    await expect(read({ presetId: "lospor-adults-v6", version: 6, installed: true })).resolves.toMatchObject({ guidance: { baselines: { adult: { newer: { version: 6 } } } } })
+    await expect(read({ presetId: "lospor-adults-v6", version: 6 })).rejects.toMatchObject({ code: "CONTROL_INVALID_RESPONSE" })
+  })
+
   it("fails closed when a baseline is missing or contradicts the legacy readiness flag", async () => {
     const missing = {
       ...VIEW,

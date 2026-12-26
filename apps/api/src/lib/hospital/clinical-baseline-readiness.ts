@@ -93,6 +93,8 @@ export type ClinicalBaselineReadiness = {
     ruleCount: number
     profileCounts: ClinicalBaselineProfileCounts | null
   }
+  /** The release's newest set for this mode, when a sound older one is in use: someone chose that one. */
+  newer?: { presetId: string; version: number; installed: boolean }
 }
 
 type ComparableRule = {
@@ -354,7 +356,11 @@ export async function assessSelectedHospitalClinicalBaseline(
     where: { clinicalMode: mode },
     select: baselineSelectionSelect,
   })
-  return assessHospitalClinicalBaselineSelection(mode, selection)
+  const readiness = assessHospitalClinicalBaselineSelection(mode, selection)
+  const newest = RELEASE_OWNED_BASELINES[mode][0]
+  if (!readiness.baselineReady || readiness.selected?.presetId === newest.presetId) return readiness
+  const stored = await db.clinicalPreset.findUnique({ where: { id: newest.presetId }, select: { status: true } })
+  return { ...readiness, newer: { presetId: newest.presetId, version: newest.version, installed: stored?.status === "PUBLISHED" } }
 }
 
 export async function assessHospitalClinicalBaselines(db: Database = prisma) {

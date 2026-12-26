@@ -191,12 +191,23 @@ describe("Hospital selected clinical baseline readiness", () => {
   it("queries only the requested platform mode and assesses the returned row", async () => {
     const { assessSelectedHospitalClinicalBaseline } = await import("./clinical-baseline-readiness")
     const findUnique = vi.fn(async () => canonicalSelection("ADULT"))
-    const db = { platformClinicalPresetSelection: { findUnique } }
+    const db = { platformClinicalPresetSelection: { findUnique }, clinicalPreset: { findUnique: async () => null } }
     await expect(assessSelectedHospitalClinicalBaseline("ADULT", db as never))
       .resolves.toMatchObject({ baselineReady: true, reasonCode: "READY" })
     expect(findUnique).toHaveBeenCalledWith(expect.objectContaining({
       where: { clinicalMode: "ADULT" },
     }))
+  })
+
+  it("names the newest set when a sound older one is in use, and says whether it is installed", async () => {
+    const { assessSelectedHospitalClinicalBaseline } = await import("./clinical-baseline-readiness")
+    const assess = (version: 5 | 6, stored: { status: string } | null) => assessSelectedHospitalClinicalBaseline("PEDIATRIC", {
+      platformClinicalPresetSelection: { findUnique: async () => canonicalSelection("PEDIATRIC", version) },
+      clinicalPreset: { findUnique: async () => stored },
+    } as never)
+    expect(await assess(5, { status: "PUBLISHED" })).toMatchObject({ baselineReady: true, newer: { presetId: "lospor-pediatrics-v6", version: 6, installed: true } })
+    expect(await assess(5, null)).toMatchObject({ baselineReady: true, newer: { installed: false } })
+    expect(await assess(6, { status: "PUBLISHED" })).not.toHaveProperty("newer")
   })
 })
 

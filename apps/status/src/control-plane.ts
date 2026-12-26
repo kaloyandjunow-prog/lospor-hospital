@@ -875,6 +875,8 @@ export type ClinicalBaselineReadiness = {
     digestSha256: string | null
     profileCounts: ClinicalBaselineProfileCounts | null
   })
+  /** The release's newest set, when a sound older one is in use; absent otherwise. */
+  newer?: { presetId: string; version: number; installed: boolean }
 }
 
 type CertificateView = {
@@ -1185,6 +1187,8 @@ function clinicalBaseline(
     || !finiteInteger(expected.ruleCount, 100_000) || !expectedCounts
     || expected.ruleCount !== expectedCounts.total) return null
   if (value.baselineReady !== (value.reasonCode === "READY")) return null
+  if (value.newer !== undefined && (!isRecord(value.newer) || !text(value.newer.presetId, 128)
+    || !finiteInteger(value.newer.version, 10_000) || typeof value.newer.installed !== "boolean")) return null
   if (value.selected === null) {
     return value.reasonCode === "SELECTION_MISSING"
       ? value as unknown as ClinicalBaselineReadiness

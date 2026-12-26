@@ -987,6 +987,18 @@ function baselineReason(
   return localize(locale, reason[0], reason[1])
 }
 
+/** A newer set of this release than the one someone chose: where to pick it, or that it is not installed. */
+export function newerBaselineNote(baseline: ClinicalBaselineReadiness, locale: StatusLocale): string {
+  const { newer, selected } = baseline
+  if (!newer || !selected) return ""
+  const [en, bg] = newer.installed
+    ? [`A newer set is available: v${newer.version}. v${selected.version} stays in use because someone chose it. An administrator can switch in the clinical app, under “Clinical rulesets”.`,
+      `Има по-нов набор: v${newer.version}. Работи v${selected.version}, защото е избран от човек. Администратор може да го смени в клиничното приложение, в „Клинични набори от правила“.`]
+    : [`The newer set of this release, v${newer.version}, is not installed; v${selected.version} stays in use. Run the update again.`,
+      `По-новият набор на това издание, v${newer.version}, не е инсталиран; работи v${selected.version}. Изпълнете обновяването отново.`]
+  return `<p class="notice" data-baseline-newer="${newer.installed ? "available" : "missing"}">${escapeHtml(localize(locale, en, bg))}</p>`
+}
+
 function profileCountSummary(
   counts: ClinicalBaselineReadiness["expected"]["profileCounts"] | null,
   locale: StatusLocale,
@@ -1020,7 +1032,7 @@ function clinicalBaselineFacts(
     ${textFact(localize(locale, "Expected profile counts", "Брой профили (очаквани)"), profileCountSummary(baseline.expected.profileCounts, locale))}
     ${hashFact(localize(locale, "Selected baseline SHA-256", "SHA-256 на избраната базова конфигурация"), selected?.digestSha256 ?? null)}
     ${hashFact(localize(locale, "Expected baseline SHA-256", "SHA-256 на очакваната базова конфигурация"), baseline.expected.digestSha256)}
-  </div></details><p><strong>${escapeHtml(readinessWord(baseline.baselineReady, locale))}.</strong> ${escapeHtml(baselineReason(baseline, locale))}</p></div>`
+  </div></details><p><strong>${escapeHtml(readinessWord(baseline.baselineReady, locale))}.</strong> ${escapeHtml(baselineReason(baseline, locale))}</p>${newerBaselineNote(baseline, locale)}</div>`
 }
 
 function permissionSummary(
