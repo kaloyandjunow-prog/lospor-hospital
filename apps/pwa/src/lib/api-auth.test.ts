@@ -345,7 +345,7 @@ describe("auth API helpers", () => {
     } as Response)
 
     const { readStoredSession } = await import("./api")
-    await expect(readStoredSession()).resolves.toEqual({ status: "authenticated", accountId: "account-1" })
+    await expect(readStoredSession()).resolves.toEqual({ status: "authenticated", identity: { userId: "account-1", institutionId: null } })
     expect(fetch).toHaveBeenCalledWith(
       "/v1/auth/session",
       expect.objectContaining({ method: "GET", credentials: "same-origin" }),

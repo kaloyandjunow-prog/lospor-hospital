@@ -17,6 +17,7 @@ import {
   createLosporPediatricV3Draft,
   createLosporPediatricV4Draft,
   createLosporPediatricV5Draft,
+  createLosporPediatricV6Draft,
 } from "@lospor/core/platform-clinical-drafts"
 import type { Prisma, PrismaClient } from "@/generated/prisma/client"
 import { prisma } from "@/lib/prisma"
@@ -232,8 +233,12 @@ function sameProfileCounts(
     && left.total === right.total
 }
 
-function expectedBaseline(mode: ClinicalRuleMode, version: 2 | 3 | 4 | 5): ClinicalBaselineIdentity {
-  const draft = version === 5
+function expectedBaseline(mode: ClinicalRuleMode, version: 2 | 3 | 4 | 5 | 6): ClinicalBaselineIdentity {
+  // v6 is paediatric only (10.18.0); the adult baseline stays v5.
+  if (version === 6 && mode === "ADULT") throw new Error("There is no adult v6 clinical baseline")
+  const draft = version === 6
+    ? createLosporPediatricV6Draft()
+    : version === 5
     ? (mode === "ADULT" ? createLosporAdultV5Draft() : createLosporPediatricV5Draft())
     : version === 4
       ? (mode === "ADULT" ? createLosporAdultV4Draft() : createLosporPediatricV4Draft())
@@ -268,7 +273,7 @@ function expectedBaseline(mode: ClinicalRuleMode, version: 2 | 3 | 4 | 5): Clini
   }
 }
 
-// Every release-owned baseline a selection may rightly be (1.13.0): v5, which the
+// Every release-owned baseline a selection may rightly be (1.13.0): paediatric v6 (upstream 10.18.0), over v5; v5, which the
 // update installs and selects where 10.2.0 (v4) made the selection; v4, which
 // 1.8.0 installed and selected where the release itself made the selection; v3,
 // which 1.6.0 installed and selected where 1.2.0 made the selection, and v2,
@@ -278,10 +283,10 @@ function expectedBaseline(mode: ClinicalRuleMode, version: 2 | 3 | 4 | 5): Clini
 // switched paediatric dose guidance off.
 const RELEASE_OWNED_BASELINES = {
   ADULT: [expectedBaseline("ADULT", 5), expectedBaseline("ADULT", 4), expectedBaseline("ADULT", 3), expectedBaseline("ADULT", 2)],
-  PEDIATRIC: [expectedBaseline("PEDIATRIC", 5), expectedBaseline("PEDIATRIC", 4), expectedBaseline("PEDIATRIC", 3), expectedBaseline("PEDIATRIC", 2)],
+  PEDIATRIC: [expectedBaseline("PEDIATRIC", 6), expectedBaseline("PEDIATRIC", 5), expectedBaseline("PEDIATRIC", 4), expectedBaseline("PEDIATRIC", 3), expectedBaseline("PEDIATRIC", 2)],
 } as const
 
-/** The current release-owned baseline (v5), as Status names it. */
+/** The current release-owned baseline (adult v5, paediatric v6), as Status names it. */
 export function expectedHospitalClinicalBaseline(
   mode: ClinicalRuleMode,
 ): ClinicalBaselineIdentity {

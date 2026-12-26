@@ -40,7 +40,7 @@ describe("opening the app while the server does not answer (10.18.0)", () => {
   afterEach(() => { vi.useRealTimers() })
 
   it("waits, clears nothing, and goes on by itself when the server is back", async () => {
-    api.readStoredSession.mockResolvedValueOnce({ status: "unreachable" }).mockResolvedValue({ status: "authenticated", accountId: "a1" })
+    api.readStoredSession.mockResolvedValueOnce({ status: "unreachable" }).mockResolvedValue({ status: "authenticated", identity: { userId: "a1", institutionId: null } })
     await start()
     expect(auth.state).toBe("unreachable")
     expect(clearPreferences).not.toHaveBeenCalled()

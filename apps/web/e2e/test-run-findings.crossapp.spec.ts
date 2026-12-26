@@ -11,7 +11,7 @@ test.describe.configure({ timeout: 240_000 })
 type PgClient = { connect(): Promise<void>; query(sql: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>; end(): Promise<void> }
 const databaseUrl = process.env.E2E_DATABASE_URL ?? "postgresql://lospor:lospor-e2e@127.0.0.1:55433/lospor_e2e"
 async function sql(text: string, values: unknown[] = []) {
-  const fromApi = createRequire(join(__dirname, "..", "..", "lospor-api", "package.json"))
+  const fromApi = createRequire(join(__dirname, "..", "..", "api", "package.json"))
   const { Client } = fromApi("pg") as { Client: new (options: { connectionString: string }) => PgClient }
   const db = new Client({ connectionString: databaseUrl })
   await db.connect()

@@ -1,6 +1,7 @@
 import { UserRound } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { CaseMeta } from "@/components/CaseMeta"
+import { CaseIdentityNote } from "./CaseIdentityNote"
 import { HospitalPatientReference } from "@/components/HospitalPatientReference"
 import type { PatientDisplay } from "@/lib/hospital-patient-reference"
 
@@ -41,7 +42,7 @@ export function CaseEditorHeader({
       </div>
       <div className="flex-1">
         <h1 className="text-2xl font-bold text-slate-800">{t("case.newTitle")}</h1>
-        <p className="mt-0.5 text-sm text-slate-500">{t("case.newSubtitle")}</p>
+        <CaseIdentityNote />
         {caseId ? (
           <HospitalPatientReference
             maskedIdentifier={maskedIdentifier}

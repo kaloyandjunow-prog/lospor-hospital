@@ -39,7 +39,7 @@ test("the case sheets are dark on a dark screen and light on paper", async ({ br
   const page = await context.newPage()
   const restore = await withPreopSummary()
   const now = Date.now()
-  const created = await context.request.post("/api/cases", { headers: JSON_HEADERS, data: { preop: PREOP } })
+  const created = await context.request.post("/api/cases", { headers: JSON_HEADERS, data: { patientNumber: `SHEET-E2E-${Date.now()}`, preop: PREOP } })
   expect(created.status(), await created.text()).toBe(201)
   const { id } = await created.json()
   try {

@@ -1,5 +1,12 @@
 import { type Browser, type BrowserContext, type Page } from "@playwright/test"
 import { E2E_PASSWORD } from "./credentials"
+import { EMAIL_FOR, USERNAME_FOR, type Role } from "./roles"
+
+/** The hospital signs in by username; the shared specs name the account by its address. */
+export const usernameOf = (account: string) => {
+  const role = (Object.keys(EMAIL_FOR) as Role[]).find(key => EMAIL_FOR[key] === account)
+  return role ? USERNAME_FOR[role] : account
+}
 
 // Opening the phone app from the web app's suite.
 //
@@ -43,10 +50,8 @@ export async function openPhone(
       "X-LOSPOR-Client-Version": "9.3.0-e2e",
     },
     data: {
-      username,
+      username: usernameOf(username),
       password: E2E_PASSWORD,
-      locale: "en",
-      deviceLabel: "Playwright phone",
     },
   })
   if (session.status() !== 200) {

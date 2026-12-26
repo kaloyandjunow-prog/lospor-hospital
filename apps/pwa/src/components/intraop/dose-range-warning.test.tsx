@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/haptic", () => ({ hapticTick: vi.fn(), hapticKey: vi.fn() }))
 vi.mock("expo-haptics", () => ({}))
+// The appliance default (Bulgarian) replaces the initial language once read.
+vi.mock("@/lib/appliance-locale", () => ({ loadApplianceDefaultLocale: vi.fn(async () => "en") }))
 
 import { clinicalRuleKey, pediatricDrugProfilesFromRules, type EffectiveClinicalRule } from "@lospor/core/clinical-rules"
 import { createLosporPediatricV6Draft } from "@lospor/core/platform-clinical-drafts"

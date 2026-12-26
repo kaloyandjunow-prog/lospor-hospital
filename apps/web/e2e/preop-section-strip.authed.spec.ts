@@ -22,7 +22,7 @@ test("a pressed section is lit, centred and has its heading in view, and the ope
   }
   await page.addInitScript(() => window.localStorage.setItem("tourCompleted", "1"))
   await setLayout(false)
-  const created = await api.post("/api/cases", { headers: JSON_HEADERS, data: { preop: PREOP } })
+  const created = await api.post("/api/cases", { headers: JSON_HEADERS, data: { patientNumber: `STRIP-E2E-${Date.now()}`, preop: PREOP } })
   expect(created.status(), await created.text()).toBe(201)
   const { id } = await created.json()
   try {
@@ -75,6 +75,10 @@ test("a pressed section is lit, centred and has its heading in view, and the ope
     await expect(page.getByTestId("preop-scroll-strip").locator('[aria-current="true"]')).toHaveAttribute("data-activity-anchor", "preop-sec-demographics")
 
     await page.locator("main button[type=submit], form button[type=submit]").last().click()
+    // With the preoperative summary switched on, it comes between the form and the chart.
+    const start = page.getByText("Start intraop", { exact: true })
+    await expect(page.locator("#intraop-sec-chart").or(start).first()).toBeVisible({ timeout: 30_000 })
+    if (await start.isVisible()) await start.click()
     await expect(page.locator("#intraop-sec-chart")).toBeVisible({ timeout: 30_000 })
     const saved = await (await api.get(`/api/cases/${id}`)).json()
     expect(JSON.stringify(saved.preop ?? saved.case?.preop)).toContain("Cholecystectomy")
