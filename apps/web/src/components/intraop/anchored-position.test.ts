@@ -86,8 +86,23 @@ describe("belowGap", () => {
   })
 
   it("ignores the gap when the panel flips above", () => {
-    expect(positionPopover({ anchor, width: 220, viewport, flipBelowSpace: 900, belowGap: 6 }).top)
-      .toBe(196)
+    const low = { ...anchor, top: 500, bottom: 530 }
+    expect(positionPopover({ anchor: low, width: 220, viewport: { ...viewport, height: 700 }, flipBelowSpace: 260, belowGap: 6 }).top)
+      .toBe(496)
+  })
+})
+
+describe("a panel taller than the room beside its cell", () => {
+  it("stays below a cell near the top, where flipping would run it off the screen", () => {
+    const placement = positionPopover(input({ anchor: { top: 90, bottom: 130, left: 400, right: 440, width: 40 }, viewport: { width: 1280, height: 500 }, flipBelowSpace: 420 }))
+    expect(placement.showAbove).toBe(false)
+    expect(placement.top + placement.maxHeight).toBe(492)
+  })
+
+  it("above the cell it is held to the room up to the top edge", () => {
+    const placement = positionPopover(input({ anchor: { top: 300, bottom: 340, left: 400, right: 440, width: 40 }, viewport: { width: 1280, height: 500 } }))
+    expect(placement.showAbove).toBe(true)
+    expect(placement.top - placement.maxHeight).toBe(8)
   })
 })
 

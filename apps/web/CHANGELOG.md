@@ -1,5 +1,16 @@
 # Changelog - LOSPOR Web App
 
+## [10.18.1] - 2026-12-26
+
+Released with Core 10.18.1, API 10.18.1 and PWA 10.18.1.
+
+### Fixed
+
+- **End case no longer misses a fluid or an infusion started a moment ago.**
+- **Editing a vital-signs reading no longer brings back values corrected on another screen.**
+- The dosing panel stays on the screen and scrolls inside itself when there is little room.
+- The End case buttons wrap instead of being cut off, and long questionnaire answers no longer overlap.
+
 ## [10.18.0] - 2026-12-26
 
 Released with Core 10.18.0, API 10.18.0 and PWA 10.18.0.

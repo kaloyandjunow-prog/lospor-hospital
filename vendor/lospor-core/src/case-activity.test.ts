@@ -5,6 +5,7 @@ import {
   PREOP_FIELD_SECTION,
   caseActivityColourIndexes,
   caseActivityChanged,
+  caseActivityEntryLine,
   caseActivityFresh,
   caseActivityInitials,
   caseActivitySectionOfField,
@@ -175,7 +176,6 @@ describe("people", () => {
 
 describe("the entry's line", () => {
   it("says who entered it and who changed it, marking the reader", async () => {
-    const { caseActivityEntryLine } = await import("./case-activity")
     const names: Record<string, string> = { maria: "Мария Иванова", ivan: "д-р Иван Петров" }
     const author = { addedBy: "maria", addedAt: "2026-12-12T08:12:00.000Z", changedBy: "ivan", changedAt: "2026-12-12T08:20:00.000Z" }
     expect(caseActivityEntryLine(author, id => names[id], "ivan", "bg", "UTC")).toBe("Мария Иванова въведе в 08:12 · д-р Иван Петров (вие) промени в 08:20")
@@ -186,5 +186,17 @@ describe("the entry's line", () => {
     expect(caseActivityEntryLine({ ...author, addedBy: "ivan", changedBy: null, changedAt: null }, id => names[id], "ivan", "bg", "UTC")).toBe("")
     // Entered by the reader, changed by someone else: said.
     expect(caseActivityEntryLine({ ...author, addedBy: "ivan", changedBy: "maria" }, id => names[id], "ivan", "bg", "UTC")).toBe("д-р Иван Петров (вие) въведе в 08:12 · Мария Иванова промени в 08:20")
+  })
+})
+
+describe("an entry corrected straight away by the person who made it", () => {
+  const entry = (changedAt: string | null) => ({ addedBy: "maria", addedAt: "2026-12-12T08:00:00.000Z", changedBy: null, changedAt })
+
+  it("makes the other screens read the log again, with no glow and no change line", () => {
+    const before = base({ entries: { a: entry(null) } })
+    const after = base({ latestAt: "2026-12-12T08:00:40.000Z", entries: { a: entry("2026-12-12T08:00:40.000Z") } })
+    expect(caseActivityChanged(before, after).entries).toBe(true)
+    expect(caseActivityFresh(after, { ...after, entries: { a: entry("2026-12-12T08:00:50.000Z") } }).entries).toEqual({})
+    expect(caseActivityEntryLine(entry("2026-12-12T08:00:40.000Z"), () => "Мария Иванова", "ivan", "en", "UTC")).toBe("Мария Иванова entered at 08:00")
   })
 })

@@ -52,6 +52,16 @@ describe("the web chart's event journal", () => {
     expect(calls.staged).toEqual(["append:x", "event.upsert:x"])
   })
 
+  it("sends an edited reading with what the edit changed, and keeps that note off the chart", async () => {
+    const { autosaveManager } = await import("@/lib/autosave-manager")
+    const reading = { id: "v", ts: "2026-09-27T11:00:00.000Z", type: "vital", systolic: 120, diastolic: 70, heartRate: 80 }
+    const { result } = renderHook(() => useCaseEventLog({ current: "case-1" }, key => key))
+    act(() => { result.current.setEventLog([reading] as never) })
+    await act(async () => { await result.current.applyEventOps({ add: [], update: [{ ...reading, heartRate: 60 }], remove: [] } as never) })
+    expect(vi.mocked(autosaveManager.stageEventMutation).mock.lastCall![0]).toMatchObject({ kind: "event.upsert", event: { heartRate: 60, changedVitals: ["heartRate"] } })
+    expect(result.current.eventLog[0]).not.toHaveProperty("changedVitals")
+  })
+
   it("a refused change is said in the timeline's words and the saved log is read back", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ intraop: { keyEvents: { log: [ev("server")] } } }) })))
     const { result } = renderHook(() => useCaseEventLog({ current: "case-1" }, key => key))

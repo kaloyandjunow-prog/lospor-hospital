@@ -54,6 +54,11 @@ guidance available now** separately in Bulgarian and English. A missing or
 changed baseline is explicitly **Not ready**, even when the policy checkbox is
 on. The checkbox cannot publish, select, repair, or approve a baseline.
 
+A ruleset that a person chose stays chosen after an update; the release's newer
+set is installed beside it. Status then names the newer set, and whether it is
+installed. An administrator switches to it in the clinical app, under **Clinical
+rulesets**.
+
 The authenticated runtime response contains:
 
 ```json
