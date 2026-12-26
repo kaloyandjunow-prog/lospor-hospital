@@ -57,6 +57,14 @@ they decide to.
   encrypted.
 - Operations, stages and labels that still appeared in English are in Bulgarian.
 
+### Security
+
+- **CVE-2026-116587 (go-jose) is fixed in the web server image.** It was accepted until now for lack of a fix. Caddy
+  stays 2.11.9, built with smallstep/certificates 0.31.0, which no longer uses the affected library.
+- Two findings in the database image still have no fix from Debian and stay accepted, checked again on 2026-12-26:
+  CVE-2026-91094 (dpkg, used only while the image is built) and CVE-2026-146838 (glibc, a character set the appliance
+  does not use).
+
 ## [1.25.1] - 2026-12-24
 
 Vendors Core, API, Web and PWA 10.17.2 and Browser 0.11.5. **No migration.**
