@@ -6,6 +6,7 @@ import {
   TECHNIQUE_SIDES, plannedTechniquesLeft, searchTechniques, setTechniqueSide, techniqueHasSide, techniqueSidesFor,
   type TechniqueSide,
 } from "@lospor/core/technique-smart"
+import { techniqueName } from "@lospor/core/technique-name"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import type { TechniqueNode } from "@/components/TechniqueTree"
 
@@ -47,14 +48,13 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, planned, rec
   const [browsePath, setBrowsePath] = useState<string[]>([])
   const [otherText, setOtherText] = useState("")
   const label = (code: string) => displayClinicalCode("option:TECHNIQUE", code, locale)
-  // The breadcrumb above the browser already gives the path. Keep every
-  // selectable technique scannable by showing only its leaf name; the full
-  // canonical label remains available to assistive technology.
+  // The breadcrumb above the browser already gives the path, so its rows show only the last level. Everywhere else
+  // (in use, planned, found, usual) the whole name: "Lumbar" alone is a spinal and an epidural (10.18.0).
   const shortLabel = (code: string) => code.startsWith("OTHER:")
     ? code.slice(6)
     : findNodePath(code, tree)?.at(-1)?.label ?? label(code)
-  const nameOf = shortLabel
-  const pillLabel = shortLabel
+  const nameOf = (code: string) => techniqueName(code, locale, { fallback: shortLabel })
+  const pillLabel = nameOf
 
   function toggle(code: string) {
     const on = techniques.includes(code)
@@ -163,7 +163,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, planned, rec
           {hits.length === 0 ? <p className="p-3 text-sm text-slate-500">{t("noMatch")}</p> : hits.map(hit => (
             <button key={hit.code} type="button" aria-label={label(hit.code)} aria-pressed={techniques.includes(hit.code)} data-testid={`technique-hit-${hit.code}`} onClick={() => { toggle(hit.code); setQuery("") }}
               className="block min-h-12 w-full border-b border-slate-100 px-3 py-2 text-left last:border-b-0 dark:border-[#2a2a2a]">
-              <span className="block text-sm font-bold">{shortLabel(hit.code)}{techniques.includes(hit.code) ? " ✓" : ""}</span>
+              <span className="block text-sm font-bold">{nameOf(hit.code)}{techniques.includes(hit.code) ? " ✓" : ""}</span>
             </button>
           ))}
         </div>

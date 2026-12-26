@@ -1,5 +1,6 @@
 "use client"
 
+import { deriveCaseStage } from "@lospor/core/case-status"
 import { useEffect, useState } from "react"
 import { useLocale } from "next-intl"
 import type { CaseDetail } from "@/types/case-detail"
@@ -8,7 +9,6 @@ import { LABELS } from "@/components/case-summary/labels"
 import { ReviewBar } from "@/components/case-summary/ReviewBar"
 import { caseIsWritable } from "@/lib/case-capabilities"
 import { RecordSheets } from "@/components/record/RecordSheets"
-
 import { accessLabel, deviceLabel } from "@/components/case-summary/summary-labels"
 export { accessLabel, deviceLabel }
 
@@ -82,7 +82,7 @@ export function CaseSummary({ caseId, mode = "summary", initialData }: {
       {!isPrint && (
         <ReviewBar
           caseId={caseId}
-          status={data.status}
+          status={deriveCaseStage(data as Parameters<typeof deriveCaseStage>[0])}
           canWrite={canWrite} isNurse={(data as { capabilities?: { isNurse?: boolean } }).capabilities?.isNurse === true}
           awaitingReviewAt={data.awaitingReviewAt ?? null}
           finalizedAtMs={finalizedAtMs}

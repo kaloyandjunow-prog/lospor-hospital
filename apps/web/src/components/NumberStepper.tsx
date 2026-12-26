@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
+import { useLocale } from "next-intl"
 import { Minus, Plus } from "lucide-react"
 import { HoldRepeatButton } from "@/components/HoldRepeatButton"
 
@@ -23,17 +24,47 @@ interface Props {
   unit?: string
   placeholder?: string
   showSlider?: boolean
-  /** Let a domain validator display out-of-range manual input instead of silently clamping it. */
+  /**
+   * False: a typed number outside the range is passed on as it is, for a host that judges it itself (the chart's vitals).
+   * Otherwise it stays in the box with the range beside it and nothing is recorded for it (null): it is never replaced
+   * by the nearest limit, which made 170 into 250 while it was still being typed.
+   */
   clampManualInput?: boolean
+  /** Told when the box starts or stops holding a number outside the range, for a host whose Confirm must wait for it. */
+  onInvalid?: (invalid: boolean) => void
   /** The field's name for a screen reader, when no visible label names it. */
   ariaLabel?: string
 }
 
-export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, unit, placeholder = "—", showSlider = false, clampManualInput = true, ariaLabel }: Props) {
+export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, unit, placeholder = "—", showSlider = false, clampManualInput = true, onInvalid, ariaLabel }: Props) {
+  const bg = useLocale() === "bg"
+  // What is being typed, exactly as typed. It leaves with the field, unless it is outside the range: that stays to be corrected.
+  const [draft, setDraft] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [seenValue, setSeenValue] = useState(value)
+  if (value !== seenValue) {
+    setSeenValue(value)
+    // Changed from outside the box (a unit, another field, another device): the box shows that.
+    if (!editing) setDraft(null)
+  }
+  const typed = draft == null || draft === "" ? null : parseFloat(draft)
+  const outOfRange = clampManualInput && typed != null && (typed < min || typed > max)
+  // Too low may be a number still being typed (1 of 170); too high can only get higher.
+  const warn = outOfRange && (!editing || typed > max)
   const valueRef    = useRef(value)
   const onChangeRef = useRef(onChange)
   useEffect(() => { valueRef.current = value }, [value])
   useEffect(() => { onChangeRef.current = onChange }, [onChange])
+  const onInvalidRef = useRef(onInvalid)
+  useEffect(() => { onInvalidRef.current = onInvalid }, [onInvalid])
+  const toldRef = useRef(false)
+  useEffect(() => {
+    if (toldRef.current === outOfRange) return
+    toldRef.current = outOfRange
+    onInvalidRef.current?.(outOfRange)
+  }, [outOfRange])
+  // A box taken off the screen holds nothing back.
+  useEffect(() => () => { if (toldRef.current) onInvalidRef.current?.(false) }, [])
 
   function clamp(v: number, s = step) {
     const rounded = Math.round(v / s) * s
@@ -41,12 +72,19 @@ export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, uni
     return Math.min(max, Math.max(min, fixed))
   }
 
+  /** A typed number is kept as typed, to the decimals the step has: the step is for + and -, not for 120 mL typed in a box that steps by 50. */
+  function asTyped(v: number) {
+    return parseFloat(v.toFixed(String(step).split(".")[1]?.length ?? 0))
+  }
+
   function increment() {
+    setDraft(null)
     const cur = valueRef.current ?? min
     const s = stepFn ? stepFn(cur) : step
     onChangeRef.current(clamp(cur + s, s))
   }
   function decrement() {
+    setDraft(null)
     const cur = valueRef.current ?? min
     const s = stepFn ? stepFn(cur) : step
     onChangeRef.current(clamp(cur - s, s))
@@ -54,12 +92,21 @@ export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, uni
 
   function handleInput(e: React.ChangeEvent<HTMLInputElement>) {
     const raw = e.target.value
-    if (raw === "" || raw === "-") { onChangeRef.current(null); return }
+    setEditing(true)
+    setDraft(raw)
     const n = parseFloat(raw)
-    if (!isNaN(n)) onChangeRef.current(clampManualInput ? clamp(n) : n)
+    if (isNaN(n)) { onChangeRef.current(null); return }
+    if (!clampManualInput) { onChangeRef.current(n); return }
+    onChangeRef.current(n < min || n > max ? null : asTyped(n))
+  }
+
+  function leave() {
+    setEditing(false)
+    if (!outOfRange) setDraft(null)
   }
 
   function handleSlider(e: React.ChangeEvent<HTMLInputElement>) {
+    setDraft(null)
     onChangeRef.current(clamp(parseFloat(e.target.value)))
   }
 
@@ -76,9 +123,12 @@ export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, uni
           <input
             type="number"
             aria-label={ariaLabel}
-            value={value ?? ""}
+            aria-invalid={warn || undefined}
+            value={draft ?? value ?? ""}
             onChange={handleInput}
-            onFocus={e => e.target.select()}
+            onFocus={e => { setEditing(true); e.target.select() }}
+            onBlur={leave}
+            onKeyDown={e => { if (e.key === "Enter") setEditing(false) }}
             placeholder={placeholder}
             min={min}
             max={max}
@@ -92,6 +142,12 @@ export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, uni
           <Plus className="h-3.5 w-3.5" />
         </HoldRepeatButton>
       </div>
+
+      {warn && (
+        <p role="alert" className="text-center text-xs text-amber-600 dark:text-amber-400">
+          {bg ? `Допустимо: ${min}–${max}${unit ? ` ${unit}` : ""}. Не е записано.` : `Allowed: ${min}–${max}${unit ? ` ${unit}` : ""}. Not recorded.`}
+        </p>
+      )}
 
       {showSlider && (
         <input

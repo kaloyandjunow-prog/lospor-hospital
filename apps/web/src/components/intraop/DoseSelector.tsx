@@ -15,10 +15,12 @@ import {
 } from "@/lib/selector-pagination"
 import { localAnaestheticFormulationLabel, type LocalAnaestheticFormulation } from "@lospor/core/catalog"
 import { useLocale } from "next-intl"
+import { useDoseBox } from "@/lib/dose-input"
+import { stepDose } from "@lospor/core/dose-entry"
 import { useIntraopUiCopy } from "./ui-copy"
 import { customStrengthLabel } from "@lospor/core/strength-entry"
 import { StrengthCustomField } from "./StrengthCustomField"
-import { HoldRepeatButton } from "@/components/HoldRepeatButton"
+import { DoseStepButton } from "./DoseStepButton"
 
 // One reused dose-entry screen for drugs (bolus), infusions, fluids, and
 // agents — extracted out of IntraopTimetable.tsx where each of these used
@@ -59,6 +61,8 @@ export type DoseSelectorProps = {
   sliderStep?: number // where the slider lands, when coarser than `step`
   valuePlaceholder?: string
   manualEntryOnly?: boolean
+  /** The warning for a dose outside the range (core dose-entry); it never holds the entry back. */
+  notice?: string | null
   showGuidance?: boolean
 
   units?: string[]
@@ -100,7 +104,7 @@ export type DoseSelectorProps = {
 export function DoseSelector({
   accent = "violet", hint, extraHint,
   quickValues, quickValue,
-  value, onValueChange, min, max, step, sliderStep, valuePlaceholder, manualEntryOnly = false,
+  value, onValueChange, min, max, step, sliderStep, valuePlaceholder, manualEntryOnly = false, notice,
   showGuidance = true,
   units, unit, onUnitChange, unitSuffix,
   routes, route, onRouteChange,
@@ -118,8 +122,9 @@ export function DoseSelector({
   )
   const a = ACCENT[accent] ?? ACCENT.violet
   const num = parseFloat(value) || 0
-  function stepBy(delta: number) {
-    onValueChange(String(parseFloat(Math.min(max, Math.max(min, num + delta)).toFixed(10))))
+  const box = useDoseBox({ value, unit: unitSuffix ?? unit, onAccept: onValueChange })
+  function stepBy(direction: 1 | -1) {
+    onValueChange(String(stepDose({ value: num, direction, step, min, max })))
   }
   const pillBase = "min-h-7 whitespace-nowrap text-xs font-semibold px-2 py-1 rounded-full border transition-all"
   const pillOff  = "border-slate-200 dark:border-[#3a3a3a] text-slate-500 dark:text-slate-400"
@@ -301,24 +306,12 @@ export function DoseSelector({
       )}
 
       <div className="flex items-center gap-1.5">
-        {showGuidance && !manualEntryOnly && (
-          <HoldRepeatButton
-            onStep={() => stepBy(-step)}
-            className="flex items-center justify-center w-7 h-7 rounded-lg border border-slate-200 dark:border-[#3a3a3a] bg-white dark:bg-[#2a2a2a] text-slate-600 dark:text-[#c0c0c0] hover:bg-slate-50 dark:hover:bg-[#333] transition-colors">
-            <Minus className="h-3 w-3" />
-          </HoldRepeatButton>
-        )}
+        {showGuidance && !manualEntryOnly && <DoseStepButton onStep={() => stepBy(-1)} icon={Minus} />}
         <input autoFocus type="number" placeholder={valuePlaceholder ?? copy.value} value={value}
-          onChange={e => onValueChange(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && !confirmDisabled && onConfirm?.()}
+          onChange={box.onChange}
+          onKeyDown={e => { box.onKeyDown(e); if (e.key === "Enter" && !e.repeat && !confirmDisabled) onConfirm?.() }}
           className={`flex-1 min-w-0 text-xs text-center bg-white dark:bg-[#2a2a2a] border border-slate-200 dark:border-[#3a3a3a] rounded-lg px-2 py-1 outline-none ${a.focusBorder} [appearance:textfield]`} />
-        {showGuidance && !manualEntryOnly && (
-          <HoldRepeatButton
-            onStep={() => stepBy(step)}
-            className="flex items-center justify-center w-7 h-7 rounded-lg border border-slate-200 dark:border-[#3a3a3a] bg-white dark:bg-[#2a2a2a] text-slate-600 dark:text-[#c0c0c0] hover:bg-slate-50 dark:hover:bg-[#333] transition-colors">
-            <Plus className="h-3 w-3" />
-          </HoldRepeatButton>
-        )}
+        {showGuidance && !manualEntryOnly && <DoseStepButton onStep={() => stepBy(1)} icon={Plus} />}
         {units && units.length > 0 && !unitSuffix && (
           units.length === 1
             ? <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">{units[0]}</span>
@@ -326,6 +319,9 @@ export function DoseSelector({
         )}
         {unitSuffix && <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">{unitSuffix}</span>}
       </div>
+
+      {box.refusal && <p role="alert" data-testid="dose-refused" className="text-xs font-semibold text-amber-600 dark:text-amber-400">{box.refusal}</p>}
+      {notice && <p role="alert" data-testid="dose-range-notice" className="text-xs font-semibold text-amber-600 dark:text-amber-400">{notice}</p>}
 
       {units && units.length > 1 && (
         <div className="flex flex-wrap gap-1">

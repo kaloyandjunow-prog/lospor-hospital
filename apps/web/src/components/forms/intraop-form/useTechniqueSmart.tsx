@@ -1,4 +1,7 @@
 import { useEffect, useRef } from "react"
+import { useLocale } from "next-intl"
+import { techniqueContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
+import { ContextWarnings } from "@/components/intraop/ContextWarnings"
 import { useWatch, type Control, type UseFormSetValue } from "react-hook-form"
 import { parseTechniqueSides, techniqueSidesFor, techniquesAfterTciStart, type TechniqueSide } from "@lospor/core/technique-smart"
 import type { LogEvent } from "@lospor/core/intraop-types"
@@ -14,7 +17,7 @@ import type { IntraopFormFields } from "../intraopSchema"
  * data is the list of technique codes with the side beside it; finding and sides are Core's (technique-smart). Also
  * the TCI rule: starting a TCI infusion adds its technique, whether from this form or from the event log.
  */
-export function useTechniqueSmart({ control, setValue, timetable, onTimetableChange, techniques, timelineLog, readOnly, techniqueTree, plannedTechniques }: {
+export function useTechniqueSmart({ control, setValue, timetable, onTimetableChange, techniques, timelineLog, readOnly, techniqueTree, plannedTechniques, preop }: {
   control: Control<IntraopFormFields>
   setValue: UseFormSetValue<IntraopFormFields>
   timetable: TimetableData
@@ -24,7 +27,10 @@ export function useTechniqueSmart({ control, setValue, timetable, onTimetableCha
   readOnly: boolean
   techniqueTree: ReturnType<typeof buildTechniqueTree>
   plannedTechniques: string[] | undefined
+  /** For the anticoagulant warning beside a spinal or epidural. */
+  preop?: unknown
 }) {
+  const isBg = useLocale().startsWith("bg")
   const techniqueScreen = useTechniqueScreen()
   const recentTechniques = useRecentTechniques()
   const techniqueSides = parseTechniqueSides(useWatch({ control, name: "techniqueSides" }))
@@ -62,5 +68,7 @@ export function useTechniqueSmart({ control, setValue, timetable, onTimetableCha
     <TechniqueSmart techniques={techniques} sides={techniqueSides} onChange={applyTechniques} tree={techniqueTree}
       planned={plannedTechniques ?? []} recents={recentTechniques.recents} />
   ) : undefined
-  return { techniqueNode, onTimetableChangeWithTci }
+  // Above the classic list and Smart selection alike.
+  const techniqueWarnings = <ContextWarnings warnings={techniqueContextWarnings(techniques, preop as WarningPatient | null | undefined)} isBg={isBg} />
+  return { techniqueNode, techniqueWarnings, onTimetableChangeWithTci }
 }

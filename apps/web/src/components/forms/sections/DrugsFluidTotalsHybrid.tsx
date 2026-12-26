@@ -101,7 +101,7 @@ function ReadOnlyRow({ label, value }: { label: string; value: string }) {
 }
 
 function ReadOnlyDrugList({ title, rows, weightNote }: { title: string; rows: DrugTotals["infusionList"] | DrugTotals["bolusList"]; weightNote?: string | null }) {
-  return <div className="mt-3"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</p>{rows.map(row => <ReadOnlyRow key={`${row.name}-${row.unit}`} label={`${row.name}${"count" in row && row.count > 1 ? ` ×${row.count}` : ""}`} value={"display" in row && row.display ? row.display : `${row.total} ${row.unit}`} />)}{weightNote && <p className="text-xs italic text-slate-500 mt-1">{weightNote}</p>}</div>
+  return <div className="mt-3"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</p>{rows.map(row => <ReadOnlyRow key={`${row.name}-${row.unit}-${"concentration" in row ? row.concentration : ""}`} label={`${row.name}${"concentration" in row && row.concentration ? ` ${row.concentration}` : ""}${"count" in row && row.count > 1 ? ` ×${row.count}` : ""}`} value={"display" in row && row.display ? row.display : `${row.total} ${row.unit}`} />)}{weightNote && <p className="text-xs italic text-slate-500 mt-1">{weightNote}</p>}</div>
 }
 
 function EditableRow({ testId, label, value, editLabel, onClick }: { testId: string; label: string; value: string; editLabel: string; onClick: () => void }) {

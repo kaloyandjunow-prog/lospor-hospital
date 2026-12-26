@@ -29,6 +29,7 @@ type Props = {
   afterEnd: EndCaseModalProps["afterEnd"]
   onResolveAfterEnd: EndCaseModalProps["onResolveAfterEnd"]
   endAt?: string | null
+  missing?: EndCaseModalProps["missing"]
   onDismissEnd: () => void
   onConfirmEnd: EndCaseModalProps["onConfirm"]
 }
@@ -52,6 +53,7 @@ export function TimetableEndOverlays({
   afterEnd,
   onResolveAfterEnd,
   endAt = null,
+  missing,
   onDismissEnd,
   onConfirmEnd,
 }: Props) {
@@ -63,6 +65,6 @@ export function TimetableEndOverlays({
     {tciStop && <TciStopDialog name={tciStop.name} amountUnit={tciStop.amountUnit} onCancel={onTciStopDone}
       onStop={pump => { tciStop.finish(pump ? { pumpTotal: pump.value, pumpTotalUnit: pump.unit } : undefined); onTciStopDone() }} />}
     {deleteInfPrompt && <ConfirmDialog title={t("intraop.timetable.deleteInfusionConfirm")} detail={t("intraop.timetable.barDraggedOffTimeline")} cancelLabel={uiCopy.cancel} confirmLabel={uiCopy.delete} onCancel={onCancelDelete} onConfirm={() => onDeleteInfusion(deleteInfPrompt)} />}
-    {showEndModal && <EndCaseModal agents={agents} infusions={infusions} fluids={fluids} gasSettings={gasSettings} weightBasis={weightBasis} ibw={ibw} tbw={tbw} afterEnd={afterEnd} onResolveAfterEnd={onResolveAfterEnd} endAt={endAt} onDismiss={onDismissEnd} onConfirm={onConfirmEnd} />}
+    {showEndModal && <EndCaseModal agents={agents} infusions={infusions} fluids={fluids} gasSettings={gasSettings} weightBasis={weightBasis} ibw={ibw} tbw={tbw} afterEnd={afterEnd} onResolveAfterEnd={onResolveAfterEnd} endAt={endAt} missing={missing} onDismiss={onDismissEnd} onConfirm={onConfirmEnd} />}
   </>
 }

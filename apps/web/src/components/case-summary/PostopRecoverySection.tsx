@@ -75,7 +75,7 @@ export function PostopRecoverySection({
             <F label={L.temperature} value={o?.temperatureCelsius ? `${o.temperatureCelsius} °C` : null} />
             {/* Every pain and delirium scale scored (10.0.0), each with its band. */}
             {painSummaryEntries(o, locale === "bg" ? "bg" : "en").map(entry => <F key={entry.key} label={entry.label} value={entry.value} />)}
-            <F label={L.ponv}        value={o?.ponv ? "Yes" : o?.ponv === false ? "None" : null} />
+            <F label={L.ponv}        value={o?.ponv ? L.yes : o?.ponv === false ? L.none : null} />
           </div>
           <div className="border border-slate-200 rounded-lg p-2 bg-white">
             <p className="text-xs font-bold tracking-[0.1em] text-blue-900 dark:text-blue-300 mb-1.5">{L.disposition.toUpperCase()}</p>

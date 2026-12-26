@@ -18,7 +18,7 @@ describe("EndCaseModal Bulgarian safety copy", () => {
       />,
     )
 
-    expect(screen.getByRole("heading", { name: "Приключване на случая — активни елементи" })).toBeTruthy()
+    expect(screen.getByRole("heading", { name: "Приключване на случая" })).toBeTruthy()
     expect(screen.getByText("Няма активни елементи — случаят може да бъде приключен.")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Потвърди приключването" })).toBeTruthy()
     expect(screen.queryByText("End Case — Active Items")).toBeNull()

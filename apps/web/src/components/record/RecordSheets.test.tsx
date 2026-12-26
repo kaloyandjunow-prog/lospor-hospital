@@ -56,6 +56,27 @@ describe("the anaesthesia record", () => {
     expect(logTable.compareDocumentPosition(within(first).getByTestId("record-vitals")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it("marks copied vitals and says what the mark means (10.18.0)", () => {
+    const { data, locale } = fixture({ intraop: { startedAt: "2026-11-07T08:00:00.000Z", timezone: "UTC", keyEvents: { vitals: [{ heartRate: 70 }, { heartRate: 70, autoFilled: true }], drugs: [], log }, labResults: [] } })
+    render(<RecordSheets data={data} locale={locale} />)
+    const rows = [...screen.getByTestId("record-vitals").querySelectorAll("tbody tr")].map(row => row.textContent)
+    expect(rows[0]).not.toContain("*")
+    expect(rows[1]).toContain("08:05*")
+    expect(screen.getByTestId("record-vitals-copied").textContent).toMatch(/^\*/)
+    cleanup()
+    const plain = fixture()
+    render(<RecordSheets data={plain.data} locale={plain.locale} />)
+    expect(screen.queryByTestId("record-vitals-copied")).toBeNull()
+  })
+
+  it("prints an illness answered only for the RCRI (10.18.0)", () => {
+    const { data, locale } = fixture({ preop: { ageYears: 58, comorbidities: [{ label: "Asthma", code: "J45.9" }], rcriIschemicHeart: true } })
+    render(<RecordSheets data={data} locale={locale} />)
+    const first = screen.getByTestId("record-page-1")
+    expect(within(first).getByText("Asthma")).toBeTruthy()
+    expect(within(first).getByText("Ischaemic heart disease")).toBeTruthy()
+  })
+
   it("names the treatment card, in time order, and gives the episode what was given during it", () => {
     const { data, locale } = fixture()
     render(<RecordSheets data={data} locale={locale} />)

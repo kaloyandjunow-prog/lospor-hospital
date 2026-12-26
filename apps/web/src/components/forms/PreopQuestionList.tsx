@@ -114,6 +114,7 @@ export function PreopQuestionList({
                 {isPreopChoiceQuestion(question) ? null : (
                 <div className="flex flex-col gap-1">
                   <ClinicalYesNo
+                    name={label(question)}
                     id={`preop-question-${question.stableKey}`}
                     value={value}
                     onChange={next => answer(next == null ? null : next ? "YES" : "NO")}

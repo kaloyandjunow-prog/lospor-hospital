@@ -47,7 +47,7 @@ export function RecoveryVitals({
             )}
             <div className="flex items-center justify-between">
               <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("preop.bloodPressure")}</Label>
-              <button type="button" onClick={() => { const next = !bpUTO; setValue("recoveryBpUnobtainable", next); if (next) { setValue("recoveryBpSystolic", undefined); setValue("recoveryBpDiastolic", undefined) } }} className={`text-xs px-2.5 py-1 rounded-full border transition-all ${bpUTO ? "bg-slate-200 border-slate-400 text-slate-700 font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>
+              <button type="button" onClick={() => { const next = !bpUTO; setValue("recoveryBpUnobtainable", next); if (next) { setValue("recoveryBpSystolic", undefined); setValue("recoveryBpDiastolic", undefined) } }} className={`text-xs px-2.5 py-1 rounded-full border transition-all ${bpUTO ? "bg-slate-200 dark:bg-[#333] dark:border-[#555] border-slate-400 text-slate-700 font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>
                 {t("preop.unableToObtain")}
               </button>
             </div>
@@ -65,13 +65,13 @@ export function RecoveryVitals({
             { name: "recoverySpO2" as const, toggle: "recoverySpO2Unobtainable" as const, label: "preop.spO2", unit: "%", value: spo2UTO, range: ranges.spo2, min: isPediatric ? 20 : ranges.spo2.min },
           ].map(field => (
             <div key={field.name} className="space-y-2">
-              <div className="flex items-center justify-between"><Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t(field.label)}</Label><button type="button" onClick={() => { const next = !field.value; setValue(field.toggle, next); if (next) setValue(field.name, undefined) }} className={`text-xs px-2.5 py-1 rounded-full border transition-all ${field.value ? "bg-slate-200 border-slate-400 text-slate-700 font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>{t("preop.unableToObtain")}</button></div>
+              <div className="flex items-center justify-between"><Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t(field.label)}</Label><button type="button" onClick={() => { const next = !field.value; setValue(field.toggle, next); if (next) setValue(field.name, undefined) }} className={`text-xs px-2.5 py-1 rounded-full border transition-all ${field.value ? "bg-slate-200 dark:bg-[#333] dark:border-[#555] border-slate-400 text-slate-700 font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>{t("preop.unableToObtain")}</button></div>
               {field.value ? <p className="text-sm text-slate-400 italic py-2">{t("preop.unableToObtain")}</p> : <Controller name={field.name} control={control} render={({ field: input }) => <NumberStepper value={input.value} onChange={input.onChange} min={field.min} max={field.range.max} step={field.range.step} unit={field.unit} showSlider />} />}
             </div>
           ))}
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between"><Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("postop.temperatureC")}</Label><button type="button" onClick={() => { const next = !temperatureUTO; setValue("recoveryTemperatureUnobtainable", next); if (next) setValue("temperatureCelsius", undefined) }} className={`text-xs px-2.5 py-1 rounded-full border transition-all ${temperatureUTO ? "bg-slate-200 border-slate-400 text-slate-700 font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>{t("preop.unableToObtain")}</button></div>
+            <div className="flex items-center justify-between"><Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("postop.temperatureC")}</Label><button type="button" onClick={() => { const next = !temperatureUTO; setValue("recoveryTemperatureUnobtainable", next); if (next) setValue("temperatureCelsius", undefined) }} className={`text-xs px-2.5 py-1 rounded-full border transition-all ${temperatureUTO ? "bg-slate-200 dark:bg-[#333] dark:border-[#555] border-slate-400 text-slate-700 font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>{t("preop.unableToObtain")}</button></div>
             {temperatureUTO ? <p className="text-sm text-slate-400 italic py-2">{t("preop.unableToObtain")}</p> : <Controller name="temperatureCelsius" control={control} render={({ field }) => <ConvertedStepper measurement="temperature" canonicalValue={field.value} onCanonicalChange={field.onChange} canonicalMin={isPediatric ? 25 : ranges.temperature.min} canonicalMax={ranges.temperature.max} canonicalStep={ranges.temperature.step} showSlider />} />}
           </div>
         </div>

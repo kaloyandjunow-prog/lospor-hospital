@@ -7,7 +7,6 @@ import {
   type UseFormSetValue,
 } from "react-hook-form"
 import { useLocale, useTranslations } from "next-intl"
-import { applyClinicalModeSwitch } from "@/lib/clinical-mode-switch"
 import { ShieldAlert } from "lucide-react"
 import { clinicalDisplayLabel } from "@lospor/core/display"
 import {
@@ -24,6 +23,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import type { PreopData } from "@/components/forms/preopSchema"
+import { useClinicalModeSwitch } from "@/components/forms/useClinicalModeSwitch"
 import {
   pediatricCapabilityMessageKey,
   type PediatricModeCapability,
@@ -84,12 +84,7 @@ export function ClinicalModeAgeFields({
     && !pediatricCapability.enabled
   const pediatricNoticeId = "pediatric-mode-capability-notice"
 
-  function selectMode(next: ClinicalMode) {
-    if (!pediatricCapability.enabled && (
-      next === "PEDIATRIC" || existingPediatricRecord
-    )) return
-    applyClinicalModeSwitch(next, { ageYears, ageValue, ageUnit }, setValue as never)
-  }
+  const selectMode = useClinicalModeSwitch({ control, setValue, mode, ageValue, ageUnit, ageYears, pediatricEnabled: pediatricCapability.enabled, existingPediatricRecord })
 
   function updatePediatricAge(value: number | null | undefined, unit = ageUnit) {
     setValue("ageValue", value ?? null, { shouldDirty: true })

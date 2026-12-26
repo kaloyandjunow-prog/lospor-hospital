@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl"
 import { displayApfelRisk, displayRcriRisk, displayStopBangRisk, type DisplayedRiskBand } from "@lospor/core/risk-band-display"
+import { riskBandReady } from "@lospor/core/risk"
 import { toClinicalLocale } from "@/lib/clinical-display"
 
 /**
@@ -14,9 +15,10 @@ import { toClinicalLocale } from "@/lib/clinical-display"
  * whether every criterion was answered "no" or never asked at all, which is the
  * one thing the card must not leave ambiguous.
  *
- * The score and the band are unchanged. Suppressing them on partial input would
- * trade one misreading for another; a partial score is still the best available
- * estimate as long as it says what it rests on.
+ * Until every criterion is answered the band is not shown (10.18.0): an empty
+ * form read "low risk" beside the small print. The score stays, and so does a
+ * band that is already high, which more answers can only confirm (Core
+ * riskBandReady).
  *
  * Only criteria that can be "not asked" are counted. highRiskSurgery and
  * emergencySurgery are binary by design -- not emergent means elective -- and
@@ -29,6 +31,7 @@ type Card = {
   max: number
   label: string
   tone: string
+  severity: DisplayedRiskBand["severity"]
   answered: number
   criteria: number
   unavailable: boolean
@@ -43,7 +46,7 @@ const TONE: Record<DisplayedRiskBand["severity"], string> = {
   high: "text-red-500",
 }
 
-const shown = (band: DisplayedRiskBand) => ({ label: band.label, tone: TONE[band.severity] })
+const shown = (band: DisplayedRiskBand) => ({ label: band.label, tone: TONE[band.severity], severity: band.severity })
 
 export function RiskScoreCards({
   rcriScore, apfelScore, stopBangScore,
@@ -105,7 +108,7 @@ export function RiskScoreCards({
               {card.score}
               <span className="text-base font-normal text-slate-400">/{card.max}</span>
             </p>
-            <p className={`text-xs font-semibold mt-1.5 ${card.tone}`}>{card.label}</p>
+            {riskBandReady(card, card.answered, card.criteria) && <p className={`text-xs font-semibold mt-1.5 ${card.tone}`}>{card.label}</p>}
             </>)}
             {!card.unavailable && card.answered < card.criteria && (
               <p className="text-xs text-amber-600 dark:text-amber-400 mt-1" role="note">

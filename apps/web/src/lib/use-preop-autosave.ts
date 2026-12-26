@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef } from "react"
+import { useLatestRef } from "@/hooks/useLatestRef"
 
 /**
  * Fields whose change is a single deliberate act rather than a keystroke.
@@ -75,14 +76,27 @@ export function usePreopAutosave({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inFlightRef = useRef<Promise<void> | null>(null)
 
+  // The page passes a new arrow on every render. As a dependency it restarted the effect below, whose cleanup dropped
+  // the save still waiting: a note typed as "Saved" faded was not sent until the next change (10.18.0).
+  const onAutoSaveRef = useLatestRef(onAutoSave)
+  const enabled = Boolean(onAutoSave) && !disabled
   const save = useCallback(() => {
-    const promise = Promise.resolve(onAutoSave?.(getValues()) ?? undefined)
+    const promise = Promise.resolve(onAutoSaveRef.current?.(getValues()) ?? undefined)
     inFlightRef.current = promise.finally(() => { inFlightRef.current = null }) as Promise<void>
     return inFlightRef.current
-  }, [getValues, onAutoSave])
+  }, [getValues, onAutoSaveRef])
+  const saveRef = useLatestRef(save)
+
+  // Leaving the page sends what is still waiting. Before the effect below: its cleanup cancels the timer.
+  useEffect(() => () => {
+    if (!timerRef.current) return
+    clearTimeout(timerRef.current)
+    timerRef.current = null
+    void saveRef.current()
+  }, [saveRef])
 
   useEffect(() => {
-    if (!onAutoSave || disabled) return
+    if (!enabled) return
     const subscription = watch((values, { name }) => {
       if (!worthAutosaving(values as Parameters<typeof worthAutosaving>[0])) return
       if (timerRef.current) clearTimeout(timerRef.current)
@@ -95,8 +109,9 @@ export function usePreopAutosave({
     return () => {
       subscription.unsubscribe()
       if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = null
     }
-  }, [disabled, onAutoSave, save, watch])
+  }, [enabled, save, watch])
 
   const flush = useCallback((): Promise<void> => {
     if (disabled) return Promise.resolve()

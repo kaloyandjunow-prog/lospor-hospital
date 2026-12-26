@@ -1,5 +1,6 @@
 "use client"
 
+import { catalogueNameMatches } from "@lospor/core/bulgarian-search"
 import { AnchoredPopover } from "./AnchoredPopover"
 import type { AnchorRect } from "./anchored-position"
 import { useIntraopUiCopy } from "./ui-copy"
@@ -57,7 +58,7 @@ export function FluidPickerPopover({
       .map(category => ({
         ...category,
         fluids: category.fluids.filter(fluid =>
-          `${fluid.name} ${fluid.displayName}`.toLowerCase().includes(query)),
+          catalogueNameMatches(query, fluid.name, [fluid.displayName])),
       }))
       .filter(category => category.fluids.length > 0)
     : categories

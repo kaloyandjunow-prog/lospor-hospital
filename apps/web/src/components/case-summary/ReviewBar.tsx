@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
-import type { CaseStatus } from "@lospor/core/case-status"
+import type { DerivedCaseStage } from "@lospor/core/case-status"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { FINALIZE_UNDO_WINDOW_MS } from "@/lib/constants"
 import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
@@ -43,7 +43,8 @@ export function ReviewBar({
   onUnfinalized,
 }: {
   caseId: string
-  status: CaseStatus | undefined
+  /** The stage as every list shows it: after the end of the case, "awaiting postop" and not "in theatre" (10.18.0). */
+  status: DerivedCaseStage | undefined
   canWrite: boolean
   /** 10.8.0: an anaesthesia nurse edits intraop and postop only, and never closes the case. */
   isNurse?: boolean
@@ -99,13 +100,16 @@ export function ReviewBar({
   const withinUndoWindow = finalizedAtMs != null && now - finalizedAtMs < FINALIZE_UNDO_WINDOW_MS
 
   // Labels come from @lospor/core/case-status (shared canonical text with
-  // lospor-mobile); only the Tailwind styling and which 4 of the 7 statuses
-  // this badge shows stay local to this component.
-  const statusLabel = (key: CaseStatus) => displayClinicalCode("caseStatus", key, locale)
+  // lospor-mobile); only the Tailwind styling
+  // stays local to this component.
+  const statusLabel = (key: DerivedCaseStage) => displayClinicalCode("caseStatus", key, locale)
   const statusConfig: Record<string, { label: string; cls: string }> = {
     COMPLETE:        { label: statusLabel("COMPLETE"),        cls: "bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700 text-green-700 dark:text-green-400" },
     AWAITING_REVIEW: { label: statusLabel("AWAITING_REVIEW"), cls: "bg-amber-50 dark:bg-amber-900/20 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400" },
     IN_PROGRESS:     { label: statusLabel("IN_PROGRESS"),     cls: "bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-400" },
+    AWAITING_POSTOP: { label: statusLabel("AWAITING_POSTOP"), cls: "bg-amber-50 dark:bg-amber-900/20 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400" },
+    AWAITING_ALLOCATION: { label: statusLabel("AWAITING_ALLOCATION"), cls: "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400" },
+    IN_CONSULTATION: { label: statusLabel("IN_CONSULTATION"), cls: "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400" },
     DRAFT:           { label: statusLabel("DRAFT"),           cls: "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400" },
     CANCELLED:       { label: statusLabel("CANCELLED"),       cls: "bg-orange-50 dark:bg-orange-900/20 border-orange-300 dark:border-orange-800 text-orange-800 dark:text-orange-300" },
   }

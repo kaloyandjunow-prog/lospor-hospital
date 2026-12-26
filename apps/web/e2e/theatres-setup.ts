@@ -83,3 +83,17 @@ export async function widenResearchGrants(email: string): Promise<() => Promise<
     await db.end()
   }
 }
+
+/** The preop summary page, switched on for a while (Status, off by default); returns how to put the switch back. */
+export async function withPreopSummary(): Promise<() => Promise<void>> {
+  const db = client()
+  await db.connect()
+  const before = (await db.query(`SELECT "summaryEnabled" FROM "PreopDocumentPolicy" WHERE id = 'local'`)).rows[0]
+  await db.query(`INSERT INTO "PreopDocumentPolicy" (id, "summaryEnabled", "updatedAt") VALUES ('local', true, now())
+    ON CONFLICT (id) DO UPDATE SET "summaryEnabled" = true, "updatedAt" = now()`)
+  return async () => {
+    if (before) await db.query(`UPDATE "PreopDocumentPolicy" SET "summaryEnabled" = $1, "updatedAt" = now() WHERE id = 'local'`, [before.summaryEnabled])
+    else await db.query(`DELETE FROM "PreopDocumentPolicy" WHERE id = 'local'`)
+    await db.end()
+  }
+}

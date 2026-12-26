@@ -255,25 +255,40 @@ export function onConflictDetected(listener: (info: ConflictInfo) => void): () =
 }
 
 /**
- * Send a clinician's resolved merge for a conflicted section, bypassing the
+ * Send what the clinician keeps of a conflicted edit, bypassing the
  * normal stale-write guard: the resolution modal already showed both sides
  * and the clinician chose, field by field, so the server's own
  * overrideConflict escape hatch (already there for exactly this) is correct
  * here, not a second silent overwrite. On success the outbox's now-obsolete
  * queued patch is cleared and the tracked revision moves to what the server
  * echoes back, so a later same-page save does not immediately re-conflict.
+ *
+ * Only the fields changed here are sent (10.18.0), less those where the other
+ * version was chosen (`theirs`): the section used to go back whole, in the
+ * shape the server reads out rather than the one it takes in. An open form is
+ * told of the values chosen from the other side, or it would save its own again.
  */
 export async function resolveConflict(
-  caseId: string,
-  section: CaseSection,
-  merged: Record<string, unknown>,
+  { caseId, section, localPayload, serverRevision }: Pick<ConflictInfo, "caseId" | "section" | "localPayload" | "serverRevision">,
+  theirs: Record<string, unknown>,
 ): Promise<void> {
+  const mine = Object.fromEntries(Object.entries(localPayload).filter(([key]) => !Object.hasOwn(theirs, key)))
+  const settle = (revision: ReturnType<typeof responseRevision>) => {
+    autosaveManager.setRevision(caseId, section, revision)
+    autosaveManager.confirmFields(caseId, section, { ...mine, ...theirs })
+    if (Object.keys(theirs).length > 0) sectionValuesFromServer({ caseId, section, values: theirs })
+  }
+  if (Object.keys(mine).length === 0) {
+    await autosaveManager.outbox.clearOne(caseId, section)
+    settle(serverRevision)
+    return
+  }
   const response = await observedFetch(`/api/cases/${caseId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      ...(section === "preop" && merged.clinicalMode ? { clinicalMode: merged.clinicalMode } : {}),
-      [section]: merged,
+      ...(section === "preop" && mine.clinicalMode ? { clinicalMode: mine.clinicalMode } : {}),
+      [section]: mine,
       overrideConflict: true,
     }),
   })
@@ -285,7 +300,14 @@ export async function resolveConflict(
     throw new AutosaveHttpError(response.status, undefined, undefined, message)
   }
   await autosaveManager.outbox.clearOne(caseId, section)
-  autosaveManager.setRevision(caseId, section, responseRevision(section, body))
+  settle(responseRevision(section, body))
+}
+
+/** Values taken from the server's copy (chosen in the conflict window, or the case ended on another device), for the form that has the case open. */
+export const SECTION_VALUES_EVENT = "lospor:section-values"
+export type SectionValues = { caseId: string; section: CaseSection; values: Record<string, unknown> }
+export function sectionValuesFromServer(detail: SectionValues): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SECTION_VALUES_EVENT, { detail }))
 }
 
 export function onEventJournalChange(listener: (count: number) => void): () => void {

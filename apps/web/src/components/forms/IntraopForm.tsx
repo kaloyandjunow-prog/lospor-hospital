@@ -1,5 +1,9 @@
 "use client"
 
+import { useWatchedMonitoring } from "@/components/forms/useWatchedMonitoring"
+import { removeAirwayEntryWithUndo } from "@/components/forms/airway-entry-removal"
+import { useSectionValues } from "@/hooks/useSectionValues"
+import { drugContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
 import { useForm, useWatch, type Resolver } from "react-hook-form"
 import { useIntraopEventTimeline } from "@/hooks/useIntraopEventTimeline"
 import { useIntraopEventAutofill } from "@/hooks/useIntraopEventAutofill"
@@ -26,7 +30,7 @@ import { airwayDeviceEntriesOf, type AirwayDeviceEntry, type AirwayExchangeReaso
 import { cardEventOps } from "@lospor/core/intraop-suggestions"
 import type { LogEvent as CoreLogEvent } from "@lospor/core/intraop-types"
 import { serverNow } from "@/lib/intraop-clock"
-import { displayClinicalCode, displayOption } from "@/lib/clinical-display"
+import { displayClinicalCode, displayOption, resolveDisplayOption } from "@/lib/clinical-display"
 import { CaseSaveStateContext } from "@/lib/use-case-save-state"
 import { totalsProvisional } from "@lospor/core/intraop-save-state"
 import type { IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
@@ -44,7 +48,7 @@ import { buildTree as buildTechniqueTree, techniqueIsGeneral, techniqueUsesGas }
 import { type CaseStages } from "@/components/forms/CaseSidebar"
 
 import { IntraopPreopSummary } from "@/components/intraop/IntraopPreopSummary"
-import { useEndCaseCheck } from "@/components/intraop/EndCaseReadiness"
+import { endCaseMissing } from "@/components/intraop/EndCaseMissing"
 import { useAllergyGate } from "@/components/intraop/AllergyGate"
 import { useSuggestionGate } from "@/components/intraop/SuggestionGate"
 import { intraopFocusTab, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
@@ -95,7 +99,7 @@ export type { IntraopFormFields, IntraopData } from "./intraopSchema"
 import type { PreopSummary } from "@/components/forms/preop-summary"
 
 
-export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, onBack, onAutoSave, onSaveNow, onPostopContinued, onDeath, layoutMode = "tabs", caseStarted: caseStartedProp = false, eventLog, onEventOps, readOnly = false, autoEnded: autoEndedProp = false, caseId = null, aiOptIn = false, focus = null, stages }: {
+export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, onBack, onAutoSave, onSaveNow, onPostopContinued, onDeath, layoutMode = "tabs", caseStarted: caseStartedProp = false, eventLog, onEventOps, readOnly = false, autoEnded: autoEndedProp = false, onResumed, caseId = null, aiOptIn = false, focus = null, stages }: {
   /** Where the case is, for the case panel (sidebar layout). */
   stages?: CaseStages
   /**
@@ -126,6 +130,8 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   readOnly?: boolean
   /** Ended automatically after 48 hours; applies while that saved end stands (9.12.1). */
   autoEnded?: boolean
+  /** Resume was pressed: the case is under way again (10.18.0). */
+  onResumed?: () => void
   /** A part of the record to open on arrival, from a readiness "Go to" (1.5.0). */
   focus?: string | null
 }) {
@@ -199,6 +205,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   const calcTbw = preop?.weightKg ?? null
   const { suggestionContext, watchedTechniques: watchedTechniquesForSuggestions } = useIntraopSuggestionContext({ control, preop, readOnly, idealWeightKg: calcIbw, startedAt: chartStartedAt, endedAt: timelineEndedAt, timeZone: timelineZone })
   const endCase = useTimeSectionEndCase(setValue, getValues)
+  useSectionValues("intraop", caseId, (name, value) => setValue(name as keyof IntraopFormFields, value as never))
   const attention = useIntraopAttention({ caseId, log: timelineLog, endedAt: timelineEndedAt, endCaseAt: endCase.request?.at ?? null, timeZone: timelineZone, locale, onEventOps: useApplyEventPatches(setValue, onEventOps), readOnly, vitals: useVitalQuestionContext(preop, readOnly), suggestions: suggestionContext })
 
   // Arithmetic, not interface — see @/lib/intraop-drug-totals.
@@ -289,39 +296,27 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
 
   const watchedStartTime = useWatch({ control, name: "startTime" })
   const watchedEndTime = useWatch({ control, name: "endTime" })
-  const watchedNbpMonitor = useWatch({ control, name: "nbpMonitor" })
-  const watchedInvasiveBP = useWatch({ control, name: "invasiveBP" })
-  const watchedEcg = useWatch({ control, name: "ecg" })
-  const watchedSpO2Monitor = useWatch({ control, name: "spO2Monitor" })
-  const watchedEtco2Monitor = useWatch({ control, name: "etco2Monitor" })
-  const watchedTempMonitor = useWatch({ control, name: "tempMonitor" })
-  const startTime  = watchedStartTime || "08:00"
   const showAirway   = techniqueIsGeneral(techniques)
   const showGases    = techniqueUsesGas(techniques)
 
-  const monitoring = {
-    nbpMonitor:    !!watchedNbpMonitor,
-    invasiveBP:    !!watchedInvasiveBP,
-    ecg:           !!watchedEcg,
-    spO2Monitor:   !!watchedSpO2Monitor,
-    etco2Monitor:  !!watchedEtco2Monitor,
-    tempMonitor:   !!watchedTempMonitor,
-  }
+  const monitoring = useWatchedMonitoring(control)
 
   // A dose that clashes with a recorded allergy is acknowledged before it is added (1.5.0).
   const allergyGate = useAllergyGate({ preop, locale: locale === "bg" ? "bg" : "en", ready: chartStartMs !== null })
   // 10.2.0: the MH-history warning, the local anaesthetic maximum and the latex banner.
   const suggestionGate = useSuggestionGate({ context: suggestionContext, log: timelineLog, locale, now: () => serverNow().toISOString(), ready: chartStartMs !== null })
-  // The phone app's End case check, on web (1.5.0): blockers stop the end.
-  const endCheck = useEndCaseCheck({
+  // What the record lacks when the case is ended, asked in the End case window itself (10.18.0).
+  const missingAtEnd = endCaseMissing({
     record: () => ({ ...getValues(), timetableData: timetable, keyEvents: eventLog ?? [] }) as Record<string, unknown>,
     locale: locale === "bg" ? "bg" : "en",
+    positions: positionOptions.map(option => ({ value: option.value, label: resolveDisplayOption("POSITION", option, locale).label })),
+    setField: (field, value) => setValue(field, value as never, { shouldDirty: true }),
     onGo: area => { setActiveTab(intraopFocusTab(area) ?? "overview"); scrollToReadiness(area) },
   })
 
 
   const { handleContinue, doSubmit, handleManualSave, handleSubmitWithTimetable, manualSaved, timeErrors, setTimeErrors, incompleteItems, setIncompleteItems, canContinueIncomplete } = useIntraopSubmit({
-    getValues, timetable, eventLog, startTime, presentsIntubated, airwayNA, onSubmit, onAutoSave, setActiveTab, timelineSectionRef, t,
+    getValues, timetable, eventLog, presentsIntubated, airwayNA, onSubmit, onAutoSave, setActiveTab, timelineSectionRef, t,
   })
 
   const intraopSidebar = layoutMode === "sidebar" ? (
@@ -395,8 +390,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
     }
   }
   function removeSmartAirwayEntry(entry: AirwayDeviceEntry, next: AirwayDeviceEntry[]) {
-    applyAirwayEntries(next)
-    if (entry.sourceEventId && onEventOps) void onEventOps({ add: [], update: [], remove: [entry.sourceEventId] })
+    removeAirwayEntryWithUndo({ entry, next, before: airwayDeviceEntriesOf(getValues() as Record<string, unknown>), log: onEventOps ? timelineLog : [], name: airwayName(entry.device), t, apply: applyAirwayEntries, removeEvent, addEvents })
   }
   const smartProps = {
     patient: smartPatient, startedAt: chartStartedAt ?? null, endedAt: timelineEndedAt ?? null, now: () => serverNow().toISOString(), timeZone: timelineZone ?? null,
@@ -464,7 +458,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   // ── Smart selection for technique (10.2.0) ──────────────────────────────────
   // Search, the preop plan, the usual ones and the side of a block. The saved data is the list of technique codes with
   // the side beside it; finding and sides are Core's (technique-smart).
-  const { techniqueNode, onTimetableChangeWithTci } = useTechniqueSmart({ control, setValue, timetable, onTimetableChange, techniques, timelineLog, readOnly, techniqueTree, plannedTechniques: preop?.plannedTechniques })
+  const { techniqueNode, techniqueWarnings, onTimetableChangeWithTci } = useTechniqueSmart({ control, setValue, timetable, onTimetableChange, techniques, timelineLog, readOnly, techniqueTree, plannedTechniques: preop?.plannedTechniques, preop })
 
   // ── The event selector (10.2.0) ─────────────────────────────────────────────
   // The new list or the Legacy buttons, and the events likely to come next (only ones not charted yet). What is likely
@@ -520,6 +514,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
 
       {/* Anaesthesia technique */}
       <div data-tour="intraop-technique" data-readiness="technique airway vascular_access">
+      {techniqueWarnings}
       <TechniqueSection t={t} control={control} techniques={techniques} techniqueTree={techniqueTree}
         presentsIntubated={presentsIntubated} setPresentsIntubated={setPresentsIntubated} smart={techniqueNode} />
 
@@ -554,7 +549,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
         const tabChart = (<>
 
       {/* Intraoperative timetable */}
-      <div data-tour="intraop-timetable" data-readiness="vitals medications fluids events" className="scroll-mt-28">{endCheck.panel}{!endCorrectionOpen && <IntraopAttentionPanel entries={attention.entries} onAnswer={attention.canAnswer ? attention.answer : undefined} onOpen={attention.canAnswer ? attention.open : undefined} refused={attention.refused} onDismissRefused={attention.saveState.dismissRefused} collapsible />}{suggestionGate.banner}{allergyGate.modal}{suggestionGate.modal}
+      <div data-tour="intraop-timetable" data-readiness="vitals medications fluids events" className="scroll-mt-28">{!endCorrectionOpen && <IntraopAttentionPanel entries={attention.entries} onAnswer={attention.canAnswer ? attention.answer : undefined} onOpen={attention.canAnswer ? attention.open : undefined} refused={attention.refused} onDismissRefused={attention.saveState.dismissRefused} collapsible />}{suggestionGate.banner}{allergyGate.modal}{suggestionGate.modal}
       <SectionCard title={t("intraop.vitalsSection")}>
         <IntraopLabsDialog
           open={labsDialog.open}
@@ -602,6 +597,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
           />
         )}
         <IntraopTimetable
+          contextWarnings={drug => drugContextWarnings(drug, preop as WarningPatient | null | undefined)}
           focusVitalRequest={vitalFocusRequest}
           techniques={watchedTechniquesForSuggestions as string[] | undefined}
           labResults={(watchedLabResults ?? []) as never}
@@ -627,7 +623,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
           startTime={watchedStartTime || "08:00"}
           startedAt={chartStartedAt ?? undefined}
           endTime={watchedEndTime || undefined}
-          endedAt={timelineEndedAt ?? null} attention={attention} suggestionForm={readOnly ? undefined : suggestionForm} beforeEndCase={endCheck.before}
+          endedAt={timelineEndedAt ?? null} attention={attention} suggestionForm={readOnly ? undefined : suggestionForm} endCaseMissing={missingAtEnd}
           autoEnded={autoEndedProp && !!timelineEndedAt && timelineEndedAt === defaultValues?.endedAt}
           caseStarted={caseStartedProp || !!watchedStartTime}
           monitoring={monitoring}
@@ -638,7 +634,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
           data={timetable}
           onChange={allergyGate.guard(timetable, suggestionGate.guard(timetable, onTimetableChangeWithTci))}
           endCaseRequest={endCase.request} onEndCaseRequestDone={endCase.done} onEndCase={endCase.ended}
-          onResumeCase={() => { setValue("endTime", ""); setValue("endTimeNextDay", false); setValue("endedAt", null) }}
+          onResumeCase={() => { setValue("endTime", ""); setValue("endTimeNextDay", false); setValue("endedAt", null); onResumed?.() }}
           onPostopContinued={items => onPostopContinued?.(items)}
           onDeath={onDeath}
         />

@@ -1,3 +1,4 @@
+import { rcriHistory } from "@lospor/core/risk"
 import { displayResearchScore } from "@lospor/core/research-scores"
 import { calculateMostellerBsa } from "@lospor/core/pediatric-calculators"
 import {
@@ -50,6 +51,13 @@ export function listOfLabels(raw: unknown): Tag[] {
     } catch {}
   }
   return [{ label: trimmed }]
+}
+
+/** The comorbidities, with an illness answered "Yes" only for the RCRI (10.18.0). */
+function withRcriHistory(preop: unknown, locale: string): Tag[] {
+  const p = preop as Record<string, unknown> | null | undefined
+  const recorded = listOfLabels(p?.comorbidities)
+  return [...recorded, ...rcriHistory(p, recorded, locale).map(label => ({ label }))]
 }
 
 const personName = titledName
@@ -178,7 +186,7 @@ export function summaryFacts(data: PreopSummaryData, locale: string, printedAt: 
     diagnosisText: diagnoses.map(tag => [tag.code, tag.label].filter(Boolean).join(" ")).join("; "),
     procedureText: procedures.map(tag => tag.label).join("; "),
     urgencyText: p?.emergencySurgery ? L.emergency : p?.elective ? L.elective : null,
-    comorbidities: listOfLabels(p?.comorbidities),
+    comorbidities: withRcriHistory(p, locale),
     medications: listOfLabels(p?.currentMedications),
     hasAllergy: p?.allergies === true || p?.latexAllergy === true,
     allergyLine: allergyLine(listOfLabels(p?.allergyDetails).map(tag => tag.label), p?.latexAllergy === true, L.latex),

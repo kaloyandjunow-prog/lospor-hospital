@@ -1,3 +1,5 @@
+import { useLocale } from "next-intl"
+import { bodySystemLabel } from "@lospor/core/preop"
 import type { ReactNode } from "react"
 import { X } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,6 +18,7 @@ export function ComorbiditiesBySystem({
   tags: Tag[]
   onRemove: (label: string) => void
 }) {
+  const locale = useLocale()
   if (tags.length === 0) return null
 
   const grouped: Partial<Record<BodySystem, Tag[]>> = {}
@@ -30,7 +33,7 @@ export function ComorbiditiesBySystem({
     <div className="space-y-3 pt-3 border-t border-slate-100">
       {SYSTEM_ORDER.filter(s => grouped[s]).map(system => (
         <div key={system}>
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">{system}</p>
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">{bodySystemLabel(system, locale)}</p>
           <div className="flex flex-wrap gap-1.5">
             {grouped[system]!.map(tag => (
               <span

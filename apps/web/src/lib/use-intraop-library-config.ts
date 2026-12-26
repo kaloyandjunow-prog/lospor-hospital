@@ -1,5 +1,6 @@
 "use client"
 
+import { routeMapForTechniques } from "@lospor/core/technique-routes"
 import { useMemo } from "react"
 import {
   baseProfilesMap,
@@ -11,8 +12,9 @@ import {
   routesMap,
   strictRangeMap,
   weightBasisMap,
+  drugOptionUnit,
 } from "@lospor/core/option-library"
-import { metadataNumber, metadataString } from "@lospor/core/option-contracts"
+import { metadataNumber } from "@lospor/core/option-contracts"
 import {
   isClinicalRuleHidden,
   visibleClinicalOptions,
@@ -37,11 +39,14 @@ export function useIntraopLibraryConfig({
   drugLibOpts,
   fluidLibOpts,
   infusionLibOpts,
+  techniques,
   dark = true,
 }: {
   drugLibOpts: Parameters<typeof doseCalcMap>[0]
   fluidLibOpts: Parameters<typeof quickNumberMap>[0]
   infusionLibOpts: Parameters<typeof routesMap>[0]
+  /** A local anaesthetic opens on the technique's own route (10.18.0). */
+  techniques?: readonly string[]
   /** The theme in use: a hospital's own infusion colour is drawn readable in it. */
   dark?: boolean
 }) {
@@ -56,7 +61,7 @@ export function useIntraopLibraryConfig({
       if (!byGroup.has(cat)) byGroup.set(cat, { cat, color: o.color ?? "", drugs: [] })
       byGroup.get(cat)!.drugs.push({
         name: o.label,
-        unit: metadataString(o.metadata, "unit") ?? "mg",
+        unit: drugOptionUnit(o),
         ...(o.customColor ? { customColor: o.customColor } : {}),
       })
     }
@@ -67,7 +72,7 @@ export function useIntraopLibraryConfig({
       if (!hiddenByGroup.has(cat)) hiddenByGroup.set(cat, { cat, color: o.color ?? "", drugs: [] })
       hiddenByGroup.get(cat)!.drugs.push({
         name: o.label,
-        unit: metadataString(o.metadata, "unit") ?? "mg",
+        unit: drugOptionUnit(o),
         manualEntryOnly: true,
         ...(o.customColor ? { customColor: o.customColor } : {}),
       })
@@ -149,12 +154,15 @@ export function useIntraopLibraryConfig({
     }
   }, [infusionLibOpts, dark])
 
+  const drugRoutes = useMemo(() => routeMapForTechniques(DRUG_ROUTES, techniques), [DRUG_ROUTES, techniques])
+  const infusionRoutes = useMemo(() => routeMapForTechniques(INFUSION_ROUTES, techniques, "infusion"), [INFUSION_ROUTES, techniques])
+
   return {
     QUICK_DRUGS, HIDDEN_DRUGS, BOLUS_DOSES, BOLUS_CONFIGS,
-    LA_CONCENTRATIONS, DRUG_ROUTES, QUICK_DOSES, BOLUS_ROUTE_PROFILES,
+    LA_CONCENTRATIONS, DRUG_ROUTES: drugRoutes, QUICK_DOSES, BOLUS_ROUTE_PROFILES,
     QUICK_FLUIDS, FLUID_QUICK_VOLUMES, FLUID_ROUTES, FLUID_CONCENTRATIONS,
     FLUID_DEFAULT_CONCENTRATIONS, FLUID_CONFIGS,
-    INFUSION_CONFIGS, INFUSION_WEIGHT_BASIS, INFUSION_ROUTES, QUICK_RATES,
+    INFUSION_CONFIGS, INFUSION_WEIGHT_BASIS, INFUSION_ROUTES: infusionRoutes, QUICK_RATES,
     INFUSION_ROUTE_PROFILES,
   }
 }

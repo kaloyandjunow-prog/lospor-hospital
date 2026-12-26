@@ -9,6 +9,9 @@ import { infusionRateView, infusionStrengths, suggestedRateAt, switchInfusionUni
 import { useIntraopUiCopy } from "./ui-copy"
 import { SyringeCustomFields } from "./SyringeCustomFields"
 import { parseSyringe } from "@lospor/core/infusion-volume"
+import { useLocale } from "next-intl"
+import { useDoseBox } from "@/lib/dose-input"
+import { infusionEntryNotice, stepDose } from "@lospor/core/dose-entry"
 import { infusionConfirmProblem } from "@lospor/core/infusion-entry"
 import { Minus, Plus } from "lucide-react"
 import { HoldRepeatButton } from "@/components/HoldRepeatButton"
@@ -62,6 +65,8 @@ export type RateChangeState = {
   customOpen?: boolean
   /** A TCI infusion: the value is its new target (2026-10-18). */
   tci?: boolean
+  /** The range the new rate is compared with, in its own unit; none where none is known for this patient. */
+  noticeRange?: { min: number; max: number; step: number; unit: string }
 }
 
 export type RateChangeDialogProps = {
@@ -107,6 +112,9 @@ export function RateChangeDialog({
   showDoseGuidance = DISPLAY_CLINICAL_DOSE_GUIDANCE,
 }: RateChangeDialogProps) {
   const copy = useIntraopUiCopy()
+  const locale = useLocale()
+  const setValue = (text: string) => onPatch({ rate: parseFloat(text) || 0 })
+  const box = useDoseBox({ value: state.rate, unit: state.unit, onAccept: setValue })
   if (typeof document === "undefined") return null
 
   const editing = state.editFromCol !== undefined
@@ -122,10 +130,13 @@ export function RateChangeDialog({
   const strengths = concentrations?.length || offerSyringes
     ? infusionStrengths({ name: state.name, route: state.route, localAnaesthetic: concentrations, running: state.concentration })
     : { options: [], syringe: false }
-  const setValue = (text: string) => onPatch({ rate: parseFloat(text) || 0 })
   // The same − / + as the start sheet (DoseSelector), held to repeat, kept in range.
-  const stepBy = (delta: number) =>
-    onPatch({ rate: parseFloat(Math.min(view.max, Math.max(view.min, (state.rate || 0) + delta)).toFixed(10)) })
+  const stepBy = (direction: 1 | -1) =>
+    onPatch({ rate: stepDose({ value: state.rate || 0, direction, step: view.step, min: view.min, max: view.max }) })
+  const notice = state.noticeRange && !state.tci
+    ? infusionEntryNotice({ ...state.noticeRange, name: state.name, doseLimit: state.doseLimit, concentration: state.concentration,
+        weightKg: state.weightKg, value: state.rate, entryUnit: state.unit, locale })?.text
+    : undefined
   // Other is open and not yet a usable syringe: the fields say why; the change waits.
   const customInvalid = strengths.syringe && !!state.customOpen && !parseSyringe(state.concentration)
   // An empty box or 0 is not a rate (a stop is its own action): say so, and hold the change.
@@ -200,22 +211,23 @@ export function RateChangeDialog({
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
                 {showDoseGuidance && (
-                  <HoldRepeatButton onStep={() => stepBy(-view.step)} ariaLabel="−" className={stepButtonClass}>
+                  <HoldRepeatButton onStep={() => stepBy(-1)} ariaLabel="−" className={stepButtonClass}>
                     <Minus className="h-3 w-3" />
                   </HoldRepeatButton>
                 )}
                 <input
                   type="number"
+                  onKeyDown={box.onKeyDown}
                   value={state.rate}
                   autoFocus
                   min={showDoseGuidance ? view.min : undefined}
                   max={showDoseGuidance ? view.max : undefined}
                   step={view.step}
-                  onChange={event => setValue(event.target.value)}
+                  onChange={box.onChange}
                   className="flex-1 min-w-0 text-lg font-semibold text-center border border-slate-200 dark:border-[#3a3a3a] rounded-lg px-2 py-1.5 bg-white dark:bg-[#2a2a2a] focus:outline-none focus:ring-1 focus:ring-blue-400 [appearance:textfield]"
                 />
                 {showDoseGuidance && (
-                  <HoldRepeatButton onStep={() => stepBy(view.step)} ariaLabel="+" className={stepButtonClass}>
+                  <HoldRepeatButton onStep={() => stepBy(1)} ariaLabel="+" className={stepButtonClass}>
                     <Plus className="h-3 w-3" />
                   </HoldRepeatButton>
                 )}
@@ -230,6 +242,8 @@ export function RateChangeDialog({
                   {view.units.map(unit => <option key={unit} value={unit}>{unit}</option>)}
                 </select>
               </div>
+              {box.refusal && <p role="alert" data-testid="dose-refused" className="text-xs font-semibold text-amber-600 dark:text-amber-400">{box.refusal}</p>}
+              {notice && <p role="alert" data-testid="dose-range-notice" className="text-xs font-semibold text-amber-600 dark:text-amber-400">{notice}</p>}
               {view.readout && <p className="text-xs text-sky-600 dark:text-sky-400">{view.readout}</p>}
               {showDoseGuidance && view.quickValues && view.quickValues.length > 0 && (
                 <div className="flex flex-wrap gap-1">

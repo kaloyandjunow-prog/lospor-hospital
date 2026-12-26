@@ -47,3 +47,22 @@ describe("the risk factor questions", () => {
     }
   })
 })
+
+describe("a score that is not fully answered (10.18.0)", () => {
+  const cards = (rcri: number, answered: number) => render(
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <RiskScoreCards rcriScore={rcri} apfelScore={0} stopBangScore={0} rcriAnswered={answered} apfelAnswered={0} stopBangAnswered={0} />
+    </NextIntlClientProvider>,
+  )
+
+  it("does not call an empty form low risk", () => {
+    const { container } = cards(0, 0)
+    expect(container.textContent).not.toMatch(/low/i)
+    expect(screen.getAllByRole("note")).toHaveLength(3)
+  })
+
+  it("keeps a band that is already high", () => {
+    const { container } = cards(3, 3)
+    expect(container.querySelector(".text-red-500")).toBeTruthy()
+  })
+})

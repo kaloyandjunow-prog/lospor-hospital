@@ -1,4 +1,5 @@
 "use client"
+import { catalogueNameMatches } from "@lospor/core/bulgarian-search"
 import { useState } from "react"
 import { useIntraopUiCopy } from "./ui-copy"
 
@@ -40,7 +41,7 @@ export function FavouritesEditor({
   }
 
   const filtered = query.trim()
-    ? options.filter(o => `${o} ${displayOption(o)}`.toLowerCase().includes(query.trim().toLowerCase()))
+    ? options.filter(o => catalogueNameMatches(query, o, [displayOption(o)]))
     : options
 
   const dirty = draft.length !== selected.length || draft.some(d => !selected.includes(d))

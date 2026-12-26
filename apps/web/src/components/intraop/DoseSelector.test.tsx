@@ -178,3 +178,45 @@ describe("DoseSelector", () => {
     expect(screen.queryByRole("spinbutton", { name: /Custom concentration/ })).toBeNull()
   })
 })
+
+describe("a drug dose typed by hand (core dose-entry)", () => {
+  const press = (button: HTMLElement) => {
+    fireEvent.pointerDown(button, { button: 0, pointerId: 1 })
+    fireEvent.pointerUp(button, { pointerId: 1 })
+  }
+
+  it("shows the warning and leaves Administer on", () => {
+    const onConfirm = vi.fn()
+    render(<DoseSelector {...baseProps} value="100000" min={1} max={11} step={1} notice="Above the range" confirmLabel="Administer" onConfirm={onConfirm} />)
+    expect(screen.getByTestId("dose-range-notice").textContent).toBe("Above the range")
+    fireEvent.click(screen.getByRole("button", { name: "Administer" }))
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+
+  it("steps from a number above the slider without jumping to its maximum", () => {
+    const onValueChange = vi.fn()
+    const { container } = render(<DoseSelector {...baseProps} value="100000" min={1} max={11} step={1} onValueChange={onValueChange} />)
+    const [minus, plus] = Array.from(container.querySelectorAll<HTMLElement>("button"))
+    press(minus!)
+    expect(onValueChange).toHaveBeenLastCalledWith("99999")
+    press(plus!)
+    expect(onValueChange).toHaveBeenLastCalledWith("100000")
+  })
+
+  it("takes numbers only, up to the most a box holds", () => {
+    const onValueChange = vi.fn()
+    render(<DoseSelector {...baseProps} value="1" min={1} max={11} step={1} unitSuffix="mcg" onValueChange={onValueChange} />)
+    const box = screen.getByRole("spinbutton")
+    for (const key of ["e", "+", "-"]) expect(fireEvent.keyDown(box, { key })).toBe(false)
+    for (const key of ["5", ".", "Backspace", "ArrowUp"]) expect(fireEvent.keyDown(box, { key })).toBe(true)
+    for (const value of ["-5", "100001", "1e9"]) fireEvent.change(box, { target: { value } })
+    expect(onValueChange).not.toHaveBeenCalled()
+    fireEvent.change(box, { target: { value: "100001" } })
+    expect(screen.getByTestId("dose-refused").textContent).toBe("The most that can be entered is 100000 mcg. Check the dose and the unit.")
+    fireEvent.keyDown(box, { key: "-" })
+    expect(screen.getByTestId("dose-refused").textContent).toBe("Numbers only.")
+    fireEvent.change(box, { target: { value: "100000" } })
+    expect(screen.queryByTestId("dose-refused")).toBeNull()
+    expect(onValueChange).toHaveBeenLastCalledWith("100000")
+  })
+})

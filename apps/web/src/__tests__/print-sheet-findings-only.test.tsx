@@ -77,6 +77,19 @@ const sheet = (state: boolean | null) => {
   return text
 }
 
+describe("allergies on the sheet (10.18.0)", () => {
+  const allergiesText = (allergies: boolean | null) => {
+    cleanup()
+    const data = { id: "case-1", caseCode: "2026-0001", status: "FINALIZED", preop: { ...preopWith(null), allergies }, intraop: null, postop: null, institution: { name: "Test Hospital" } }
+    return render(<CaseSummary caseId="case-1" mode="print" initialData={data as never} />).container.textContent ?? ""
+  }
+  it("says there are no known allergies only when somebody answered so", () => {
+    expect(allergiesText(false)).toContain(EN.nkda)
+    expect(allergiesText(null)).not.toContain(EN.nkda)
+    expect(allergiesText(null)).toContain(EN.notAnswered)
+  })
+})
+
 describe("the printed sheet prints findings, not silence", () => {
   it("prints every finding when the answers are yes", () => {
     const text = sheet(true)

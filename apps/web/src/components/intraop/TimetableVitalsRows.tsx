@@ -9,6 +9,7 @@ import { SaveMark } from "./SaveMark"
 import { nextVitalsField } from "./vitals-navigation"
 import type { VITAL_ROW_DEFS } from "./TimetableVitalsChart"
 import type { VitalsEntry } from "@/types/timetable"
+import type { RefusedVital } from "@/hooks/useVitalDraftEntry"
 import {
   evaluateVitalInput,
   evaluateVitalValue,
@@ -43,7 +44,8 @@ function displayVital(
  *
  * Tab walks down a column and then jumps to the top of the next one, because
  * observations are read out as a set for one time rather than as one number
- * across the case. Enter opens the stepper for the cell, pre-filled with the
+ * across the case. A typed number is saved on leaving the cell or on Enter;
+ * with nothing typed, Enter opens the stepper for the cell, pre-filled with the
  * last value recorded for that vital — most entries are a small change from the
  * previous one, not a fresh number.
  *
@@ -98,7 +100,12 @@ export type TimetableVitalsRowsProps = {
   activeCell: string | null
   onFocusCell: (cell: string) => void
   onBlurCell: (cell: string) => void
-  setVital: (col: number, key: VitalRowDef["key"], raw: string) => void
+  /** Typing shows in the cell; it is saved when the cell is left or Enter is pressed. Esc gives it up. */
+  typeVital: (col: number, key: VitalRowDef["key"], raw: string) => void
+  dropVital: (col: number, key: VitalRowDef["key"]) => void
+  commitVital: (col: number, key: VitalRowDef["key"], unreadable?: boolean) => void
+  /** The cell whose last typed number was not taken, with why. */
+  refused?: RefusedVital | null
   /** Last value recorded for this vital before this column, if any. */
   lastVitalBefore: (col: number, key: VitalRowDef["key"]) => number | null | undefined
   onOpenStepper: (request: VitalsPopupRequest) => void
@@ -120,7 +127,10 @@ export function TimetableVitalsRows({
   activeCell,
   onFocusCell,
   onBlurCell,
-  setVital,
+  typeVital,
+  dropVital,
+  commitVital,
+  refused = null,
   lastVitalBefore,
   onOpenStepper,
 }: TimetableVitalsRowsProps) {
@@ -184,7 +194,11 @@ export function TimetableVitalsRows({
               const feedback = draft === undefined
                 ? evaluateVitalValue(key, stored)
                 : evaluateVitalInput(key, draft, row.key === "cvp" && row.unit === "cmH₂O" ? "cmH2O" : "mmHg")
-              const messageKey = activeCell === cellKey ? vitalFeedbackMessageKey(key, feedback) : null
+              const wasRefused = refused?.cell === cellKey && draft === undefined
+              const messageKey = wasRefused ? vitalFeedbackMessageKey(key, refused.feedback)
+                : activeCell === cellKey ? vitalFeedbackMessageKey(key, feedback) : null
+              // Copied from the reading before, not measured: italic and faded, and said on hover (10.18.0).
+              const copied = stored != null && draft === undefined && !!vitals[ci]?.autoFilled
               const feedbackId = messageKey ? `vital-feedback-${ci}-${row.key}` : undefined
               return (
               <div
@@ -205,11 +219,13 @@ export function TimetableVitalsRows({
                   // claims to be cannot drift apart. Every other vital is
                   // stored in the unit it is shown in.
                   value={draft ?? displayVital(row, stored)}
-                  onChange={e => setVital(ci, row.key, e.target.value)}
+                  onChange={e => typeVital(ci, row.key, e.target.value)}
                   onFocus={() => onFocusCell(cellKey)}
-                  onBlur={() => onBlurCell(cellKey)}
+                  onBlur={e => { commitVital(ci, row.key, !!e.currentTarget.validity?.badInput); onBlurCell(cellKey) }}
                   aria-invalid={feedback.error ? true : undefined}
                   aria-describedby={feedbackId}
+                  title={copied ? t("vitalCopied") : undefined}
+                  data-copied={copied || undefined}
                   ref={el => {
                     const k = `${ci}-${row.key}`
                     if (el) inputRefs.current.set(k, el)
@@ -228,9 +244,12 @@ export function TimetableVitalsRows({
                   onKeyDown={e => {
                     if (e.key === "Enter") {
                       e.preventDefault()
+                      // Something typed: Enter saves it. Otherwise it opens the stepper.
+                      if (draft !== undefined) { commitVital(ci, row.key, !!e.currentTarget.validity?.badInput); return }
                       onOpenStepper(stepperFor(ci, e.currentTarget.getBoundingClientRect()))
                       return
                     }
+                    if (e.key === "Escape" && draft !== undefined) { e.stopPropagation(); dropVital(ci, row.key); return }
                     if (e.key !== "Tab") return
                     e.preventDefault()
                     const next = nextVitalsField({
@@ -241,12 +260,12 @@ export function TimetableVitalsRows({
                     })
                     if (next) inputRefs.current.get(`${next.col}-${next.key}`)?.focus()
                   }}
-                  className={`${cellClass} ${feedback.error ? "ring-1 ring-red-500" : feedback.warning ? "ring-1 ring-amber-400" : ""}`}
+                  className={`${cellClass} ${copied ? "italic opacity-50" : ""} ${feedback.error ? "ring-1 ring-red-500" : feedback.warning ? "ring-1 ring-amber-400" : ""}`}
                 />
                 {messageKey ? (
-                  <p id={feedbackId} role={feedback.error ? "alert" : undefined}
-                    className={`mt-1 text-xs leading-tight ${feedback.error ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"}`}>
-                    {t(messageKey)}
+                  <p id={feedbackId} role={feedback.error || wasRefused ? "alert" : undefined}
+                    className={`mt-1 text-xs leading-tight ${feedback.error || wasRefused ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"}`}>
+                    {t(messageKey)}{wasRefused ? ` ${t("vitalNotSaved")}` : ""}
                   </p>
                 ) : null}
               </div>

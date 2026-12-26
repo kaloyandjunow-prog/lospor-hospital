@@ -1,5 +1,7 @@
 "use client"
 
+import { useLocale } from "next-intl"
+import { amountWithStrength, mixtureParts } from "@lospor/core/entry-detail"
 import { useRef } from "react"
 import { Plus } from "lucide-react"
 import { useTimetableMenu } from "./TimetableMenuHost"
@@ -161,6 +163,12 @@ export function DrugLane({
   // Whether the last press on a drug was a finger (its tap then opens the dose).
   const lastPointer = useRef("mouse")
   const menu = useTimetableMenu()
+  const locale = useLocale()
+  // The strength, the baricity and the route, where the number alone does not say them.
+  const detailOf = (drug: DrugLaneProps["drugs"][number]) => {
+    const parts = mixtureParts(drug, locale)
+    return parts.length ? ` (${parts.join(", ")})` : ""
+  }
   return (
     <div {...ttLane("drugs")} className="flex min-h-[64px] border-t border-slate-100 dark:border-[#2a2a2a]">
       <div data-tt-label style={{ width: labelWidth, minWidth: labelWidth }} className={rowLabelClass + " py-3 flex items-start justify-end"}>
@@ -192,7 +200,7 @@ export function DrugLane({
                   key={gi}
                   {...ttPoint(drug.eventId)}
                   draggable
-                  title={`${displayDrugName(drug.name)}${drug.dose ? " — " + drug.dose + " " + drug.unit : ""}`}
+                  title={`${displayDrugName(drug.name)}${drug.dose ? " — " + drug.dose + " " + drug.unit : ""}${detailOf(drug)}`}
                   onDragStart={e => {
                     e.stopPropagation()
                     e.dataTransfer.setData("item-type", "move-drug")
@@ -204,7 +212,7 @@ export function DrugLane({
                     e.stopPropagation()
                     const rect = e.currentTarget.getBoundingClientRect()
                     // 10.8.0: Repeat dose / Edit / Move / Delete. Another drug is added from the cell's "+".
-                    if (drug.eventId && menu?.openPoint({ eventId: drug.eventId, rect, title: `${displayDrugName(drug.name)}${drug.dose ? ` ${drug.dose} ${drug.unit}` : ""}` })) return
+                    if (drug.eventId && menu?.openPoint({ eventId: drug.eventId, rect, title: `${displayDrugName(drug.name)}${drug.dose ? ` ${drug.dose} ${drug.unit}` : ""}${detailOf(drug)}` })) return
                     if (lastPointer.current === "touch" || lastPointer.current === "pen") onEditDose(gi, drug.dose, drug.unit, rect)
                     else onOpenPicker(ci, rect)
                   }}
@@ -215,7 +223,7 @@ export function DrugLane({
                   <span className={`text-xs font-semibold leading-tight min-w-0 flex-1 ${chip ? "" : "text-violet-800 dark:text-violet-300"}`}>
                     {/* The name gives way (ellipsis); the dose is what is read at a glance and is never cut. */}
                     <span className="block truncate">{displayDrugName(drug.name)}</span>
-                    {drug.dose && <span className="block whitespace-nowrap font-normal font-mono text-xs tracking-tighter opacity-90">{drug.dose} {drug.unit}</span>}
+                    {drug.dose && <span className="block whitespace-nowrap font-normal font-mono text-xs tracking-tighter opacity-90">{amountWithStrength(`${drug.dose} ${drug.unit}`, drug.unit, drug.concentration)}</span>}
                   </span>
                 </div>
               )

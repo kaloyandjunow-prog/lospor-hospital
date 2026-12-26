@@ -2,6 +2,8 @@
 
 import { useLocale, useTranslations } from "next-intl"
 import { normalizePlannedAnaesthesia, type PlannedAnaesthesia } from "@lospor/core/preop-plan"
+import { techniqueContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
+import { ContextWarnings } from "@/components/intraop/ContextWarnings"
 import { TechniqueTree } from "@/components/TechniqueTree"
 import { VascularAccessTree, type VascularAccess } from "@/components/VascularAccessTree"
 import { useOptionLibrary, type LibraryOption } from "@/hooks/useOptionLibrary"
@@ -37,9 +39,11 @@ function Chips({ options, chosen, onChange, testId }: {
  * ventilation after the operation. The summary prints it; layout C of the
  * consent starts with the sections it needs ticked.
  */
-export function PlannedAnaesthesiaField({ value, onChange, bare = false }: {
+export function PlannedAnaesthesiaField({ value, onChange, medications, bare = false }: {
   value: unknown
   onChange: (next: PlannedAnaesthesia) => void
+  /** What the patient takes: an anticoagulant is said beside a planned spinal or epidural, while it can still be stopped (10.18.0). */
+  medications: WarningPatient["currentMedications"]
   /** Inside a card that already carries the title: no frame and no heading of its own. */
   bare?: boolean
 }) {
@@ -59,6 +63,7 @@ export function PlannedAnaesthesiaField({ value, onChange, bare = false }: {
       <div className="space-y-1.5">
         <div className={heading}>{t("intraop.techniqueSection")}</div>
         <TechniqueTree value={plan.techniques} onChange={techniques => set({ techniques })} />
+        <ContextWarnings warnings={techniqueContextWarnings(plan.techniques, { currentMedications: medications })} isBg={locale.startsWith("bg")} />
       </div>
       <div className="space-y-1.5">
         <div className={heading}>{t("intraop.airway.sectionTitle")}</div>

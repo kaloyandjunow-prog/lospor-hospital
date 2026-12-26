@@ -12,9 +12,11 @@ import { OnboardingGate } from "@/components/OnboardingGate"
 import { OfflineLibraryBanner } from "@/components/OfflineLibraryBanner"
 import { OutboxBadge } from "@/components/OutboxBadge"
 import { AccountLocaleSync } from "@/components/AccountLocaleSync"
+import { ServerUnreachable } from "@/components/ServerUnreachable"
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const sessionResult = await getLiveSessionResult()
+  if (sessionResult.unavailable) return <ServerUnreachable />
   const session = sessionResult.session
   if (!session?.user?.id) {
     const params = sessionResult.errorCode === "CLINICAL_APP_FORBIDDEN"

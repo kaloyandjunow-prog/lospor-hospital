@@ -1,5 +1,47 @@
 # Changelog - LOSPOR Web App
 
+## [10.18.0] - 2026-12-26
+
+Released with Core 10.18.0, API 10.18.0 and PWA 10.18.0.
+
+### Added
+
+- **A dose typed by hand is kept exactly as typed**, with a warning when it is outside the range. Only numbers are taken,
+  a refused entry says why, and a missing unit is asked for instead of assumed to be mg.
+- **A drug and its dose can be typed in one line** in the drug picker.
+- **Fentanyl for infants** (paediatric rules, edition 6): 1 mcg/kg from birth, up to 3 mcg/kg on the slider.
+- **Allergens that are not medicines are suggested**, and what was typed is offered as an entry.
+- **Tube depth on a wheel**, filled in with the suggested depth, and the suggested tube size with one tap.
+- **Warnings that read the patient**: a spinal or epidural with an anticoagulant, methylergometrine with hypertension,
+  the patient's own medicines in the planned anaesthesia, and a score that is not complete.
+- **Copied vital signs are marked**, on the chart and in print, and removing an airway device can be undone.
+
+### Changed
+
+- **The app waits for the server instead of asking for a sign-in.** When the server does not answer, a waiting screen
+  tries again every few seconds and goes on by itself. A session that is over still leads to the login screen.
+- **One end-case window** shows what still runs and what is missing. A case with something running cannot be ended.
+  Fluids are no longer asked about.
+- **An out-of-range vital sign stays visible with a warning and is not recorded.**
+- **The case sheets are dark on a dark screen** and stay light in print.
+- The pressed section is centred in the strip, and its heading is in view.
+- A child's fluid starts at a volume for the weight. A local anaesthetic opens on the route of the chosen technique.
+
+### Fixed
+
+- **A preoperative change waiting to be saved is no longer dropped** by a page refresh or by leaving the page. A box left
+  empty here does not overwrite what a colleague wrote in it.
+- **A typed vital sign is saved on leaving the cell or on Enter.** A refused number brings the old value back and says
+  why.
+- **The conflict window asks only about the fields changed on both sides**, by name.
+- **Resume clears the review countdown**, so it cannot close a running case.
+- **The case panel no longer breaks on allergies stored as text.**
+- **In a hospital, the case header no longer says that the record number and national ID are never stored there.** They
+  are kept encrypted.
+- End case, Resume and entries made on another device appear here.
+- The operation picker shows the Bulgarian name of older cases. Stages, end-case items and PONV are in Bulgarian.
+- The save button beside the postoperative form shows its whole Bulgarian label.
+
 ## [10.17.2] - 2026-12-24
 
 Released with Core 10.17.2, API 10.17.2 and PWA 10.17.2.

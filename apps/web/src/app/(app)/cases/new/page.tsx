@@ -721,13 +721,13 @@ export default function NewCasePage() {
             onBack={() => setStep(0)}
             onAutoSave={onIntraopAutoSave}
             onPostopContinued={items => setContinuedPostopItems(items)}
+            onResumed={() => setAwaitingReviewAt(null)} // the old review countdown would close the case during surgery (10.18.0)
             onDeath={() => {
               const next = { ...(postopData ?? {}), disposition: "DECEASED" } as PostopData
               setPostopData(next)
               void saveSection("postop", next, {})
             }}
-            layoutMode={intraopLayout}
-            stages={caseStages}
+            layoutMode={intraopLayout} stages={caseStages}
             eventLog={eventLog}
             onEventOps={applyEventOps}
             readOnly={isWatching} autoEnded={autoEnded} caseId={caseId} aiOptIn={!!preopData?.aiOptIn} onSaveNow={data => saveSection("intraop", intraopAutosaveValues(data) as IntraopData)}

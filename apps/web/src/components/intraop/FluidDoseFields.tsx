@@ -86,6 +86,7 @@ export function FluidDoseFields({
             return { ...current, concentration, customConc: "" }
           }
           const clinicalProfile = doseSurfaces.clinicalFluidProfileFor(current.name)
+          const startVolume = (strength?: string) => String(doseSurfaces.fluidDoseSurface(current.name, current.route, strength).surface.suggestedVolume ?? "")
           const defaults = resolveFluidSelectorDefaults({
             clinicalMode,
             name: current.name,
@@ -100,6 +101,8 @@ export function FluidDoseFields({
             ...current,
             concentration,
             customConc: "",
+            // Strong saline is not given at the volume of 0.9%: a volume nobody has changed follows the strength.
+            dose: current.dose === startVolume(current.concentration) ? startVolume(concentration) : current.dose,
             fluidRate: defaults.rate,
             fluidRateHint: defaults.rateHint,
             fluidEntryModes: defaults.availableModes,
@@ -161,7 +164,7 @@ export function FluidDoseFields({
             ...current,
             unit: next.surface.unit,
             route: next.surface.route,
-            dose: String(next.surface.suggestedVolume),
+            dose: next.surface.suggestedVolume == null ? "" : String(next.surface.suggestedVolume),
             quickDoses: next.surface.quickValues,
             concentration,
             customConc: "",

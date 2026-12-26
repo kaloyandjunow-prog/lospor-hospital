@@ -1,5 +1,6 @@
 "use client"
 
+import { withFollowingCopies } from "@lospor/core/intraop-timetable-edit"
 import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -114,12 +115,14 @@ export function useIntraopEventTimeline({ eventLog, startedAt, startTime, timezo
   }, [log, timetable])
 
   /** Validates operations against the Core timeline rules, then writes them. */
-  const commit = useCallback((ops: IntraopEventOps): boolean => {
-    if (isEmptyIntraopEventOps(ops)) return true
+  const commit = useCallback((asked: IntraopEventOps): boolean => {
+    if (isEmptyIntraopEventOps(asked)) return true
     if (readOnly) {
       toast.error(t("watching"))
       return false
     }
+    // Readings copied from one that is removed or corrected follow it (10.18.0).
+    const ops = withFollowingCopies(logRef.current, asked)
     const next = applyIntraopEventOps(logRef.current, ops)
     const [issue] = newIntraopTimelineIssues(logRef.current, next, { now: serverNow() })
     if (issue) {
@@ -145,10 +148,11 @@ export function useIntraopEventTimeline({ eventLog, startedAt, startTime, timezo
       after: after as Parameters<typeof timetableEditToEventOps>[0]["after"],
       chartStart: chartStartMs,
       now: serverNow(),
+      startedAt: effectiveStartedAt,
       newId: randomId,
       retired: retiredRef.current,
     }))
-  }, [chartStartMs, commit, t])
+  }, [chartStartMs, commit, effectiveStartedAt, t])
 
   /** Deleting a start deletes its changes and its stop. */
   const removeEvent = useCallback((eventId: string) => {

@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { createPortal } from "react-dom"
 import { useTranslations } from "next-intl"
 import { currentFluidRate } from "@/lib/fluid-entry-ui"
@@ -27,6 +28,8 @@ export function FluidStopDialog({ fluid, name, state, onChange, onCancel, onConf
   const isRate = fluid.fluidEntryMode === "RATE"
   const bagVol = Number(fluid.bagVolumeMl ?? fluid.volume) || 500
   const curAmt = Number(state.volInput) || 0
+  // An amount outside the range is on screen and not in volInput: Confirm waits, or it would record another one.
+  const [invalid, setInvalid] = useState(false)
   const rect = state.rect
   return createPortal(
     <div className="fixed z-50 bg-white dark:bg-[#1e1e1e] border border-slate-200 dark:border-[#3a3a3a] rounded-xl shadow-xl p-3 space-y-2"
@@ -44,7 +47,7 @@ export function FluidStopDialog({ fluid, name, state, onChange, onCancel, onConf
               </p>
               {/* 10.13.2: +/- in 10 mL, as every other amount; it was a bare typed box. */}
               <NumberStepper ariaLabel={uiCopy.timetable.actualFluidVolumeAria} value={state.volInput === "" ? null : Number(state.volInput)}
-                onChange={next => onChange({ volInput: next == null ? "" : String(next) })} min={0} max={5000} stepFn={() => 10} unit="mL" />
+                onChange={next => onChange({ volInput: next == null ? "" : String(next) })} min={0} max={5000} stepFn={() => 10} unit="mL" onInvalid={setInvalid} />
             </div>
           ) : (
             <>
@@ -68,7 +71,7 @@ export function FluidStopDialog({ fluid, name, state, onChange, onCancel, onConf
               <span className="text-xs text-slate-500 dark:text-slate-400">{t("amountLabel")}</span>
               {/* 10.13.2: +/- in 10 mL and the slider, as every other amount; it was a bare typed box. */}
               <NumberStepper ariaLabel={uiCopy.timetable.partialBagVolumeAria} value={curAmt}
-                onChange={next => onChange({ volInput: next == null ? "" : String(next) })} min={0} max={bagVol} stepFn={() => 10} unit="mL" showSlider />
+                onChange={next => onChange({ volInput: next == null ? "" : String(next) })} min={0} max={bagVol} stepFn={() => 10} unit="mL" showSlider onInvalid={setInvalid} />
             </div>
           )}
           <div className="flex gap-1.5 justify-end pt-1">
@@ -77,7 +80,7 @@ export function FluidStopDialog({ fluid, name, state, onChange, onCancel, onConf
               {uiCopy.cancel}
             </button>
             <button type="button"
-              disabled={!isRate && state.fullBag === null}
+              disabled={invalid || (!isRate && state.fullBag === null)}
               onClick={() => onConfirm(curAmt)}
               className="text-xs font-bold bg-red-500 text-white px-2.5 py-1 rounded-lg hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed">
               {uiCopy.timetable.confirmDiscontinue}

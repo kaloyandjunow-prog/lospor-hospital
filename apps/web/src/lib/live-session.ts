@@ -62,11 +62,15 @@ export async function apiServerJson<T>(path: string, init: RequestInit = {}) {
 export type LiveSessionResult = {
   session: ApiSession | null
   errorCode?: string
+  /** The server did not answer (10.18.0): not known whether there is a session, so not a reason for the login screen. */
+  unavailable?: true
 }
 
 export async function getLiveSessionResult(): Promise<LiveSessionResult> {
   const response = await apiServerFetch("/v1/auth/session").catch(() => null)
-  if (!response) return { session: null }
+  if (!response || response.status >= 500 || response.status === 408 || response.status === 429) {
+    return { session: null, unavailable: true }
+  }
   const body: unknown = await response.json().catch(() => ({}))
   if (!response.ok) return { session: null, errorCode: apiErrorCode(body) }
   const session = body as ApiSession
@@ -77,8 +81,4 @@ export async function getLiveSessionResult(): Promise<LiveSessionResult> {
     return { session: null, errorCode: "CLINICAL_APP_FORBIDDEN" }
   }
   return { session }
-}
-
-export async function getLiveSession(): Promise<ApiSession | null> {
-  return (await getLiveSessionResult()).session
 }

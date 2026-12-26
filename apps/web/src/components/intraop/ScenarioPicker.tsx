@@ -1,8 +1,15 @@
 "use client"
+import { catalogueNameMatches } from "@lospor/core/bulgarian-search"
 import { useState } from "react"
 import { ChevronLeft } from "lucide-react"
 import type { ScenarioGroup } from "@lospor/core"
 import { drugChip } from "@/lib/drug-tone"
+import type { ProposalSource } from "@lospor/core/quick-amount"
+import { quickMedicationRows, type QuickMedicationEntry, type QuickMedicationItem, type QuickMedicationRow } from "./quick-medication"
+import { QuickMedicationResults } from "./QuickMedicationResults"
+
+/** What an amount typed after a name needs: the language, and the medicine's units and routes for this patient. */
+export type QuickMedication = { kind: "drug" | "infusion"; locale: "en" | "bg"; sourceOf: (item: QuickMedicationItem) => ProposalSource | null }
 
 export type BrowseCategory = {
   cat: string
@@ -23,7 +30,7 @@ export type BrowseCategory = {
  * The scenario groups themselves live in @lospor/core so neither app can drift.
  */
 export function ScenarioPicker({
-  scenarios, favourites, browse, searchOnly = [], onPick, labels, displayItem = name => name,
+  scenarios, favourites, browse, searchOnly = [], onPick, labels, quick, displayItem = name => name,
   displayCategory = category => category, displayScenario = group => group.label,
 }: {
   scenarios: ScenarioGroup[]
@@ -32,7 +39,9 @@ export function ScenarioPicker({
   /** Items hidden from routine menus but still findable for exact documentation. */
   searchOnly?: BrowseCategory[]
   /** unit is whatever the library knows; the dose panel resolves the rest. */
-  onPick: (name: string, unit?: string, manualEntryOnly?: boolean) => void
+  onPick: (name: string, unit?: string, manualEntryOnly?: boolean, entry?: QuickMedicationEntry) => void
+  /** "propofol 160", Enter: the panel opens with the dose in it. Without it the search finds names only. */
+  quick?: QuickMedication
   displayItem?: (name: string) => string
   displayCategory?: (category: string) => string
   displayScenario?: (group: ScenarioGroup) => string
@@ -92,9 +101,15 @@ export function ScenarioPicker({
         candidate.cat === item.cat && normalizeName(candidate.name) === normalizeName(item.name)
       )) === index
     ))
-  const homeMatches = query.trim()
-    ? allItems.filter(i => `${i.name} ${displayItem(i.name)}`.toLowerCase().includes(query.toLowerCase()))
-    : []
+  const results = query.trim()
+    ? quickMedicationRows({ query, items: allItems, kind: quick?.kind ?? "drug", locale: quick?.locale ?? "en", display: displayItem, sourceOf: item => quick?.sourceOf(item) ?? null })
+    : null
+  const homeMatches = results?.rows.map(row => row.item) ?? []
+  const pickRow = ({ item, proposal, notEntered }: QuickMedicationRow<QuickMedicationItem>) => {
+    const entry = proposal ? { ...proposal, outOfRange: undefined } : notEntered ? { unit: "", notEntered } : null
+    if (entry) onPick(item.name, item.unit, item.manualEntryOnly, entry)
+    else onPick(item.name, item.unit, item.manualEntryOnly)
+  }
 
   if (mode === "home") {
     return (
@@ -104,17 +119,24 @@ export function ScenarioPicker({
             first would be slower, not more consistent. */}
         <input autoFocus type="text" placeholder={labels.search} value={query}
           onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return
+            e.preventDefault()
+            if (results?.enter != null) pickRow(results.rows[results.enter])
+          }}
           className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#3a3a3a] bg-white dark:bg-[#2a2a2a] text-slate-800 dark:text-slate-200 placeholder-slate-300 dark:placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-violet-400"
         />
 
-        {query.trim() ? (
-          homeMatches.length > 0 ? (
+        {results ? (
+          results.numbersOnly || results.rows.some(row => row.proposal || row.refusal) ? (
+            <QuickMedicationResults {...results} locale={quick?.locale ?? "en"} display={displayItem} onPick={pickRow} />
+          ) : homeMatches.length > 0 ? (
             <div className="flex flex-wrap gap-1">
-              {homeMatches.map(i => {
+              {homeMatches.map((i, index) => {
                 const chip = drugChip(i.color, i.customColor)
                 return (
                 <button key={`${i.cat}:${i.name}`} type="button" onClick={() => onPick(i.name, i.unit, i.manualEntryOnly)}
-                  className={`text-xs font-medium px-2 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${chip.className}`} style={chip.style}>
+                  className={`text-xs font-medium px-2 py-1 rounded border cursor-pointer hover:opacity-80 transition-opacity ${chip.className} ${index === results.enter ? "ring-1 ring-violet-400" : ""}`} style={chip.style}>
                   {displayItem(i.name)}
                   {i.manualEntryOnly && (
                     <span className="block text-xs font-normal opacity-75">{labels.manualEntry}</span>
@@ -189,7 +211,7 @@ export function ScenarioPicker({
 
   // browse — the full library, searchable, as it was before
   const filtered = query.trim()
-    ? [...browse, ...searchOnly].map(c => ({ ...c, items: c.items.filter(i => `${i.name} ${displayItem(i.name)}`.toLowerCase().includes(query.toLowerCase())) }))
+    ? [...browse, ...searchOnly].map(c => ({ ...c, items: c.items.filter(i => catalogueNameMatches(query, i.name, [displayItem(i.name)])) }))
         .filter(c => c.items.length > 0)
     : browse
 

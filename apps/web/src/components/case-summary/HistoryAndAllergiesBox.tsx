@@ -50,7 +50,7 @@ export function HistoryAndAllergiesBox({
                 {allergyDetailsText && <p className="text-xs font-bold text-red-700">{allergyDetailsText}</p>}
                 {p?.latexAllergy   && <p className="text-xs text-red-600">{L.latexAllergy}</p>}
               </>
-            ) : <p className="text-xs text-slate-500">{L.nkda}</p>}
+            ) : <p className="text-xs text-slate-500">{p?.allergies === false ? L.nkda : L.notAnswered}</p>}
             {/* Under a heading of its own. These three lines used to trail
               * the allergy list with nothing between them and it, so a bold
               * red "Malignant hyperthermia history" sat directly beneath

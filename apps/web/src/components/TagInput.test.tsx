@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { searchAllergens } from "@lospor/core/allergens"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { isTypedMedication } from "@lospor/core/preop-orders"
@@ -78,6 +79,22 @@ describe("typing a medication that is not in the list", () => {
     expect(screen.queryByTestId("tag-input-typed-row")).toBeNull()
     fireEvent.keyDown(input, { key: "Enter" })
     expect(onChange).not.toHaveBeenCalled()
+  })
+})
+
+describe("suggestions known without the server (10.18.0)", () => {
+  it("are there at once, first, and Enter takes the first of them", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => [] })))
+    const onChange = vi.fn()
+    render(<TagInput<Drug> value={[]} onChange={onChange} searchUrl="/api/search/drugs" renderSuggestion={item => ({ label: item.name })}
+      extraSuggestions={query => searchAllergens(query, "bg").map(name => ({ name }) as Drug)} freeTextRow={freeTextRow} />)
+    const input = screen.getByRole("textbox")
+    fireEvent.change(input, { target: { value: "яйце" } })
+    expect(screen.getByText("Яйца")).toBeTruthy()
+    expect(screen.getByTestId("tag-input-typed-row")).toBeTruthy()
+    fireEvent.keyDown(input, { key: "Enter" })
+    expect(onChange).toHaveBeenCalledWith([{ label: "Яйца" }])
+    vi.unstubAllGlobals()
   })
 })
 
