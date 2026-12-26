@@ -36,6 +36,7 @@ import {
   isCaseFinalizedDatabaseError,
   withLockedCaseTransaction,
 } from "@/lib/clinical-transaction"
+import { plannedProcedureAsChosen } from "@lospor/core/procedure-codes"
 import { preopAgeInYears } from "@lospor/core/preop-documents"
 import { pediatricMutationResponse } from "@/lib/pediatric-http"
 import { decidePediatricWrite } from "@/lib/pediatric-mode"
@@ -206,7 +207,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     patientLink: record.patientLink ? { id: record.patientLink.id, maskedIdentifier: record.patientLink.maskedIdentifier } : null,
     patientDisplay: (await admissionNumberVisible(prisma)) ? patientDisplayOf(record.patientLink) : null,
     patientReference: patientReferenceOf(record.patientLink),
-    ...(preopOrders && normalizedRecord.preop ? { preop: { ...normalizedRecord.preop, wardOrders: undefined, medicationInstructions: undefined, premedicationOrders: undefined, ...preopOrders } } : {}),
+    ...(preopOrders && normalizedRecord.preop ? { preop: { ...normalizedRecord.preop, plannedProcedure: plannedProcedureAsChosen(normalizedRecord.preop), wardOrders: undefined, medicationInstructions: undefined, premedicationOrders: undefined, ...preopOrders } } : {}),
     // The record keeps what was deleted, struck through. Asked for, not sent to every reader of the case (11.0).
     ...(req.nextUrl.searchParams.get("deleted") === "1" ? { deletedEvents: await deletedCaseLog(prisma, id) } : {}),
     // The operating theatre (10.0.0): the name it kept, and whether it can still change.
