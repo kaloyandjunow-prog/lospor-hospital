@@ -1,6 +1,9 @@
 # Changelog - LOSPOR Hospital
 
-## [Unreleased]
+## [1.28.1] - 2026-12-28
+
+Vendors Core, API, Web and PWA 10.19.2; Browser stays 0.11.6. **No migration.** Fixes from cases charted from end to end on a
+running appliance, on the web and the phone at once, and new guidance sets that switch themselves on.
 
 ### Changed
 
@@ -15,7 +18,7 @@
 ### Fixed
 
 - **Paracetamol IV as premedication for a child under 10 kg is 7.5 mg/kg.** The note said so, but the dose offered was worked
-  out at 15 mg/kg: 50 mg for 3.5 kg. The intraoperative rules were right. The table is part of the app: no new guidance set.
+  out at 15 mg/kg: 50 mg for 3.5 kg. The intraoperative rules were right. The premedication table is part of the app: the guidance set stays edition 6.
 - **A decimal comma counts in every number box of the web app**: doses, rates, weight, temperature, labs. In a browser set
   to English the comma was dropped without a word, so that 1,5 mg became 15 mg and 0,05 became 5.
 - **A vital sign typed quickly is saved as typed.** A digit could be refused as "a later change on another screen", with
