@@ -1,16 +1,5 @@
 # Changelog - LOSPOR API
 
-## [Unreleased]
-
-### Added
-
-- `POST /v1/internal/hospital/control-plane/guidance/sets`: Status chooses the appliance's adult and paediatric guidance set.
-
-### Changed
-
-- **Every update switches to the newest guidance set of each age group**, also where a person had gone back to an earlier one or
-  chosen a set of the hospital's own. Going back holds until the next update.
-
 ## [10.19.2] - 2026-12-28
 
 Released with Core 10.19.2, Web 10.19.2 and PWA 10.19.2.
