@@ -22,7 +22,8 @@
 - **Opening the postop form no longer empties PONV and the handover list** entered shortly before on another device.
 - **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
 - **"No airway intervention" keeps the ventilation chosen with it** ("Spontaneous"); it was dropped on saving.
-- **The phone's Monitoring shows the last reading, not the first.**
+- **The phone's Monitoring shows the last reading, not the first**, and on both it is in the units chosen in the settings: a CVP
+  of 10.9 cmH2O stood there as 8.
 - **BIS, TOF and CVP have their rows on the web timeline** when their monitor is ticked.
 - **A narrow window shows the whole hour**: the last columns of each hour were cut off; the chart now scrolls sideways and
   keeps "now" in view.
