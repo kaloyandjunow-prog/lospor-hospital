@@ -9,6 +9,8 @@
   with this update. An administrator can go back in the clinical app, under "Clinical rulesets", and that choice is kept until
   a newer set comes.
 - **A fluid bolus is shown as one on the phone's timeline** ("Bolus 160 mL"), no longer as a fluid that is still running.
+- **"Are you sure?" under a fluid's volume is asked for a bolus only.** The size of a bag is not what is given: 500 mL hung for a
+  6 kg child was asked about each time.
 
 ### Fixed
 
