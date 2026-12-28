@@ -1,5 +1,14 @@
 # Changelog - LOSPOR Core
 
+## [10.19.1] - 2026-12-28
+
+Released with API 10.19.1, Web 10.19.1 and PWA 10.19.1.
+
+### Changed
+
+- **The premedication "Insulin" is "Regular insulin / Actrapid"**, the name the intraoperative list uses, with its ATC code
+  (A10AB01). An entry saved as "Insulin" is read as before, without a code, as it does not say which insulin.
+
 ## [10.19.0] - 2026-12-28
 
 Released with API 10.19.0, Web 10.19.0 and PWA 10.19.0.

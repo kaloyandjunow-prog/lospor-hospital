@@ -17,7 +17,7 @@ export const PREMED_CATS: { cat: string; drugs: string[] }[] = [
   { cat: "Beta-blockers", drugs: ["Atenolol", "Metoprolol", "Bisoprolol", "Carvedilol", "Labetalol"] },
   { cat: "Antihistamines", drugs: ["Hydroxyzine", "Diphenhydramine", "Cetirizine", "Loratadine", "Promethazine"] },
   { cat: "Opioids", drugs: ["Morphine", "Oxycodone", "Tramadol", "Pethidine", "Buprenorphine", "Fentanyl"] },
-  { cat: "Other", drugs: ["Clonidine", "Dexmedetomidine", "Aspirin", "Clopidogrel", "Warfarin", "Ketamine", "Insulin", "Levothyroxine"] },
+  { cat: "Other", drugs: ["Clonidine", "Dexmedetomidine", "Aspirin", "Clopidogrel", "Warfarin", "Ketamine", "Regular insulin / Actrapid", "Levothyroxine"] },
 ]
 
 export const PREMED_DOSE_STEPS = [0.1, 1, 10, 50] as const
@@ -144,7 +144,7 @@ export const PREMED_DOSES: Record<string, PremedDrugConfig> = {
   "Warfarin": premed("mg", "PO", { PO: [null, 0, 10, 0.1] }),
   // Rare as an adult premedication; the dose recorded is the calculated mg.
   "Ketamine": premed("mg", "PO", { PO: [1, 0, 2, 0.1], IV: [0.25, 0, 0.5, 0.1], IM: [1, 0, 2, 0.1] }, { perKg: true }),
-  "Insulin": premed("units", "SC", { SC: [null, 0, 50, 1], IV: [null, 0, 50, 1] }),
+  "Regular insulin / Actrapid": premed("units", "SC", { SC: [null, 0, 50, 1], IV: [null, 0, 50, 1] }),
   "Levothyroxine": premed("mcg", "PO", { PO: [null, 0, 200, 1] }),
 }
 
@@ -154,9 +154,9 @@ export const PREMED_DOSES: Record<string, PremedDrugConfig> = {
  * the ATC code maps to the drug's standard RxNorm ingredient.
  *
  * Gabapentin and pregabalin carry their current codes (N02BF, gabapentinoids);
- * WHO retired N03AX12 and N03AX16. Two are left uncoded on purpose: "Insulin"
- * names no particular insulin, and sodium citrate's only ATC code is an
- * irrigation solution, not the oral antacid given before surgery.
+ * WHO retired N03AX12 and N03AX16. Sodium citrate is left uncoded on purpose:
+ * its only ATC code is an irrigation solution, not the oral antacid given
+ * before surgery.
  */
 export const PREMED_ATC_CODES: Readonly<Record<string, string>> = {
   "Midazolam": "N05CD08", "Diazepam": "N05BA01", "Lorazepam": "N05BA06", "Temazepam": "N05CD07",
@@ -171,5 +171,5 @@ export const PREMED_ATC_CODES: Readonly<Record<string, string>> = {
   "Loratadine": "R06AX13", "Morphine": "N02AA01", "Oxycodone": "N02AA05", "Pethidine": "N02AB02",
   "Buprenorphine": "N02AE01", "Fentanyl": "N02AB03", "Clonidine": "C02AC01", "Dexmedetomidine": "N05CM18",
   "Aspirin": "B01AC06", "Clopidogrel": "B01AC04", "Warfarin": "B01AA03", "Ketamine": "N01AX03",
-  "Levothyroxine": "H03AA01",
+  "Levothyroxine": "H03AA01", "Regular insulin / Actrapid": "A10AB01",
 }
