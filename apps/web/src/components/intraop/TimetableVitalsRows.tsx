@@ -237,6 +237,7 @@ export function TimetableVitalsRows({
                   aria-describedby={feedbackId}
                   title={copied ? t("vitalCopied") : undefined}
                   data-copied={copied || undefined}
+                  data-idle-cell={draft === undefined || undefined}
                   ref={el => {
                     const k = `${ci}-${row.key}`
                     if (el) inputRefs.current.set(k, el)
@@ -261,6 +262,7 @@ export function TimetableVitalsRows({
                       return
                     }
                     if (e.key === "Escape" && draft !== undefined) { e.stopPropagation(); dropVital(ci, row.key); return }
+                    if (e.key === "Escape") { e.currentTarget.blur(); return }
                     if (e.key !== "Tab") return
                     e.preventDefault()
                     const next = nextVitalsField({

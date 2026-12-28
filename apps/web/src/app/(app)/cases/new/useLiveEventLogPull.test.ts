@@ -118,6 +118,17 @@ describe("the web chart taking in a colleague's entries", () => {
     expect(chartLooksBusy(Date.now() + CHART_QUIET_MS + 1)).toBe(false)
   })
 
+  it("is not held back by the cursor resting in a vital-sign cell with nothing typed in it", () => {
+    resetChartActivityForTests()
+    document.body.innerHTML = '<main><div data-intraop-chart-root><input data-idle-cell="true"></div></main>'
+    const cell = document.querySelector("input")!
+    cell.focus()
+    expect(chartLooksBusy()).toBe(false)
+    cell.removeAttribute("data-idle-cell")
+    expect(chartLooksBusy()).toBe(true)
+    document.body.innerHTML = ""
+  })
+
   it("lets the toolbar's undo forget the chart pictures from before", () => {
     const dataRef = { current: { v: 1 } }
     const onChange = vi.fn()

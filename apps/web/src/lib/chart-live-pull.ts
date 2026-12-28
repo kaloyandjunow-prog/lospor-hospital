@@ -63,10 +63,14 @@ export function chartOverlayOpen(host: HTMLElement = portalHost()): boolean {
   return false
 }
 
-/** Typing into the chart (an inline dose, a value) or into a popup. */
+/**
+ * Typing into the chart (an inline dose, a value) or into a popup. A vital-sign cell with nothing typed in it says so
+ * (data-idle-cell): the cursor always rests in one after Tab, and used to hold a colleague's entries back for good.
+ */
 function editingInChart(): boolean {
   const active = document.activeElement
   if (!active || !active.matches("input, textarea, select, [contenteditable=''], [contenteditable='true']")) return false
+  if (active.matches("[data-idle-cell]")) return false
   return !!active.closest("[data-intraop-chart-root]") || active.closest("main") === null
 }
 

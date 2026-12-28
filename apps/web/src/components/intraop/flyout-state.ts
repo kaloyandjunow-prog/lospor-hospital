@@ -386,3 +386,11 @@ export function buildFluidFlyoutState({
     manualEntryOnly: true,
   }
 }
+
+/**
+ * The quick doses of a bolus. A child without an approved profile gets none: the library's are an adult's,
+ * and the dose is typed by hand.
+ */
+export function bolusQuickDoses(input: { isPediatric: boolean; ruleValues?: number[]; libraryValues?: number[] }): number[] | undefined {
+  return input.ruleValues ?? (input.isPediatric ? undefined : input.libraryValues)
+}

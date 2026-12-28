@@ -15,6 +15,7 @@ import type { createDoseSurfaces } from "./dose-surfaces"
 import type { TtFP } from "./timetable-types"
 import type { InfusionRecord } from "@lospor/core/infusion-entry"
 import { bolusOnRoute } from "./flyout-routes"
+import { bolusQuickDoses } from "./flyout-state"
 import { DISPLAY_CLINICAL_DOSE_GUIDANCE } from "@/lib/clinical-guidance-policy"
 import { doseConfirmProblem } from "@lospor/core/infusion-entry"
 import { DOSE_UNITS, doseEntryNotice } from "@lospor/core/dose-entry"
@@ -215,7 +216,7 @@ export function DosingFlyout({
                 formulationMissing: !!bolusSurface?.formulationOptions.length && !fp.formulation })
               const range = fp.searchOnlyManualEntry ? null : doseSurfaces.doseRangeFor(fp.name, fp.route)
               const notice = range && doseEntryNotice({ dose: fp.dose, unit: fp.unit, min: range.min, max: range.max, rangeUnit: range.unit, locale: isBg ? "bg" : "en" })?.text
-              const quick = bolusSurface?.quickValues ?? bsurf?.quickValues ?? fp.quickDoses
+              const quick = bolusQuickDoses({ isPediatric, ruleValues: bolusSurface?.quickValues, libraryValues: bsurf?.quickValues ?? fp.quickDoses })
               return (
                 <>
                   {contextWarnings ? <ContextWarnings warnings={contextWarnings({ name: fp.name, route: fp.route })} isBg={isBg} /> : null}
