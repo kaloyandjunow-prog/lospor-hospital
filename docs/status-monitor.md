@@ -92,7 +92,7 @@ department, and research-only accounts. It cannot create an `ADMIN`, delete an
 account, or demote anyone.
 
 The activation link is shown once and can be copied, printed, or scanned from a
-QR code generated locally on the appliance. It is valid for 72 hours. Active
+QR code generated locally on the appliance. It is valid for 14 days. Active
 accounts can receive an 8-hour local recovery link in the same way. Issuing a
 replacement invalidates earlier unused links; first use is atomic. No mail
 provider is needed, and neither the secret nor its digest enters Status SQLite,

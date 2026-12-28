@@ -16,7 +16,7 @@ import {
   UsernameReservationError,
 } from "@/lib/hospital/username-reservation"
 
-export const HOSPITAL_ACTIVATION_TTL_MS = 72 * 60 * 60 * 1000
+export const HOSPITAL_ACTIVATION_TTL_MS = 14 * 24 * 60 * 60 * 1000
 export const HOSPITAL_RECOVERY_TTL_MS = 8 * 60 * 60 * 1000
 export const STATUS_OPERATOR_AUDIT_ID = HOSPITAL_STATUS_OPERATOR_AUDIT_ID
 

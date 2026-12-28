@@ -46,7 +46,7 @@ describe.skipIf(!runPostgres)("Hospital account provisioning in PostgreSQL", () 
     await prisma.$disconnect()
   })
 
-  it("hashes, invalidates, and atomically consumes a 72-hour activation link", async () => {
+  it("hashes, invalidates, and atomically consumes a 14-day activation link", async () => {
     const firstToken = randomBytes(32).toString("base64url")
     const created = await createHospitalAccount(prisma, {
       username: `Activation.${suffix.replaceAll("-", "").slice(0, 16)}`,
@@ -65,7 +65,7 @@ describe.skipIf(!runPostgres)("Hospital account provisioning in PostgreSQL", () 
     })
     expect(storedFirst.tokenHash).not.toBe(firstToken)
     expect(storedFirst.expiresAt.getTime() - storedFirst.createdAt.getTime())
-      .toBe(72 * 60 * 60 * 1000)
+      .toBe(14 * 24 * 60 * 60 * 1000)
 
     const secondToken = randomBytes(32).toString("base64url")
     const replacement = await reissueHospitalActivation(prisma, created.user.id, {

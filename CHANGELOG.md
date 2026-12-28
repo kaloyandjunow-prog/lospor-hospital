@@ -12,6 +12,8 @@
 
 ### Changed
 
+- **The activation link of a new account is valid for 14 days** instead of 72 hours. Password recovery links stay at 8 hours, and
+  activation of a Status administrator at 72 hours.
 - **Every update switches to the newest guidance set of each age group**, also where a person had gone back to an earlier one or
   chosen a set of the hospital's own. Going back holds until the next update.
 - The handover item for pain names no scale: "Alert if pain score > 4 at rest". A small child is not scored with the NRS.
