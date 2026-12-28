@@ -1,5 +1,13 @@
 # Changelog - LOSPOR Database
 
+## [0.11.6] - 2026-12-28
+
+### Changed
+
+- `@lospor/core` is pinned to v10.19.0 (was v10.11.0), so this browser names what Hospital 1.28 records: a fluid total entered by
+  hand, the absolute neutrophil, lymphocyte, monocyte and eosinophil counts, prothrombin activity (Quick), and "Infusions and
+  other" in the fluid balance.
+
 ## [0.11.5] - 2026-12-24
 
 No code change.
