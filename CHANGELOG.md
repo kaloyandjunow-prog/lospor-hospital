@@ -58,6 +58,7 @@ running appliance, on the web and the phone at once, and new guidance sets that 
 - The preop overview button is in the strip of sections and no longer covers fields; units of laboratory values, names of drug groups,
   diagnoses and the line "tap for the wheel" are no longer cut.
 - Long drug names at the left of the record's chart are no longer cut.
+- The web app's short messages appear at the top in the middle; at the right they covered the menu and the side panel.
 - Status: a long button stays inside its card, the side menu no longer scrolls sideways, and Certificate has its icon.
 
 ## [1.28.0] - 2026-12-28
