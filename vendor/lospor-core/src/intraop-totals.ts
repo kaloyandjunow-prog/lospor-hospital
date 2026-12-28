@@ -7,7 +7,7 @@ import {
 } from "./intraop-fluids"
 import { infusionVolumeMl, type InfusionVolumeLike } from "./infusion-volume"
 import { tciTotal, type TciModel, type TciPatient, type TciSite, type TciTotal } from "./tci"
-import type { PumpTotalUnit } from "./intraop-types"
+import type { LogEvent, PumpTotalUnit, TimetableFluidTotal } from "./intraop-types"
 
 export type TimedFluid = {
   id: string
@@ -30,6 +30,8 @@ export type FluidTotals = {
    * Millilitres given through drug infusions, counted in the fluid balance
    * for every patient (2026-10-18). Only infusions whose pump rate is known
    * for their whole run count; a skipped syringe step adds nothing.
+   * Fluids of no other category count here too (mannitol, lipid emulsion):
+   * they were in no total at all, and so missing from the balance.
    */
   infusions: number
 }
@@ -107,6 +109,11 @@ export function infusionsVolumeMl(
 
 /** The fields a delivered-volume total needs; TimetableFluid satisfies it. */
 export type DeliveredFluidLike = {
+  name?: string
+  color?: string
+  concentration?: string
+  bolus?: boolean
+  fromRunningBag?: boolean
   category?: string
   planned?: boolean
   volume?: string
@@ -140,29 +147,126 @@ export function newChartFluidsWithTimestamps<TData extends TimetableLike>(
     }))
 }
 
+const wholeMl = (value: number) => Number.isFinite(value) && value > 0 ? Math.min(Number.MAX_SAFE_INTEGER, Math.round(value)) : 0
+
+/** What one run of a fluid had given by an instant. */
+function fluidGivenBy(fluid: DeliveredFluidLike, at: Date | string | number): number {
+  if (fluid.planned || fluid.fromRunningBag) return 0
+  const atMs = new Date(at).getTime()
+  if (fluid.startTs && Date.parse(fluid.startTs) > atMs) return 0
+  const ended = !!fluid.endTs && Date.parse(fluid.endTs) <= atMs
+  // The volume entered on the stop is known from the stop on; before it, what had run is calculated.
+  const openRate = fluid.fluidEntryMode === "RATE" && !!fluid.endTs && !ended
+  return wholeMl(calculateFluidVolumeMl({
+    fluidEntryMode: fluid.fluidEntryMode,
+    bagVolumeMl: fluid.bagVolumeMl,
+    administeredVolumeMl: openRate ? undefined : fluid.administeredVolumeMl,
+    legacyVolume: fluid.volume,
+    startTs: fluid.startTs,
+    endTs: ended ? fluid.endTs : at,
+    rate: fluid.rate,
+    rateChanges: fluid.rateChanges?.filter(change => !("planned" in change && change.planned)),
+  }))
+}
+
+/** One fluid in the balance: everything of it that was given, bags, rates and boluses together. */
+export type FluidProductTotal = {
+  key: string
+  name: string
+  category?: string
+  concentration?: string
+  color?: string
+  /** What the chart adds up to. */
+  calculatedMl: number
+  /** What was entered by hand, and from when; null while nothing was. */
+  manualMl: number | null
+  manualTs: string | null
+  /** What the balance counts: the total by hand and whatever was given after it, else what was calculated. */
+  countedMl: number
+}
+
+/** Saline 0.9% and saline 3% are two fluids. An old entry without a name goes by its category. */
+export function fluidProductKey(fluid: { name?: string; category?: string; concentration?: string }): string {
+  return `${(fluid.name?.trim() || fluid.category || "").trim().toLowerCase()}|${(fluid.concentration ?? "").trim().toLowerCase()}`
+}
+
+type CountedFluid = { fluid: DeliveredFluidLike; volumeMl: number }
+
+function productTotals(counted: readonly CountedFluid[], manual: readonly TimetableFluidTotal[] | undefined, asOf: Date | string | number): FluidProductTotal[] {
+  const byKey = new Map<string, { runs: CountedFluid[]; first: DeliveredFluidLike }>()
+  for (const item of counted) {
+    const key = fluidProductKey(item.fluid)
+    const group = byKey.get(key)
+    if (group) group.runs.push(item)
+    else byKey.set(key, { runs: [item], first: item.fluid })
+  }
+  const asOfMs = new Date(asOf).getTime()
+  return [...byKey.entries()].map(([key, { runs, first }]) => {
+    const calculatedMl = Math.min(Number.MAX_SAFE_INTEGER, runs.reduce((sum, run) => sum + run.volumeMl, 0))
+    const total = (manual ?? [])
+      .filter(item => !item.planned && fluidProductKey(item) === key && Date.parse(item.ts) <= asOfMs)
+      .sort((x, y) => Date.parse(x.ts) - Date.parse(y.ts)).pop()
+    // Given after the total was read: each run's own difference, so a bag stopped short later never takes from it.
+    const since = total ? runs.reduce((sum, run) => sum + Math.max(0, run.volumeMl - fluidGivenBy(run.fluid, total.ts)), 0) : 0
+    return {
+      key,
+      name: first.name ?? "",
+      ...(first.category ? { category: first.category } : {}),
+      ...(first.concentration ? { concentration: first.concentration } : {}),
+      ...(first.color ? { color: first.color } : {}),
+      calculatedMl,
+      manualMl: total ? wholeMl(total.volumeMl) : null,
+      manualTs: total?.ts ?? null,
+      countedMl: total ? wholeMl(total.volumeMl) + since : calculatedMl,
+    }
+  })
+}
+
+/** Every fluid given so far with its total, in the order each was first given. */
+export function fluidProductTotals(
+  timetable: { fluids?: readonly DeliveredFluidLike[]; fluidTotals?: readonly TimetableFluidTotal[] },
+  asOf: Date | string | number = new Date(),
+): FluidProductTotal[] {
+  const given = (timetable.fluids ?? []).filter(fluid => !fluid.planned).map(fluid => ({ fluid, volumeMl: fluidGivenBy(fluid, asOf) }))
+  return productTotals(given, timetable.fluidTotals, asOf)
+}
+
+/**
+ * "Total given (by hand): Ringer 650 mL (calculated 500 mL)": what the summary and the printed record say beside the sums
+ * when a total was entered by hand. Empty when none was.
+ */
+export function manualFluidTotalsText(
+  timetable: Parameters<typeof fluidProductTotals>[0],
+  asOf: Date | string | number,
+  locale: string,
+  displayName: (name: string) => string = name => name,
+): string {
+  const bg = locale.startsWith("bg")
+  const rows = fluidProductTotals(timetable, asOf).filter(row => row.manualMl != null)
+  if (rows.length === 0) return ""
+  const parts = rows.map(row => `${[displayName(row.name), row.concentration].filter(Boolean).join(" ")} ${row.countedMl} mL (${bg ? "изчислено" : "calculated"} ${row.calculatedMl} mL)`)
+  return `${bg ? "Общо влято (ръчно)" : "Total given (by hand)"}: ${parts.join("; ")}`
+}
+
+function categoryTotals(products: readonly FluidProductTotal[], infusions: number): FluidTotals {
+  const totals: FluidTotals = { crystalloids: 0, colloids: 0, blood: 0, infusions }
+  for (const product of products) {
+    const field = product.category === "Crystalloids" ? "crystalloids" : product.category === "Colloids" ? "colloids"
+      : product.category === "Blood products" ? "blood" : "infusions"
+    totals[field] = Math.min(Number.MAX_SAFE_INTEGER, totals[field] + product.countedMl)
+  }
+  return totals
+}
+
 export function calculateFluidTotals(
   fluids: TimedFluid[] | undefined,
   infusions?: readonly DeliveredInfusionLike[],
   asOf: Date | string | number = new Date(),
   tciPatient: TciPatient | null = null,
+  manual?: readonly TimetableFluidTotal[],
 ): FluidTotals {
-  const totals: FluidTotals = { crystalloids: 0, colloids: 0, blood: 0, infusions: infusionsVolumeMl(infusions, asOf, tciPatient) }
-  for (const fluid of fluids ?? []) {
-    if (fluid.planned) continue
-    const parsed = Number(fluid.volume)
-    const volume = Number.isFinite(parsed) && parsed > 0
-      ? Math.min(Number.MAX_SAFE_INTEGER, Math.round(parsed))
-      : 0
-    if (!volume) continue
-    if (fluid.category === "Crystalloids") {
-      totals.crystalloids = Math.min(Number.MAX_SAFE_INTEGER, totals.crystalloids + volume)
-    } else if (fluid.category === "Colloids") {
-      totals.colloids = Math.min(Number.MAX_SAFE_INTEGER, totals.colloids + volume)
-    } else if (fluid.category === "Blood products") {
-      totals.blood = Math.min(Number.MAX_SAFE_INTEGER, totals.blood + volume)
-    }
-  }
-  return totals
+  const given = (fluids ?? []).filter(fluid => !fluid.planned).map(fluid => ({ fluid: fluid as DeliveredFluidLike, volumeMl: wholeMl(Number(fluid.volume)) }))
+  return categoryTotals(productTotals(given, manual, asOf), infusionsVolumeMl(infusions, asOf, tciPatient))
 }
 
 /**
@@ -175,38 +279,40 @@ export function calculateFluidTotals(
  * crystalloid a patient is receiving right now. `calculateFluidVolumeMl`
  * integrates rate against the real clock instead, which is what a live view
  * has to show. Pass the same `asOf` to every fluid so one view is internally
- * consistent.
+ * consistent. A total entered by hand replaces what was calculated up to it.
  */
 export function calculateDeliveredFluidTotals(
-  fluids: DeliveredFluidLike[] | undefined,
+  fluids: readonly DeliveredFluidLike[] | undefined,
   asOf: Date | string | number = new Date(),
   infusions?: readonly DeliveredInfusionLike[],
   tciPatient: TciPatient | null = null,
+  manual?: readonly TimetableFluidTotal[],
 ): FluidTotals {
-  const totals: FluidTotals = { crystalloids: 0, colloids: 0, blood: 0, infusions: infusionsVolumeMl(infusions, asOf, tciPatient) }
-  for (const fluid of fluids ?? []) {
-    if (fluid.planned) continue
-    const delivered = calculateFluidVolumeMl({
-      fluidEntryMode: fluid.fluidEntryMode,
-      bagVolumeMl: fluid.bagVolumeMl,
-      administeredVolumeMl: fluid.administeredVolumeMl,
-      legacyVolume: fluid.volume,
-      startTs: fluid.startTs,
-      endTs: fluid.endTs ?? asOf,
-      rate: fluid.rate,
-      rateChanges: fluid.rateChanges?.filter(change => !("planned" in change && change.planned)),
-    })
-    if (!Number.isFinite(delivered) || delivered <= 0) continue
-    const volume = Math.min(Number.MAX_SAFE_INTEGER, Math.round(delivered))
-    if (fluid.category === "Crystalloids") {
-      totals.crystalloids = Math.min(Number.MAX_SAFE_INTEGER, totals.crystalloids + volume)
-    } else if (fluid.category === "Colloids") {
-      totals.colloids = Math.min(Number.MAX_SAFE_INTEGER, totals.colloids + volume)
-    } else if (fluid.category === "Blood products") {
-      totals.blood = Math.min(Number.MAX_SAFE_INTEGER, totals.blood + volume)
-    }
-  }
-  return totals
+  return categoryTotals(fluidProductTotals({ fluids, fluidTotals: manual }, asOf), infusionsVolumeMl(infusions, asOf, tciPatient))
+}
+
+/**
+ * The log with one fluid's total set by hand, or (null) back to what is calculated. A fluid has one such total: a new one
+ * replaces it, and the audit trail keeps the old.
+ */
+export function setFluidTotal(
+  events: LogEvent[],
+  product: Pick<FluidProductTotal, "name" | "category" | "concentration" | "color">,
+  volumeMl: number | null,
+  at: Date | string | number,
+  now: Date | string | number,
+  newId: () => string,
+): LogEvent[] {
+  const key = fluidProductKey(product)
+  const others = events.filter(event => event.type !== "fluid_total" || fluidProductKey(event) !== key)
+  if (volumeMl == null || !Number.isFinite(volumeMl) || volumeMl < 0) return others
+  return [...others, {
+    id: newId(), type: "fluid_total", ts: new Date(at).toISOString(), recordedAt: new Date(now).toISOString(),
+    name: product.name, administeredVolumeMl: Math.round(volumeMl),
+    ...(product.category ? { category: product.category } : {}),
+    ...(product.concentration ? { concentration: product.concentration } : {}),
+    ...(product.color ? { color: product.color } : {}),
+  }]
 }
 
 export function fluidTotalsKey(totals: FluidTotals): string {
@@ -555,4 +661,16 @@ export function withInfusionInstants<T extends InfusionWithEvents>(
         : {}),
     }
   })
+}
+
+/**
+ * When a fluid is charted right after its total was entered by hand, in the same minute, it was given on top of that total.
+ * Entries are stamped to the minute, the total to the moment: this puts the new entry just after it. Any other time is kept.
+ */
+export function fluidStampAfterTotal(events: readonly LogEvent[], product: { name?: string; category?: string; concentration?: string }, ts: string): string {
+  const minute = (value: string) => Math.floor(Date.parse(value) / 60_000)
+  const total = events
+    .filter(event => event.type === "fluid_total" && fluidProductKey(event) === fluidProductKey(product))
+    .find(event => minute(event.ts) === minute(ts) && Date.parse(event.ts) >= Date.parse(ts))
+  return total ? new Date(Date.parse(total.ts) + 1).toISOString() : ts
 }

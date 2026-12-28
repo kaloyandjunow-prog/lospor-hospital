@@ -142,6 +142,8 @@ export function intraopPointMenu(event: LogEvent, context: Pick<IntraopMenuConte
   if (event.type === "vital") return ["edit", "delete"]
   if (event.type === "drug") return ["repeat_dose", "edit", "move", "delete"]
   if (event.type === "prompt_answer") return []
+  // The total belongs to no cell: it is changed where it is entered, under the fluids.
+  if (event.type === "fluid_total") return ["delete"]
   return ["edit", "move", "delete"]
 }
 

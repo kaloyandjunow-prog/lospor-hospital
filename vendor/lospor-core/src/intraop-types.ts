@@ -18,6 +18,8 @@ export type EventType =
   | "drug" | "vital" | "clinical_event"
   | "infusion_start" | "infusion_rate" | "infusion_stop"
   | "fluid_start" | "fluid_rate" | "fluid_end"
+  // The total of one fluid, entered by hand: it replaces what was calculated up to its time.
+  | "fluid_total"
   | "agent_start" | "agent_stop"
   | "gas_start" | "gas_change" | "gas_stop"
   | "position_change" | "phase_change"
@@ -71,6 +73,10 @@ export type LogEvent = {
   fluidEntryMode?: FluidEntryMode
   bagVolumeMl?: number
   administeredVolumeMl?: number
+  /** On a fluid_start: a volume given at once (a pump bolus). It has no end of its own and never runs. */
+  bolus?: boolean
+  /** With `bolus`: taken from the bag already hanging, whose volume is counted, so it adds nothing to the balance. */
+  fromRunningBag?: boolean
   drugRoute?: string
   concentration?: string
   concentrationValue?: number
@@ -352,6 +358,19 @@ export type TimetableDrug = {
   clinicalPresetScope?: "PLATFORM" | "INSTITUTION" | "USER"
 }
 
+/** One fluid's total as entered by hand: all of it given up to `ts`, whatever was calculated. */
+export type TimetableFluidTotal = {
+  eventId?: string
+  ts: string
+  name: string
+  category?: string
+  concentration?: string
+  color?: string
+  volumeMl: number
+  /** Dated ahead: counts for nothing until its time passes. */
+  planned?: boolean
+}
+
 export type TimetableFluid = SegmentEventRefs & {
   id: string
   name: string
@@ -370,6 +389,10 @@ export type TimetableFluid = SegmentEventRefs & {
   endTs?: string
   bagVolumeMl?: number
   administeredVolumeMl?: number
+  /** A volume given at once, drawn in its own cell. */
+  bolus?: boolean
+  /** Taken from the bag already hanging: shown, and not counted a second time. */
+  fromRunningBag?: boolean
   concentration?: string
   rate?: NumericText
   unit?: string
@@ -573,6 +596,8 @@ export type TimetableData = {
   vitals: VitalsEntry[]
   drugs: TimetableDrug[]
   fluids: TimetableFluid[]
+  /** Totals entered by hand, one per fluid at most. */
+  fluidTotals?: TimetableFluidTotal[]
   agents: AgentSegment[]
   infusions: TimetableInfusion[]
   gasSettings?: GasSettingsSegment[]
@@ -596,6 +621,7 @@ const EVENT_TYPES = new Set<EventType>([
   "fluid_start",
   "fluid_rate",
   "fluid_end",
+  "fluid_total",
   "agent_start",
   "agent_stop",
   "gas_start",
@@ -693,6 +719,8 @@ export function parseLogEvent(value: unknown): LogEvent | null {
   }
   // Dropped here until 10.18.0: once a chart was read back, a copied reading looked measured.
   if (value.autoFilled === true) event.autoFilled = true
+  if (value.bolus === true) event.bolus = true
+  if (value.fromRunningBag === true) event.fromRunningBag = true
   if (value.stopConfirmed === true) event.stopConfirmed = true
   if (value.continuesAfterEnd === true) event.continuesAfterEnd = true
   if (typeof value.endTs === "string" && Number.isFinite(Date.parse(value.endTs))) event.endTs = value.endTs
@@ -834,6 +862,22 @@ function optionalIdentity(record: Record<string, unknown>) {
   }
 }
 
+function parseTimetableFluidTotal(value: unknown): TimetableFluidTotal | null {
+  if (!isRecord(value)) return null
+  const name = requiredString(value, "name")
+  const ts = requiredString(value, "ts")
+  const volumeMl = requiredNumber(value, "volumeMl")
+  if (name === null || ts === null || volumeMl === null) return null
+  return {
+    name, ts, volumeMl,
+    ...(optionalString(value, "eventId") !== undefined ? { eventId: optionalString(value, "eventId") } : {}),
+    ...(optionalString(value, "category") !== undefined ? { category: optionalString(value, "category") } : {}),
+    ...(optionalString(value, "concentration") !== undefined ? { concentration: optionalString(value, "concentration") } : {}),
+    ...(optionalString(value, "color") !== undefined ? { color: optionalString(value, "color") } : {}),
+    ...(value.planned === true ? { planned: true } : {}),
+  }
+}
+
 function parseTimetableFluid(value: unknown): TimetableFluid | null {
   if (!isRecord(value)) return null
   const id = requiredString(value, "id")
@@ -860,6 +904,8 @@ function parseTimetableFluid(value: unknown): TimetableFluid | null {
     ...(optionalNumber(value, "administeredVolumeMl") !== undefined
       ? { administeredVolumeMl: optionalNumber(value, "administeredVolumeMl") }
       : {}),
+    ...(value.bolus === true ? { bolus: true } : {}),
+    ...(value.fromRunningBag === true ? { fromRunningBag: true } : {}),
     ...(optionalString(value, "concentration") !== undefined
       ? { concentration: optionalString(value, "concentration") }
       : {}),
@@ -1099,6 +1145,7 @@ export function parseLegacyKeyEvents(value: unknown): LegacyKeyEvents {
       : {}),
     ...(Array.isArray(value.drugs) ? { drugs: parseArray(value.drugs, parseTimetableDrug) } : {}),
     ...(Array.isArray(value.fluids) ? { fluids: parseArray(value.fluids, parseTimetableFluid) } : {}),
+    ...(Array.isArray(value.fluidTotals) ? { fluidTotals: parseArray(value.fluidTotals, parseTimetableFluidTotal) } : {}),
     ...(Array.isArray(value.agents) ? { agents: parseArray(value.agents, parseAgentSegment) } : {}),
     ...(Array.isArray(value.infusions) ? { infusions: parseArray(value.infusions, parseTimetableInfusion) } : {}),
     ...(Array.isArray(value.gasSettings)

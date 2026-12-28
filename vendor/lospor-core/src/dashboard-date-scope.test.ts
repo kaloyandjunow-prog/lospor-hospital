@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest"
-import { calendarDayKey, calendarMonthKey, isSameCalendarDay, isSameCalendarMonth } from "./dashboard-date-scope"
+import { calendarDayKey, calendarMonthKey, caseDate, isSameCalendarDay, isSameCalendarMonth } from "./dashboard-date-scope"
+
+describe("caseDate", () => {
+  it("is the start of anaesthesia, and the day it was opened until then", () => {
+    const createdAt = "2026-12-27T08:00:00.000Z"
+    expect(caseDate({ createdAt, intraop: { startedAt: "2026-12-20T08:00:00.000Z" } }).toISOString()).toBe("2026-12-20T08:00:00.000Z")
+    expect(caseDate({ createdAt, intraop: { startedAt: null } }).toISOString()).toBe(createdAt)
+    expect(caseDate({ createdAt }).toISOString()).toBe(createdAt)
+  })
+})
 
 describe("calendarDayKey", () => {
   it("reads the day in the given timezone, not UTC", () => {

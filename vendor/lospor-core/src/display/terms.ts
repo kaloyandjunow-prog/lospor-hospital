@@ -43,6 +43,7 @@ function term(
 export const STATIC_CLINICAL_DISPLAY_TERMS: readonly ClinicalDisplayTerm[] = [
   term("eventType", "fluid_rate", "Fluid rate changed", "Промяна на скоростта на течност"),
   term("eventType", "fluid_end", "Fluid completed", "Вливането приключи"),
+  term("eventType", "fluid_total", "Total fluid given (entered by hand)", "Общо влято (ръчно)"),
   term("ageUnit", "DAYS", "Days", "\u0414\u043d\u0438"),
   term("ageUnit", "MONTHS", "Months", "\u041c\u0435\u0441\u0435\u0446\u0438"),
   term("ageUnit", "YEARS", "Years", "\u0413\u043e\u0434\u0438\u043d\u0438"),
@@ -224,7 +225,7 @@ export const STATIC_CLINICAL_DISPLAY_TERMS: readonly ClinicalDisplayTerm[] = [
   term("researchField", "crystalloidsMl", "Crystalloids", "Кристалоиди"),
   term("researchField", "colloidsMl", "Colloids", "Колоиди"),
   term("researchField", "bloodMl", "Blood products", "Кръвни продукти"),
-  term("researchField", "infusionsMl", "Drug infusions", "Инфузии на медикаменти"),
+  term("researchField", "infusionsMl", "Infusions and other", "Инфузии и други"),
   term("researchField", "urineMl", "Urine output", "Диуреза"),
   term("researchField", "bloodLossMl", "Blood loss", "Кръвозагуба"),
   term("researchField", "aldreteTotal", "Aldrete score", "Сбор по Алдрет"),

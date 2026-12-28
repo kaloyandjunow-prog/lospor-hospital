@@ -119,6 +119,11 @@ describe("a date beside the start and end of surgery", () => {
     expect(durationMinutesBetween(start, end)).toBe(4 * 60)
   })
 
+  it("counts between the clock times shown, not the seconds", () => {
+    expect(durationMinutesBetween(new Date("2026-12-27T10:27:05Z"), new Date("2026-12-27T10:33:50Z"))).toBe(6)
+    expect(durationMinutesBetween(new Date("2026-12-27T10:33:00Z"), new Date("2026-12-27T10:27:00Z"))).toBeNull()
+  })
+
   it("puts an end earlier on the clock than the start on the next day, unless told otherwise", () => {
     const start = instantFromDateKey("2026-10-16", "22:40", SOFIA)!
     expect(defaultEndDayOffset(start, "01:15", SOFIA)).toBe(1)

@@ -48,6 +48,7 @@ export function chartedEntryDetail(entry: Entry, locale: string): string | null 
     case "fluid_start":
     case "fluid_rate":
       if (named(entry.concentration)) parts.push(entry.concentration!)
+      if (entry.bolus && entry.fromRunningBag) parts.push(bg ? "от същия сак" : "from the same bag")
       break
   }
   return parts.length > 0 ? parts.join(", ") : null

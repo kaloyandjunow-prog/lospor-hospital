@@ -26,6 +26,12 @@ export function calendarMonthKey(date: Date, timeZone: string = DASHBOARD_TIMEZO
   return calendarDayKey(date, timeZone).slice(0, 7)
 }
 
+/** The day a case belongs to: the start of anaesthesia, and until it starts, the day it was opened. */
+export function caseDate(item: { createdAt: Date | string; intraop?: { startedAt?: Date | string | null } | null }): Date {
+  const started = item.intraop?.startedAt ? new Date(item.intraop.startedAt) : null
+  return started && !Number.isNaN(started.getTime()) ? started : new Date(item.createdAt)
+}
+
 export function isSameCalendarDay(a: Date, b: Date, timeZone: string = DASHBOARD_TIMEZONE): boolean {
   return calendarDayKey(a, timeZone) === calendarDayKey(b, timeZone)
 }

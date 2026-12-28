@@ -48,8 +48,8 @@ describe("delivered fluid totals", () => {
 
   it("uses a bag's volume directly and keeps categories apart", () => {
     const totals = calculateDeliveredFluidTotals([
-      { category: "Crystalloids", volume: "500", fluidEntryMode: "VOLUME", bagVolumeMl: 500 },
-      { category: "Blood products", volume: "250", fluidEntryMode: "VOLUME", bagVolumeMl: 250 },
+      { name: "Ringer", category: "Crystalloids", volume: "500", fluidEntryMode: "VOLUME", bagVolumeMl: 500 },
+      { name: "PRBC", category: "Blood products", volume: "250", fluidEntryMode: "VOLUME", bagVolumeMl: 250 },
     ], halfAnHourLater)
 
     expect(totals).toEqual({ crystalloids: 500, colloids: 0, blood: 250, infusions: 0 })

@@ -133,7 +133,10 @@ export function buildRecordTimetable(kev: unknown, clock: RecordClock, locale: s
   for (const f of fluids) {
     const entry = byFluid.get(f.name) ?? { name: laneName("fluid", f.name, lang), bars: [] }
     // A fluid run at a rate shows the rate and each change of it, as an infusion does; a bag shows its volume.
-    if (f.fluidEntryMode === "RATE" && f.rate) {
+    if (f.bolus) {
+      const amount = f.bagVolumeMl ?? f.volume
+      entry.bars.push({ startCol: f.startCol, endCol: f.startCol, label: `${lang === "bg" ? "болус" : "bolus"} ${amount} mL` })
+    } else if (f.fluidEntryMode === "RATE" && f.rate) {
       const rate = (value: unknown, unit: string | undefined) => `${value} ${unit || "mL/h"}`
       const changes = (f.rateChanges ?? []).filter(c => !c.planned).map(c => ({ col: c.col, label: rate(c.rate, c.unit) }))
       entry.bars.push(...cutAt(f.startCol, barEnd(f, lastCol), rate(f.rate, f.unit), changes))

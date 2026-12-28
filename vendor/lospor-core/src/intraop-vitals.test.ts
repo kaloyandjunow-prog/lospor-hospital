@@ -7,7 +7,6 @@ import {
   activeTimetableColumnForTimestamp,
   applyChangedVitals,
   intraopVitalHardError,
-  intraopVitalWarning,
   invalidIntraopVitalFields,
   isAutoFillPaused,
   latestVitalSnapshot,
@@ -133,21 +132,7 @@ describe("intraoperative vital entry contract", () => {
     expect(intraopVitalHardError("cvp", -2)).toBeNull()
   })
 
-  it("marks plausibility warnings without turning them into hard errors", () => {
-    expect(intraopVitalWarning("systolic", 301)).toBe("high")
-    expect(intraopVitalWarning("diastolic", 151)).toBe("high")
-    expect(intraopVitalWarning("heartRate", 39)).toBe("low")
-    expect(intraopVitalWarning("heartRate", 251)).toBe("high")
-    expect(intraopVitalWarning("temp", 27)).toBe("low")
-    expect(intraopVitalWarning("temp", 42)).toBe("high")
-    expect(intraopVitalWarning("systolic", 59)).toBe("low")
-    expect(intraopVitalWarning("systolic", 60)).toBeNull()
-    expect(intraopVitalWarning("spO2", 79)).toBe("low")
-    expect(intraopVitalWarning("spO2", 80)).toBeNull()
-    expect(intraopVitalWarning("etco2", 24)).toBe("low")
-    expect(intraopVitalWarning("etco2", 25)).toBeNull()
-    expect(intraopVitalWarning("etco2", 60)).toBeNull()
-    expect(intraopVitalWarning("etco2", 61)).toBe("high")
+  it("does not refuse a value that is only asked about (value-checks)", () => {
     expect(invalidIntraopVitalFields({ systolic: 301, heartRate: 39, temp: 42 })).toEqual([])
   })
 

@@ -136,6 +136,24 @@ export const diagnosisSynonymCodes = (query: string): readonly string[] =>
 export const procedureSynonymGroups = (query: string): readonly string[] => PROCEDURES.get(synonymKey(query))?.groups ?? []
 /** The operation groups a name still being typed is on its way to. */
 export const unfinishedProcedureGroups = (query: string): readonly string[] => startingWith(PROCEDURES, query, entry => entry.groups[0]!)
+/**
+ * Whether a case in a list is found by what is typed: its text, or an everyday name ("сливици") for its operation or
+ * diagnosis. `procedureGroups` are the operations' English group names, `diagnosisCodes` their ICD-10 codes.
+ */
+export function caseMatchesQuery(query: string, item: {
+  texts: readonly (string | null | undefined)[]
+  procedureGroups?: readonly string[] | null
+  diagnosisCodes?: readonly string[] | null
+}): boolean {
+  const typed = query.trim().toLowerCase()
+  if (!typed) return true
+  if (item.texts.filter(Boolean).join(" ").toLowerCase().includes(typed)) return true
+  const groups = new Set([...procedureSynonymGroups(query), ...unfinishedProcedureGroups(query)])
+  if (item.procedureGroups?.some(group => groups.has(group))) return true
+  const codes = diagnosisSynonymCodes(query)
+  return !!item.diagnosisCodes?.some(code => codes.some(meant => code === meant || code.startsWith(`${meant}.`)))
+}
+
 /** The ATC codes a Bulgarian medicine name means; empty when the spelling rule covers it. */
 export const medicineSynonymAtc = (query: string): readonly string[] => MEDICINES.get(synonymKey(query))?.atc ?? []
 

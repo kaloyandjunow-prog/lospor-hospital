@@ -293,3 +293,58 @@ export function resolveFluidEntryModeProfile(input: FluidProductIdentity & {
     },
   }
 }
+
+/** How a fluid's sheet is entered: a bag, a rate, or a bolus on top of either. A bolus is stored as a volume. */
+export const FLUID_SHEET_MODES = ["VOLUME", "RATE", "BOLUS"] as const
+export type FluidSheetMode = typeof FLUID_SHEET_MODES[number]
+
+/** A quick button for a bolus; `mlPerKg` when it was worked out from a child's weight. */
+export type FluidBolusVolume = { volumeMl: number; mlPerKg: number | null }
+
+const ADULT_BOLUS_ML = [50, 100, 250] as const
+const CHILD_BOLUS_ML_PER_KG = [5, 10, 20] as const
+/** A child's 20 mL/kg stops at an adult's litre. */
+const CHILD_BOLUS_CAP_ML = 1000
+
+/**
+ * Whether the usual bolus volumes fit this fluid. They do not for strong saline, glucose, concentrated albumin, mannitol
+ * or lipid emulsion: 20 mL/kg of any of these is a mistake, so their volume is typed and no button offers one.
+ */
+export function hasUsualBolusVolumes(fluid: FluidProductIdentity): boolean {
+  if (isBloodProductFluid(fluid)) return true
+  const name = normalized(fluid.name)
+  if (/\b(GLUCOSE|DEXTROSE|D\d+W|MANNITOL|LIPID|FAT EMULSION|BICARBONATE|POTASSIUM)\b/.test(name)) return false
+  if (/\bALBUMIN\b/.test(name)) {
+    const strength = percentStrength(normalized(fluid.concentration)) ?? percentStrength(name)
+    return strength != null && strength <= 5
+  }
+  return normalized(fluid.category) === "COLLOIDS" || isMaintenanceCompatibleFluid(fluid)
+}
+
+/** The quick buttons of a bolus: 50, 100 and 250 mL; for a child 5, 10 and 20 mL/kg, none without a weight. */
+export function fluidBolusVolumes(input: FluidProductIdentity & { clinicalMode: "ADULT" | "PEDIATRIC"; weightKg?: number | null }): FluidBolusVolume[] {
+  if (!hasUsualBolusVolumes(input)) return []
+  if (input.clinicalMode === "ADULT") return ADULT_BOLUS_ML.map(volumeMl => ({ volumeMl, mlPerKg: null }))
+  const weight = input.weightKg
+  if (!weight || !Number.isFinite(weight) || weight <= 0) return []
+  return CHILD_BOLUS_ML_PER_KG
+    .map(mlPerKg => ({ volumeMl: Math.max(1, Math.min(CHILD_BOLUS_CAP_ML, roundDoseToStep(weight * mlPerKg, weight < 10 ? 1 : 5))), mlPerKg }))
+    .filter((item, index, all) => all.findIndex(other => other.volumeMl === item.volumeMl) === index)
+}
+
+/** The reach of the bolus slider; a larger volume is typed. */
+export function fluidBolusSlider(input: { clinicalMode: "ADULT" | "PEDIATRIC"; weightKg?: number | null }): { min: number; max: number; step: number } {
+  if (input.clinicalMode === "ADULT") return { min: 0, max: 1000, step: 10 }
+  const weight = input.weightKg && input.weightKg > 0 ? input.weightKg : 25
+  return weight < 10 ? { min: 0, max: Math.ceil(weight * 20 / 10) * 10, step: 1 } : { min: 0, max: Math.min(CHILD_BOLUS_CAP_ML, Math.ceil(weight * 20 / 50) * 50), step: 5 }
+}
+
+/** The bag of this same fluid hanging at that moment: only then is "from the same bag?" a question. */
+export function hangingBagOf<T extends { name?: string; concentration?: string; fluidEntryMode?: string; startTs?: string }>(
+  running: readonly T[], fluid: { name: string; concentration?: string }, at: string,
+): T | undefined {
+  const same = (value: string | undefined) => (value ?? "").trim().toLowerCase()
+  return running.find(item => item.fluidEntryMode !== "RATE" && same(item.name) === same(fluid.name)
+    && same(item.concentration) === same(fluid.concentration)
+    && !(item.startTs && Date.parse(item.startTs) > Date.parse(at)))
+}

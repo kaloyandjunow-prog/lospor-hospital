@@ -50,7 +50,7 @@ export function eventsSaveState(eventIds: readonly (string | undefined)[], input
  * the total is shown with "≈" until it is. The number itself is unchanged.
  */
 export function totalsProvisional(
-  timetable: Pick<TimetableData, "drugs" | "infusions" | "fluids">,
+  timetable: Pick<TimetableData, "drugs" | "infusions" | "fluids" | "fluidTotals">,
   input: IntraopSaveInput,
 ): boolean {
   if (input.queuedEventIds.length === 0 && !input.sendingEventId) return false
@@ -58,6 +58,7 @@ export function totalsProvisional(
     ...timetable.drugs.map(drug => drug.eventId),
     ...timetable.infusions.flatMap(segmentEventIds),
     ...timetable.fluids.flatMap(segmentEventIds),
+    ...(timetable.fluidTotals ?? []).map(total => total.eventId),
   ]
   const state = eventsSaveState(ids, { ...input, refused: [] })
   return state === "queued" || state === "sending"

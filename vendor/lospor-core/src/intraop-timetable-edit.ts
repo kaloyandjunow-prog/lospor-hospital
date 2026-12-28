@@ -1,6 +1,7 @@
 import { canonicalComplicationLabel } from "./complications"
 import { intraopStampForColumn } from "./intraop-commands"
 import { INTRAOP_COLUMN_MS } from "./intraop-engine"
+import { fluidStampAfterTotal } from "./intraop-totals"
 import { followAutoFilledCopies } from "./intraop-vitals"
 import type {
   AgentSegment,
@@ -100,6 +101,7 @@ export function timetableEditToEventOps(context: TimetableEditContext): IntraopE
   clinicalEvents(context, { stamp, update, add, remove })
   infusions(context, { stamp, update, add, remove })
   fluids(context, { stamp, update, add, remove })
+  fluidTotals(context, { stamp, update, add, remove })
   agents(context, { stamp, update, add, remove })
   gas(context, { stamp, update, add, remove })
   jet(context, { stamp, update, add, remove })
@@ -328,6 +330,7 @@ function fluidStart(item: TimetableFluid): Partial<LogEvent> {
   return {
     fluidId: item.id, name: item.name, category: item.category, color: item.color, volume: item.bagVolumeMl != null ? String(item.bagVolumeMl) : item.volume,
     fluidEntryMode: item.fluidEntryMode, bagVolumeMl: item.bagVolumeMl,
+    bolus: item.bolus || undefined, fromRunningBag: item.fromRunningBag || undefined,
     rate: item.rate == null ? undefined : String(item.rate), unit: item.unit, concentration: item.concentration, suggestion: item.suggestion,
     clinicalRuleKey: item.clinicalRuleKey, clinicalRuleVersion: item.clinicalRuleVersion,
     clinicalRuleSourceIds: item.clinicalRuleSourceIds, clinicalPresetId: item.clinicalPresetId,
@@ -335,10 +338,32 @@ function fluidStart(item: TimetableFluid): Partial<LogEvent> {
   }
 }
 
+/** The hand-entered totals: each keeps the instant it was entered for, which is not a column of the chart. */
+function fluidTotals(context: TimetableEditContext, w: Writers) {
+  const { pairs, gone } = matchByRef(context.before.fluidTotals ?? [], context.after.fluidTotals ?? [], item => item.eventId)
+  for (const item of gone) w.remove(item.eventId)
+  for (const { before, after } of pairs) {
+    if (before && sameJson(before, after)) continue
+    const fields = { ts: after.ts, name: after.name, category: after.category, concentration: after.concentration, color: after.color, administeredVolumeMl: after.volumeMl }
+    if (before) w.update(after.eventId, fields)
+    else w.add({ type: "fluid_total", ...fields })
+  }
+}
+
 function fluids(context: TimetableEditContext, w: Writers) {
+  // A fluid put back by an undo keeps its own minute; a new one charted in the minute of a hand-entered total comes after it.
+  const startStamp = (item: TimetableFluid) => {
+    const ts = w.stamp(item.startCol, item.startEventId)
+    return item.startEventId && context.retired?.has(item.startEventId) ? ts : fluidStampAfterTotal(context.log, item, ts)
+  }
   const { pairs, gone } = matchByRef(context.before.fluids ?? [], context.after.fluids ?? [], item => item.startEventId)
   for (const item of gone) removeSegment(w, item, item.rateChanges)
   for (const { before, after } of pairs) {
+    if (after.bolus) {
+      if (!before) w.add({ type: "fluid_start", ts: startStamp(after), ...fluidStart(after) })
+      else if (!sameJson(before, after)) w.update(after.startEventId, { ...fluidStart(after), ...(before.startCol !== after.startCol ? { ts: w.stamp(after.startCol) } : {}) })
+      continue
+    }
     const stop = () => defined({
       type: "fluid_end" as const, fluidId: after.id, name: after.name, color: after.color, fluidEntryMode: after.fluidEntryMode,
       administeredVolumeMl: after.administeredVolumeMl,
@@ -349,7 +374,7 @@ function fluids(context: TimetableEditContext, w: Writers) {
       return { rate: String(rate.rate), unit: rate.unit }
     }
     if (!before) {
-      w.add({ type: "fluid_start", ts: w.stamp(after.startCol, after.startEventId), ...fluidStart(after) })
+      w.add({ type: "fluid_start", ts: startStamp(after), ...fluidStart(after) })
       for (const change of after.rateChanges ?? []) w.add({ type: "fluid_rate", fluidId: after.id, name: after.name, fluidEntryMode: "RATE", ...changeOf(change), ts: w.stamp(change.col, change.eventId) })
       if (after.stopped) w.add({ ...stop(), ts: w.stamp(Math.max(after.endCol, after.startCol), after.stopEventId) })
       continue

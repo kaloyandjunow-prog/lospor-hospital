@@ -50,6 +50,7 @@ function currentFluidRate(fluid: TimetableFluid): number | null {
 
 /** A fluid: how much, in how long, at what rate -- "750 mL · 1 h 30 min · 500 mL/h" or "300 mL of a 500 mL bag · 40 min". */
 export function intraopFluidTotalLabel(fluid: TimetableFluid, ctx: Pick<RunTotalContext, "now" | "language">, column = fluid.endCol): string {
+  if (fluid.bolus) return `${Math.round(fluid.bagVolumeMl ?? (Number(fluid.volume) || 0))} mL`
   const now = ms(ctx.now)
   const minutes = runMinutes(fluid, now, column)
   const mode = fluid.fluidEntryMode === "RATE" ? "RATE" : "VOLUME"
