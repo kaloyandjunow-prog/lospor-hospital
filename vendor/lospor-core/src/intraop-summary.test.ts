@@ -323,6 +323,9 @@ describe("describeIntraopEvent in the reader's language (2026-10-18)", () => {
   })
 
   it("lets the app name a drug's category", () => {
+    // A CVP in the unit the reader chose; mmHg, as stored, where none is given (the record).
+    expect(describeIntraopEvent({ type: "vital", cvp: 8 }).text).toBe("CVP 8 mmHg")
+    expect(describeIntraopEvent({ type: "vital", cvp: 8 }, { cvpUnit: "cmH2O" }).text).toBe("CVP 10.9 cmH₂O")
     expect(describeIntraopEvent({ type: "drug", name: "Propofol", category: "Induction" }, { drugCategoryLabel: () => "Увод" }).sub).toBe("Увод")
   })
 
