@@ -1,5 +1,42 @@
 # Changelog - LOSPOR Hospital
 
+## [1.29.0] - 2026-12-29
+
+Vendors Core, API, Web and PWA 10.20.0; Browser stays 0.11.6. **No migration.** The guidance set is chosen in Status, one-time
+links name their account, and a row of the phone's timetable shows everything entered in it.
+
+### Added
+
+- **On the phone, a row of the timetable opens wide and names everything entered in its five minutes**, in the colours of its menu.
+  One tap opens it and spreads the strips at the side; a second tap opens the menu. Scrolling folds it back, and a tap on another
+  row only folds it.
+- **Status chooses the guidance set the whole appliance works with**, for adults and for children, under "Calculated guidance". It
+  asks for a reason and the administrator password, and keeps both sets in the change history. Only the sets delivered with
+  LOSPOR are offered, and one whose stored rules differ from the delivered ones is refused.
+- **The page with a one-time link and its QR code names the account it is for**: the person's name and username, on the screen and
+  on paper, for activation, for a forgotten password and for Status administrators.
+
+### Changed
+
+- **The activation link of a new account is valid for 14 days** instead of 72 hours. Password recovery links stay at 8 hours, and
+  activation of a Status administrator at 72 hours.
+- **Every update switches to the newest guidance set of each age group**, also where a person had gone back to an earlier one or
+  chosen a set of the hospital's own. Going back holds until the next update.
+- The handover item for pain names no scale: "Alert if pain score > 4 at rest". A small child is not scored with the NRS.
+
+### Fixed
+
+- **The orange line of the current time crosses the phone's timetable again.** Since 1.28.1 it was a short mark beside the hour. It
+  runs behind the readings and stops at their words.
+- **A child without an approved profile for a drug no longer gets an adult's quick doses**: for a bolus on the web, and for an
+  infusion on the phone, when it is started or its rate is changed. The dose is typed by hand.
+- **The phone's table of vital signs colours values by the patient's age.** A normal infant pressure or heart rate was marked as
+  an adult's abnormal one.
+- **On the web, entries made on another device appear while a cell of the vital-signs table is only selected**, with nothing
+  typed in it. They were held back until the cell was left.
+- The event log gives the CVP in the unit chosen in the settings, on the web and the phone, and the phone's table shows the TOF
+  ratio as 0.4.
+
 ## [1.28.1] - 2026-12-28
 
 Vendors Core, API, Web and PWA 10.19.2; Browser stays 0.11.6. **No migration.** Fixes from cases charted from end to end on a

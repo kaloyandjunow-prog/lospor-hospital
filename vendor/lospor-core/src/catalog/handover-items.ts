@@ -36,7 +36,7 @@ export const HANDOVER_ITEMS: TreeNode[] = [
     { v: "epidural_catheter", label: "Epidural catheter — pain team review", labelBg: "Епидурален катетър — преглед от екипа за лечение на болката" },
     { v: "nerve_catheter", label: "Peripheral nerve catheter in situ", labelBg: "Периферен нервен катетър на място" },
     { v: "pain_rescue", label: "Rescue analgesia — drug, dose, frequency", labelBg: "Аналгезия при нужда — медикамент, доза и честота" },
-    { v: "alert_pain", label: "Alert if NRS pain score > 4 at rest", labelBg: "Сигнализирай при оценка на болката по NRS > 4 в покой" },
+    { v: "alert_pain", label: "Alert if pain score > 4 at rest", labelBg: "Сигнализирай при оценка на болката > 4 в покой" },
   ]},
   { v: "PONV_GI", label: "PONV & gastrointestinal care", labelBg: "Постоперативно гадене и повръщане (ПОГП) и стомашно-чревна система", children: [
     { v: "antiemetic_prn", label: "Antiemetics as needed / regimen prescribed", labelBg: "Антиеметици при нужда / назначена антиеметична схема" },

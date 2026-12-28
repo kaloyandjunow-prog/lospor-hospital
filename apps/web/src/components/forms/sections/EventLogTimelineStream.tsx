@@ -3,6 +3,7 @@
 import { caseClockOf } from "@/lib/case-clock"
 import { useMemo, useState } from "react"
 import { intraopComplicationList } from "@lospor/core/complication-events"
+import { useUnitPreferences } from "@/hooks/useUnitPreferences"
 import { isChartedIntraopEvent, describeIntraopEvent } from "@lospor/core/intraop-summary"
 import type { LogEvent } from "@lospor/core/intraop-types"
 import { resolveIntraopEventLabel } from "@lospor/core/clinical-display"
@@ -23,6 +24,7 @@ export function EventLogTimelineStream({ t, timeZone = null, eventLog = [], labR
   onDeleteEvent?: (id: string) => void
 }) {
   const locale = useLocale()
+  const { cvpUnit } = useUnitPreferences()
   // 10.8.0: a tap opens the entry's menu, as on the chart and the PWA; no Delete button then.
   const openMenu = useLogEntryMenu()
   const [filter, setFilter] = useState<Filter>("all")
@@ -43,7 +45,7 @@ export function EventLogTimelineStream({ t, timeZone = null, eventLog = [], labR
         {entries.length === 0 && <p className="py-5 text-sm text-slate-500">{t("intraop.noEventsYet")}</p>}
         {entries.map(entry => {
           if (entry.kind === "lab") return <div key={`lab-${entry.ts}`} data-testid="event-log-lab-draw" className="flex items-center gap-2.5 py-1.5 border-b border-slate-50 dark:border-[#1e1e1e] last:border-0"><span className="text-xs text-slate-400 dark:text-[#666] tabular-nums pt-0.5 w-10 shrink-0">{caseClockOf(entry.ts, timeZone)}</span><div className="w-0.5 h-5 rounded-full shrink-0 bg-teal-500" /><span className="text-[12px] text-slate-700 dark:text-slate-300 font-medium leading-snug flex-1">{t("intraop.timetable.labs")} · {entry.draw.results.length}<span className="block text-xs font-normal text-slate-400">{labDrawSummary(entry.draw)}</span></span></div>
-          const described = describeIntraopEvent(entry.ev, { language: locale })
+          const described = describeIntraopEvent(entry.ev, { language: locale, cvpUnit })
           const descriptor = entry.ev.type === "clinical_event" ? { ...described, text: resolveIntraopEventLabel(described.text, locale === "bg" ? "bg" : "en") } : described
           const shown = descriptor.detail ? `${descriptor.text} (${descriptor.detail})` : descriptor.text
           const tagged = entry.ev.autoFilled ? `${shown} · ${t("intraop.timelineRules.autoFilledTag")}` : shown

@@ -110,6 +110,18 @@ describe("a number typed in a cell (10.18.0)", () => {
     expect(opened).toHaveBeenCalledTimes(1)
   })
 
+  it("holds nothing back once nothing is typed in it, and Esc then leaves it", () => {
+    render(<Cells />)
+    cell().focus()
+    expect(cell().matches("[data-idle-cell]")).toBe(true)
+    type("9")
+    expect(cell().matches("[data-idle-cell]")).toBe(false)
+    fireEvent.keyDown(cell(), { key: "Escape" })
+    expect(document.activeElement).toBe(cell())
+    fireEvent.keyDown(cell(), { key: "Escape" })
+    expect(document.activeElement).not.toBe(cell())
+  })
+
   it("is given up with Esc, and an emptied cell is cleared", () => {
     saved.mockReset()
     render(<Cells />)

@@ -54,10 +54,12 @@ guidance available now** separately in Bulgarian and English. A missing or
 changed baseline is explicitly **Not ready**, even when the policy checkbox is
 on. The checkbox cannot publish, select, repair, or approve a baseline.
 
-An update that brings a new ruleset switches the hospital to it, also where a
-person had chosen the one before. An administrator can go back in the clinical
-app, under **Clinical rulesets**; that choice stays through later updates until
-a release brings a newer set. Status then names the newer set.
+Every update switches the hospital to the newest ruleset of each age group, also
+where a person had chosen another one. An administrator can go back in Status,
+under **Guidance set in use**, or in the clinical app, under **Clinical
+rulesets**; that choice holds until the next update, and Status meanwhile names
+the newer set. Status offers only the sets delivered with LOSPOR: with a set the
+hospital made itself, the calculated guidance is off.
 
 The authenticated runtime response contains:
 

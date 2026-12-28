@@ -254,7 +254,9 @@ describe("Status administrator browser workflows", () => {
       }),
     })
     expect(recovery.status).toBe(200)
-    expect(await recovery.text()).toContain("#statusAdminToken=")
+    const recoveryPage = await recovery.text()
+    expect(recoveryPage).toContain("#statusAdminToken=")
+    expect(recoveryPage).toContain("<strong>инж. Мария Иванова</strong><span>Имейл за вход: second.it@hospital.test</span>")
 
     const suspended = await app.request(`/status/status-admins/${secondId}/suspend`, {
       method: "POST",

@@ -18008,6 +18008,30 @@
         ],
         "additionalProperties": false
       },
+      "HospitalClinicalSetSelectionRequest": {
+        "type": "object",
+        "properties": {
+          "adultPresetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "pediatricPresetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
       "HospitalCaseVisibilityPolicyRequest": {
         "type": "object",
         "properties": {
@@ -18933,6 +18957,38 @@
           "adultEnabled",
           "pediatricEnabled",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "HospitalClinicalSetSelectionResponse": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clinicalMode": {
+                  "type": "string",
+                  "enum": [
+                    "ADULT",
+                    "PEDIATRIC"
+                  ]
+                },
+                "presetId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "clinicalMode",
+                "presetId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "changed"
         ],
         "additionalProperties": false
       },

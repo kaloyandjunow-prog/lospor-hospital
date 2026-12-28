@@ -190,8 +190,8 @@ unset terminology_state
 # The clinical rule baselines a release ships (v4 in 10.2.0) reach an installed
 # site only through this provisioner; install runs it once and nothing else ever
 # did. It verifies what is installed, adds the release's baselines beside it, and
-# switches the hospital to a new set the first time it comes, whoever chose the
-# one before; an administrator who then goes back is left alone. It fails closed and writes
+# switches the hospital to the newest set at every update, whoever chose the one
+# in use; an administrator may go back until the next update. It fails closed and writes
 # nothing on an identity collision, partial state or verification failure, so the
 # rules already in use keep working and the operator is told to look.
 if docker compose --profile tools run --rm -T tools     ./node_modules/.bin/tsx scripts/provision-bundled-clinical-baselines.ts --apply; then

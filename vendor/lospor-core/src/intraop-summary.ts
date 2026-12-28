@@ -16,6 +16,7 @@ import { segmentEventIds } from "./intraop-save-state"
 import { POSITIONS } from "./catalog/position"
 import { resolveIntraopEventLabel } from "./clinical-display"
 import { chartedEntryDetail } from "./entry-detail"
+import { cvpToDisplay, type CvpUnit } from "./monitoring-values"
 import { tciPointsUpTo, tciPrediction, type TciModel, type TciPatient, type TciSite } from "./tci"
 
 export type DrugTotal = {
@@ -176,6 +177,8 @@ export type EventDescriptorOptions = {
   drugColor?: (name: string) => string
   clinicalEventColor?: (label: string) => string
   previousVital?: SemanticLogEvent
+  /** The unit a CVP is read in (stored as mmHg); mmHg when not given, as in the record and the exports. */
+  cvpUnit?: CvpUnit
   trend?: (current: number, previous: number | undefined) => string
 }
 
@@ -332,7 +335,10 @@ function describeEntry(event: SemanticLogEvent, options: EventDescriptorOptions)
       if (event.temp != null) parts.push(`${event.temp}\u00b0C`)
       if (event.bis != null) parts.push(`BIS ${event.bis}`)
       if (event.tofRatio != null) parts.push(`TOF ${event.tofRatio}`)
-      if (event.cvp != null) parts.push(`CVP ${event.cvp} mmHg`)
+      if (event.cvp != null) {
+        const cvpUnit = options.cvpUnit ?? "mmHg"
+        parts.push(`CVP ${cvpToDisplay(event.cvp, cvpUnit)} ${cvpUnit === "cmH2O" ? "cmH₂O" : "mmHg"}`)
+      }
       return { key: "vital", text: parts.join("  "), color: "#22c55e" }
     }
     case "clinical_event": {

@@ -97,7 +97,7 @@ After creation, Status shows a one-time activation link once. Hospital IT can:
 3. print the one-time page and hand it to the intended person.
 
 No email provider is required. The recipient opens the link, chooses a password,
-and the account becomes active. The link expires after **72 hours**, works once,
+and the account becomes active. The link expires after **14 days**, works once,
 and is stored in PostgreSQL only as a SHA-256 digest. **Replace activation
 link** invalidates every previous unused activation link before issuing the new
 one.
@@ -212,7 +212,7 @@ import.
 ## Verification
 
 Unit and route tests cover the exact username alphabet/length/case rules,
-optional non-login contact email, profile validation, 72-hour and 8-hour expiry,
+optional non-login contact email, profile validation, 14-day and 8-hour expiry,
 digest-only storage, reissue invalidation, administrator/operator guards,
 fragment-only URLs, stable error mapping, CSRF and normal-password Status
 sessions, last-Admin protection, HOD case preservation, role/rename session

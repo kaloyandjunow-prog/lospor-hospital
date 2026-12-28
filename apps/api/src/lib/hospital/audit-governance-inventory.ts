@@ -325,6 +325,7 @@ export const HOSPITAL_AUDIT_GOVERNANCE_INVENTORY = [
         path: "src/lib/hospital/control-plane.ts",
         actionCodes: [
           "HOSPITAL_GUIDANCE_POLICY_UPDATE",
+          "CLINICAL_RULESET_SELECT",
           "HOSPITAL_CASE_VISIBILITY_POLICY_UPDATE",
           "HOSPITAL_NAME_UPDATE",
           "HOSPITAL_LOGO_UPDATE",

@@ -40,6 +40,7 @@ import {
   renderMfaLogin,
   renderMfaRecoveryCodes,
   renderOneTimeAccountLink,
+  type LinkHolder,
   renderStatusAdminCredentialSetup,
   renderStatusAdminCredentialSuccess,
   renderStatusAdminOneTimeLink,
@@ -320,6 +321,9 @@ function controlPlaneMessage(code: string, locale: StatusLocale): string {
     EXTERNAL_AI_SEAL_KEY_INVALID: ["The server key that protects the Mistral key is not valid. Nothing was changed.", "Ключът на сървъра, който защитава API ключа за Mistral, не е валиден. Нищо не е променено."],
     EXTERNAL_AI_CREDENTIAL_REQUIRED: ["The new Mistral key is missing. Nothing was changed.", "Липсва новият API ключ за Mistral. Нищо не е променено."],
     EXTERNAL_AI_CREDENTIAL_UNREADABLE: ["The stored Mistral key cannot be opened with this server's key. It must be replaced or removed before external AI is turned on.", "Запазеният API ключ за Mistral не може да се отвори с ключа на този сървър. Трябва да се замени или премахне, преди да се включи външният ИИ."],
+    CLINICAL_SET_NOT_FOUND: ["That guidance set is not installed here. Nothing was changed.", "Този набор клинични насоки не е инсталиран тук. Нищо не е променено."],
+    CLINICAL_SET_NOT_READY: ["The stored rules of that set differ from the ones delivered with the system. Nothing was changed.", "Записаните правила на този набор се различават от доставените със системата. Нищо не е променено."],
+    CLINICAL_SET_ALREADY_SELECTED: ["These guidance sets are already in use. Nothing was changed.", "Тези набори вече са в употреба. Нищо не е променено."],
     APPLIANCE_OPERATOR_UNAVAILABLE: ["The designated appliance administrator is unavailable.", "Определеният системен администратор не е достъпен."],
     EHR_TRANSPORT_SEAL_KEY_UNAVAILABLE: ["The server key that protects the EHR access details is unavailable. Nothing was changed.", "Ключът на сървъра, който защитава данните за достъп до БИС, не е достъпен. Нищо не е променено."],
     EHR_TRANSPORT_SEAL_KEY_INVALID: ["The server key that protects the EHR access details is not valid. Nothing was changed.", "Ключът на сървъра, който защитава данните за достъп до БИС, не е валиден. Нищо не е променено."],
@@ -1070,6 +1074,7 @@ export function createStatusApp({
         created.oneTimeLink,
         locale,
         await accountLinkQrSvg(created.oneTimeLink.url),
+        { name: created.account.name, login: created.account.username },
       ), 201)
     } catch (error) {
       const code = error instanceof AccountControlError ? error.code : "ACCOUNT_CONTROL_FAILED"
@@ -1079,6 +1084,20 @@ export function createStatusApp({
       ), 400)
     }
   })
+
+  // Read after the link is issued, and never in its way: a link that cannot be shown again is shown without a name.
+  const accountHolder = async (userId: string): Promise<LinkHolder | null> => {
+    try {
+      const account = (await accountControl.list()).accounts.find(item => item.id === userId)
+      return account ? { name: account.name, login: account.username } : null
+    } catch {
+      return null
+    }
+  }
+  const statusAdminHolder = (adminId: string): LinkHolder | null => {
+    const admin = auth.listStatusAdmins().find(item => item.id === adminId)
+    return admin ? { name: admin.displayName, login: admin.email } : null
+  }
 
   const accountLinkAction = async (
     context: Context,
@@ -1104,6 +1123,7 @@ export function createStatusApp({
         link,
         locale,
         await accountLinkQrSvg(link.url),
+        await accountHolder(userId),
       ))
     } catch (error) {
       const code = error instanceof AccountControlError ? error.code : "ACCOUNT_CONTROL_FAILED"
@@ -1186,6 +1206,7 @@ export function createStatusApp({
         changed.oneTimeLink,
         locale,
         await accountLinkQrSvg(changed.oneTimeLink.url),
+        await accountHolder(userId),
       ))
     } catch (error) {
       const code = error instanceof AccountControlError ? error.code : "ACCOUNT_CONTROL_FAILED"
@@ -1244,6 +1265,7 @@ export function createStatusApp({
         { purpose: link.purpose, url, expiresAt: link.expiresAt },
         locale,
         await accountLinkQrSvg(url),
+        { name: typeof body.displayName === "string" ? body.displayName.trim() : "", login: typeof body.email === "string" ? body.email.trim() : null },
       ), 201)
     } catch (error) {
       const code = error instanceof AuthError ? error.code : "ADMIN_STATE_INVALID"
@@ -1285,6 +1307,7 @@ export function createStatusApp({
         { purpose: link.purpose, url, expiresAt: link.expiresAt },
         locale,
         await accountLinkQrSvg(url),
+        statusAdminHolder(context.req.param("id") ?? ""),
       ))
     } catch (error) {
       const code = error instanceof AuthError ? error.code : "ADMIN_STATE_INVALID"
@@ -1716,6 +1739,17 @@ export function createStatusApp({
       reason: formText(body, "reason", 10, 1000),
     }),
     locale => localize(locale, "Guidance settings saved; earlier records are unchanged.", "Настройките на насоките са запазени; по-старите записи не се променят."),
+    "clinical",
+  ))
+
+  app.post("/status/control/guidance/sets", context => sensitiveControlAction(
+    context,
+    body => controlPlane.setClinicalSets({
+      ...(body.adultPresetId ? { adultPresetId: formText(body, "adultPresetId", 1, 128) } : {}),
+      ...(body.pediatricPresetId ? { pediatricPresetId: formText(body, "pediatricPresetId", 1, 128) } : {}),
+      reason: formText(body, "reason", 10, 1000),
+    }),
+    locale => localize(locale, "The chosen guidance set is in use; earlier records are unchanged.", "Избраният набор клинични насоки вече е в употреба; по-старите записи не се променят."),
     "clinical",
   ))
 

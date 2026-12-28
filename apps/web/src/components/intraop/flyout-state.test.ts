@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { DEFAULT_INF, buildDrugFlyoutState, buildFluidFlyoutState, type DrugFlyoutInputs } from "./flyout-state"
+import { DEFAULT_INF, bolusQuickDoses, buildDrugFlyoutState, buildFluidFlyoutState, type DrugFlyoutInputs } from "./flyout-state"
 import { createDoseSurfaces } from "./dose-surfaces"
 import type { DoseProfile } from "@lospor/core/catalog"
 import type { AdultDoseProfileRule } from "@lospor/core/clinical-rules"
@@ -452,5 +452,13 @@ describe("the runtime-baseline boundary", () => {
       manualEntryOnly: true,
     })
     expect(result.concentration).toBeUndefined()
+  })
+})
+
+describe("quick doses of a bolus", () => {
+  it("gives a child without an approved profile none of the library's adult doses", () => {
+    expect(bolusQuickDoses({ isPediatric: true, libraryValues: [50, 100] })).toBeUndefined()
+    expect(bolusQuickDoses({ isPediatric: true, ruleValues: [1, 2, 5], libraryValues: [50, 100] })).toEqual([1, 2, 5])
+    expect(bolusQuickDoses({ isPediatric: false, libraryValues: [50, 100] })).toEqual([50, 100])
   })
 })

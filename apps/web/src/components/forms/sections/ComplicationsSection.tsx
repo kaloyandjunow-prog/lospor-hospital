@@ -1,6 +1,7 @@
 "use client"
 import { caseClockOf } from "@/lib/case-clock"
 import { Controller, type Control, type UseFormWatch } from "react-hook-form"
+import { useUnitPreferences } from "@/hooks/useUnitPreferences"
 import { SectionCard } from "@/components/forms/shared/SectionCard"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -42,6 +43,7 @@ export function ComplicationsSection(props: ComplicationsSectionProps) {
 
 function ComplicationsSectionBody({ t, control, watch, eventLog, labResults = [], onDeleteEvent, eventLogScreen = "smart" }: ComplicationsSectionProps) {
   const locale = useLocale()
+  const { cvpUnit } = useUnitPreferences()
   const openMenu = useLogEntryMenu()
   const draws = groupLabsByDraw(labResults).filter(draw => draw.takenAt)
   const entries = [
@@ -115,7 +117,7 @@ function ComplicationsSectionBody({ t, control, watch, eventLog, labResults = []
               const hhmm = hhmmOf(entry.ts)
               // The log in the reader’s language: fixed words from core, a clinical
               // event by its catalogue name (saved in English), as the PWA does.
-              const described = describeIntraopEvent(ev, { language: locale })
+              const described = describeIntraopEvent(ev, { language: locale, cvpUnit })
               const descriptor = ev.type === "clinical_event" ? { ...described, text: resolveIntraopEventLabel(described.text, locale === "bg" ? "bg" : "en") } : described
               // Auto-filled vitals are copies, not readings: the log says so.
               const text = ev.autoFilled ? `${descriptor.text} · ${t("intraop.timelineRules.autoFilledTag")}` : descriptor.text
