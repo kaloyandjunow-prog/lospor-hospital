@@ -1,9 +1,15 @@
 # Changelog - LOSPOR Hospital
 
-## [Unreleased]
+## [1.29.0] - 2026-12-29
+
+Vendors Core, API, Web and PWA 10.20.0; Browser stays 0.11.6. **No migration.** The guidance set is chosen in Status, one-time
+links name their account, and a row of the phone's timetable shows everything entered in it.
 
 ### Added
 
+- **On the phone, a row of the timetable opens wide and names everything entered in its five minutes**, in the colours of its menu.
+  One tap opens it and spreads the strips at the side; a second tap opens the menu. Scrolling folds it back, and a tap on another
+  row only folds it.
 - **Status chooses the guidance set the whole appliance works with**, for adults and for children, under "Calculated guidance". It
   asks for a reason and the administrator password, and keeps both sets in the change history. Only the sets delivered with
   LOSPOR are offered, and one whose stored rules differ from the delivered ones is refused.
@@ -20,6 +26,8 @@
 
 ### Fixed
 
+- **The orange line of the current time crosses the phone's timetable again.** Since 1.28.1 it was a short mark beside the hour. It
+  runs behind the readings and stops at their words.
 - **A child without an approved profile for a drug no longer gets an adult's quick doses**: for a bolus on the web, and for an
   infusion on the phone, when it is started or its rate is changed. The dose is typed by hand.
 - **The phone's table of vital signs colours values by the patient's age.** A normal infant pressure or heart rate was marked as
