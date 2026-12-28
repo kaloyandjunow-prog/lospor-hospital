@@ -40,6 +40,7 @@ import {
   renderMfaLogin,
   renderMfaRecoveryCodes,
   renderOneTimeAccountLink,
+  type LinkHolder,
   renderStatusAdminCredentialSetup,
   renderStatusAdminCredentialSuccess,
   renderStatusAdminOneTimeLink,
@@ -1073,6 +1074,7 @@ export function createStatusApp({
         created.oneTimeLink,
         locale,
         await accountLinkQrSvg(created.oneTimeLink.url),
+        { name: created.account.name, login: created.account.username },
       ), 201)
     } catch (error) {
       const code = error instanceof AccountControlError ? error.code : "ACCOUNT_CONTROL_FAILED"
@@ -1082,6 +1084,20 @@ export function createStatusApp({
       ), 400)
     }
   })
+
+  // Read after the link is issued, and never in its way: a link that cannot be shown again is shown without a name.
+  const accountHolder = async (userId: string): Promise<LinkHolder | null> => {
+    try {
+      const account = (await accountControl.list()).accounts.find(item => item.id === userId)
+      return account ? { name: account.name, login: account.username } : null
+    } catch {
+      return null
+    }
+  }
+  const statusAdminHolder = (adminId: string): LinkHolder | null => {
+    const admin = auth.listStatusAdmins().find(item => item.id === adminId)
+    return admin ? { name: admin.displayName, login: admin.email } : null
+  }
 
   const accountLinkAction = async (
     context: Context,
@@ -1107,6 +1123,7 @@ export function createStatusApp({
         link,
         locale,
         await accountLinkQrSvg(link.url),
+        await accountHolder(userId),
       ))
     } catch (error) {
       const code = error instanceof AccountControlError ? error.code : "ACCOUNT_CONTROL_FAILED"
@@ -1189,6 +1206,7 @@ export function createStatusApp({
         changed.oneTimeLink,
         locale,
         await accountLinkQrSvg(changed.oneTimeLink.url),
+        await accountHolder(userId),
       ))
     } catch (error) {
       const code = error instanceof AccountControlError ? error.code : "ACCOUNT_CONTROL_FAILED"
@@ -1247,6 +1265,7 @@ export function createStatusApp({
         { purpose: link.purpose, url, expiresAt: link.expiresAt },
         locale,
         await accountLinkQrSvg(url),
+        { name: typeof body.displayName === "string" ? body.displayName.trim() : "", login: typeof body.email === "string" ? body.email.trim() : null },
       ), 201)
     } catch (error) {
       const code = error instanceof AuthError ? error.code : "ADMIN_STATE_INVALID"
@@ -1288,6 +1307,7 @@ export function createStatusApp({
         { purpose: link.purpose, url, expiresAt: link.expiresAt },
         locale,
         await accountLinkQrSvg(url),
+        statusAdminHolder(context.req.param("id") ?? ""),
       ))
     } catch (error) {
       const code = error instanceof AuthError ? error.code : "ADMIN_STATE_INVALID"

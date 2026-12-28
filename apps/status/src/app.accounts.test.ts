@@ -414,6 +414,20 @@ describe("Status account workflows", () => {
     expect(accountControl.issueRecovery).toHaveBeenCalledWith("user-1")
   })
 
+  it("prints whose link it is with the QR code, and still shows the link when the name cannot be read", async () => {
+    const { app, auth, accountControl } = setup()
+    const cookie = await passwordCookie(app, auth)
+    const headers = origin({ cookie, "content-type": "application/x-www-form-urlencoded" })
+    const issue = async (path: string) => (await app.request(`/status/accounts/admin-1/${path}`, { method: "POST", headers })).text()
+    const holder = 'data-testid="link-holder"><strong>Clinical administrator</strong><span>Потребителско име: Clinical.Admin</span>'
+    expect(await issue("activation")).toContain(holder)
+    expect(await issue("recovery")).toContain(holder)
+    vi.mocked(accountControl.list).mockRejectedValueOnce(new Error("offline"))
+    const nameless = await issue("recovery")
+    expect(nameless).toContain("R".repeat(43))
+    expect(nameless).not.toContain("link-holder\"")
+  })
+
   it("prevents a console-recovery Status session from viewing or minting account links", async () => {
     const { app, auth, accountControl } = setup()
     const cookie = await recoveryCookie(app, auth)

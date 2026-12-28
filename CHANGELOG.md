@@ -7,6 +7,8 @@
 - **Status chooses the guidance set the whole appliance works with**, for adults and for children, under "Calculated guidance". It
   asks for a reason and the administrator password, and keeps both sets in the change history. Only the sets delivered with
   LOSPOR are offered, and one whose stored rules differ from the delivered ones is refused.
+- **The page with a one-time link and its QR code names the account it is for**: the person's name and username, on the screen and
+  on paper, for activation, for a forgotten password and for Status administrators.
 
 ### Changed
 
