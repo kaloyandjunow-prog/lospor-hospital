@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- **Paracetamol IV as premedication for a child under 10 kg is 7.5 mg/kg.** The note said so, but the dose offered was worked
+  out at 15 mg/kg: 50 mg for 3.5 kg. The intraoperative rules were right. The table is part of the app: no new guidance set.
 - **A decimal comma counts in every number box of the web app**: doses, rates, weight, temperature, labs. In a browser set
   to English the comma was dropped without a word, so that 1,5 mg became 15 mg and 0,05 became 5.
 - **A vital sign typed quickly is saved as typed.** A digit could be refused as "a later change on another screen", with
@@ -40,6 +42,7 @@
   either pressure is low.
 - **The web timeline shows whole words**: names of drugs and events take up to three lines, bars show the words that fit, and
   the names on the left no longer cover the buttons. Diagnoses and operations are shown in full.
+- The circles with a number in the phone's sideways view have a name, "Entries"; a tap opens those five minutes.
 - **A bag, infusion or gas stopped in a row says so** ("stopped 13:40") and is pale; it looked as if it was still running.
 - **A closed case says so and its fields are locked**, also when it is closed on another device; a tap used to look saved.
 - The web app waits before asking for a tube or line whose entry is on its way from the phone.
