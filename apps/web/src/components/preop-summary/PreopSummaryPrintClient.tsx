@@ -120,6 +120,7 @@ export function PreopSummaryPrintClient({ caseId, data, printToken, pdfMode, ini
         @media print {
           .preop-print-shell { padding: 0 !important; background: #ffffff !important; min-height: 0 !important; }
           .preop-print-chrome { display: none !important; }
+          .preop-sheets { overflow: visible !important; }
           .preop-paper { box-shadow: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; width: auto !important; min-height: 0 !important; }
           .preop-paper + .preop-paper { break-before: page; }
           * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -141,11 +142,14 @@ export function PreopSummaryPrintClient({ caseId, data, printToken, pdfMode, ini
             {layout === "C" && template ? <TechniquePicker locale={locale} chosen={techniques} onChange={setTechniques} /> : null}
           </div>
         ) : null}
+        {/* A sheet is as wide as the paper: on a narrow screen it scrolls sideways instead of being cut (10.19.2). */}
+        <div className="preop-sheets overflow-x-auto">
         {pages.map(({ key, page }) => (
           <div key={key} className="preop-paper bg-white shadow-sm border border-slate-200 rounded-lg mx-auto w-[210mm] min-h-[297mm] p-[12mm] mb-4">
             {page}
           </div>
         ))}
+        </div>
       </div>
     </div>
   )

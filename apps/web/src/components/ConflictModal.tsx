@@ -1,20 +1,10 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { AlertCircle } from "lucide-react"
-
-function displayValue(v: unknown, yes: string, no: string): string {
-  if (v === null || v === undefined) return "—"
-  if (typeof v === "boolean") return v ? yes : no
-  if (Array.isArray(v)) {
-    if (v.length === 0) return "—"
-    return v.map(item => (typeof item === "object" && item !== null ? (item as { label?: unknown }).label ?? JSON.stringify(item) : String(item))).join(", ")
-  }
-  if (typeof v === "object") return JSON.stringify(v)
-  return String(v)
-}
+import { conflictValueText, type ConflictWords } from "@/lib/conflict-value"
 
 type Choice = "local" | "server"
 
@@ -38,6 +28,12 @@ export interface ConflictModalProps {
 
 export function ConflictModal({ open, onClose, localValues, serverValues, keys, onResolve }: ConflictModalProps) {
   const t = useTranslations()
+  const locale = useLocale()
+  const words: ConflictWords = {
+    yes: t("common.yes"), no: t("common.no"), bg: locale === "bg",
+    field: key => t.has(`case.conflict.fields.${key}`) ? t(`case.conflict.fields.${key}`) : null,
+    time: iso => new Date(iso).toLocaleString(locale === "bg" ? "bg-BG" : "en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+  }
   const fields = useMemo<ConflictField[]>(() => keys.map(key => ({
     key,
     label: t.has(`case.conflict.fields.${key}`) ? t(`case.conflict.fields.${key}`) : t("case.conflict.otherField", { field: key }),
@@ -88,7 +84,7 @@ export function ConflictModal({ open, onClose, localValues, serverValues, keys, 
           ) : (
             <>
               {/* Column headers */}
-              <div className="grid grid-cols-[1fr_1fr_1fr] gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 pb-1 border-b border-slate-100 dark:border-[#2a2a2a]">
+              <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 pb-1 border-b border-slate-100 dark:border-[#2a2a2a]">
                 <span>{t("case.conflict.field")}</span>
                 <span>{t("case.conflict.yourEdit")}</span>
                 <span>{t("case.conflict.serverVersion")}</span>
@@ -97,9 +93,9 @@ export function ConflictModal({ open, onClose, localValues, serverValues, keys, 
               {fields.map(field => {
                 const choice = choices[field.key] ?? "local"
                 return (
-                  <div key={field.key} className="grid grid-cols-[1fr_1fr_1fr] gap-2 items-start py-2 border-b border-slate-50 dark:border-[#252525] last:border-0">
+                  <div key={field.key} className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2 items-start py-2 border-b border-slate-50 dark:border-[#252525] last:border-0">
                     {/* Field name */}
-                    <div className="text-sm text-slate-600 dark:text-slate-400 font-medium pr-2">
+                    <div className="text-sm text-slate-600 dark:text-slate-400 font-medium pr-2 break-words">
                       {field.label}
                     </div>
 
@@ -115,7 +111,7 @@ export function ConflictModal({ open, onClose, localValues, serverValues, keys, 
                     >
                       <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-0.5">{t("case.conflict.keepMine")}</span>
                       <span className={`block break-words ${choice === "local" ? "text-blue-700 dark:text-blue-300 font-medium" : "text-slate-700 dark:text-slate-300"}`}>
-                        {displayValue(field.localValue, t("common.yes"), t("common.no"))}
+                        {conflictValueText(field.localValue, words)}
                       </span>
                     </button>
 
@@ -131,7 +127,7 @@ export function ConflictModal({ open, onClose, localValues, serverValues, keys, 
                     >
                       <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-0.5">{t("case.conflict.useTheirs")}</span>
                       <span className={`block break-words ${choice === "server" ? "text-amber-700 dark:text-amber-300 font-medium" : "text-slate-700 dark:text-slate-300"}`}>
-                        {displayValue(field.serverValue, t("common.yes"), t("common.no"))}
+                        {conflictValueText(field.serverValue, words)}
                       </span>
                     </button>
                   </div>

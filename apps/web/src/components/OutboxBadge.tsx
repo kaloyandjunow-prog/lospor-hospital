@@ -89,6 +89,20 @@ export function OutboxBadge() {
   }, [])
 
   const count = patchCount + eventCount
+  // The tray is shared by every tab, but its notices are heard only in the tab that made them: when another tab sent the
+  // records, "1 record waiting" stayed here for minutes (10.19.2). While something waits, the tray is counted again.
+  const waiting = count > 0
+  useEffect(() => {
+    if (!waiting) return
+    let mounted = true
+    const recount = () => {
+      caseOutbox.summary().then((s) => { if (mounted) setPatchCount(s.count) }).catch(() => {})
+      eventOutboxCount().then((n) => { if (mounted) setEventCount(n) }).catch(() => {})
+    }
+    const timer = setInterval(recount, 3_000)
+    window.addEventListener("focus", recount)
+    return () => { mounted = false; clearInterval(timer); window.removeEventListener("focus", recount) }
+  }, [waiting])
   return (
     <>
       {count > 0 && (

@@ -14,6 +14,14 @@ const kev = {
 }
 const model = buildRecordTimetable(kev, { startedAt: "2026-11-07T08:00:00.000Z", timezone: "UTC" }, "en")
 
+describe("the lane names on the left", () => {
+  it("get the room the longest one needs (10.19.2)", () => {
+    const long = buildRecordTimetable({ ...kev, drugs: [{ colIdx: 1, name: "Paracetamol / Acetaminophen", dose: "1", unit: "g" }] }, { startedAt: "2026-11-07T08:00:00.000Z", timezone: "UTC" }, "en")
+    const name = layoutRecordChart(long).items.find(i => i.t === "text" && i.text === "Paracetamol / Acetaminophen")
+    expect(name?.t === "text" && name.x - 27 * 9.5 * 0.6).toBeGreaterThan(0)
+  })
+})
+
 describe("the record's chart layout", () => {
   const scene = layoutRecordChart(model)
 
@@ -35,6 +43,13 @@ describe("the record's chart layout", () => {
     expect(scene.items.some(i => i.t === "text" && /^\d\d:\d\d$/.test(i.text))).toBe(true)
     const xs = scene.items.filter(i => i.t === "rect").flatMap(i => [i.x, i.x + i.w])
     expect(Math.max(...xs)).toBeLessThanOrEqual(scene.width)
+  })
+
+  it("draws one pressure curve, the arterial line's where it was read (10.19.2)", () => {
+    const paths = (vitals: unknown[]) => layoutRecordChart(buildRecordTimetable({ vitals }, { startedAt: "2026-11-07T08:00:00.000Z", timezone: "UTC" }, "en")).items.filter(i => i.t === "path").map(i => (i as { d: string }).d)
+    const cuff = { systolic: 120, diastolic: 70 }
+    expect(paths([cuff, { ...cuff, ibpSystolic: 90, ibpDiastolic: 50 }])).toEqual(paths([cuff, { systolic: 90, diastolic: 50 }]))
+    expect(paths([{ ibpSystolic: 90, ibpDiastolic: 50 }, { ibpSystolic: 95, ibpDiastolic: 55 }])).toEqual(paths([{ systolic: 90, diastolic: 50 }, { systolic: 95, diastolic: 55 }]))
   })
 
   it("scales with the width asked for and takes the reader's colours", () => {

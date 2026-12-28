@@ -64,6 +64,17 @@ describe("a fluid bolus", () => {
   })
 })
 
+describe("one bag after another", () => {
+  it("ends the first in the column the second starts in, with no gap between them", () => {
+    const { hook, dataRef } = setup([running({ endCol: 20, fluidEntryMode: "VOLUME", volume: "500", bagVolumeMl: 500 })])
+    act(() => hook.result.current.setFluidConflict({ phase: "finished", pending: pending({ volume: "500", bagVolumeMl: 500 }), newCol: 20, existingId: "f1", anchor } as never))
+    act(() => hook.result.current.fluidConflictFinishedAnswer(true))
+    const [first, second] = dataRef.current.fluids!
+    expect(first).toMatchObject({ stopped: true, endCol: 20, administeredVolumeMl: 500 })
+    expect(second).toMatchObject({ startCol: 20 })
+  })
+})
+
 describe("a total entered by hand on the chart", () => {
   it("replaces one fluid's own total, one for each fluid, and null goes back to the calculated amount", () => {
     let data = { fluids: [

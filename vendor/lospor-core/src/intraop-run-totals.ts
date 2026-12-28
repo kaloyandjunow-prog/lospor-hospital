@@ -76,7 +76,9 @@ export function intraopFluidTotalLabel(fluid: TimetableFluid, ctx: Pick<RunTotal
   }
   parts.push(intraopMinutesLabel(minutes))
   if (mode === "RATE" && rate != null) parts.push(`${Math.round(rate * 10) / 10} mL/h`)
-  else if (mode === "VOLUME" && minutes > 0 && volume > 0) parts.push(`≈ ${Math.round((volume * 60) / minutes)} mL/h`)
+  // A bag's average only once it has ended: of one still running, or going on after the case, the whole bag over the
+  // minutes so far read "50570 mL/h" (10.19.2).
+  else if (mode === "VOLUME" && fluid.stopped && !fluid.continuesAfterEnd && minutes > 0 && volume > 0) parts.push(`≈ ${Math.round((volume * 60) / minutes)} mL/h`)
   return parts.join(" · ")
 }
 

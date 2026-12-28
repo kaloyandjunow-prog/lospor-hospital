@@ -3,7 +3,8 @@ import { render, screen, fireEvent } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { PremedicationPicker, type PremDoseCfg, type PremedAnnotation, type PremedCat } from "./PremedicationPicker"
 
-vi.mock("next-intl", () => ({ useLocale: () => "en" }))
+const language = vi.hoisted(() => ({ locale: "en" }))
+vi.mock("next-intl", () => ({ useLocale: () => language.locale }))
 
 // As the paediatric rebuild hands them over for a 14 kg child, not the adult
 // gram the picker used to show regardless of clinical mode.
@@ -57,6 +58,15 @@ describe("PremedicationPicker in paediatric mode", () => {
     expect(screen.queryByText(/15 mg\/kg/)).toBeNull()
   })
 
+  it("gives the reason in Bulgarian on a Bulgarian screen", () => {
+    language.locale = "bg"
+    try {
+      open()
+      fireEvent.click(screen.getByText("Аналгетици"))
+      expect(screen.getByText("Противопоказан при деца")).toBeTruthy()
+    } finally { language.locale = "en" }
+  })
+
   it("keeps the calculated prefill, range and arithmetic visible by default", () => {
     open()
     fireEvent.click(screen.getByText("Analgesics"))
@@ -85,6 +95,17 @@ describe("PremedicationPicker in paediatric mode", () => {
     fireEvent.change(doseField, { target: { value: "999" } })
     fireEvent.click(screen.getByRole("button", { name: "PO" }))
     expect(doseField).toHaveProperty("value", "210")
+  })
+
+  it("shows the note and the arithmetic of the route chosen, not of the first one (10.19.2)", () => {
+    const view = (route: string, perKg: number) => ({ dose: 100, unit: "mg", min: 10, max: 1000, step: 10, hint: `${perKg} mg/kg ${route}`, pediatric: { kind: "calculated" as const, perKg, unit: "mg", weightUsedKg: 12, basis: "TBW" as const, capped: false, cap: 1000 } })
+    open({ doseForRoute: (_drug: string, route: string) => view(route, route === "IV" ? 7.5 : 15) })
+    fireEvent.click(screen.getByText("Analgesics"))
+    fireEvent.click(screen.getByText("Paracetamol"))
+    fireEvent.click(screen.getByRole("button", { name: "IV" }))
+    expect(screen.getByText("7.5 mg/kg IV")).toBeTruthy()
+    expect(screen.getByText(/7\.5 mg\/kg × 12 kg/)).toBeTruthy()
+    expect(screen.queryByText("15 mg/kg PO")).toBeNull()
   })
 
   it("keeps identity and routes but opens empty when the governed baseline is unavailable", () => {

@@ -91,7 +91,7 @@ export function CaseMeta({
 
   return (
     <div className="flex items-center gap-2">
-      <span className="font-mono text-xs tracking-wider text-slate-500 bg-slate-100 dark:bg-[#2a2a2a] dark:text-slate-400 px-2.5 py-1 rounded-md border border-slate-200 dark:border-[#3a3a3a] select-all">
+      <span className="whitespace-nowrap font-mono text-xs tracking-wider text-slate-500 bg-slate-100 dark:bg-[#2a2a2a] dark:text-slate-400 px-2.5 py-1 rounded-md border border-slate-200 dark:border-[#3a3a3a] select-all">
         {caseCode}
       </span>
       {cancelled && (

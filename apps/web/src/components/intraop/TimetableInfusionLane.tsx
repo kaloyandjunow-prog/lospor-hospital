@@ -19,6 +19,7 @@ import { InfusionRateStrip } from "./InfusionRateStrip"
 import { ttCell, ttLane } from "./chart-cursor"
 import { runOnStripes } from "./run-on-stripes"
 import { LaneTotal, totalColumn } from "./lane-extras"
+import { labelRoom } from "./fit-label"
 import { intraopInfusionTotalLabel } from "@lospor/core/intraop-run-totals"
 import type { TciPatient } from "@lospor/core/tci"
 import { useLocale } from "next-intl"
@@ -238,7 +239,7 @@ export function InfusionLane({
           >
             {!seg && segments.filter(s => !s.planned && totalColumn(s, nowCol) === ci).map(s => {
               const total = totalOf(s)
-              return total ? <LaneTotal key={s.id} text={total} color={color} testId="infusion-total" /> : null
+              return total ? <LaneTotal room={(colEnd - ci) * colW} key={s.id} text={total} color={color} testId="infusion-total" /> : null
             })}
             {extendingInf && extInfHover === ci && !rightPreviewSeg && <DragEndGhost />}
             {(() => {
@@ -275,7 +276,8 @@ export function InfusionLane({
             {/* Rate strip — shares the bar's geometry so the two read as one object.
                 It stays after the infusion is stopped, faded: the record of what ran
                 and at which rates is exactly what a stopped bar is for. */}
-             {seg && <InfusionRateStrip seg={seg} ci={ci} color={color} isActualStart={isActualStart} isRowCont={isRowCont} isActualEnd={isActualEnd} isRowExit={isRowExit} isSelected={isSelected} cutOff={cutOff} timedLeft={timedLeft} timedRight={timedRight} dragActions={dragActions} onOpenMenu={openMenu} prediction={tciPredictions.get(seg.id)} />}
+             {seg && <InfusionRateStrip seg={seg} ci={ci} color={color} isActualStart={isActualStart} isRowCont={isRowCont} isActualEnd={isActualEnd} isRowExit={isRowExit} isSelected={isSelected} cutOff={cutOff} timedLeft={timedLeft} timedRight={timedRight} dragActions={dragActions} onOpenMenu={openMenu} prediction={tciPredictions.get(seg.id)}
+              room={(col, changes) => labelRoom({ col, lastCol: Math.min(seg.endCol, colEnd - 1), changes, colW, left: timedLeft.left, right: seg.endCol < colEnd ? timed.right ?? 0 : 0 })} />}
 
             {seg && (
               <>

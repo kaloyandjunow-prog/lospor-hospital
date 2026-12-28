@@ -59,6 +59,9 @@ export type RunningItemMarks = {
   towardsPlannedStop?: true
   /** 10.8.0: the column it started in, for its running total (how long, as the web chart's total says). */
   startCol?: number
+  /** Stopped in this row, at this time when it is known (10.19.2): shown there, but no longer running. */
+  stopped?: true
+  stoppedAt?: string
   stopUnconfirmed?: true
   /** With `stopUnconfirmed`: the stop to confirm or withdraw. */
   stopEventId?: string
@@ -91,7 +94,7 @@ export type RunningItem = RunningItemMarks & (
     }
 )
 
-type MarkableSegment = { startCol: number; endCol: number; stopped?: boolean; planned?: boolean; plannedStopCol?: number; stopUnconfirmed?: boolean; stopEventId?: string }
+type MarkableSegment = { startCol: number; endCol: number; endTs?: string; bolus?: boolean; stopped?: boolean; planned?: boolean; plannedStopCol?: number; stopUnconfirmed?: boolean; stopEventId?: string }
 
 /**
  * Whether an item running now is still running at a later row (9.13.1): it has
@@ -120,7 +123,9 @@ function rowMarksOnly(segment: MarkableSegment, column: number, project = false)
   if (column >= segment.startCol && column <= segment.endCol) {
     return segment.stopUnconfirmed && column === segment.endCol
       ? { stopUnconfirmed: true, ...(segment.stopEventId ? { stopEventId: segment.stopEventId } : {}) }
-      : {}
+      : segment.stopped && !segment.bolus && column === segment.endCol
+        ? { stopped: true, ...(segment.endTs ? { stoppedAt: segment.endTs } : {}) }
+        : {}
   }
   if (segment.plannedStopCol != null && column === segment.plannedStopCol && column > segment.endCol) {
     return { plannedStop: true }
@@ -182,6 +187,8 @@ function gasFraction(value: number | undefined, fallback: number): number {
 
 export function formatGasMixLabel(settings: GasDisplaySettings): string {
   const fio2 = gasFraction(settings.fio2, 100)
+  // Air or nitrous oxide chosen but turned down to nothing: oxygen alone (10.19.2).
+  if (fio2 >= 100) return "O2 100%"
   if (settings.carrierGas === "air") {
     return `O2/Air ${fio2}/${gasFraction(settings.fiAir, 100 - fio2)}`
   }

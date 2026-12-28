@@ -129,6 +129,7 @@ import {
 import type { PediatricAgeUnit } from "@lospor/core/pediatric"
 import { drugAdministrationAudit } from "@/lib/drug-administration-audit"
 import { COL_W, INTERVAL, LABEL_W, ROW_COLS, rectAnchor } from "@/components/intraop/timetable-layout"
+import { useFollowNow } from "@/components/intraop/use-follow-now"
 
 // The selectable libraries (agents, drugs, fluids, clinical events, infusion
 // configs/weight-basis, LA concentrations, bolus dose hints) used to be
@@ -428,7 +429,6 @@ export function IntraopTimetable({
   // Quick-pick column (header click) + live "now" tracking
   const [selectedCol, setSelectedCol] = useState<number>(0)
   const [nowOffsetPx, setNowOffsetPx] = useState<number | null>(null)
-  const activeRowRef                  = useRef<HTMLDivElement>(null)
   // Dynamic column width — fills available container width in stacked mode
   const [colW, setColW] = useState(COL_W)
   const rowsContainerRef = useRef<HTMLDivElement>(null)
@@ -838,11 +838,7 @@ export function IntraopTimetable({
     return Math.max(0, Math.floor(diffMins / INTERVAL))
   })() : null
 
-  // ── Auto-scroll active row into view when column advances ────────────────────
-  useEffect(() => {
-    if (!caseStarted) return          // don't auto-scroll until the case has started
-    activeRowRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
-  }, [nowCol, caseStarted])
+  const { activeRowRef, hourStripRef } = useFollowNow({ nowCol, caseStarted, colW, rowsContainerRef })
   // Drag-to-extend state: startCol of segment being extended
 
   const roundedStart = floorTo5(startTime || "08:00")
@@ -1035,7 +1031,7 @@ export function IntraopTimetable({
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <span className="text-xs font-bold tracking-widest uppercase text-emerald-700 dark:text-emerald-300">{t("intraop.timetable.caseFinished")}</span>
+                  <span className="px-2 text-center text-xs font-bold tracking-wide uppercase text-emerald-700 dark:text-emerald-300">{t("intraop.timetable.caseFinished")}</span>
                 </div>
               )}
             </div>
@@ -1442,7 +1438,13 @@ export function IntraopTimetable({
         {/* ── Timetable rows */}
         <div ref={rowsContainerRef} className="flex-1 min-w-0 space-y-2" onClick={() => { setSel(null); setDiscConfirmId(null) }}>
           {layout === "expand"
-            ? Array.from({ length: Math.ceil(colCount / ROW_COLS) }, (_, ri) => renderRow(ri))
+            ? (
+              <div ref={hourStripRef} className="overflow-x-auto" data-testid="timetable-hour-strip">
+                <div className="space-y-2" style={{ minWidth: LABEL_W + ROW_COLS * colW }}>
+                  {Array.from({ length: Math.ceil(colCount / ROW_COLS) }, (_, ri) => renderRow(ri))}
+                </div>
+              </div>
+            )
             : (
               <div className="overflow-x-auto" onWheel={e => e.stopPropagation()}>
                 <div style={{ minWidth: LABEL_W + colCount * colW }}>

@@ -278,10 +278,10 @@ export function TagInput<T>({
           {(value ?? []).map(tag => (
             <span
               key={tag.label}
-              className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 text-xs font-medium px-2 py-0.5 rounded-full max-w-[320px]"
+              className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 text-xs font-medium px-2 py-0.5 rounded-xl max-w-full"
             >
-              <span className="truncate">{tag.label}</span>
-              {tag.sub && <span className="text-blue-400 text-xs"> ({tag.sub})</span>}
+              <span className="min-w-0 break-words">{tag.label}</span>
+              {tag.sub && <span className="shrink-0 max-w-[45%] break-words text-blue-400 text-xs"> ({tag.sub})</span>}
               {freeTextRow?.isTyped(tag) && <span className="text-blue-500 text-xs italic" data-testid="tag-input-typed-mark">· {freeTextRow.typedMark}</span>}
               {!disabled && (
                 <button

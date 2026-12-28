@@ -1,5 +1,38 @@
 # Changelog - LOSPOR Core
 
+## [10.19.2] - 2026-12-28
+
+Released with API 10.19.2, Web 10.19.2 and PWA 10.19.2.
+
+### Added
+
+- **The premedication notes for children in Bulgarian** (`premedicationReasonText`): why a drug is not offered, or what is
+  missing for a dose; the dose notes themselves with `premedicationHintText`.
+- `pediatricPremedRouteView`: dose, range, step, note and arithmetic of a child's premedication for one route.
+- `monitorReadingText`: a monitor's last reading in the units chosen in the settings.
+- The time a gas, an inhaled agent or jet ventilation was stopped.
+- BIS, TOF and CVP for the table of vital signs (`recordOptionalVitals`), and a low systolic pressure by the patient's age
+  (`recordSystolicLow`).
+
+### Fixed
+
+- **Paracetamol IV as premedication is 7.5 mg/kg under 10 kg**, as in the intraoperative rules and in its own note; the dose was
+  worked out at 15 mg/kg (50 mg for 3.5 kg).
+- **Two quick changes to one entry are no longer refused as "a later change on another screen".** A heart rate typed
+  digit by digit could stay on screen while an earlier digit was what was saved. A change is now always dated after this
+  device's previous change to the same entry.
+- **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
+- **"No airway intervention" keeps the ventilation chosen with it** ("Spontaneous"); it was dropped on saving.
+- **EtCO2 is not filled in automatically after the airway has come out.**
+- The glucose reminder stays until a value is entered; an empty glucose row used to end it.
+- "TOF 0.4: reversal before extubation?" goes away once a reversal agent is given.
+- **With both pressures recorded, the curve is drawn from the arterial one**, and from the cuff where a column has no
+  arterial value. The record's table has an "IBP" column when the case has arterial values, and a row is marked low if
+  either pressure is low.
+- A total no longer shows an average rate while the infusion is still running or goes on after the operation.
+- An open complication lists only what was given from its own card, not every drug since it began.
+- Long drug names at the left of the record's chart are no longer cut.
+
 ## [10.19.1] - 2026-12-28
 
 Released with API 10.19.1, Web 10.19.1 and PWA 10.19.1.

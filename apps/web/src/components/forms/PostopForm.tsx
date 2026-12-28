@@ -151,13 +151,13 @@ export function PostopForm({ onSubmit, onLeave, onBack, submitting, onAutoSave, 
       ...(defaultValues?.handoverItems ? { handoverItems: normaliseHandoverCodes(defaultValues.handoverItems) } : {}),
     },
   })
-  usePostopProcedurePrefill({ getValues, setValue, plannedProcedures })
   const { setScore, projected } = usePostopScoreProjection(defaultValues, setValue)
 
   usePostopAutosave({ control, getValues, onAutoSave })
   useKeepOnLeave(getValues, onLeave)
   useSectionValues("postop", caseId, (name, value) => setValue(name as keyof PostopData, value as never))
-  useLiveSectionPull("postop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId)
+  const sectionRead = useLiveSectionPull("postop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId, { onOpen: true })
+  usePostopProcedurePrefill({ getValues, setValue, plannedProcedures, sectionRead })
 
   const aldreteWatched = useWatch({ control, name: ["aldreteActivity", "aldreteRespiration", "aldreteCirculation", "aldreteConsciousness", "aldreteSpO2"] })
   const stewardWatched = useWatch({ control, name: ["stewardConsciousness", "stewardAirway", "stewardMovement"] })

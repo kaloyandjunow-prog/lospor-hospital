@@ -1,5 +1,66 @@
 # Changelog - LOSPOR Hospital
 
+## [1.28.1] - 2026-12-28
+
+Vendors Core, API, Web and PWA 10.19.2; Browser stays 0.11.6. **No migration.** Fixes from cases charted from end to end on a
+running appliance, on the web and the phone at once, and new guidance sets that switch themselves on.
+
+### Changed
+
+- **An update switches on the new guidance set it brings**, also where a person had chosen the one before; until now that
+  choice stayed and the new set was only offered. Hospitals where paediatric edition 6 is installed but not in use move to it
+  with this update. An administrator can go back in the clinical app, under "Clinical rulesets", and that choice is kept until
+  a newer set comes.
+- **A fluid bolus is shown as one on the phone's timeline** ("Bolus 160 mL"), no longer as a fluid that is still running.
+- **"Are you sure?" under a fluid's volume is asked for a bolus only.** The size of a bag is not what is given: 500 mL hung for a
+  6 kg child was asked about each time.
+
+### Fixed
+
+- **Paracetamol IV as premedication for a child under 10 kg is 7.5 mg/kg.** The note said so, but the dose offered was worked
+  out at 15 mg/kg: 50 mg for 3.5 kg. The intraoperative rules were right. The premedication table is part of the app: the guidance set stays edition 6.
+- **A decimal comma counts in every number box of the web app**: doses, rates, weight, temperature, labs. In a browser set
+  to English the comma was dropped without a word, so that 1,5 mg became 15 mg and 0,05 became 5.
+- **A vital sign typed quickly is saved as typed.** A digit could be refused as "a later change on another screen", with
+  the whole number still on screen and only its beginning saved.
+- The premedication notes for children are in Bulgarian on a Bulgarian screen. In the web app the note, the arithmetic and the
+  range now follow the route chosen; midazolam IV was still compared with the oral ceiling. The dose itself did follow it.
+- **Opening the postop form no longer empties PONV and the handover list** entered shortly before on another device.
+- **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
+- **"No airway intervention" keeps the ventilation chosen with it** ("Spontaneous"); it was dropped on saving.
+- **The phone's Monitoring shows the last reading, not the first**, and on both it is in the units chosen in the settings: a CVP
+  of 10.9 cmH2O stood there as 8.
+- **BIS, TOF and CVP have their rows on the web timeline** when their monitor is ticked.
+- **A narrow window shows the whole hour**: the last columns of each hour were cut off; the chart now scrolls sideways and
+  keeps "now" in view.
+- The page no longer jumps to the timeline every five minutes.
+- One bag after another leaves no gap between them; the first used to end up to ten minutes early.
+- **BIS, TOF and CVP are in the record's table of vital signs** when the case has them, and a low pressure is marked by the
+  patient's age: a newborn's normal pressures were all marked.
+- **An EtCO2 nobody measured is no longer recorded after extubation.** It was copied along with the vital signs entered there.
+- The glucose reminder stays until a value is entered, and "TOF 0.4: reversal before extubation?" goes once a reversal agent is
+  given.
+- **With both pressures recorded, the curve is drawn from the arterial one**, and from the cuff where a column has no
+  arterial value. The record's table has an "IBP" column when the case has arterial values, and a row is marked low if
+  either pressure is low.
+- **The web timeline shows whole words**: names of drugs and events take up to three lines, bars show the words that fit, and
+  the names on the left no longer cover the buttons. Diagnoses and operations are shown in full.
+- The circles with a number in the phone's sideways view have a name, "Entries"; a tap opens those five minutes.
+- **A bag, infusion or gas stopped in a row says so** ("stopped 13:40") and is pale; it looked as if it was still running.
+- **A closed case says so and its fields are locked**, also when it is closed on another device; a tap used to look saved.
+- The web app waits before asking for a tube or line whose entry is on its way from the phone.
+- A value filled in automatically after a measured one was entered elsewhere is left out quietly; "Not saved" stood in red
+  over a row that was saved.
+- "1 entry waiting" goes away within seconds of the entry being sent.
+- Ending a case that was already ended on another device counts as done, not as an error.
+- A total no longer shows an average rate while the infusion is still running or goes on after the operation.
+- An open complication lists only what was given from its own card, not every drug since it began.
+- The preop overview button is in the strip of sections and no longer covers fields; units of laboratory values, names of drug groups,
+  diagnoses and the line "tap for the wheel" are no longer cut.
+- Long drug names at the left of the record's chart are no longer cut.
+- The web app's short messages appear at the top in the middle; at the right they covered the menu and the side panel.
+- Status: a long button stays inside its card, the side menu no longer scrolls sideways, and Certificate has its icon.
+
 ## [1.28.0] - 2026-12-28
 
 Vendors Core, API, Web and PWA 10.19.1 and Browser 0.11.6. **No migration.** Fluids by bolus and by hand, a question

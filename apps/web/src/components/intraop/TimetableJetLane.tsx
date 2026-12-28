@@ -53,7 +53,7 @@ export function TimetableJetLane({ labelWidth, rowLabelClass, rowCols, colStart,
               const before = ci > 0 ? segmentAt(ci - 1) : null
               const nowCol = menu?.facts.nowCol ?? null
               return before && !seg && totalColumn(before, nowCol) === ci
-                ? <LaneTotal text={laneDuration(before.startCol, before.stopped ? before.endCol : Math.min(before.endCol, nowCol ?? before.endCol))} testId="jet-total" />
+                ? <LaneTotal room={(colEnd - ci) * colW} text={laneDuration(before.startCol, before.stopped ? before.endCol : Math.min(before.endCol, nowCol ?? before.endCol))} testId="jet-total" />
                 : null
             })()}
             {seg && (

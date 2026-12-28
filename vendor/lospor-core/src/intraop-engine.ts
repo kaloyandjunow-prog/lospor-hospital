@@ -471,7 +471,7 @@ export function projectIntraopEvents(
           running.plannedStopCol ??= col
           running.stopEventId ??= event.id
         } else {
-          agents.push({ ...agentSegment(running, col, true), ...appliedStopRefs(event) })
+          agents.push({ ...agentSegment(running, col, true), endTs: event.ts, ...appliedStopRefs(event) })
           activeAgents.delete(name)
         }
       }
@@ -523,7 +523,7 @@ export function projectIntraopEvents(
         activeGas.plannedStopCol ??= col
         activeGas.stopEventId ??= event.id
       } else {
-        gasSettings.push({ ...gasSegment(activeGas, col, true), ...appliedStopRefs(event) })
+        gasSettings.push({ ...gasSegment(activeGas, col, true), endTs: event.ts, ...appliedStopRefs(event) })
         activeGas = null
       }
       continue
@@ -565,7 +565,7 @@ export function projectIntraopEvents(
         activeJet.plannedStopCol ??= col
         activeJet.stopEventId ??= event.id
       } else {
-        jetSettings.push({ ...jetSegment(activeJet, col, true), ...appliedStopRefs(event) })
+        jetSettings.push({ ...jetSegment(activeJet, col, true), endTs: event.ts, ...appliedStopRefs(event) })
         activeJet = null
       }
       continue

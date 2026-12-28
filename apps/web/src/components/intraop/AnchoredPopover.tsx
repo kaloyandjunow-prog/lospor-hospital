@@ -44,7 +44,7 @@ export function AnchoredPopover({
 }: AnchoredPopoverProps) {
   if (typeof document === "undefined") return null
 
-  const { left, top, showAbove } = positionPopover({
+  const { left, top, showAbove, maxHeight } = positionPopover({
     anchor,
     width,
     viewport: { width: window.innerWidth, height: window.innerHeight },
@@ -66,7 +66,8 @@ export function AnchoredPopover({
         }}
         onClick={event => event.stopPropagation()}
       >
-        <div className={className}>{children}</div>
+        {/* Taller than the room on its side: it scrolls inside the panel instead of running off the screen (10.19.2). */}
+        <div className={className} style={{ maxHeight, overflowY: "auto" }}>{children}</div>
         {/* On the panel's corner, outside it: no popover's own header has to make room for it. */}
         <PopoverClose onClose={onDismiss} className="absolute -right-2.5 -top-2.5 z-10 shadow-md" />
       </div>

@@ -16,6 +16,7 @@ import { ChangeStripCell, stretchAt, stripStretches } from "./TimetableChangeStr
 import { ttCell, ttLane } from "./chart-cursor"
 import { CellHint } from "./CellHint"
 import { LaneTotal, laneDuration, totalColumn } from "./lane-extras"
+import { fitWords, labelRoom } from "./fit-label"
 
 /**
  * The two lanes that record what the patient is breathing: the volatile agent,
@@ -201,6 +202,7 @@ export function AgentLane({
                       height={30}
                       top={5}
                       inline
+                      room={labelRoom({ col: ci, lastCol: Math.min(seg.endCol, colEnd - 1), changes: stretches.map(stretch => stretch.col), colW })}
                       roundStart={isStart || isRowCont}
                       roundEnd={isEnd && !isRowExit}
                       faded={!!seg.stopped || !!seg.planned || isDragPreview}
@@ -227,7 +229,7 @@ export function AgentLane({
                 <span className="text-white text-xs font-bold select-none">|</span>
               </div>
             )}
-            {agents.filter(a => !a.planned && totalColumn(a, nowCol) === ci).map(a => <LaneTotal key={a.startCol} text={laneDuration(a.startCol, a.stopped ? a.endCol : Math.min(a.endCol, nowCol ?? a.endCol))} testId="agent-total" />)}
+            {agents.filter(a => !a.planned && totalColumn(a, nowCol) === ci).map(a => <LaneTotal room={(colEnd - ci) * colW} key={a.startCol} text={laneDuration(a.startCol, a.stopped ? a.endCol : Math.min(a.endCol, nowCol ?? a.endCol))} testId="agent-total" />)}
             {extendingAgent !== null && extendHoverCol === ci && !isDragPreview && <DragEndGhost />}
             {(() => {
               const planned = agents.find(a => a.plannedStopCol === ci)
@@ -296,6 +298,11 @@ export function GasSettingsLane({
         // The numbers are repeated wherever they change, so a long segment does
         // not leave the reader scrolling back to find what is running.
         const showSettingsLabel = Boolean(settings && (isStart || isRowCont || isChange))
+        // To the next change or the bar's end; whole words only (10.19.2).
+        const nextChange = seg && showSettingsLabel ? Array.from({ length: Math.min(seg.endCol, colEnd - 1) - ci }, (_, i) => ci + 1 + i).filter(col => gasSettingsAtColumn(seg, col)?.changeCol === col) : []
+        const labelSpace = seg ? labelRoom({ col: ci, lastCol: Math.min(seg.endCol, colEnd - 1), changes: nextChange, colW }) - 12 : 0
+        const flowText = settings ? `FGF ${settings.fgf} L/min` : ""
+        const mixText = settings ? displayGasMix(settings, locale) : ""
 
         return (
           <div
@@ -315,7 +322,7 @@ export function GasSettingsLane({
               // The total: in the column after the end, or after now while it runs.
               const before = ci > 0 ? gasSegmentAt(ci - 1) : null
               return before && !seg && totalColumn(before, nowCol) === ci
-                ? <LaneTotal text={laneDuration(before.startCol, before.stopped ? before.endCol : Math.min(before.endCol, nowCol ?? before.endCol))} testId="gas-total" />
+                ? <LaneTotal room={(colEnd - ci) * colW} text={laneDuration(before.startCol, before.stopped ? before.endCol : Math.min(before.endCol, nowCol ?? before.endCol))} testId="gas-total" />
                 : null
             })()}
             {(() => { const planned = plannedGasChangeAt?.(ci); return planned ? <PlannedChangeMarker value={`FGF ${planned.fgf} · FiO₂ ${planned.fio2}%`} /> : null })()}
@@ -332,10 +339,11 @@ export function GasSettingsLane({
             {showSettingsLabel && settings && (
               <span
                 title={displayGasSettings(settings, locale)}
-                className={`absolute left-1 top-1/2 -translate-y-1/2 z-10 pointer-events-none select-none flex flex-col items-start justify-center text-xs font-bold leading-tight whitespace-nowrap ${seg?.stopped ? "text-indigo-800 dark:text-indigo-200" : "tt-onbar"}`}
+                data-tt-full={`${flowText} · ${mixText}`} data-tt-owner="gas:gas" data-tt-cut={fitWords(flowText, labelSpace) !== flowText || fitWords(mixText, labelSpace) !== mixText ? "" : undefined}
+                className={`absolute left-2 top-1/2 -translate-y-1/2 z-10 pointer-events-none select-none flex flex-col items-start justify-center text-xs font-bold leading-none gap-0.5 whitespace-nowrap ${seg?.stopped ? "text-indigo-800 dark:text-indigo-200" : "tt-onbar"}`}
               >
-                <span>FGF {settings.fgf} L/min</span>
-                <span className="text-xs">{displayGasMix(settings, locale)}</span>
+                <span>{fitWords(flowText, labelSpace)}</span>
+                <span className="text-xs">{fitWords(mixText, labelSpace)}</span>
               </span>
             )}
           </div>

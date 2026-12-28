@@ -159,6 +159,18 @@ export function pediatricPremedDoseForRoute(
   })
 }
 
+/**
+ * All of what the dose step shows for one route: dose, range, step, note and arithmetic (10.19.2). The web kept the first
+ * route's range and note, so midazolam IV was compared with the oral ceiling.
+ */
+export function pediatricPremedRouteView(drug: PremedicationDrug, route: string, patient: PediatricPremedPatient) {
+  const next = pediatricPremedDoseForRoute(drug, route, patient)
+  const pediatric = annotate(next)
+  return next.status === "calculated"
+    ? { dose: next.dose, unit: next.unit, min: next.min, max: next.max, step: next.step, hint: next.hint, pediatric }
+    : { dose: null, unit: drug.unit, min: drug.min, max: drug.max, step: drug.step, hint: "", pediatric }
+}
+
 export function buildPediatricPremedLibrary(
   library: PremedicationCategory[],
   patient: PediatricPremedPatient,

@@ -98,7 +98,7 @@ export function CaseSidebar({ stages, sections, anchorPrefix, patient, broselow,
                       disabled={!open}
                       onClick={() => stages.onSelect?.(index)}
                       aria-current={current ? "step" : undefined}
-                      className={`flex w-full flex-col items-center gap-0.5 rounded-md px-1 py-1 text-xs font-semibold ${
+                      className={`flex w-full flex-col items-center gap-0.5 rounded-md px-0.5 py-1 text-xs font-semibold tracking-tight ${
                         current ? "bg-blue-600 text-white" : done ? "text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-950/30" : "text-slate-400"
                       } ${open ? "cursor-pointer" : "cursor-default"}`}
                     >
@@ -154,7 +154,7 @@ export function CaseSidebar({ stages, sections, anchorPrefix, patient, broselow,
                         : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#222]"
                     }`}
                   >
-                    <span className="truncate">{section.label}</span>
+                    <span className="min-w-0 break-words leading-snug">{section.label}</span>
                     {section.missing ? <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" title={t("preop.sidebar.required")} aria-label={t("preop.sidebar.required")} /> : null}
                   </button>
                 </li>

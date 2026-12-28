@@ -1,7 +1,8 @@
 "use client"
 
 import type { VitalKey } from "@/types/timetable"
-import { memo, useEffect, useRef, useState } from "react"
+import { memo, useEffect, useMemo, useRef, useState } from "react"
+import { drawnPressure } from "@lospor/core/intraop-vitals"
 import type { VitalsEntry } from "@/types/timetable"
 
 import { COL_W, LABEL_W } from "./timetable-layout"
@@ -55,8 +56,27 @@ export const VITAL_ROW_DEFS: {
   { key:"cvp",       label:"CVP",     unit:"mmHg",  color:"#38bdf8", min:0.1,max:50,  step:0.1, defaultVal:8,   monitors:["cvpMonitor"]              },
 ]
 
+const ARTERIAL_KEYS: readonly VitalKey[] = ["ibpSystolic", "ibpDiastolic", "ibpMap"]
+/**
+ * The readings as the curve shows them (10.19.2): one pressure, the arterial line's where it was read, else the
+ * cuff's. The rows below the curve keep both.
+ */
+export function drawnVitals(vitals: readonly VitalsEntry[]): VitalsEntry[] {
+  return vitals.map(row => {
+    const { systolic, diastolic, map } = drawnPressure(row)
+    return { ...row, systolic, diastolic, nibpMap: map }
+  })
+}
+
 // ── Div-based chart ───────────────────────────────────────────────────────────
-export const DivChart = memo(function DivChart({ vitals, colStart, rowColCount, activeRows }: { vitals: VitalsEntry[]; colStart: number; rowColCount: number; activeRows: typeof VITAL_ROW_DEFS }) {
+export const DivChart = memo(function DivChart({ vitals: readings, colStart, rowColCount, activeRows }: { vitals: VitalsEntry[]; colStart: number; rowColCount: number; activeRows: typeof VITAL_ROW_DEFS }) {
+  const vitals = useMemo(() => drawnVitals(readings), [readings])
+  // The mean of the drawn pressure needs its curve also where only the arterial line is monitored.
+  const drawnRows = useMemo(() => {
+    const rows = activeRows.filter(row => !ARTERIAL_KEYS.includes(row.key))
+    const mean = VITAL_ROW_DEFS.find(row => row.key === "nibpMap")!
+    return activeRows.some(row => row.key === "ibpMap") && !rows.includes(mean) ? [...rows, mean] : rows
+  }, [activeRows])
   const containerRef = useRef<HTMLDivElement>(null)
   const [w, setW]    = useState(0)
 
@@ -174,7 +194,7 @@ export const DivChart = memo(function DivChart({ vitals, colStart, rowColCount, 
         )
       })}
 
-      {w > 0 && activeRows.map(row => (
+      {w > 0 && drawnRows.map(row => (
         <div key={row.key}>
           {series(row.key, row.color, row.key === "diastolic" ? 0.55 : 0.9, row.key === "diastolic", row.toPlotValue)}
         </div>

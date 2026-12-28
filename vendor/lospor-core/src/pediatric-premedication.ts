@@ -31,7 +31,7 @@ import { normalizePediatricAge, type PediatricAgeInput } from "./pediatric"
  * glance rather than trusted blind.
  */
 
-export const PEDIATRIC_PREMEDICATION_VERSION = "LOSPOR_PEDIATRIC_PREMED_2026_08_06" as const
+export const PEDIATRIC_PREMEDICATION_VERSION = "LOSPOR_PEDIATRIC_PREMED_2026_12_28" as const
 
 export const PEDIATRIC_PREMEDICATION_SOURCE_REFS = [
   "https://www.medicinescomplete.com/#/browse/bnfc",
@@ -49,6 +49,8 @@ export type PremedicationWeightBasis = "TBW" | "IBW"
 export type PediatricPremedicationRule = {
   /** Dose per kilogram, in `unit`. */
   perKg: number
+  /** A lower dose per kilogram for a child whose measured weight is under this. */
+  lighter?: { underKg: number; perKg: number }
   unit: string
   /** Never exceed this, whatever the arithmetic says. Normally the adult dose. */
   cap: number
@@ -115,7 +117,8 @@ export const PEDIATRIC_PREMEDICATION: Readonly<Record<string, PediatricPremedica
     routes: {
       PO: { perKg: 15, unit: "mg", cap: 1000, roundTo: 10, basis: "TBW", hint: "15 mg/kg PO, max 1 g per dose" },
       PR: { perKg: 20, unit: "mg", cap: 1000, roundTo: 10, basis: "TBW", hint: "20 mg/kg PR loading dose" },
-      IV: { perKg: 15, unit: "mg", cap: 1000, roundTo: 10, basis: "TBW", hint: "15 mg/kg IV; 7.5 mg/kg under 10 kg" },
+      // Under 10 kg half the dose, as in the intraoperative rules (10.19.2); the note said so, the dose did not.
+      IV: { perKg: 15, lighter: { underKg: 10, perKg: 7.5 }, unit: "mg", cap: 1000, roundTo: 10, basis: "TBW", hint: "15 mg/kg IV; 7.5 mg/kg under 10 kg" },
     },
   },
   "Ibuprofen": {
@@ -254,6 +257,43 @@ export type PediatricPremedicationResolution =
   /** A rule exists but the patient data needed to use it does not. */
   | { status: "needs-weight"; reason: string }
 
+const REASONS_BG: Readonly<Record<string, string>> = {
+  "Not recommended under 12 years": "Не се препоръчва под 12 години",
+  "Contraindicated in children": "Противопоказан при деца",
+  "Reye's syndrome risk under 16 years": "Риск от синдром на Reye под 16 години",
+  "Below the minimum age for this drug": "Под минималната възраст за това лекарство",
+  "Enter the child's age for a suggestion": "Въведете възрастта на детето, за да се предложи доза",
+  "Enter the child's weight for a suggestion": "Въведете теглото на детето, за да се предложи доза",
+  "No paediatric premedication rule for this drug": "Няма детско правило за премедикация с това лекарство",
+  "No paediatric rule for this route": "Няма детско правило за този път на въвеждане",
+}
+
+/** Why no dose is suggested, in the language of the screen. A text that is not one of these is shown as it is. */
+export function premedicationReasonText(reason: string, locale: string): string {
+  return locale === "bg" ? REASONS_BG[reason] ?? reason : reason
+}
+
+/** The words in the notes beside a dose; the doses, units and routes themselves are written the same in both languages. */
+const HINT_WORDS_BG: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^As prescribed\b/, "По предписание"],
+  [/^Adolescents only$/, "Само за юноши"],
+  [/\bmin before induction\b/, "min преди увода"],
+  [/\bmax ([\d.]+ \w+) per dose\b/, "най-много $1 на прием"],
+  [/\bmax (?=\d)/, "най-много "],
+  [/\bminimum (?=\d)/, "най-малко "],
+  [/\bloading dose\b/, "натоварваща доза"],
+  [/\bunder (?=\d)/, "под "],
+  [/\b(\d+) years and over\b/, "над $1 години"],
+  [/\bintranasal\b/, "интраназално"],
+  [/\btitrated\b/, "титрирано"],
+]
+
+/** The note beside a premedication dose, in the language of the screen (10.19.2). */
+export function premedicationHintText(hint: string, locale: string): string {
+  if (locale !== "bg") return hint
+  return HINT_WORDS_BG.reduce((text, [words, bg]) => text.replace(words, bg), premedicationReasonText(hint, locale))
+}
+
 function roundTo(value: number, increment: number): number {
   if (!(increment > 0)) return value
   const rounded = Math.round(value / increment) * increment
@@ -329,7 +369,8 @@ export function resolvePediatricPremedication(
     return { status: "needs-weight", reason: "Enter the child's weight for a suggestion" }
   }
 
-  const raw = rule.perKg * weightUsedKg
+  const perKg = rule.lighter && (actualWeight ?? weightUsedKg) < rule.lighter.underKg ? rule.lighter.perKg : rule.perKg
+  const raw = perKg * weightUsedKg
   const capped = raw > rule.cap
   const bounded = Math.min(raw, rule.cap)
   const withFloor = rule.floor != null ? Math.max(bounded, rule.floor) : bounded
@@ -344,7 +385,7 @@ export function resolvePediatricPremedication(
     min: rule.roundTo,
     max: rule.cap,
     step: rule.roundTo,
-    perKg: rule.perKg,
+    perKg,
     weightUsedKg: Math.round(weightUsedKg * 100) / 100,
     basis,
     capped,

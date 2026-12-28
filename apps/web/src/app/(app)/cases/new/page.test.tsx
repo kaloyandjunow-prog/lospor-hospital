@@ -361,6 +361,13 @@ describe("a blocked postop save", () => {
   })
 })
 
+describe("a case with no postop section yet", () => {
+  it("counts the empty form as saved, so its first save cannot empty what a colleague entered (10.19.2)", async () => {
+    await openDraft(baseRecord(), { step: "2" })
+    expect(hoisted.autosave.hydrateSection).toHaveBeenCalledWith("case-1", "postop", expect.objectContaining({ ponv: null, handoverItems: [] }), null)
+  })
+})
+
 describe("a step left and opened again", () => {
   it("shows the values it was left with, not those the case was loaded with", async () => {
     await openDraft(baseRecord({ intraop: { id: "i", caseId: "case-1", techniques: ["GA"] } as unknown as CaseDetail["intraop"] }), { step: "1" })

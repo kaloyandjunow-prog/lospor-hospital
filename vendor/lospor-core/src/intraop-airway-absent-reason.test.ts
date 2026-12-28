@@ -43,11 +43,11 @@ describe("the two reasons an airway section can be empty", () => {
     expect(patch).toHaveProperty("airwayNotApplicable", false)
   })
 
-  it("clears airway devices and instruments in a no-intervention patch", () => {
+  it("clears airway devices and instruments in a no-intervention patch, and keeps how the patient breathed", () => {
     const patch = buildAirwaySectionPatch({
-      airwayTools: ["VIDEO_LARY"], airwayDevices: ["ORAL_ETT"], ventilationModes: ["IPPV"],
+      airwayTools: ["VIDEO_LARY"], airwayDevices: ["ORAL_ETT"], ventilationModes: ["SPONTANEOUS"],
       oralTubeSize: 7.5, oralCuffed: true, cormackLehane: "II", airwayNotApplicable: true,
     })
-    expect(patch).toMatchObject({ airwayTools: [], airwayDevices: [], ventilationModes: [], oralTubeSize: null, oralCuffed: null, cormackLehane: null, airwayNotApplicable: true })
+    expect(patch).toMatchObject({ airwayTools: [], airwayDevices: [], ventilationModes: ["SPONTANEOUS"], oralTubeSize: null, oralCuffed: null, cormackLehane: null, airwayNotApplicable: true })
   })
 })

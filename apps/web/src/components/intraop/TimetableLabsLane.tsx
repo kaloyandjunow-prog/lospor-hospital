@@ -199,7 +199,7 @@ export function TimetableLabsLane({
           <button
             type="button"
             onClick={onOpenAll}
-            className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer ml-auto"
+            className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer ml-auto sticky right-2 shrink-0 whitespace-nowrap"
           >
             {labels.viewAll}
           </button>

@@ -80,14 +80,16 @@ describe("the record's episodes", () => {
     { id: "d1", ts: "2026-11-07T08:12:00.000Z", type: "drug", name: "Ephedrine", dose: "10", unit: "mg", suggestion: "card:Hypotension:ephedrine" },
     { id: "d2", ts: "2026-11-07T08:40:00.000Z", type: "drug", name: "Fentanyl", dose: "50", unit: "mcg" },
     { id: "c2", ts: "2026-11-07T09:00:00.000Z", type: "complication", label: "Bronchospasm" },
-    { id: "d3", ts: "2026-11-07T09:10:00.000Z", type: "drug", name: "Salbutamol", dose: "2", unit: "mg" },
+    { id: "d3", ts: "2026-11-07T09:10:00.000Z", type: "drug", name: "Salbutamol", dose: "2", unit: "mg", suggestion: "card:Bronchospasm:salbutamol" },
+    { id: "d4", ts: "2026-11-07T09:12:00.000Z", type: "drug", name: "Rocuronium", dose: "10", unit: "mg" },
   ]
   it("lists what was given during each episode, and only that", () => {
     const [first, second] = buildRecordEpisodes(episodeLog, "Europe/Sofia", "en")
     expect(first).toMatchObject({ id: "c1", from: "10:10", to: "10:25" })
     expect(first!.treated.map(t => [t.time, t.card])).toEqual([["10:12", true]])
     expect(second!.to).toBeUndefined()
-    expect(second!.treated).toHaveLength(1)
+    // Not ended: only what its own card charted; the relaxant given later is not its treatment (10.19.2).
+    expect(second!.treated.map(t => t.text)).toEqual(["Salbutamol 2 mg"])
   })
   it("lists the shocks and the steps of a resuscitation, until ROSC (10.18.0)", () => {
     const at = (minute: string) => `2026-11-07T08:${minute}:00.000Z`

@@ -87,6 +87,15 @@ describe("intraop auto-fill vitals", () => {
     expect(planned.map(event => event.col)).toEqual([1])
   })
 
+  it("does not carry an EtCO2 past the extubation, but carries one measured after it", () => {
+    const plan = (log: LogEvent[]) => planAutoFillVitalEvents({ chartStart: new Date("2026-07-01T10:00:00.000Z"), fromCol: 1, toCol: 2, preferences: { enabled: true }, log })
+      .map(row => [row.col, row.event.etco2, row.event.spO2])
+    const out: LogEvent = { id: "x", type: "clinical_event", label: "Extubated", ts: "2026-07-01T10:06:00.000Z" }
+    expect(plan([vital("2026-07-01T10:00:00.000Z", { etco2: 41, spO2: 99 }), out])).toEqual([[1, undefined, 99], [2, undefined, 99]])
+    expect(plan([vital("2026-07-01T10:06:30.000Z", { etco2: 41, spO2: 99 }), out])).toEqual([[2, undefined, 99]])
+    expect(plan([vital("2026-07-01T10:05:00.000Z", { etco2: 38, spO2: 97 }), { ...out, ts: "2026-07-01T10:01:00.000Z" }])).toEqual([[2, 38, 97]])
+  })
+
   it("copies BP and heart rate only when the option is enabled", () => {
     const chartStart = new Date("2026-07-01T10:00:00.000Z")
     const base = {
@@ -243,6 +252,11 @@ describe("an edit of a reading that another screen has corrected", () => {
   it("a copied reading never replaces one a clinician has taken over", () => {
     const copy = { ...seen, autoFilled: true }
     expect(applyChangedVitals(stored, withChangedVitals(copy, { ...copy, systolic: 130 }))).toEqual(stored)
+  })
+
+  it("nor does a late copy sent as a new entry, without the list; a measured reading replaces a copy", () => {
+    expect(applyChangedVitals(stored, { ...seen, autoFilled: true })).toEqual(stored)
+    expect(applyChangedVitals({ ...seen, autoFilled: true }, stored)).toEqual(stored)
   })
 
   it("is the edit as sent from an older app, for a new reading, and for anything but a reading; the list is never kept", () => {

@@ -1,4 +1,5 @@
 import type { RecordLane, RecordTimetable } from "./record-timetable"
+import { drawnPressure } from "./intraop-vitals"
 
 /**
  * The record's timetable as drawing instructions (mock E): the vitals graph, a lane per drug with a diamond
@@ -64,8 +65,10 @@ function placeDoses(lane: Extract<RecordLane, { kind: "bolus" }>, x: (col: numbe
 
 export function layoutRecordChart(model: RecordTimetable, options: ChartLayoutOptions = {}): ChartScene {
   const width = options.width ?? 1040
-  const left = options.labelWidth ?? 118
   const fs = options.fontSize ?? 9.5
+  // Wide enough for the longest lane name (10.19.2): "Paracetamol / Acetaminophen" used to lose its first letters.
+  const longestName = Math.max(0, ...model.lanes.map(lane => [...lane.name].length))
+  const left = Math.max(options.labelWidth ?? 118, Math.min(width * 0.32, longestName * fs * 0.6 + 12))
   const graphHeight = options.graphHeight ?? 175
   const ink = options.ink ?? "#334155"
   const faint = options.faint ?? "#e2e8f0"
@@ -83,12 +86,14 @@ export function layoutRecordChart(model: RecordTimetable, options: ChartLayoutOp
   const top = model.flags.length ? 14 + flagRows * 11 : 10
   const bottom = 18
   const y = (v: number) => top + (1 - (v - 40) / 140) * (graphHeight - top - bottom)
+  // One pressure curve: the arterial line's where it was read, else the cuff's (10.19.2).
+  const drawn = model.vitals.map(v => { const { systolic, diastolic } = drawnPressure(v); return { col: v.col, heartRate: v.heartRate, systolic, diastolic } })
   const trace = (key: "systolic" | "diastolic" | "heartRate") =>
-    model.vitals.filter(v => typeof v[key] === "number").map((v, i) => `${i ? "L" : "M"}${x(v.col + 0.5).toFixed(1)} ${y(v[key] as number).toFixed(1)}`).join(" ")
+    drawn.filter(v => typeof v[key] === "number").map((v, i) => `${i ? "L" : "M"}${x(v.col + 0.5).toFixed(1)} ${y(v[key] as number).toFixed(1)}`).join(" ")
 
   // A line needs two readings: a single one is drawn as a dot, or the chart would look as if nothing was measured.
   const single = (key: "systolic" | "diastolic" | "heartRate", fill: string) => {
-    const read = model.vitals.filter(v => typeof v[key] === "number")
+    const read = drawn.filter(v => typeof v[key] === "number")
     if (read.length === 1) items.push({ t: "rect", x: x(read[0]!.col + 0.5) - 2.5, y: y(read[0]![key] as number) - 2.5, w: 5, h: 5, rx: 2.5, fill })
   }
 

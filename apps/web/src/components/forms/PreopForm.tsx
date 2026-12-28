@@ -809,9 +809,9 @@ export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layout
             { id: "respiratoryRate",label: t("preop.respiratoryRate"),min: isPediatric ? 1 : respiratoryRange.min,       max: respiratoryRange.max,  step: respiratoryRange.step, unit: "/min", required: vitalsRequired.respiratoryRate,  slider: true, measurement: undefined as "temperature" | undefined },
           ] as const).map(v => (
             <div key={v.id} className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <Label className="whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {v.label}{v.required && <span className="text-red-500 ml-0.5">*</span>}
                   </Label>
                   {v.id === "heartRate" && shownField("heartArrhythmia") && (
@@ -888,13 +888,13 @@ export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layout
               </div>
             )} />
           </div>
-          <div className="space-y-1">
+          <div className="flex flex-col justify-end gap-1">
             <Label>{t("preop.mouthOpening")}</Label>
             <Controller name="mouthOpeningCm" control={control} render={({ field }) => (
               <NumberStepper value={field.value} onChange={field.onChange} min={mouthOpeningRange.min} max={mouthOpeningRange.max} step={mouthOpeningRange.step} unit="cm" />
             )} />
           </div>
-          <div className="space-y-1">
+          <div className="flex flex-col justify-end gap-1">
             <Label>{t("preop.thyromental")}</Label>
             <Controller name="thyromental" control={control} render={({ field }) => (
               <NumberStepper value={field.value} onChange={field.onChange} min={thyromentalRange.min} max={thyromentalRange.max} step={thyromentalRange.step} unit="cm" />

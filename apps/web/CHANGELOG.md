@@ -1,5 +1,52 @@
 # Changelog - LOSPOR Web App
 
+## [10.19.2] - 2026-12-28
+
+Released with Core 10.19.2, API 10.19.2 and PWA 10.19.2.
+
+### Changed
+
+- **"Are you sure?" under a fluid's volume is asked for a bolus only.** The size of a bag is not what is given: 500 mL hung for a
+  6 kg child was asked about each time.
+
+### Fixed
+
+- **Paracetamol IV as premedication for a child under 10 kg is 7.5 mg/kg.** The note said so, but the dose offered was worked
+  out at 15 mg/kg: 50 mg for 3.5 kg.
+- **A decimal comma counts in every number box**: doses, rates, weight, temperature, labs. In a browser set to English the
+  comma was dropped without a word, so that 1,5 mg became 15 mg and 0,05 became 5.
+- **A vital sign typed quickly is saved as typed.** The second digit could be refused as "a later change on another
+  screen", with the whole number still on screen and only the first digit saved.
+- The premedication notes for children are in Bulgarian on a Bulgarian screen. The note, the arithmetic and the range now follow
+  the route chosen; midazolam IV was still compared with the oral ceiling. The dose itself did follow it.
+- **Monitoring shows the last reading in the units chosen in the settings**: a CVP of 10.9 cmH2O stood there as 8.
+- The words on a stopped bar are readable, and the record's tables of vital signs stand side by side only where they fit.
+- **Opening the postop form no longer empties PONV and the handover list** entered shortly before on another device.
+- **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
+- **BIS, TOF and CVP have their rows on the web timeline** when their monitor is ticked.
+- **A narrow window shows the whole hour**: the last columns of each hour were cut off; the chart now scrolls sideways and
+  keeps "now" in view.
+- The page no longer jumps to the timeline every five minutes.
+- One bag after another leaves no gap between them; the first used to end up to ten minutes early.
+- **BIS, TOF and CVP are in the record's table of vital signs** when the case has them, and a low pressure is marked by the
+  patient's age: a newborn's normal pressures were all marked.
+- **An EtCO2 nobody measured is no longer recorded after extubation.** It was copied along with the vital signs entered there.
+- The glucose reminder stays until a value is entered, and "TOF 0.4: reversal before extubation?" goes once a reversal agent is
+  given.
+- **With both pressures recorded, the curve is drawn from the arterial one**, and from the cuff where a column has no
+  arterial value. The record's table has an "IBP" column when the case has arterial values, and a row is marked low if
+  either pressure is low.
+- **The web timeline shows whole words**: names of drugs and events take up to three lines, bars show the words that fit, and
+  the names on the left no longer cover the buttons. Diagnoses and operations are shown in full.
+- The web app waits before asking for a tube or line whose entry is on its way from the phone.
+- A value filled in automatically after a measured one was entered elsewhere is left out quietly; "Not saved" stood in red
+  over a row that was saved.
+- "1 entry waiting" goes away within seconds of the entry being sent.
+- Ending a case that was already ended on another device counts as done, not as an error.
+- A total no longer shows an average rate while the infusion is still running or goes on after the operation.
+- An open complication lists only what was given from its own card, not every drug since it began.
+- Long drug names at the left of the record's chart are no longer cut.
+
 ## [10.19.1] - 2026-12-28
 
 Released with Core 10.19.1, API 10.19.1 and PWA 10.19.1.

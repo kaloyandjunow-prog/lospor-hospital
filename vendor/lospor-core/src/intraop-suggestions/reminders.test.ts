@@ -120,6 +120,8 @@ describe("P2: the diabetes glucose check", () => {
     expect(glucoseReminder({ diabetes: true }, [], [], at(0), at(120))).not.toBeNull()
     expect(glucoseReminder({ diabetes: true }, [glucose(60)], [], at(0), at(150))).toBeNull()
     expect(glucoseReminder({}, [], [], at(0), at(300))).toBeNull()
+    // A row opened without a value is not a result.
+    expect(glucoseReminder({ diabetes: true }, [{ ...glucose(60), value: "" }], [], at(0), at(150))).not.toBeNull()
   })
 
   it("asks again two hours after a Not now", () => {

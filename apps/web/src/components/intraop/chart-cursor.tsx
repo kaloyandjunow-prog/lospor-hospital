@@ -118,7 +118,7 @@ export function ChartCursor() {
       const lane = cell.closest("[data-tt-lane]")
       if (!kind || !key || !lane) return
       const label = [...lane.querySelectorAll<HTMLElement>("[data-tt-full]")]
-        .find(item => item.getAttribute("data-tt-owner") === `${kind}:${key}` && item.scrollWidth > item.clientWidth + 1)
+        .find(item => item.getAttribute("data-tt-owner") === `${kind}:${key}` && (item.hasAttribute("data-tt-cut") || item.scrollWidth > item.clientWidth + 1))
       const text = label?.getAttribute("data-tt-full")
       if (!text) return
       tip = document.createElement("div")

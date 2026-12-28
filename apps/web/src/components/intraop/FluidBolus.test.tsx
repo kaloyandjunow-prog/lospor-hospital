@@ -30,6 +30,13 @@ describe("the fluid panel's three ways", () => {
     expect(seen).toHaveBeenCalledWith(expect.objectContaining({ fluidEntryMode: "BOLUS", fluidBolus: "100", dose: "500", fluidRate: "80" }))
   })
 
+  it("asks about an unusual bolus, and never about the size of a bag", () => {
+    render(<Panel seen={vi.fn()} over={{ dose: "5000", fluidBolus: "5000" }} />)
+    expect(screen.queryByText(/Сигурни ли сте/)).toBeNull()
+    fireEvent.click(screen.getByTestId("fluid-mode-BOLUS"))
+    expect(screen.getByText("Сигурни ли сте? Над 3000 mL е необичайно.")).toBeTruthy()
+  })
+
   it("offers a child 5, 10 and 20 mL/kg with the volume worked out", () => {
     render(<Panel child={12} seen={vi.fn()} />)
     fireEvent.click(screen.getByTestId("fluid-mode-BOLUS"))

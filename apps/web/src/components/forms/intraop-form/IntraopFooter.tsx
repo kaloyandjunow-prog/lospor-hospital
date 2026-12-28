@@ -13,7 +13,7 @@ export function IntraopFooter({ t, onBack, onSave, onContinue, showSave, saved }
   saved: boolean
 }) {
   return (
-    <div className="sticky bottom-0 z-20 bg-white dark:bg-[#111] border-t border-slate-200 dark:border-[#2a2a2a] px-4 py-3 flex justify-between items-center gap-3 mt-0">
+    <div className="sticky bottom-0 z-40 bg-white dark:bg-[#111] border-t border-slate-200 dark:border-[#2a2a2a] px-4 py-3 flex justify-between items-center gap-3 mt-0">
       <Button type="button" variant="outline" size="lg" className="gap-2" onClick={onBack}>
         <ChevronLeft className="h-4 w-4" /> {t("common.back")}
       </Button>

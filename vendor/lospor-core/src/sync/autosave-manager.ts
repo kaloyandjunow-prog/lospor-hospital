@@ -377,7 +377,25 @@ export function createAutosaveManager(deps: AutosaveManagerDeps) {
     return result.result === "empty" || result.result === "saved" || result.result === "blocked"
   }
 
-  async function appendEvent<T extends PendingEvent>(caseId: string, event: T): Promise<void> {
+  /**
+   * When this device last changed each entry. Every reply corrects the device's clock, by a few milliseconds or by
+   * minutes, also backwards: the second of two quick changes was then stamped before the first, and the server refused it
+   * as older than "a later change on another screen" (10.19.2).
+   */
+  const lastMade = new Map<string, number>()
+  function madeAfterOwnChanges(caseId: string, eventIds: string[], madeAt: unknown): string | null {
+    const at = typeof madeAt === "string" ? Date.parse(madeAt) : NaN
+    if (!Number.isFinite(at)) return null
+    const keys = eventIds.map((id) => `${caseId}:${id}`)
+    const made = Math.max(at, ...keys.map((key) => (lastMade.get(key) ?? -Infinity) + 1))
+    for (const key of keys) lastMade.set(key, made)
+    return new Date(made).toISOString()
+  }
+
+  async function appendEvent<T extends PendingEvent>(caseId: string, added: T): Promise<void> {
+    const recordedAt = madeAfterOwnChanges(caseId, [String(added.id)], (added as { recordedAt?: unknown }).recordedAt)
+    // Sent as the time the entry was made: one put back after its deletion must not be dated before it either.
+    const event = recordedAt ? { ...added, recordedAt } : added
     await pendingEvents.updatePending<T>(caseId, (current) => prependPendingEvent(current, event))
     await sendOrder.record(caseId, { kind: "event", id: event.id })
     emit(caseId, { status: "queued", pending: await refreshPending(caseId), error: null })
@@ -417,13 +435,21 @@ export function createAutosaveManager(deps: AutosaveManagerDeps) {
         await sendOrder.remove(operation.caseId, (entry) => entry.kind === "event" && entry.id === operation.eventId)
       } else if (operation.kind === "event.upsert") {
         await pendingEvents.updatePending(operation.caseId, (events) => events.map((event) =>
-          event.id === operation.eventId ? { ...event, ...mergeChangedVitals(event, operation.event), id: event.id } : event))
+          event.id === operation.eventId ? {
+            ...event, ...mergeChangedVitals(event, operation.event), id: event.id,
+            // It is sent dated as this change is, so that the next one can be dated after it.
+            ...("recordedAt" in event ? { recordedAt: operation.queuedAt } : {}),
+          } : event))
       }
       return true
     })
   }
 
-  async function stageEventMutation(operation: EventMutation): Promise<void> {
+  async function stageEventMutation(asked: EventMutation): Promise<void> {
+    const changed = asked.kind === "event.batch"
+      ? [...asked.ops.add, ...asked.ops.update].map((event) => String(event.id)).concat(asked.ops.remove)
+      : [asked.eventId]
+    const operation = { ...asked, queuedAt: madeAfterOwnChanges(asked.caseId, changed, asked.queuedAt) ?? asked.queuedAt }
     if (!await applyToUnsentEvent(operation)) {
       await eventMutations.stage({
         ...operation,

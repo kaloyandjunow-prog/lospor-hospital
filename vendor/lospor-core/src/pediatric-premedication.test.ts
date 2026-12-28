@@ -4,6 +4,8 @@ import {
   PEDIATRIC_PREMEDICATION,
   hasPediatricPremedication,
   pediatricPremedicationRoutes,
+  premedicationHintText,
+  premedicationReasonText,
   resolvePediatricPremedication,
 } from "./pediatric-premedication"
 
@@ -234,5 +236,51 @@ describe("route listing", () => {
     expect(hasPediatricPremedication("Codeine")).toBe(false)
     expect(hasPediatricPremedication("Paracetamol")).toBe(true)
     expect(hasPediatricPremedication("Nonexistent")).toBe(false)
+  })
+})
+
+describe("paracetamol IV under 10 kg", () => {
+  const dose = (route: string, weightKg: number) => resolvePediatricPremedication({ drug: "Paracetamol", route, weightKg, age: { value: 6, unit: "MONTHS" } })
+  it("is 7.5 mg/kg, and 15 mg/kg from 10 kg", () => {
+    expect(dose("IV", 3.5)).toMatchObject({ dose: 30, perKg: 7.5 })
+    expect(dose("IV", 9.9)).toMatchObject({ dose: 70, perKg: 7.5 })
+    expect(dose("IV", 10)).toMatchObject({ dose: 150, perKg: 15 })
+  })
+  it("leaves the other routes as they were", () => {
+    expect(dose("PO", 3.5)).toMatchObject({ dose: 50, perKg: 15 })
+    expect(dose("PR", 3.5)).toMatchObject({ dose: 70, perKg: 20 })
+  })
+})
+
+describe("premedicationHintText", () => {
+  it("leaves no English word in a note, and changes none of its figures", () => {
+    const hints = Object.values(PEDIATRIC_PREMEDICATION).flatMap(entry => Object.values(entry.routes).map(rule => rule.hint ?? ""))
+    expect(hints.length).toBeGreaterThan(20)
+    for (const hint of [...hints, "As prescribed (5–10 mg)"]) {
+      const bg = premedicationHintText(hint, "bg")
+      expect(bg.replace(/\b(mg|mcg|kg|g|min|PO|IV|IM|PR)\b/g, ""), hint).not.toMatch(/[A-Za-z]/)
+      expect(bg.match(/[\d.]+/g), hint).toEqual(hint.match(/[\d.]+/g))
+      expect(premedicationHintText(hint, "en")).toBe(hint)
+    }
+    expect(premedicationHintText("15 mg/kg PO, max 1 g per dose", "bg")).toBe("15 mg/kg PO, най-много 1 g на прием")
+  })
+})
+
+describe("premedicationReasonText", () => {
+  it("has Bulgarian for every reason the table and the resolver give", () => {
+    const ages = [{ value: 1, unit: "DAYS" as const }, { value: 2, unit: "YEARS" as const }, { value: 13, unit: "YEARS" as const }, null]
+    const reasons = new Set<string>()
+    for (const drug of [...Object.keys(PEDIATRIC_PREMEDICATION), "Unknown drug"]) {
+      for (const route of ["PO", "IV", "Unknown route"]) for (const age of ages) for (const weightKg of [12, null]) {
+        const result = resolvePediatricPremedication({ drug, route, age, weightKg })
+        if (result.status !== "calculated") reasons.add(result.reason)
+      }
+    }
+    expect(reasons.size).toBeGreaterThan(6)
+    for (const reason of reasons) {
+      expect(premedicationReasonText(reason, "bg"), reason).toMatch(/[а-я]/)
+      expect(premedicationReasonText(reason, "en")).toBe(reason)
+    }
+    expect(premedicationReasonText("A hospital's own words", "bg")).toBe("A hospital's own words")
   })
 })

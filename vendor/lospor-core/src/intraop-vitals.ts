@@ -220,6 +220,22 @@ function arrestPeriods(log: readonly LogEvent[]): { from: number; to: number }[]
   }).filter(period => Number.isFinite(period.from))
 }
 
+export const AIRWAY_REMOVED: ReadonlySet<string> = new Set(["Extubated", "LMA out"])
+
+/**
+ * Whether the airway came out between a reading's five minutes and an instant. The EtCO2 read before is then not the
+ * patient's any more: it is neither copied forward nor offered in a new reading (10.19.2). A value measured after the
+ * extubation, over a mask or a nasal cannula, is carried as any other.
+ */
+export function airwayRemovedSince(log: readonly LogEvent[], readingTs: string, untilMs: number): boolean {
+  const from = Math.floor(Date.parse(readingTs) / COLUMN_INTERVAL_MS) * COLUMN_INTERVAL_MS
+  return log.some(event => {
+    if (event.type !== "clinical_event" || !AIRWAY_REMOVED.has(event.label ?? "")) return false
+    const at = Date.parse(event.ts)
+    return at >= from && at < untilMs
+  })
+}
+
 function latestVitalBeforeColumn(log: LogEvent[], chartStartMs: number, colStartMs: number): LogEvent | undefined {
   let source: LogEvent | undefined
   let sourceMs = -Infinity
@@ -340,7 +356,8 @@ export function planAutoFillVitalEvents({
     const source = latestVitalBeforeColumn(workingLog, chartStartMs, colStartMs)
     if (!source) continue
 
-    const event = buildAutoFilledVitalEvent(source, effective.includeBloodPressure)
+    const carried = airwayRemovedSince(log, source.ts, colEndMs) ? { ...source, etco2: undefined } : source
+    const event = buildAutoFilledVitalEvent(carried, effective.includeBloodPressure)
     if (!event) continue
 
     const ts = new Date(colStartMs).toISOString()
@@ -521,16 +538,33 @@ export function mergeChangedVitals<T extends Record<string, unknown>>(waiting: R
   return whole
 }
 
+export type PressureReading = { systolic?: number | null; diastolic?: number | null; ibpSystolic?: number | null; ibpDiastolic?: number | null; ibpMap?: number | null; nibpMap?: number | null }
+
+/**
+ * The one blood pressure a curve draws for a reading (10.19.2): the arterial line's where it was read, else the cuff's.
+ * Never the systolic of one with the diastolic of the other. The numbers of both stay in their own rows and columns.
+ */
+export function drawnPressure(reading: PressureReading): { systolic?: number; diastolic?: number; map?: number; source: "line" | "cuff" } {
+  const line = { systolic: reading.ibpSystolic ?? undefined, diastolic: reading.ibpDiastolic ?? undefined, map: reading.ibpMap ?? undefined, source: "line" as const }
+  const cuff = { systolic: reading.systolic ?? undefined, diastolic: reading.diastolic ?? undefined, map: reading.nibpMap ?? undefined, source: "cuff" as const }
+  const whole = (pressure: { systolic?: number; diastolic?: number }) => pressure.systolic != null && pressure.diastolic != null
+  if (whole(line)) return line
+  if (whole(cuff)) return cuff
+  return line.systolic != null || line.diastolic != null || line.map != null ? line : cuff
+}
+
 /**
  * The reading to store for an edit: what the edit changed, over the reading as it is stored now. Without the list (an
- * older app) or a stored reading, the edit as it came. A copy that only follows its source never replaces a reading a
- * clinician has taken over meanwhile.
+ * older app) or a stored reading, the edit as it came. An auto-filled copy never replaces a reading a clinician made or
+ * took over meanwhile, with the list or without it: a copy that waited offline was sent as a new entry, with no list, and
+ * wrote over the measured values (10.19.2).
  */
 export function applyChangedVitals<T extends object>(stored: object | undefined, edit: T): T {
   const { [CHANGED_VITALS_FIELD]: changed, ...sent } = edit as Record<string, unknown>
   const current = stored as Record<string, unknown> | undefined
-  if (!Array.isArray(changed) || sent.type !== "vital" || current?.type !== "vital") return sent as T
+  if (sent.type !== "vital" || current?.type !== "vital") return sent as T
   if (sent.autoFilled && !current.autoFilled) return current as T
+  if (!Array.isArray(changed)) return sent as T
   const next = { ...sent }
   for (const key of EDITABLE_VITAL_FIELDS) {
     if (changed.includes(key)) continue

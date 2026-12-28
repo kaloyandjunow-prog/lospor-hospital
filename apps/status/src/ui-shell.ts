@@ -238,6 +238,7 @@ const NAV_ICONS: Record<string, string> = {
   server: "M3 4h18v7H3zM3 13h18v7H3zM7 7.5h.01M7 16.5h.01",
   security: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
   support: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4",
+  certificate: "M4 4h16v11H4zM8 8h8M8 11h4M14 15l-1 6 3-2 3 2-1-6",
   clock: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
   golive: "M5 21V4M5 4h11l-2 4 2 4H5",
 }
@@ -790,6 +791,7 @@ export const SKIN_STYLE = `
 .todo .lv-now .lv{color:var(--bad)}.todo .lv-today .lv{color:var(--warn)}.todo .lv-soon .lv{color:var(--info)}
 @media(max-width:620px){.todo li{grid-template-columns:4.2rem minmax(0,1fr)}.todo .btn{grid-column:2;justify-self:start}}
 .btn{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:.32rem .7rem;font-size:.875rem;font-weight:650;text-decoration:none;white-space:nowrap}
+.todo .btn{max-width:100%;white-space:normal}
 .btn:hover{border-color:var(--accent)}
 .progress{height:8px;border-radius:999px;background:var(--sunk);overflow:hidden;margin:.4rem 0}
 .progress i{display:block;height:100%;background:var(--good);border-radius:999px}
@@ -853,7 +855,7 @@ export const SKIN_STYLE = `
 
 /* sidebar: one menu down the left side */
 :root[data-skin="sidebar"] .shell{width:auto;max-width:1240px;margin:0 0 0 268px;padding:0 2rem}
-.side-nav{position:fixed;inset:0 auto 0 0;width:268px;overflow:auto;z-index:15;background:var(--card);border-right:1px solid var(--line);padding:.9rem .75rem 1.5rem;display:flex;flex-direction:column;gap:.5rem}
+.side-nav{position:fixed;inset:0 auto 0 0;width:268px;overflow:hidden auto;z-index:15;background:var(--card);border-right:1px solid var(--line);padding:.9rem .75rem 1.5rem;display:flex;flex-direction:column;gap:.5rem}
 .side-nav .brand{padding:0 .4rem}
 .side-nav .site-search{flex:none;max-width:none;margin:.2rem 0 .4rem}
 .side-list{display:flex;flex-direction:column;gap:1px}

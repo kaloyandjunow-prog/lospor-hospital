@@ -283,6 +283,49 @@ describe("createAutosaveManager", () => {
     await expect(autosave.waitForCase("case-1")).resolves.toBeUndefined()
   })
 
+  it("dates each change to an entry after this device's previous one, when the corrected clock went back", async () => {
+    const kv = memoryKV()
+    const made: string[] = []
+    const autosave = createAutosaveManager({
+      outbox: { kv, sendPatch: vi.fn(), classifyError: () => ({ kind: "other" }) },
+      pendingEvents: { kv, postEvent: vi.fn(async (_caseId, event) => { made.push(String(event.recordedAt)); return { ok: true, status: 200, revision: 1 } }), isNetworkError: () => false },
+      eventMutations: { kv, send: vi.fn(async (operation) => { made.push(operation.queuedAt); return { ok: true, status: 200, revision: 2 } }), isNetworkError: () => false },
+    })
+    const at = (ms: string) => `2026-12-28T08:52:32.${ms}Z`
+    const change = { caseId: "case-1", baseRevision: 1, eventId: "hr" }
+    await autosave.appendEvent("case-1", { id: "hr", ts: at("000"), type: "vitals", recordedAt: at("121") } as never)
+    await autosave.stageEventMutation({ ...change, operationId: "a", kind: "event.upsert", event: { id: "hr", hr: 14 }, queuedAt: at("112") })
+    await autosave.stageEventMutation({ ...change, operationId: "b", kind: "event.batch", eventId: "batch", ops: { add: [], update: [{ id: "hr", hr: 142 }], remove: [] }, queuedAt: at("110") })
+    await autosave.stageEventMutation({ ...change, operationId: "c", kind: "event.delete", queuedAt: at("105") })
+    await autosave.appendEvent("case-1", { id: "hr", ts: at("000"), type: "vitals", recordedAt: at("100") } as never)
+    // Another entry, and a later change, keep their own time.
+    await autosave.stageEventMutation({ ...change, eventId: "rr", operationId: "d", kind: "event.delete", queuedAt: at("050") })
+    await autosave.stageEventMutation({ ...change, operationId: "e", kind: "event.delete", queuedAt: at("900") })
+    expect(made).toEqual([at("121"), at("122"), at("123"), at("124"), at("125"), at("050"), at("900")])
+  })
+
+  it("dates a change made to an entry not yet sent the same way", async () => {
+    const kv = memoryKV()
+    const made: string[] = []
+    let online = false
+    const autosave = createAutosaveManager({
+      outbox: { kv, sendPatch: vi.fn(), classifyError: () => ({ kind: "other" }) },
+      pendingEvents: { kv, postEvent: vi.fn(async (_caseId, event) => {
+        if (!online) throw new TypeError("offline")
+        made.push(String(event.recordedAt)); return { ok: true, status: 200, revision: 1 }
+      }), isNetworkError: (error) => error instanceof TypeError },
+      eventMutations: { kv, send: vi.fn(async (operation) => { made.push(operation.queuedAt); return { ok: true, status: 200, revision: 2 } }), isNetworkError: () => false },
+    })
+    const at = (ms: string) => `2026-12-28T08:52:32.${ms}Z`
+    const change = { caseId: "case-1", baseRevision: 1, eventId: "hr", kind: "event.upsert" as const }
+    await autosave.appendEvent("case-1", { id: "hr", ts: at("000"), type: "vitals", recordedAt: at("380") } as never)
+    online = true
+    // The change carries a later time in the entry itself than the clock gave the change.
+    await autosave.stageEventMutation({ ...change, operationId: "a", event: { id: "hr", recordedAt: at("463") }, queuedAt: at("385") })
+    await autosave.stageEventMutation({ ...change, operationId: "b", event: { id: "hr", recordedAt: at("389") }, queuedAt: at("384") })
+    expect(made).toEqual([at("385"), at("386")])
+  })
+
   it("flushes a queued intraop timing patch before its dependent event", async () => {
     const kv = memoryKV()
     const order: string[] = []

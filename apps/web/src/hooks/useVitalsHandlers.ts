@@ -1,5 +1,6 @@
 import type { VitalKey } from "@/types/timetable"
 import { useCallback } from "react"
+import { AIRWAY_REMOVED } from "@lospor/core/intraop-vitals"
 import type { RefObject } from "react"
 import type { TimetableData } from "@/components/IntraopTimetable"
 
@@ -18,7 +19,9 @@ export function useVitalsHandlers(
     while (next.length <= col) next.push({})
     // A clinician's entry makes the column's reading theirs: it is no longer an auto-filled copy, so the
     // vitals questions and statistics (which skip auto-filled values) count it.
-    next[col] = { ...next[col], [key]: val, autoFilled: undefined }
+    // An EtCO2 copied into the column the airway came out in is not measured by that entry (10.19.2).
+    const airwayOut = !!next[col].autoFilled && (dataRef.current.clinicalEvents ?? []).some(event => event.colIdx === col && AIRWAY_REMOVED.has(event.label ?? ""))
+    next[col] = { ...next[col], ...(airwayOut ? { etco2: undefined } : {}), [key]: val, autoFilled: undefined }
     rawOnChangeRef.current({ ...dataRef.current, vitals: next })
   // dataRef and rawOnChangeRef are stable refs — no deps needed
   }, [dataRef, rawOnChangeRef])
