@@ -62,13 +62,10 @@ export function dashboardCaseDay(c: DashboardOrderCase, now: Date = new Date()):
   return calendarDayKey(new Date(at), DASHBOARD_TIMEZONE)
 }
 
-/** "Today" on the dashboard: created today, or anaesthesia started today (the server counts the same). */
+/** "Today" on the dashboard: anaesthesia started today, or it has not started and the case was opened today (the server counts the same). */
 export function isTodaysCase(c: DashboardOrderCase, now: Date = new Date()): boolean {
-  const today = calendarDayKey(now, DASHBOARD_TIMEZONE)
-  const created = time(c.createdAt)
-  const started = time(c.intraop?.startedAt)
-  return (created != null && calendarDayKey(new Date(created), DASHBOARD_TIMEZONE) === today)
-    || (started != null && calendarDayKey(new Date(started), DASHBOARD_TIMEZONE) === today)
+  const at = time(c.intraop?.startedAt) ?? time(c.createdAt)
+  return at != null && calendarDayKey(new Date(at), DASHBOARD_TIMEZONE) === calendarDayKey(now, DASHBOARD_TIMEZONE)
 }
 
 function stage(c: DashboardOrderCase): 0 | 1 | 2 | 3 {

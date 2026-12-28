@@ -52,7 +52,7 @@ describe("TimetableVitalsRows feedback", () => {
 
   it("shows a warning-range pressure as non-blocking feedback", () => {
     renderRow("systolic", 301, "301")
-    expect(screen.getByText("Unusually high systolic pressure (>300 mmHg). Verify the reading.")).toBeTruthy()
+    expect(screen.getByText("Are you sure? Above 230 mmHg is unusual.")).toBeTruthy()
     expect(screen.getByRole("spinbutton").getAttribute("aria-invalid")).toBeNull()
   })
 })

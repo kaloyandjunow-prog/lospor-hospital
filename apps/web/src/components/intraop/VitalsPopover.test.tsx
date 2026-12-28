@@ -61,7 +61,7 @@ describe("VitalsPopover validation", () => {
     })
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "301" } })
 
-    expect(screen.getByText("Unusually high systolic pressure (>300 mmHg). Verify the reading.")).toBeTruthy()
+    expect(screen.getByText("Are you sure? Above 230 mmHg is unusual.")).toBeTruthy()
     expect((screen.getByRole("button", { name: "Done" }) as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(screen.getByRole("button", { name: "Done" }))
     expect(props.onCommit).toHaveBeenCalledOnce()

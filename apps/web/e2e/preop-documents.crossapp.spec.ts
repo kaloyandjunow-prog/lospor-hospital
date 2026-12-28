@@ -82,7 +82,7 @@ test.describe("preop summary and consent, switched on in Status", () => {
       await expect(page).toHaveURL(/\/cases\/new\?continue=/)
 
       // 1. Switch both on with layout C, in Status.
-      await status.goto("/status/control/preop#preop-documents")
+      await status.goto("/status/control/preop/documents#preop-documents")
       const switches = status.locator('form[action^="/status/control/preop-documents"]')
       await expect(switches).toBeVisible()
       await switches.getByTestId("preop-summary-switch").check()
@@ -91,18 +91,18 @@ test.describe("preop summary and consent, switched on in Status", () => {
       await switches.locator('input[name="reason"]').fill("E2E: the summary and consent go live")
       await switches.locator('input[name="password"]').fill(STATUS_E2E_PASSWORD)
       await switches.locator('button[type="submit"]').click()
-      await expect(status.getByText("The preop summary and consent settings were saved")).toBeVisible()
+      await expect(status.getByText("Preop summary and consent settings saved")).toBeVisible()
       expect(await readDocuments()).toMatchObject({ summaryEnabled: true, consentEnabled: true, layout: "C" })
 
       // 2. Save the adults' consent text as its first version.
-      await status.goto("/status/control/preop#consent-adults")
+      await status.goto("/status/control/preop/documents#consent-adults")
       const adults = status.locator('form[action="/status/control/consent-template#consent-adults"]')
       await adults.locator('input[name="title"]').fill("E2E informed consent")
       await adults.locator('textarea[name="body"]').fill("## Обща анестезия [general]\n\nE2E text for {{hospital}}.")
       await adults.locator('input[name="reason"]').fill("E2E: the legal team's text")
       await adults.locator('input[name="password"]').fill(STATUS_E2E_PASSWORD)
       await adults.locator('button[type="submit"]').click()
-      await expect(status.getByText("The consent text was saved as a new version")).toBeVisible()
+      await expect(status.getByText("Consent text saved as a new version")).toBeVisible()
       const documents = await readDocuments()
       expect(documents.templates.ADULT.title).toBe("E2E informed consent")
       expect(documents.templates.ADULT.version).toBeGreaterThanOrEqual(1)
@@ -110,6 +110,7 @@ test.describe("preop summary and consent, switched on in Status", () => {
       // 3. The clinician now reaches the summary page, with the consent.
       await page.goto(`/cases/${caseId}/preop-summary`)
       await expect(page.getByTestId("preop-summary-page")).toBeVisible()
+      await page.getByRole("button", { name: "Case actions" }).click()
       await expect(page.getByTestId("preop-summary-open-print")).toContainText(/consent/i)
     } finally {
       await switchOff()

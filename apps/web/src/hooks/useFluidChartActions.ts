@@ -1,6 +1,7 @@
 import { useState, type RefObject } from "react"
 import type { TimetableData, TimetableFluid } from "@/components/IntraopTimetable"
 import type { FConflictAnchor, FluidConflict, PendingFluidEntry } from "@/components/intraop/timetable-types"
+import { hangingBagOf } from "@lospor/core/intraop-fluids"
 import { fluidDeliveredVolumeMl } from "@/lib/fluid-entry-ui"
 import { serverNow } from "@/lib/intraop-clock"
 import { clinicalProvenance } from "@/lib/intraop-provenance"
@@ -11,13 +12,14 @@ import { clinicalProvenance } from "@/lib/intraop-provenance"
  * The popover only renders and reports which button was pressed; every change to
  * the chart happens here, where the data lives.
  */
-export function useFluidChartActions({ dataRef, onChangeRef, nowCol, tsForCol, uid, getFluidCategory }: {
+export function useFluidChartActions({ dataRef, onChangeRef, nowCol, tsForCol, uid, getFluidCategory, displayFluidName = name => name }: {
   dataRef: RefObject<TimetableData>
   onChangeRef: RefObject<(d: TimetableData) => void>
   nowCol: number | null
   tsForCol: (col: number) => string | null
   uid: () => string
   getFluidCategory: (name: string) => string
+  displayFluidName?: (name: string) => string
 }) {
   const [fluidConflict, setFluidConflict] = useState<FluidConflict | null>(null)
 
@@ -63,7 +65,7 @@ export function useFluidChartActions({ dataRef, onChangeRef, nowCol, tsForCol, u
   function checkFluidConflict(pending: PendingFluidEntry, col: number, anchor: FConflictAnchor): boolean {
     const cat = pending.category
     const existing = (dataRef.current.fluids ?? []).find(f =>
-      (f.category ?? getFluidCategory(f.name)) === cat && f.startCol <= col && f.endCol >= col
+      !f.bolus && (f.category ?? getFluidCategory(f.name)) === cat && f.startCol <= col && f.endCol >= col
     )
     if (!existing) return false
     setFluidConflict({
@@ -75,6 +77,36 @@ export function useFluidChartActions({ dataRef, onChangeRef, nowCol, tsForCol, u
       anchor,
     })
     return true
+  }
+
+  /** A bolus is saved whole, in its own cell: nothing starts, stops or changes its rate. */
+  function saveBolus(pending: PendingFluidEntry, col: number, fromRunningBag: boolean) {
+    const d = dataRef.current
+    onChangeRef.current({ ...d, fluids: [...(d.fluids ?? []), {
+      ...createFluidEntry(pending, col), bolus: true, stopped: true, ...(fromRunningBag ? { fromRunningBag: true } : {}),
+    }] })
+  }
+
+  /** Only a bag of this same fluid is asked about: a bolus from it must not count twice. */
+  function addFluidBolus(pending: PendingFluidEntry, col: number, anchor: FConflictAnchor) {
+    const hanging = (dataRef.current.fluids ?? []).filter(fluid => !fluid.stopped && !fluid.planned && !fluid.bolus)
+    const bag = hangingBagOf(hanging, { name: pending.name, concentration: pending.concentration }, fluidActionTimestamp(col))
+    if (!bag) { saveBolus(pending, col, false); return }
+    setFluidConflict({ phase: "same_bag", pending, newCol: col, existingId: bag.id, existingName: displayFluidName(bag.name), existingVolumeMl: bag.bagVolumeMl ?? (Number(bag.volume) || 0), anchor })
+  }
+
+  function fluidConflictSameBag(fromRunningBag: boolean) {
+    if (fluidConflict?.phase !== "same_bag") return
+    saveBolus(fluidConflict.pending, fluidConflict.newCol, fromRunningBag)
+    setFluidConflict(null)
+  }
+
+  /** The corrected volume of a bolus. */
+  function setFluidBolusVolume(id: string, volumeMl: number) {
+    const ml = Math.round(volumeMl)
+    if (!Number.isFinite(ml) || ml <= 0) return
+    const d = dataRef.current
+    onChangeRef.current({ ...d, fluids: (d.fluids ?? []).map(item => item.id === id && item.bolus ? { ...item, bagVolumeMl: ml, volume: String(ml) } : item) })
   }
 
   /**
@@ -188,6 +220,7 @@ export function useFluidChartActions({ dataRef, onChangeRef, nowCol, tsForCol, u
 
   return {
     fluidConflict, setFluidConflict, fluidActionTimestamp, addFluidDirect, checkFluidConflict, applyFluidRateChange, finalizedFluid,
+    addFluidBolus, fluidConflictSameBag, setFluidBolusVolume,
     fluidConflictRunInParallel, fluidConflictStopExisting, fluidConflictFinishedAnswer, fluidConflictConfirmVolume, stopFluid,
   }
 }

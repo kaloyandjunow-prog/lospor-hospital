@@ -13,7 +13,7 @@ export function useRejectedFields() {
     try {
       const mine = rejectionsForSection(readRejectedFields(body), section)
       setRejections(previous => {
-        const next = rejectionMessages(mine, t("case.notSaved"))
+        const next = rejectionMessages(mine, t("case.notSaved"), { mustBe: t("case.mustBe"), notAccepted: t("case.valueNotAccepted") })
         if (next.size === 0 && !previous[section]) return previous
         return { ...previous, [section]: next }
       })

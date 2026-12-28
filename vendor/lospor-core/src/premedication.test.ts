@@ -28,6 +28,13 @@ describe("a premedication entry", () => {
     expect(parsePremedicationEntries("Ketamine 1 mg/kg PO", "DAY_BEFORE")[0]).toMatchObject({ unit: "mg/kg", atcCode: "N01AX03" })
   })
 
+  it("codes the insulin by its name, and reads the earlier entry that named none without a code", () => {
+    expect(parsePremedicationEntries("Regular insulin / Actrapid 8 units SC", "MORNING")[0])
+      .toMatchObject({ drug: "Regular insulin / Actrapid", atcCode: "A10AB01", dose: 8, unit: "units", route: "SC" })
+    expect(parsePremedicationEntries("Insulin 10 units SC", "MORNING")[0])
+      .toMatchObject({ drug: "Insulin", atcCode: null, dose: 10, unit: "units", route: "SC" })
+  })
+
   it("keeps an entry naming no catalogue drug, without guessing a code", () => {
     expect(parsePremedicationEntries("Something the family gave", "DAY_BEFORE")).toEqual([
       { phase: "DAY_BEFORE", entry: "Something the family gave", drug: null, atcCode: null, dose: null, unit: null, route: null },
@@ -41,9 +48,9 @@ describe("a premedication entry", () => {
 })
 
 describe("premedication codes and timing", () => {
-  it("codes every catalogue drug but the two left uncoded on purpose", () => {
+  it("codes every catalogue drug but the one left uncoded on purpose", () => {
     const uncoded = Object.keys(PREMED_DOSES).filter(name => !PREMED_ATC_CODES[name])
-    expect(uncoded.sort()).toEqual(["Insulin", "Sodium citrate"])
+    expect(uncoded.sort()).toEqual(["Sodium citrate"])
     expect(Object.values(PREMED_ATC_CODES).every(code => /^[A-Z]\d{2}[A-Z]{2}\d{2}$/.test(code))).toBe(true)
     expect(premedicationAtcCode(" gabapentin ")).toBe("N02BF01")
   })

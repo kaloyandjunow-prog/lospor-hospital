@@ -431,16 +431,12 @@ export const INTRAOP_VITAL_RULES: Readonly<Record<IntraopVitalKey, IntraopVitalR
 })
 
 export type IntraopVitalHardError = "not_finite" | "not_integer" | "below_min" | "above_max"
-export type IntraopVitalWarning = "low" | "high"
 
 // Values in the canonical unit: EtCO2 in mmHg whatever the clinician typed.
-// SpO2, EtCO2 and the low systolic band were set by the clinical lead in 9.14.3.
+// SpO2 and EtCO2 were set by the clinical lead in 9.14.3. The systolic and the heart rate are by age: value-checks.
 export const INTRAOP_VITAL_WARNING_RULES: Readonly<Partial<Record<IntraopVitalKey, { min?: number; max?: number }>>> = Object.freeze({
-  systolic: { min: 60, max: 300 },
   diastolic: { max: 150 },
-  ibpSystolic: { min: 60, max: 300 },
   ibpDiastolic: { max: 150 },
-  heartRate: { min: 40, max: 250 },
   spO2: { min: 80 },
   etco2: { min: 25, max: 60 },
   temp: { min: 28, max: 41 },
@@ -455,17 +451,6 @@ export function intraopVitalHardError(
   if (rule.integer && !Number.isInteger(value)) return "not_integer"
   if (rule.min != null && value < rule.min) return "below_min"
   if (rule.max != null && value > rule.max) return "above_max"
-  return null
-}
-
-export function intraopVitalWarning(
-  key: IntraopVitalKey,
-  value: number,
-): IntraopVitalWarning | null {
-  if (intraopVitalHardError(key, value)) return null
-  const rule = INTRAOP_VITAL_WARNING_RULES[key]
-  if (rule?.min != null && value < rule.min) return "low"
-  if (rule?.max != null && value > rule.max) return "high"
   return null
 }
 

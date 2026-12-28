@@ -12,6 +12,9 @@ describe("safeCallbackUrl", () => {
     ["/cases/new?continue=abc", "/cases/new?continue=abc"],
     ["/admin#pending", "/admin#pending"],
     ["/clinical-rules/rule-1", "/clinical-rules/rule-1"],
+    ["/indicators", "/indicators"],
+    ["/account", "/account"],
+    ["/central-delivery", "/central-delivery"],
   ])("keeps an allowlisted internal callback", (input, expected) => {
     expect(safeCallbackUrl(input)).toBe(expected)
   })

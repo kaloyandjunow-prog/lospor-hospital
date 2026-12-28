@@ -6,6 +6,7 @@ import { UserCheck, Loader2, Check, ChevronDown } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { serverMessage } from "@/lib/server-message"
+import { titledName } from "@lospor/core/preop-documents"
 
 interface Colleague { id: string; name: string; title: string; role: string }
 
@@ -236,8 +237,7 @@ export function HandoverButton({
                       : "hover:bg-slate-50 dark:hover:bg-[#2a2a2a] text-slate-700 dark:text-slate-300"
                     }`}
                 >
-                  <span className="font-medium">{c.name}</span>
-                  {c.title && <span className="text-slate-400 dark:text-slate-500 ml-1 text-xs">{c.title}</span>}
+                  <span className="font-medium">{titledName(c) ?? c.name}</span>
                   {c.role !== "MEMBER" && (
                     <span className="ml-1 text-xs px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400">
                       {displayClinicalCode("userRole", c.role, locale)}

@@ -45,7 +45,7 @@ export function CaseSummary({ caseId, mode = "summary", initialData }: {
         const d = await res.json() as CaseDetail | null
         if (!cancelled) { setData(d ?? null); setLoading(false) }
       } catch {
-        if (!cancelled) { setData(null); setLoading(false) }
+        if (!cancelled) setLoading(false) // A later look that fails leaves the summary already shown.
       }
     }
     load()

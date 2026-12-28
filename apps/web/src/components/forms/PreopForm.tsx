@@ -13,6 +13,7 @@ import { useFieldErrorClearing } from "@/components/forms/use-field-error-cleari
 import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations, useLocale } from "next-intl"
+import { reviewPreopSuggestion } from "@/lib/review-preop-suggestion"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { EhrImportOffer } from "@/components/EhrImportOffer"
@@ -33,6 +34,7 @@ import { ClinicalYesNo } from "@/components/ClinicalYesNo"
 import { AirwayFeatures } from "@/components/forms/sections/AirwayFeatures"
 import { TagInput, type Tag } from "@/components/TagInput"
 import { NumberStepper } from "@/components/NumberStepper"
+import { PreopPressureCheck, PreopValueChecks, ValueCheck } from "@/components/ValueCheck"
 import { ConvertedStepper } from "@/components/ConvertedStepper"
 import { AiConsentSection, anyClinicalAiEnabled } from "@/components/forms/sections/AiConsentSection"
 import { useOptionLibrary, useRange } from "@/hooks/useOptionLibrary"
@@ -70,6 +72,7 @@ import { preopSectionConfigFor, preopVitalsRequirementFor } from "@lospor/core/p
 import { diagnosisFreeTextRow } from "@/components/forms/diagnosis-free-text"
 import { PreopMedicationsField } from "@/components/forms/PreopMedicationsField"
 import { useSectionValues } from "@/hooks/useSectionValues"
+import { useKeepOnLeave } from "@/hooks/useKeepOnLeave"
 import { PreopCaseSection } from "@/components/forms/PreopPatientSections"
 import { PreopQuestionList, type PreopPendingSuggestion, type PreopQuestionAnswer } from "@/components/forms/PreopQuestionList"
 import {
@@ -96,11 +99,13 @@ function numberOrNull(value: unknown): number | null {
 type Icd10SearchItem = { code: string; description: string; descriptionBg?: string }
 
 
-export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "scroll", caseId, rejectedFields, onEhrAcceptedBeforeCase, addedNationalId = null, submitting = false, submitError, onClinicalInput, preopProfile: profiles, focus, stages }: {
+export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layoutMode = "scroll", caseId, rejectedFields, onEhrAcceptedBeforeCase, addedNationalId = null, submitting = false, submitError, onClinicalInput, preopProfile: profiles, focus, stages }: {
   /** Where the case is, for the case panel (sidebar layout). */
   stages?: CaseStages
   defaultValues?: Partial<PreopData>
   onSubmit: (data: PreopData) => void
+  /** The values as the step is left, for when it is opened again. */
+  onLeave?: (data: PreopData) => void
   onNameChange?: (name: string) => void
   onIdChange?: (id: string) => void
   onAutoSave?: (data: PreopData) => void | Promise<void>
@@ -222,10 +227,8 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
   const reviewSuggestion = async (suggestionId: string, status: "ACCEPTED" | "REJECTED") => {
     if (!caseId) return
     const suggestion = pendingSuggestions.find(item => item.id === suggestionId)
-    const response = await fetch(`/api/cases/${encodeURIComponent(caseId)}/preop-suggestions/${encodeURIComponent(suggestionId)}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }),
-    }).catch(() => null)
-    if (response?.ok && status === "ACCEPTED" && suggestion?.proposedState && suggestion.proposedState !== "NOT_ASKED") {
+    const saved = await reviewPreopSuggestion(caseId, suggestionId, status, t("preop.suggestionFailed"))
+    if (saved && status === "ACCEPTED" && suggestion?.proposedState && suggestion.proposedState !== "NOT_ASKED") {
       answerQuestion(suggestion.stableKey, { stableKey: suggestion.stableKey, state: suggestion.proposedState, optionKey: suggestion.proposedState === "YES" || suggestion.proposedState === "NO" ? suggestion.proposedState : null })
     }
     await loadSuggestions()
@@ -332,6 +335,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     onAutoSave: onAutoSave as unknown as Parameters<typeof usePreopAutosave>[0]["onAutoSave"],
     disabled: pediatricRecordReadOnly,
   })
+  useKeepOnLeave(getValues, onLeave)
 
   // Appliance-only: the EHR import offer withdraws once the clinician starts
   // entering the assessment themselves. Kept as its own subscription rather
@@ -471,7 +475,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
   })
   const sidebarProps = sidebar ? preopSidebarProps : null
   return (
-    <form
+    <PreopValueChecks control={control}><form
       onSubmit={pediatricRecordReadOnly
         ? event => event.preventDefault()
         : handleSubmit(handleValidatedSubmit, handleInvalidSubmit)}
@@ -585,14 +589,14 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
           <div className="space-y-2">
             <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("preop.height")} <span className="text-red-500">*</span></Label>
             <Controller name="heightCm" control={control} render={({ field }) => (
-              <div className={fe("heightCm")}><ConvertedStepper measurement="height" canonicalValue={field.value} onCanonicalChange={field.onChange} canonicalMin={isPediatric ? 20 : heightRange.min} canonicalMax={heightRange.max} canonicalStep={isPediatric ? 0.1 : heightRange.step} showSlider /></div>
+              <div className={fe("heightCm")}><ConvertedStepper measurement="height" canonicalValue={field.value} onCanonicalChange={field.onChange} canonicalMin={isPediatric ? 20 : heightRange.min} canonicalMax={heightRange.max} canonicalStep={isPediatric ? 0.1 : heightRange.step} showSlider /><ValueCheck field="heightCm" value={field.value} /></div>
             )} />
             <RejectionNote msg={rejectionOf("heightCm")} />
           </div>
           <div className="space-y-2">
             <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("preop.weight")} <span className="text-red-500">*</span></Label>
             <Controller name="weightKg" control={control} render={({ field }) => (
-              <div className={fe("weightKg")}><ConvertedStepper measurement="weight" canonicalValue={field.value} onCanonicalChange={field.onChange} canonicalMin={isPediatric ? 0.1 : weightRange.min} canonicalMax={weightRange.max} canonicalStep={isPediatric ? 0.1 : weightRange.step} showSlider /></div>
+              <div className={fe("weightKg")}><ConvertedStepper measurement="weight" canonicalValue={field.value} onCanonicalChange={field.onChange} canonicalMin={isPediatric ? 0.1 : weightRange.min} canonicalMax={weightRange.max} canonicalStep={isPediatric ? 0.1 : weightRange.step} showSlider /><ValueCheck field="weightKg" value={field.value} /></div>
             )} />
             <RejectionNote msg={rejectionOf("weightKg")} />
           </div>
@@ -795,6 +799,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
             }
             {fieldErrors.has("bp") && !vitalsUTO.has("bp") && <p className="text-red-500 text-xs">{t("common.required")}</p>}
             <RejectionNote msg={rejectionOf("bpSystolic") ?? rejectionOf("bpDiastolic")} />
+            <PreopPressureCheck control={control} />
           </div>
 
           {([
@@ -833,7 +838,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
                           <ConvertedStepper measurement={v.measurement} canonicalValue={field.value} onCanonicalChange={field.onChange} canonicalMin={v.min} canonicalMax={v.max} canonicalStep={v.step} showSlider={v.slider} />
                         ) : (
                           <NumberStepper value={field.value} onChange={field.onChange} min={v.min} max={v.max} step={v.step} unit={v.unit} showSlider={v.slider} />
-                        )}
+                        )}<ValueCheck field={v.id} value={field.value} />
                       </div>
                     )} />
                     {fieldErrors.has(v.id) && <p className="text-red-500 text-xs">{t("common.required")}</p>}
@@ -1085,6 +1090,6 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
       </fieldset>
 
       <PreopSubmitAction submitting={submitting} error={submitError} disabled={pediatricRecordReadOnly} />
-    </form>
+    </form></PreopValueChecks>
   )
 }

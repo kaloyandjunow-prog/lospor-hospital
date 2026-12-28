@@ -5,6 +5,7 @@ import { DISPLAY_CLINICAL_DOSE_GUIDANCE } from "@/lib/clinical-guidance-policy"
 import { infusionRateView, infusionStrengths, suggestedRateAt, switchInfusionUnit, type InfusionRateInput } from "@/lib/infusion-rate-view"
 import { useLocale } from "next-intl"
 import { infusionEntryNotice } from "@lospor/core/dose-entry"
+import { infusionAdvisoryText } from "@lospor/core/infusion-advisory"
 import { infusionConfirmProblem, infusionEntryWeightKg, infusionRecord, type InfusionRecord } from "@lospor/core/infusion-entry"
 import { infusionCalculationBasis } from "@lospor/core/intraop-totals"
 import type { createDoseSurfaces } from "./dose-surfaces"
@@ -81,9 +82,10 @@ export function InfusionDoseFields({
   const strengths = governed && (isLA || doseSurfaces.guidanceEnabled)
     ? infusionStrengths({ name: fp.name, route: fp.route, localAnaesthetic: isLA ? conc : undefined })
     : { options: isLA ? conc ?? [] : [], syringe: false }
+  const advisory = infusionAdvisoryText(fp.advisory, locale)
   const extraHint = governed
-    ? [view.readout, fp.advisory, weightHint].filter(Boolean).join(" · ") || undefined
-    : [fp.advisory, weightHint].filter(Boolean).join(" · ") || undefined
+    ? [view.readout, advisory, weightHint].filter(Boolean).join(" · ") || undefined
+    : [advisory, weightHint].filter(Boolean).join(" · ") || undefined
   const record = (): InfusionRecord | undefined => governed
     ? infusionRecord({ unit: fp.rateUnit, min: fp.rateMin, max: fp.rateMax, step: fp.rateStep, doseLimit: fp.doseLimit,
         concentration: fp.concentration, weightKg, value: Number(fp.rate), entryUnit, doseUnit: fp.doseUnit }) ?? undefined

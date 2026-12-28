@@ -66,7 +66,7 @@ export function intraopActivityLaneOf(type: EventType | string): IntraopActivity
     case "vital": case "prompt_answer": return "vitals"
     case "drug": return "drugs"
     case "infusion_start": case "infusion_rate": case "infusion_stop": return "infusions"
-    case "fluid_start": case "fluid_rate": case "fluid_end": return "fluids"
+    case "fluid_start": case "fluid_rate": case "fluid_end": case "fluid_total": return "fluids"
     case "agent_start": case "agent_stop":
     case "gas_start": case "gas_change": case "gas_stop":
     case "jet_start": case "jet_change": case "jet_stop": return "agents"

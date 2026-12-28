@@ -67,6 +67,16 @@ describe("submitCaseForReview", () => {
     vi.stubGlobal("fetch", vi.fn(async () => reply(409, { error: "Case is already finalised", code: "CASE_ALREADY_FINALISED" })))
     const result = await submitCaseForReview("case-1")
     expect(result).toEqual({ ok: false, reason: "finalised" })
-    expect(submitForReviewMessage(result as { ok: false; reason: "finalised" })).toBe("case.submitForReviewFinalised")
+    expect(submitForReviewMessage(result as { ok: false; reason: "finalised" }, key => key, "bg")).toBe("case.submitForReviewFinalised")
+  })
+
+  it("says any other refusal in the server's own words, not as being offline", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => reply(409, { error: "Case must be in progress" })))
+    expect(await submitCaseForReview("case-1")).toEqual({ ok: false, reason: "refused", message: "Case must be in progress" })
+  })
+
+  it("names what is missing when the case is not complete", () => {
+    const text = submitForReviewMessage({ ok: false, reason: "blocked", blockers: [{ code: "missing_postop" }] }, (key, values) => `${key} ${values?.items ?? ""}`, "bg")
+    expect(text).toContain("Няма следоперативен запис")
   })
 })

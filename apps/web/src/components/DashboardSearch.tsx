@@ -1,5 +1,7 @@
 "use client"
 
+import { caseMatchesQuery } from "@lospor/core/bulgarian-search"
+import { caseDate } from "@lospor/core/dashboard-date-scope"
 import { caseTeamLabel } from "@lospor/core/case-team"
 import { useState } from "react"
 import { isNurseAccountRole } from "@lospor/core/clinical-roles"
@@ -39,6 +41,8 @@ type CaseRow = {
     sex?: string | null
     asaScore?: string | null
     procedureUndetermined?: boolean | null
+    procedureGroups?: string[]
+    diagnosisCodes?: string[]
   } | null
   intraop?: { monthYear?: string | null; endTime?: string | null; startTime?: string | null; startedAt?: string | null; endedAt?: string | null } | null
   /** A cancelled procedure (10.0.0). */
@@ -163,11 +167,10 @@ export function DashboardSearch({
   const [query, setQuery] = useState("")
 
   const filtered = query.trim()
-    ? cases.filter(c => {
-        const hay = [c.preop?.plannedProcedure, c.preop?.diagnosis, c.caseCode, readPatientDisplay(c.patientDisplay)?.admissionNumber, theatres ? c.theatre?.name : null]
-          .filter(Boolean).join(" ").toLowerCase()
-        return hay.includes(query.trim().toLowerCase())
-      })
+    ? cases.filter(c => caseMatchesQuery(query, {
+        texts: [c.preop?.plannedProcedure, c.preop?.diagnosis, c.caseCode, readPatientDisplay(c.patientDisplay)?.admissionNumber, theatres ? c.theatre?.name : null],
+        procedureGroups: c.preop?.procedureGroups, diagnosisCodes: c.preop?.diagnosisCodes,
+      }))
     : cases
 
   return (
@@ -317,9 +320,9 @@ export function DashboardSearch({
                     hasPendingTransfer={c.transfers.length > 0}
                   />
                   <span className="ml-auto xl:ml-0 xl:w-24 whitespace-nowrap text-right text-xs text-slate-400">
-                    {c.intraop?.monthYear
+                    {c.intraop?.monthYear && !c.intraop.startedAt
                       ? (() => { const [y, m] = c.intraop!.monthYear!.split("-"); return new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" }).format(new Date(Number(y), Number(m) - 1, 1)) })()
-                      : new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "numeric" }).format(c.createdAt)}
+                      : new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "numeric" }).format(caseDate(c))}
                   </span>
                   <FileText className="h-4 w-4 text-slate-300" />
                 </div>

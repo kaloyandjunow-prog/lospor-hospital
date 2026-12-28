@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { ChevronDown, ChevronUp, Plus, X } from "lucide-react"
 import { LabScanControls } from "@/components/LabScanControls"
+import { LabCheck } from "@/components/ValueCheck"
 import { aiScanFailureKey } from "@/lib/ai-scan-failure"
 import { Input } from "@/components/ui/input"
 import { displayClinicalCode } from "@/lib/clinical-display"
@@ -20,8 +21,7 @@ import { useClinicalAiCapabilities } from "@/lib/deployment-capabilities"
 import { RefBadge } from "@/components/LabResultBadges"
 import { LabScanPreview } from "@/components/LabScanPreview"
 import {
-  labEntryShown,
-  labUnitOptions,
+  labEntryShown, labUnitOptions,
   scannedShown,
   scannedToResult,
   withLabEntry,
@@ -216,7 +216,7 @@ export function LabResults({
                         onChange={e => updateEntry(idx, e.target.value, shown.unit)}
                         className={`h-7 text-sm px-2 w-full ${flag === "low" || flag === "high" ? "border-amber-300 dark:border-amber-700" : ""}`}
                         placeholder="-"
-                      />
+                      /><LabCheck test={row.test} value={numeric} unit={row.unit} />
                     </td>
                     <td className="px-3 py-2">
                       <LabUnitWheel

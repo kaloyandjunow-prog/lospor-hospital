@@ -39,6 +39,8 @@ import { intraopClockSpanEnd } from "@lospor/core/intraop-commands"
 import { AgentLane, GasSettingsLane } from "@/components/intraop/TimetableGasLanes"
 import { ClinicalEventsLane, DrugLane } from "@/components/intraop/TimetablePointLanes"
 import { FluidLane } from "@/components/intraop/TimetableFluidLane"
+import { FluidBolusLane } from "@/components/intraop/TimetableFluidBolusLane"
+import { fluidProductTotals } from "@lospor/core/intraop-totals"
 import { InfusionLane } from "@/components/intraop/TimetableInfusionLane"
 import { FluidStopDialog, type FluidStopState } from "@/components/intraop/FluidStopDialog"
 import { infusionLaneColor } from "@lospor/core/infusion-lane-color"
@@ -627,15 +629,17 @@ export function IntraopTimetable({
     if (fp.fluidProfileConflict) return
     const fluidEntryMode = fp.fluidEntryMode ?? "VOLUME"
     const parsedRate = Number(fp.fluidRate)
+    const bolusMl = Math.round(Number(fp.fluidBolus))
+    if (fluidEntryMode === "BOLUS" && !(bolusMl > 0)) return
     if (fluidEntryMode === "RATE" && (!Number.isFinite(parsedRate) || parsedRate <= 0)) return
     const category = getFluidCategory(fp.name)
     const pending: PendingFluidEntry = {
       name: fp.name,
       category,
       color: FLUID_CAT_COLOR[category] ?? getFluidColor(fp.name),
-      fluidEntryMode,
-      volume: fluidEntryMode === "VOLUME" ? fp.dose : "0",
-      ...(fluidEntryMode === "VOLUME"
+      fluidEntryMode: fluidEntryMode === "RATE" ? "RATE" : "VOLUME",
+      volume: fluidEntryMode === "BOLUS" ? String(bolusMl) : fluidEntryMode === "VOLUME" ? fp.dose : "0",
+      ...(fluidEntryMode === "BOLUS" ? { bagVolumeMl: bolusMl } : fluidEntryMode === "VOLUME"
         ? { bagVolumeMl: Number(fp.dose) || 0 }
         : { rate: parsedRate, unit: "mL/h" as const }),
       ...(fp.concentration ? { concentration: fp.concentration } : {}),
@@ -643,6 +647,7 @@ export function IntraopTimetable({
       ...clinicalProvenance(fp),
     }
     const anchor = fp.anchor
+    if (fluidEntryMode === "BOLUS") { setFp(null); addFluidBolus(pending, fp.col, anchor); return }
     const conflict = checkFluidConflict(pending, fp.col, anchor)
     setFp(null)
     if (!conflict) addFluidDirect(pending, fp.col)
@@ -883,9 +888,9 @@ export function IntraopTimetable({
     useFluidHandlers(data, onChange, dataRef, onChangeRef, nowCol)
 
   const {
-    fluidConflict, setFluidConflict, addFluidDirect, checkFluidConflict, applyFluidRateChange, finalizedFluid,
+    fluidConflict, setFluidConflict, addFluidDirect, checkFluidConflict, applyFluidRateChange, finalizedFluid, addFluidBolus, fluidConflictSameBag, setFluidBolusVolume,
     fluidConflictRunInParallel, fluidConflictStopExisting, fluidConflictFinishedAnswer, fluidConflictConfirmVolume, stopFluid,
-  } = useFluidChartActions({ dataRef, onChangeRef, nowCol, tsForCol, uid, getFluidCategory })
+  } = useFluidChartActions({ dataRef, onChangeRef, nowCol, tsForCol, uid, getFluidCategory, displayFluidName })
 
   // ── Agents ──────────────────────────────────────────────────────────────────
   const {
@@ -1225,6 +1230,7 @@ export function IntraopTimetable({
               onDiscontinue={setDiscFluidState}
             />
           ))}
+          <FluidBolusLane boluses={(data.fluids ?? []).filter(fluid => fluid.bolus)} labelWidth={LABEL_W} rowLabelClass={rowLabelCls} rowCols={rowCols} colW={colW} displayFluidName={displayFluidName} />
 
           {/* Fluid drop zone */}
           <div className="flex min-h-[40px] border-t border-slate-200 dark:border-[#2e2e2e] bg-cyan-50/20 dark:bg-cyan-950/5">
@@ -1419,7 +1425,7 @@ export function IntraopTimetable({
       if (kind === "infusion") { const seg = (data.infusions ?? []).find(item => item.id === key); const pump = tciPumpTotal(seg, () => {}); if (!seg || !pump) return false; setTciStop({ name: displayInfusionName(seg.name), amountUnit: pump.amountUnit, finish }); return true }
       if (kind !== "fluid") return false; const seg = (data.fluids ?? []).find(item => item.id === key); if (!seg || seg.fluidEntryMode === "RATE") return false; setDiscFluidState({ id: seg.id, volInput: "0", rect, fullBag: null, finish }); return true
     },
-    editPoint: (event, rect) => { const idx = data.drugs.findIndex(drug => drug.eventId === event.id); if (idx < 0) return false; setDoseEditDrug({ idx, dose: data.drugs[idx].dose ?? "", unit: data.drugs[idx].unit ?? "", rect }); return true },
+    editPoint: (event, rect) => { if (event.bolus && event.fluidId) { setFluidRateDialog({ id: event.fluidId, rate: String(event.bagVolumeMl ?? event.volume ?? ""), rect }); return true } const idx = data.drugs.findIndex(drug => drug.eventId === event.id); if (idx < 0) return false; setDoseEditDrug({ idx, dose: data.drugs[idx].dose ?? "", unit: data.drugs[idx].unit ?? "", rect }); return true },
     repeatDose: (event, rect) => { if (event.type !== "drug" || !event.name) return false; suggestionSheets.openDrug({ name: event.name, mode: "bolus", rect, amount: Number(event.dose) || null, unit: event.unit, suggestion: "" }); return true }, // 10.8.0: prefilled, at now, as on the PWA
   }
   return (
@@ -1610,6 +1616,7 @@ export function IntraopTimetable({
         onFinishedAnswer={fluidConflictFinishedAnswer}
         onVolumeInput={value => setFluidConflict(fc => fc && fc.phase === "volume" ? { ...fc, volInput: value } : fc)}
         onConfirmVolume={fluidConflictConfirmVolume}
+        onSameBag={fluidConflictSameBag}
       />
     )}
     {/* ── Agent popover ──────────────────────────────────────────────────────── */}
@@ -1855,6 +1862,7 @@ export function IntraopTimetable({
           const stored = data.vitals[vitalsPopup.col]?.[vitalsPopup.key]
           return stored == null ? stored : vitalToDisplay(vitalsPopup.key, stored)
         })()}
+        reading={data.vitals[vitalsPopup.col]}
         inputDraft={vitalDrafts[`${vitalsPopup.col}-${vitalsPopup.key}`]}
         fallbackValue={vitalsPopup.defaultVal}
         min={vitalsPopup.min}
@@ -1883,6 +1891,7 @@ export function IntraopTimetable({
       agents={agents.filter(a => !a.stopped && !a.planned)}
       infusions={(data.infusions ?? []).filter(i => !i.stopped && !i.planned)}
       fluids={(data.fluids ?? []).filter(f => !f.stopped && !f.planned)}
+      fluidTotalsAt={endTs => fluidProductTotals(data, endTs)}
       gasSettings={gasSettings.filter(g => !g.stopped && !g.planned)}
       weightBasis={INFUSION_WEIGHT_BASIS}
       ibw={ibw}
@@ -1894,7 +1903,7 @@ export function IntraopTimetable({
       onConfirmEnd={handleEndCaseConfirm}
     />
     {showHotkeys && <HotkeysModal onClose={() => setShowHotkeys(false)} />}
-    {fluidRateDialog && <FluidRateDialog state={fluidRateDialog} fluid={(data.fluids ?? []).find(item => item.id === fluidRateDialog.id)} displayName={displayFluidName} onChange={rate => setFluidRateDialog(current => current ? { ...current, rate } : current)} onClose={() => setFluidRateDialog(null)} onConfirm={(id, rate) => { applyFluidRateChange(id, rate, fluidRateDialog.col); setFluidRateDialog(null) }} />}
+    {fluidRateDialog && <FluidRateDialog state={fluidRateDialog} fluid={(data.fluids ?? []).find(item => item.id === fluidRateDialog.id)} displayName={displayFluidName} onChange={rate => setFluidRateDialog(current => current ? { ...current, rate } : current)} onClose={() => setFluidRateDialog(null)} onConfirm={(id, rate) => { if ((data.fluids ?? []).some(item => item.id === id && item.bolus)) setFluidBolusVolume(id, rate); else applyFluidRateChange(id, rate, fluidRateDialog.col); setFluidRateDialog(null) }} />}
     {discFluidState && (() => {
       const fluid = (data.fluids ?? []).find(f => f.id === discFluidState.id)
       return fluid ? <FluidStopDialog fluid={fluid} name={displayFluidName(fluid.name)} state={discFluidState} onChange={patch => setDiscFluidState(s => s ? { ...s, ...patch } : s)} onCancel={() => setDiscFluidState(null)}

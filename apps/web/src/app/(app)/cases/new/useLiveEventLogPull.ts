@@ -7,13 +7,14 @@ import { dbIntraopToForm } from "./case-record-mapping"
 import { autosaveManager, sectionValuesFromServer } from "@/lib/autosave-manager"
 import { onCaseActivityFreshEntries } from "@/lib/case-activity-store"
 import { INTRAOP_REMOTE_LOG_EVENT, chartLooksBusy } from "@/lib/chart-live-pull"
+import { onCaseVersion } from "@/lib/case-version-watch"
 
 /** How often a waiting pull looks again (a local check; the case is read only once the screen is quiet). */
 export const LIVE_PULL_RETRY_MS = 2_000
 
 /**
- * The web chart takes in a colleague's entries while it is open (10.15.0). Only with editing cues on: the cues
- * are what notice another person's change, so the cloud and a hospital with them off are as before.
+ * The web chart takes in a colleague's entries while it is open (10.15.0): at once where
+ * editing cues are on, and otherwise at the next look at the case's version (case-version-watch, every 10 s).
  *
  * Read-only and careful: it never touches the save queue or the section revision (an entry saved with an older
  * revision is re-sent with the newer one by the queue itself). It waits while this screen has anything of its own
@@ -44,14 +45,27 @@ export function useLiveEventLogPull(
       timer = setTimeout(() => { void attempt(caseId) }, done === "done" ? 0 : LIVE_PULL_RETRY_MS)
     }
 
-    const off = onCaseActivityFreshEntries(caseId => {
+    const offCues = onCaseActivityFreshEntries(caseId => {
       if (caseId !== caseIdRef.current) return
+      if (running) again = true
+      else if (!timer) void attempt(caseId)
+    })
+    let seen: string | null = null
+    const offVersion = onCaseVersion((caseId, version) => {
+      if (caseId !== caseIdRef.current) return
+      const stamp = `${caseId}|${version.eventRevision}|${version.intraopRevision}`
+      if (seen === stamp) return
+      // The first look comes just after the case was read.
+      const first = !seen?.startsWith(`${caseId}|`)
+      seen = stamp
+      if (first) return
       if (running) again = true
       else if (!timer) void attempt(caseId)
     })
     return () => {
       stopped = true
-      off()
+      offCues()
+      offVersion()
       if (timer) clearTimeout(timer)
     }
   }, [caseIdRef, logRef, setEventLog])
@@ -76,10 +90,23 @@ export async function pullOnce(
     // Something of theirs happened meanwhile: drop this read, the next try reads again.
     if (logRef.current !== before || chartLooksBusy()) return "busy" as const
     if (JSON.stringify(log) === JSON.stringify(before)) return "done" as const
+    const news = changedElsewhere(before, log as LogEvent[])
     logRef.current = log as LogEvent[]
     setEventLog(log as LogEvent[])
+    // Only what the server added to this screen's own entries: Undo still fits the chart.
+    if (!news) return "done" as const
     window.dispatchEvent(new CustomEvent(INTRAOP_REMOTE_LOG_EVENT, { detail: { caseId } }))
     return "done" as const
+  })
+}
+
+/** An entry added, removed or changed on another screen, beyond the stamps the server puts on every entry. */
+function changedElsewhere(mine: LogEvent[], theirs: LogEvent[]): boolean {
+  if (mine.length !== theirs.length) return true
+  const known = new Map(mine.map(event => [event.id, event as unknown as Record<string, unknown>]))
+  return theirs.some(event => {
+    const own = known.get(event.id)
+    return !own || Object.keys(own).some(key => JSON.stringify(own[key]) !== JSON.stringify((event as unknown as Record<string, unknown>)[key]))
   })
 }
 

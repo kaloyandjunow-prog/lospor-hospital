@@ -22,6 +22,7 @@ export const INTERNATIONAL_LAB_DISPLAY_DOMAINS = [
 export const APPROVED_CLINICAL_DISPLAY_TERMS = [
   ["eventType", "fluid_rate"],
   ["eventType", "fluid_end"],
+  ["eventType", "fluid_total"],
   ["ageUnit", "DAYS"],
   ["ageUnit", "MONTHS"],
   ["ageUnit", "YEARS"],

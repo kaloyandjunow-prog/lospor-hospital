@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest"
-import { formatCaseDuration, intraopClockSpanEnd, startAsksForEnd } from "./intraop-commands"
+import { caseEndCovering, formatCaseDuration, intraopClockSpanEnd, intraopEventsAfter, intraopRunningItemsAt, startAsksForEnd } from "./intraop-commands"
+import type { LogEvent } from "./intraop-types"
+
+describe("a case ended at a clock time", () => {
+  const fluid = { id: "f", type: "fluid_start", ts: "2026-12-27T10:33:40.000Z", fluidId: "f", name: "Ringer" } as LogEvent
+  const later = { ...fluid, id: "g", fluidId: "g", ts: "2026-12-27T10:34:00.000Z" } as LogEvent
+  it("covers what was charted within that minute, and nothing after it", () => {
+    const end = caseEndCovering([fluid, later], "2026-12-27T10:33:00.000Z")
+    expect(end.toISOString()).toBe(fluid.ts)
+    expect(intraopEventsAfter([fluid, later], end)).toEqual([later])
+    expect(intraopRunningItemsAt([fluid, later], end).map(item => item.key)).toEqual(["f"])
+  })
+  it("never moves an end back", () => {
+    expect(caseEndCovering([fluid], "2026-12-27T10:33:50.000Z").toISOString()).toBe("2026-12-27T10:33:50.000Z")
+  })
+})
 
 describe("a start far in the past (10.9.0)", () => {
   const now = new Date("2026-11-29T12:00:00Z")

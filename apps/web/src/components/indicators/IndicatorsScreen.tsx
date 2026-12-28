@@ -10,7 +10,7 @@ import { cancellationReasonLabel } from "@lospor/core/case-cancellation"
 import { vitalSignAbbreviation } from "@lospor/core/vital-questions"
 import { VitalLimitsSection } from "@/components/indicators/VitalLimitsSection"
 import { IndicatorTrendsSection } from "@/components/indicators/IndicatorTrends"
-import { Section, Panel, Figure, TallyList, SpreadList, TallyChart, Heatmap, FilterBar, agentName, lastDays, share, spread, percent, type IndicatorResponse as Response, type IndicatorFilters as Filters } from "@/components/indicators/IndicatorWidgets"
+import { caseCount, procedureName, Section, Panel, Figure, TallyList, SpreadList, TallyChart, Heatmap, FilterBar, agentName, lastDays, share, spread, percent, type IndicatorResponse as Response, type IndicatorFilters as Filters } from "@/components/indicators/IndicatorWidgets"
 
 /**
  * The unit indicators (10.0.0): aggregate figures over the department's
@@ -83,7 +83,7 @@ export function IndicatorsScreen() {
         <p className="text-xs text-slate-500 mt-0.5">{t("spreadLegend")}</p>
       </div>
 
-      <FilterBar filters={filters} set={set} setPeriod={period => setFilters(previous => ({ ...previous, ...period }))} data={data}
+      <FilterBar filters={filters} set={set} setPeriod={period => setFilters(previous => ({ ...previous, ...period }))} data={data} locale={locale}
         onClear={() => setFilters(previous => ({ ...defaultFilters(), period: previous.period, from: previous.from, to: previous.to }))} />
 
       {failed && <p className="text-sm text-red-600 dark:text-red-400">{t("failed")}</p>}
@@ -129,7 +129,7 @@ export function IndicatorsScreen() {
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <Panel title={t("durationByProcedure")}>
-                <SpreadList rows={report.time.durationByProcedure.map(row => ({ key: row.procedure, label: row.procedure, spread: row.duration }))} unit={t("minutes")} t={t} />
+                <SpreadList rows={report.time.durationByProcedure.map(row => ({ key: row.procedure, label: procedureName(row.procedure, data, locale), spread: row.duration }))} unit={t("minutes")} t={t} />
               </Panel>
               {report.time.turnoverByTheatre.length > 0 && (
                 <Panel title={`${t("turnover")} · ${t("byTheatre")}`}>
@@ -175,7 +175,7 @@ export function IndicatorsScreen() {
                   {report.drugs.byClinician.map(row => (
                     <tr key={row.letter} className={`border-t border-slate-100 dark:border-[#2a2a2a] ${row.isMe ? "font-semibold text-blue-700 dark:text-blue-300" : ""}`}>
                       <td className="py-1.5">{row.name ? `${row.name}${row.isMe ? ` (${t("you")})` : ""}` : t("colleague", { letter: row.letter })}</td>
-                      <td className="py-1.5 text-right tabular-nums">{row.cases}</td>
+                      <td className="py-1.5 text-right tabular-nums">{row.isMe ? row.cases : caseCount(row.cases, t)}</td>
                       <td className="py-1.5 text-right tabular-nums">{row.morphineMg.median ?? t("fewer")}</td>
                       <td className="py-1.5 text-right tabular-nums">{row.morphineMgPerKg.median ?? t("fewer")}</td>
                     </tr>
@@ -192,7 +192,7 @@ export function IndicatorsScreen() {
 
           <Section id="environment" title={t("s_environment")}>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Figure label={t("totalCo2e")} value={report.environment.totalKgCo2e == null ? t("fewer") : `${report.environment.totalKgCo2e} kg CO₂e`} sub={t("casesWithEstimate", { count: report.environment.casesWithEstimate })} />
+              <Figure label={t("totalCo2e")} value={report.environment.totalKgCo2e == null ? t("fewer") : `${report.environment.totalKgCo2e} kg CO₂e`} sub={t("casesWithEstimate", { count: caseCount(report.environment.casesWithEstimate, t) })} />
               <Figure label={t("co2ePerCase")} value={spread(report.environment.kgCo2ePerCase, "kg CO₂e", t)} />
               <Figure label={t("desflurane")} value={share(report.environment.desflurane, t)} />
               <Figure label={t("nitrousOxide")} value={share(report.environment.nitrousOxide, t)} />
@@ -225,7 +225,7 @@ export function IndicatorsScreen() {
                         <tr key={row.band} className="border-t border-slate-100 dark:border-[#2a2a2a]">
                           <td className="py-1.5 pr-2">{bandLabel(row.band)}</td>
                           <td className="py-1.5 pr-2 whitespace-nowrap text-slate-500">{threshold}</td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums">{row.cases}</td>
+                          <td className="py-1.5 pr-2 text-right tabular-nums">{caseCount(row.cases, t)}</td>
                           {/* A band with no cases has nothing withheld: a dash, not "<5". */}
                           <td className="py-1.5 pr-2 text-right tabular-nums">{row.cases === 0 ? "—" : share(row.withHypotension, t)}</td>
                           <td className="py-1.5 pr-2 text-right tabular-nums">{row.cases === 0 ? "—" : spread(row.minutes, t("minutes"), t)}</td>

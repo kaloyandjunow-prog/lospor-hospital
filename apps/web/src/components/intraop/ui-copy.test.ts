@@ -8,7 +8,6 @@ describe("intraoperative interface copy", () => {
     expect(copy.endCase.confirm).toBe("Потвърди приключването")
     expect(copy.timetable.confirmDiscontinue).toBe("Потвърди прекратяването")
     expect(copy.endCase.continuePostop).toBe("Продължи следоперативно")
-    expect(copy.endCase.actualVolumeAria("Propofol")).toContain("Propofol")
     expect(copy.endCase.calculatedVolume).toContain("помпата")
   })
 

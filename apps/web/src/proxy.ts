@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { LOSPOR_WEB_CLIENT_VERSION } from "@/lib/client-version"
-import { loginUrlForCallback } from "@/lib/safe-navigation"
+import { loginUrlForCallback, REQUESTED_PATH_HEADER } from "@/lib/safe-navigation"
 
 const MOBILE_PWA_URL = process.env.MOBILE_PWA_URL
 const SESSION_COOKIE = "lospor_session"
@@ -106,7 +106,10 @@ export default function proxy(req: NextRequest) {
   // Letting /login render lets it clear or replace the stale cookie, which is
   // the only place that can happen. A genuinely signed-in user visiting /login
   // sees the login page; that is a far smaller cost than a redirect loop.
-  return NextResponse.next()
+  // The page asked for goes along, so an expired session signs in back to it.
+  const headers = new Headers(req.headers)
+  headers.set(REQUESTED_PATH_HEADER, `${req.nextUrl.pathname}${req.nextUrl.search}`)
+  return NextResponse.next({ request: { headers } })
 }
 
 export const config = {

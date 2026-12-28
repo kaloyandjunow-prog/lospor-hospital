@@ -2,6 +2,7 @@
 
 import { usePostopAutosave } from "@/components/forms/postop/usePostopAutosave"
 import { useSectionValues } from "@/hooks/useSectionValues"
+import { useKeepOnLeave } from "@/hooks/useKeepOnLeave"
 import { DispositionButtons } from "@/components/forms/postop/DispositionButtons"
 import { PostopWardWarning } from "@/components/forms/postop/PostopWardWarning"
 import { useLiveSectionPull } from "@/app/(app)/cases/new/useLiveSectionPull"
@@ -11,6 +12,7 @@ import { SectionCard } from "@/components/forms/shared/SectionCard"
 import { useScrollToReadiness } from "@/lib/readiness-focus"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations, useLocale } from "next-intl"
+import { toast } from "sonner"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -19,6 +21,8 @@ import { ChevronLeft, Save } from "lucide-react"
 import { ClinicalYesNo } from "@/components/ClinicalYesNo"
 import { useOptionLibrary, useRange } from "@/hooks/useOptionLibrary"
 import { displayOption } from "@/lib/clinical-display"
+import { handoverItemText } from "@lospor/core/handover-limits"
+import { preopAgeDays } from "@lospor/core/vital-questions"
 import type { PreopLayout } from "@/lib/preop-layout"
 import {
   aldreteBand,
@@ -81,7 +85,7 @@ export const normaliseHandoverCodes = normalizeHandoverCodes
 /** The patient's age as the preoperative record holds it, for the pain scales. */
 export type PostopPatientAge = { ageValue?: number | null; ageUnit?: PediatricAgeUnit | null; ageYears?: number | null }
 
-export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultValues, rejectedFields, clinicalMode = "ADULT", patientAge, preopSystolic, sectionConfigs, layoutMode = "scroll", focus = null, patient = null, stages, caseId, plannedProcedures = [], procedureUndetermined = false }: {
+export function PostopForm({ onSubmit, onLeave, onBack, submitting, onAutoSave, defaultValues, rejectedFields, clinicalMode = "ADULT", patientAge, preopSystolic, sectionConfigs, layoutMode = "scroll", focus = null, patient = null, stages, caseId, plannedProcedures = [], procedureUndetermined = false }: {
   /** The planned procedures, which the procedure done is filled in with (10.0.0). */
   plannedProcedures?: Tag[]
   /** The planned procedure was not yet known: the procedure done is then required. */
@@ -90,6 +94,8 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
   patient?: SidebarPatient | null
   stages?: CaseStages; caseId?: string | null
   onSubmit: (data: PostopData) => void
+  /** The values as the step is left, for when it is opened again. */
+  onLeave?: (data: PostopData) => void
   onBack: () => void
   submitting?: boolean
   onAutoSave?: (data: PostopData) => void
@@ -124,7 +130,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
       group: displayOption("HANDOVER_ITEM", group, locale),
       items: handoverOptions.filter(o => o.parentId === group.id).map(item => ({
         code: item.value,
-        label: displayOption("HANDOVER_ITEM", item, locale),
+        label: handoverItemText(item.value, displayOption("HANDOVER_ITEM", item, locale), preopAgeDays(patientAge), locale),
       })),
     }))
   const recoveryBpSystolicRange  = useRange("BP_SYSTOLIC_RANGE")
@@ -149,6 +155,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
   const { setScore, projected } = usePostopScoreProjection(defaultValues, setValue)
 
   usePostopAutosave({ control, getValues, onAutoSave })
+  useKeepOnLeave(getValues, onLeave)
   useSectionValues("postop", caseId, (name, value) => setValue(name as keyof PostopData, value as never))
   useLiveSectionPull("postop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId)
 
@@ -249,7 +256,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
     : null
 
   return (
-    <form onSubmit={event => { setAttempted(true); void handleSubmit(onSubmit)(event) }} className={sidebar ? "space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-x-6" : "space-y-6"}>
+    <form onSubmit={event => { setAttempted(true); void handleSubmit(onSubmit, () => { toast.error(t("case.valueOutOfRange")) })(event) }} className={sidebar ? "space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-x-6" : "space-y-6"}>
       {sidebar ? (
         <CaseSidebar
           stages={stages ?? { current: 2 }}

@@ -1,5 +1,57 @@
 # Changelog - LOSPOR Hospital
 
+## [1.28.0] - 2026-12-28
+
+Vendors Core, API, Web and PWA 10.19.1 and Browser 0.11.6. **No migration.** Fluids by bolus and by hand, a question
+under unusual values, and what a day of testing on a running appliance found.
+
+A site that sends to Central: update Central to 2.9.6 first. An older one still takes every batch, but its research database has
+no names for the 28 new LOSPOR concepts.
+
+### Added
+
+- **Bolus** beside Bag and Rate when adding a fluid, with quick volumes; a child's are by weight. A bolus given out of a bag
+  that is already running is not counted twice.
+- **Total given (by hand).** One row for each fluid, in Fluids and at the end of the case, with the calculated amount beside
+  it. The balance, the summary and the record use the typed total and mark it as entered by hand.
+- **"Are you sure?" under an unusual value**, by the patient's age: weight, height, vital signs, labs, tube size, a single
+  bolus or bag, urine and blood loss, and a diastolic pressure that is not below the systolic. It never stops saving.
+- **Open screens keep up by themselves** with what is changed on another device, never over something being typed.
+- The notes of the children's infusions are in Bulgarian.
+- The printed record also shows preoperative vitals, arrhythmia, premedication, notes for the team, the Cormack-Lehane grade
+  seen at intubation, the upper lip bite test, smoking and teeth.
+
+### Changed
+
+- **"Today" goes by the start of anaesthesia**, on the dashboards and in the counts. Until it starts, a case counts on the
+  day it was opened.
+- **The handover instructions name a child's own limits** for heart and breathing rate, in the form and in the record.
+- A child's urine and blood loss have quick buttons by weight ("2 mL/kg · 20 mL") and smaller steps.
+- A newborn's age is shown in days, and an age entered in months in months.
+- Indicators name the operations in Bulgarian, and a count of one to four cases is shown as "<5" everywhere.
+- The dashboards' search knows everyday names ("сливици").
+- "Неизмеримо" and "Приблизителна кръвозагуба" on the web, as on the phone.
+
+- The premedication "Insulin" is "Regular insulin / Actrapid", as in the intraoperative list, and is exported with its code. Saved
+  entries stay as written.
+
+### Fixed
+
+- **A stop always says why.** Closing a case after postop lists what is missing, or gives the server's own reason, instead
+  of "try again when online". A value out of range, an end at or before the start, a missing reason for a new airway device
+  and a save the server refused are named too.
+- **On the web, a form no longer moves on as saved when the same field was changed on another screen**, and a step left and
+  opened again shows the values it was left with.
+- A total typed at the end of the case and not confirmed with Done is recorded.
+- The preoperative summary shows no risk level while unanswered questions could still change it.
+- On the phone, the timeline's search puts a medicine typed by its name first, and what is to be read about a spinal or an
+  epidural stands beside it.
+- **Research export**: absolute neutrophils, lymphocytes, monocytes and eosinophils, prothrombin activity (Quick), protamine
+  and urapidil now carry their standard codes.
+  So do hypertonic saline 3%, sodium citrate, a stylet, a surgical airway tube, the ways of intubating, a stay in recovery
+  and every preoperative question; each change of an infusion's or a fluid's rate is exported at its time.
+- Status: clearer texts in the header and in "needs attention".
+
 ## [1.27.0] - 2026-12-26
 
 Vendors Core, API, Web and PWA 10.18.1; Browser stays 0.11.5. **No migration.** Fixes found by testing 1.26.0 on a

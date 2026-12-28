@@ -13,6 +13,7 @@ import type {
   PositionSegment,
   TimetableData,
   TimetableFluid,
+  TimetableFluidTotal,
   TimetableInfusion,
   VitalsEntry,
 } from "./intraop-types"
@@ -170,6 +171,7 @@ export function projectIntraopEvents(
   const drugs: TimetableData["drugs"] = []
   const infusions: TimetableInfusion[] = []
   const fluids: TimetableFluid[] = []
+  const fluidTotals: TimetableFluidTotal[] = []
   const agents: AgentSegment[] = []
   const gasSettings: GasSettingsSegment[] = []
   const jetSettings: JetSegment[] = []
@@ -348,11 +350,32 @@ export function projectIntraopEvents(
         initialRate: event.rate ?? "0",
         rateChanges: [],
       }
+      if (event.bolus) {
+        // Given at once: whole in its own cell, never running, and with no stop of its own.
+        const given = fluidSegment(event.fluidId, { ...entry, event: { ...entry.event, fluidEntryMode: "VOLUME" } }, col, event.ts, true)
+        fluids.push({
+          ...given, bolus: true,
+          ...(event.fromRunningBag ? { fromRunningBag: true, volume: "0" } : {}),
+          ...(future ? { planned: true, volume: "0" } : {}),
+        })
+        continue
+      }
       if (future) {
         fluids.push({ ...fluidSegment(event.fluidId, entry, col, event.ts, false), planned: true, volume: "0" })
         continue
       }
       activeFluids.set(event.fluidId, entry)
+      continue
+    }
+
+    if (event.type === "fluid_total" && event.name && event.administeredVolumeMl != null) {
+      fluidTotals.push({
+        eventId: event.id, ts: event.ts, name: event.name, volumeMl: event.administeredVolumeMl,
+        ...(event.category ? { category: event.category } : {}),
+        ...(event.concentration ? { concentration: event.concentration } : {}),
+        ...(event.color ? { color: event.color } : {}),
+        ...(future ? { planned: true } : {}),
+      })
       continue
     }
 
@@ -634,6 +657,7 @@ export function projectIntraopEvents(
     drugs,
     infusions,
     fluids,
+    ...(fluidTotals.length ? { fluidTotals } : {}),
     agents,
     gasSettings,
     ...(jetSettings.length ? { jetSettings } : {}),
@@ -1043,6 +1067,8 @@ export function reverseProjectIntraop(
       volume: fluid.volume,
       fluidEntryMode,
       bagVolumeMl: fluid.bagVolumeMl,
+      ...(fluid.bolus ? { bolus: true } : {}),
+      ...(fluid.fromRunningBag ? { fromRunningBag: true } : {}),
       concentration: fluid.concentration,
       rate: fluidEntryMode === "RATE" && fluid.rate != null ? String(fluid.rate) : undefined,
       unit: fluidEntryMode === "RATE" ? fluid.unit ?? "mL/h" : undefined,
@@ -1066,7 +1092,7 @@ export function reverseProjectIntraop(
         }))
       }
     }
-    if (fluid.stopped) {
+    if (fluid.stopped && !fluid.bolus) {
       events.push(create({
         type: "fluid_end",
         ts: fluid.endTs && timestamp(fluid.endTs) > 0
@@ -1079,6 +1105,12 @@ export function reverseProjectIntraop(
         ...(fluidEntryMode === "VOLUME" ? { volume: fluid.volume } : {}),
       }))
     }
+  }
+  for (const total of timetable.fluidTotals ?? []) {
+    events.push(create({
+      type: "fluid_total", ts: total.ts, name: total.name, category: total.category, concentration: total.concentration,
+      color: total.color, administeredVolumeMl: total.volumeMl,
+    }))
   }
   for (const agent of timetable.agents ?? []) {
     events.push(create({
@@ -1207,7 +1239,7 @@ export function rebuildIntraopActiveState(
       }
     } else if (event.type === "infusion_stop" && event.infId) {
       infusions.delete(event.infId)
-    } else if (event.type === "fluid_start" && event.fluidId) {
+    } else if (event.type === "fluid_start" && event.fluidId && !event.bolus) {
       const fluidEntryMode = isBloodProductFluid({
         name: event.name,
         category: event.category,

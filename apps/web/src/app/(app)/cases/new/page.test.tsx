@@ -68,7 +68,10 @@ vi.mock("@/components/forms/PreopForm", () => ({
   },
 }))
 vi.mock("@/components/forms/IntraopForm", () => ({
-  IntraopForm: () => <div data-testid="intraop-form" />,
+  IntraopForm: (props: Record<string, unknown>) => {
+    intraopProps.current = props
+    return <div data-testid="intraop-form" />
+  },
 }))
 vi.mock("@/components/forms/PostopForm", () => ({
   PostopForm: (props: { onSubmit?: (d: Record<string, unknown>) => void }) => {
@@ -76,6 +79,8 @@ vi.mock("@/components/forms/PostopForm", () => ({
     return <div data-testid="postop-form" />
   },
 }))
+
+const intraopProps = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }))
 
 // ── Case fixtures ────────────────────────────────────────────────────────────
 
@@ -353,5 +358,14 @@ describe("a blocked postop save", () => {
     expect(screen.getByTestId("postop-form")).toBeTruthy()
     expect(screen.queryByTestId("case-summary")).toBeNull()
     expect(document.body.textContent).not.toContain("case.pendingClose")
+  })
+})
+
+describe("a step left and opened again", () => {
+  it("shows the values it was left with, not those the case was loaded with", async () => {
+    await openDraft(baseRecord({ intraop: { id: "i", caseId: "case-1", techniques: ["GA"] } as unknown as CaseDetail["intraop"] }), { step: "1" })
+    expect(intraopProps.current!.defaultValues).toMatchObject({ techniques: ["GA"] })
+    act(() => { (intraopProps.current!.onLeave as (data: unknown) => void)({ techniques: ["Spinal"] }) })
+    expect(intraopProps.current!.defaultValues).toMatchObject({ techniques: ["Spinal"] })
   })
 })

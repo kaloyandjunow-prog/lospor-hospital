@@ -3,16 +3,18 @@
 import { useState } from "react"
 import { Controller, type Control } from "react-hook-form"
 import { ChevronDown, ChevronUp } from "lucide-react"
-import { NumberStepper } from "@/components/NumberStepper"
+import { VolumeStepper } from "@/components/VolumeStepper"
 import type { IntraopFormFields } from "@/components/forms/IntraopForm"
 import type { DrugsFluidTotalsProps, DrugTotals } from "@/components/forms/sections/DrugsFluidTotalsSection"
+import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
 import { SectionCard } from "@/components/forms/shared/SectionCard"
 
 /**
- * Aggregation-first fluid view. The values from the timetable are display-only;
- * the two clinician-measured fields are the only ones with an edit affordance.
+ * Aggregation-first fluid view. The category sums are display-only and follow from
+ * the rows of each fluid, whose total can be entered by hand; urine and blood loss
+ * are the clinician's own measurements.
  */
-export function DrugsFluidTotalsHybrid({ t, control, watch, liveDrugTotals, liveFluidTotals, provisional = false }: DrugsFluidTotalsProps) {
+export function DrugsFluidTotalsHybrid({ t, control, watch, liveDrugTotals, liveFluidTotals, onSetFluidTotal, provisional = false }: DrugsFluidTotalsProps) {
   const [open, setOpen] = useState<"given" | "output" | "losses" | null>(null)
   const [editing, setEditing] = useState<"urine" | "blood" | null>(null)
   const fluidValue = (field: "crystalloidsMl" | "colloidsMl" | "bloodMl" | "infusionsMl") => liveFluidTotals?.[field] ?? watch(field)
@@ -52,6 +54,7 @@ export function DrugsFluidTotalsHybrid({ t, control, watch, liveDrugTotals, live
           [t("intraop.bloodTransfusion"), blood],
           [t("intraop.drugInfusions"), infusions],
         ].map(([label, number]) => <ReadOnlyRow key={String(label)} label={String(label)} value={value(number)} />)}
+        <FluidTotalsEditor rows={liveFluidTotals?.rows ?? []} onSet={onSetFluidTotal} />
         {liveDrugTotals.infusionList.length > 0 && <ReadOnlyDrugList title={`${provisional ? "≈ " : ""}${t("intraop.totals.infusions")}`} rows={liveDrugTotals.infusionList} weightNote={liveDrugTotals.weightNote} />}
         {liveDrugTotals.bolusList.length > 0 && <ReadOnlyDrugList title={`${provisional ? "≈ " : ""}${t("intraop.totals.bolusDrugs")}`} rows={liveDrugTotals.bolusList} />}
       </SummaryGroup>
@@ -109,5 +112,5 @@ function EditableRow({ testId, label, value, editLabel, onClick }: { testId: str
 }
 
 function MeasurementEditor({ testId, label, name, control, onDone, doneLabel, bloodLoss = false }: { testId: string; label: string; name: "urineMl" | "bloodLossMl"; control: Control<IntraopFormFields>; onDone: () => void; doneLabel: string; bloodLoss?: boolean }) {
-  return <div data-testid={testId}><p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">{label}</p><Controller name={name} control={control} render={({ field }) => <NumberStepper value={field.value} onChange={value => field.onChange(bloodLoss ? value ?? null : value)} min={0} max={bloodLoss ? 20000 : 5000} step={50} unit="mL" showSlider />} /><button type="button" data-testid={`${testId}-done`} onClick={onDone} className="mt-2 min-h-9 px-3 rounded-md bg-cyan-900 text-xs font-bold text-cyan-50">{doneLabel}</button></div>
+  return <div data-testid={testId}><p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">{label}</p><Controller name={name} control={control} render={({ field }) => <VolumeStepper field={name} value={field.value} onChange={value => field.onChange(bloodLoss ? value ?? null : value)} />} /><button type="button" data-testid={`${testId}-done`} onClick={onDone} className="mt-2 min-h-9 px-3 rounded-md bg-cyan-900 text-xs font-bold text-cyan-50">{doneLabel}</button></div>
 }

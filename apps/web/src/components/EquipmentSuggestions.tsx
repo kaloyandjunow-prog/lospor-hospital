@@ -5,6 +5,7 @@ import {
   calcEquipment,
 } from "@lospor/core/equipment"
 import type { AirwayDeviceEntry } from "@lospor/core/airway-device-entries"
+import { recordAge } from "@lospor/core/record-facts"
 import type { ClinicalMode } from "@lospor/core/pediatric"
 import { broselowZone } from "@lospor/core/broselow"
 import { BroselowBadge } from "@/components/BroselowBadge"
@@ -138,7 +139,7 @@ export function EquipmentSuggestions(props: Props) {
   const details = [
     props.weightKg ? `${props.weightKg} kg` : null,
     props.heightCm ? `${props.heightCm} cm` : null,
-    props.ageYears != null ? `${props.ageYears}${locale === "bg" ? " г." : "y"}` : null,
+    recordAge({ ageYears: props.ageYears, ageValue: props.ageValue, ageUnit: props.ageUnit }, locale) || null,
     props.sex && props.sex !== "OTHER" ? (props.sex === "MALE" ? (locale === "bg" ? "М" : "M") : (locale === "bg" ? "Ж" : "F")) : null,
   ].filter((value): value is string => Boolean(value)).join(", ")
 

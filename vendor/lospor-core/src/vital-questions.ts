@@ -435,12 +435,29 @@ function evaluationContext(context: VitalQuestionContext, log: LogEvent[]): Vita
 
 const ms = (value: string | undefined) => (value ? Date.parse(value) : Number.NaN)
 
+/**
+ * A reading without a pressure whose diastolic is not below its systolic: that was mistyped, so it asks about no
+ * complication, sets no baseline and ends no episode until it is corrected. The rest of the reading counts as usual.
+ */
+export function withoutSwappedPressure<T extends Partial<PressureFields>>(event: T): T {
+  const swapped = (sbp: unknown, dbp: unknown) => typeof sbp === "number" && typeof dbp === "number" && dbp >= sbp
+  const cuff = swapped(event.systolic, event.diastolic)
+  const line = swapped(event.ibpSystolic, event.ibpDiastolic)
+  if (!cuff && !line) return event
+  return {
+    ...event,
+    ...(cuff ? { systolic: undefined, diastolic: undefined, nibpMap: undefined } : {}),
+    ...(line ? { ibpSystolic: undefined, ibpDiastolic: undefined, ibpMap: undefined } : {}),
+  }
+}
+
 /** Readings a question can come from: charted vitals with a heart rate or any
  * pressure source (cuff, arterial line or stored MAP), never auto-filled
  * copies. Keep the field decision in vitalReadingValues so the question path
  * cannot drift from the displayed/analysed pressure semantics. */
 function questionReadings(log: LogEvent[]): LogEvent[] {
   return log
+    .map(event => event.type === "vital" ? withoutSwappedPressure(event) : event)
     .filter(event => event.type === "vital" && !event.autoFilled
       && Object.keys(vitalReadingValues(event)).length > 0)
     .filter(event => Number.isFinite(ms(event.ts)))
@@ -684,6 +701,6 @@ export function staleVitalComplications(log: LogEvent[], context: VitalQuestionC
     const reading = byId.get(event.triggerReadingId)
     const kind = vitalComplicationKindOf(event.label)
     if (!reading || !kind) return false
-    return !evaluateVitalReading(reading, evaluation).some(item => item.kind === kind)
+    return !evaluateVitalReading(withoutSwappedPressure(reading), evaluation).some(item => item.kind === kind)
   })
 }

@@ -7,8 +7,10 @@ import { createPortal } from "react-dom"
 import { ConvertedStepper } from "@/components/ConvertedStepper"
 import { NumberStepper } from "@/components/NumberStepper"
 import { useIntraopUiCopy } from "./ui-copy"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import type { IntraopVitalKey } from "@lospor/core/intraop-vitals"
+import { intraopVitalCheck, type IntraopVitalValues } from "@lospor/core/value-checks"
+import { useValueCheckPatient } from "@/components/ValueCheck"
 import { evaluateVitalValue, vitalFeedbackMessageKey } from "@/lib/intraop-vital-entry"
 
 /**
@@ -36,6 +38,8 @@ export type VitalsPopoverProps = {
   converts: "etco2" | "temperature" | null
   /** The value stored for this cell, or undefined when nothing has been entered. */
   value: number | undefined
+  /** The rest of this column's reading, so a diastolic is read against its systolic. */
+  reading?: IntraopVitalValues
   /** A raw grid draft takes precedence over the stored value, including when invalid. */
   inputDraft?: string
   /** What the cell displays when empty — usually the previous column's reading. */
@@ -56,6 +60,7 @@ export function VitalsPopover({
   vitalKey,
   converts,
   value,
+  reading,
   inputDraft,
   fallbackValue,
   min,
@@ -73,11 +78,14 @@ export function VitalsPopover({
     }
     return value ?? fallbackValue
   })
+  const { ageDays } = useValueCheckPatient()
+  const locale = useLocale()
   if (typeof document === "undefined") return null
 
   const shown = draftValue
   const feedback = evaluateVitalValue(vitalKey, shown ?? undefined)
-  const messageKey = vitalFeedbackMessageKey(vitalKey, feedback)
+  const errorKey = vitalFeedbackMessageKey(vitalKey, feedback)
+  const message = errorKey ? t(errorKey) : intraopVitalCheck(vitalKey, feedback.value, ageDays, locale, reading)
   const commit = () => { if (!feedback.error) onCommit() }
   const change = (next: number | null) => {
     setDraftValue(next)
@@ -125,10 +133,10 @@ export function VitalsPopover({
           />
         )}
 
-        {messageKey ? (
+        {message ? (
           <p role={feedback.error ? "alert" : undefined}
             className={`text-xs ${feedback.error ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"}`}>
-            {t(messageKey)}
+            {message}
           </p>
         ) : null}
 

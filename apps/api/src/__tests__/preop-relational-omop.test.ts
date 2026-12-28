@@ -87,7 +87,7 @@ describe("relational preoperative OMOP answers", () => {
     ]
     const bundle = mapCasesToOmop([source as never])
     expect(bundle.observation).toContainEqual(expect.objectContaining({
-      observation_concept_id: 0,
+      observation_concept_id: 2000000086,
       observation_source_value: "LOSPOR:PREOP_A1_RECENT_INFECTION",
       value_as_string: "NO",
       value_as_concept_id: 4188540,

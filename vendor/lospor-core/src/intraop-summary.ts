@@ -82,6 +82,8 @@ export type RunningItem = RunningItemMarks & (
       id: string
       name: string
       volume: string
+      /** Given at once: its amount is `volume`, and it has no menu of a running item. */
+      bolus?: boolean
       color: string
       fluidEntryMode?: "VOLUME" | "RATE"
       rate?: NumericText
@@ -227,7 +229,7 @@ export function vitalAbbreviations(language?: string | null): (typeof VITAL_ABBR
 const EVENT_WORDS = {
   en: {
     event: "Event", infusion: "Infusion", infusionStarted: "Infusion started", rateChanged: "Rate changed",
-    stopped: (name: string) => `${name} stopped`, fluid: "Fluid", fluidRateStarted: "Fluid rate started",
+    stopped: (name: string) => `${name} stopped`, fluid: "Fluid", fluidBolus: "Fluid bolus", fluidTotal: "Total given (entered by hand)", fluidRateStarted: "Fluid rate started",
     fluidRateChanged: "Fluid rate changed", complete: (name: string) => `${name} complete`, agent: "Agent",
     on: (name: string) => `${name} on`, off: (name: string) => `${name} off`, volatile: "Volatile",
     gasStarted: "Gas settings started", gasChanged: "Gas settings changed", gasStopped: "Gas settings stopped",
@@ -240,7 +242,7 @@ const EVENT_WORDS = {
   },
   bg: {
     event: "Събитие", infusion: "Инфузия", infusionStarted: "Начало на инфузия", rateChanged: "Промяна на скоростта",
-    stopped: (name: string) => `${name} — спряна`, fluid: "Течност", fluidRateStarted: "Начало на вливане със скорост",
+    stopped: (name: string) => `${name} — спряна`, fluid: "Течност", fluidBolus: "Болус течност", fluidTotal: "Общо влято (ръчно)", fluidRateStarted: "Начало на вливане със скорост",
     fluidRateChanged: "Промяна на скоростта на течност", complete: (name: string) => `${name} — вливането приключи`, agent: "Анестетик",
     on: (name: string) => `${name} — включен`, off: (name: string) => `${name} — изключен`, volatile: "Инхалационен анестетик",
     gasStarted: "Свеж газ — начало", gasChanged: "Свеж газ — промяна", gasStopped: "Свеж газ — спрян",
@@ -357,7 +359,22 @@ function describeEntry(event: SemanticLogEvent, options: EventDescriptorOptions)
         color: "#64748b",
         sub: w.infusion,
       }
+    case "fluid_total":
+      return {
+        key: "fluid_total",
+        text: `${event.name ?? w.fluid} ${event.administeredVolumeMl ?? ""} mL`.trim(),
+        color: event.color ?? "#06b6d4",
+        sub: w.fluidTotal,
+      }
     case "fluid_start":
+      if (event.bolus) {
+        return {
+          key: "fluid_bolus",
+          text: `${event.name ?? ""} ${event.bagVolumeMl ?? event.volume ?? ""} mL`.trim(),
+          color: event.color ?? "#06b6d4",
+          sub: w.fluidBolus,
+        }
+      }
       if (event.fluidEntryMode === "RATE") {
         return {
           key: "fluid_started",
@@ -760,7 +777,8 @@ export function runningItemsByColumn(
         kind: "fluid",
         id: `fluid-${fluid.id}`,
         name: fluid.name,
-        volume: fluid.volume,
+        volume: fluid.bolus ? String(fluid.bagVolumeMl ?? fluid.volume) : fluid.volume,
+        ...(fluid.bolus ? { bolus: true } : {}),
         color: fluid.color ?? "#38bdf8",
         fluidEntryMode: fluid.fluidEntryMode,
         rate: activeRate.rate,

@@ -1,5 +1,58 @@
 # Changelog - LOSPOR Web App
 
+## [10.19.1] - 2026-12-28
+
+Released with Core 10.19.1, API 10.19.1 and PWA 10.19.1.
+
+### Changed
+
+- **The premedication "Insulin" is "Regular insulin / Actrapid"**, as in the intraoperative list. Saved entries stay as written.
+
+## [10.19.0] - 2026-12-28
+
+Released with Core 10.19.0, API 10.19.0 and PWA 10.19.0.
+
+### Added
+
+- The notes of the children's infusions are in Bulgarian on a Bulgarian screen.
+- **Bolus** beside Bag and Rate when adding a fluid, with quick volumes (a child's by weight). Boluses have their own row
+  on the chart and can be moved, changed and deleted.
+- **Total given (by hand)**: one row for each fluid, in Fluids and at the end of the case, with the calculated amount
+  beside it and a way back to it.
+- **Open screens keep up by themselves.** The preop, intraop and postop forms, the summaries and the dashboard take in
+  what changes on another device, without a reload and never over something being typed.
+- The printed record also shows preoperative vitals, arrhythmia, premedication, notes for the team, the Cormack-Lehane
+  grade seen at intubation, the upper lip bite test, smoking and teeth.
+- **"Are you sure?" under an unusual value**, by the patient's age: height, weight, vital signs, labs, tube size, a single
+  bolus or bag, urine and blood loss, and a diastolic pressure that is not below the systolic. It never stops saving.
+
+### Fixed
+
+- **A stop always says why.** "Continue" after postop lists what is missing, or the server's own reason, instead of "try again
+  when online"; a value out of range, an end at or before the start, a missing reason for a new airway device and an
+  impossible fluid total are named beside the button.
+- **A form no longer moves on as saved when the same field was changed on another screen.** It asks which value stays.
+- "Неизмеримо" instead of "Неизмерено", as on the phone.
+- The record shows when a case began while it is still running, not only once it has ended.
+- **A step left and opened again shows the values it was left with.** It showed those the case was loaded with, and the
+  next edit could save them over the newer ones.
+- The preoperative summary shows no risk level while unanswered questions could still change it, like the record.
+- A newborn's age is shown in days, and an age entered in months in months.
+- A total typed at the end of the case and not confirmed with Done is recorded.
+- A case summary already on the screen stays there when the connection drops.
+- The handover instructions name a child's own limits for heart and breathing rate, in the form and in the record.
+- Urine output above 5000 mL can be entered, as on the phone.
+- **A child's urine and blood loss** have quick buttons by weight ("2 mL/kg · 20 mL"), smaller steps and a slider that ends
+  at the child's blood volume. A larger number can still be typed.
+- "Приблизителна кръвозагуба" instead of "Очаквана".
+- Indicators name the operations in Bulgarian, and a count of one to four cases is shown as "<5" everywhere.
+- **"Today" goes by the start of anaesthesia**, the dashboard shows the day of each started case, and its search knows
+  everyday names ("сливици").
+- Signing in returns to Indicators, Account and Central delivery, also after an expired session.
+- The title is no longer written twice in the handover list.
+- A fluid started in the minute the case ends is no longer asked about as later than the end, and 12:27 to 12:33 is 6
+  minutes.
+
 ## [10.18.1] - 2026-12-26
 
 Released with Core 10.18.1, API 10.18.1 and PWA 10.18.1.

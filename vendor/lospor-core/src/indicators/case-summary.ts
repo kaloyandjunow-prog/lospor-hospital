@@ -1,5 +1,6 @@
 import type { TimetableData, VitalsEntry } from "../intraop-types"
 import { INTRAOP_COLUMN_MINUTES } from "../intraop-engine"
+import { durationMinutesBetween } from "../intraop-time"
 import { calculateDeliveredFluidTotals, calcInfusionTotal } from "../intraop-totals"
 import { idealBodyWeightKg } from "../dosing"
 import { hypotensionBandFor, type IndicatorConfig } from "./config"
@@ -12,7 +13,7 @@ import { gasFootprint } from "./volatile"
  * numbers and flags only: no free text, no identifiers beyond the theatre and
  * the anaesthesiologist the ward figures are grouped by.
  */
-export const CASE_SUMMARY_VERSION = 5
+export const CASE_SUMMARY_VERSION = 6
 
 export type CaseIndicatorSummary = {
   v: number
@@ -202,7 +203,7 @@ function round(value: number, places = 1): number {
 export function summarizeCaseIndicators(input: CaseIndicatorInput, config: IndicatorConfig): CaseIndicatorSummary {
   const { timetable } = input
   const end = input.endedAt ?? null
-  const durationMin = end ? Math.max(0, Math.round((end.getTime() - input.startedAt.getTime()) / 60_000)) : null
+  const durationMin = end ? durationMinutesBetween(input.startedAt, end) ?? 0 : null
   const lastColumn = Math.max(0, durationMin != null ? Math.ceil(durationMin / INTRAOP_COLUMN_MINUTES) - 1 : timetable.vitals.length - 1)
   const band = hypotensionBandFor(config, input.ageDays)
 
@@ -239,7 +240,7 @@ export function summarizeCaseIndicators(input: CaseIndicatorInput, config: Indic
   const all = [...drugNames, ...infusionNames]
   const volatile = timetable.agents.some(agent => !agent.planned)
 
-  const fluids = calculateDeliveredFluidTotals(timetable.fluids, end ?? new Date(input.startedAt.getTime() + (lastColumn + 1) * INTRAOP_COLUMN_MINUTES * 60_000))
+  const fluids = calculateDeliveredFluidTotals(timetable.fluids, end ?? new Date(input.startedAt.getTime() + (lastColumn + 1) * INTRAOP_COLUMN_MINUTES * 60_000), undefined, null, timetable.fluidTotals)
   const hours = durationMin && durationMin > 0 ? durationMin / 60 : null
   const footprint = gasFootprint(timetable.agents, timetable.gasSettings ?? [])
 

@@ -1,6 +1,6 @@
 import type { DoseLimit, LocalAnaestheticFormulation } from "@lospor/core/catalog"
 import type { DrugSelectionSurface } from "@lospor/core/drug-selection"
-import type { FluidEntryMode } from "@lospor/core/intraop-fluids"
+import type { FluidEntryMode, FluidSheetMode } from "@lospor/core/intraop-fluids"
 import type { TciModel, TciSite } from "@lospor/core/tci"
 
 /**
@@ -36,6 +36,9 @@ export type PendingFluidEntry = {
   rate?: number
   unit?: "mL/h"
   concentration?: string
+  /** A volume given at once, on top of whatever runs; and whether it came out of the bag that hangs. */
+  bolus?: true
+  fromRunningBag?: true
   /** The suggestion it was saved from (10.2.0). */
   suggestion?: string
   clinicalRuleKey?: string
@@ -55,6 +58,8 @@ export type FluidConflict =
   | { phase: "choose"; pending: PendingFluidEntry; newCol: number; existingId: string; existingName: string; anchor: FConflictAnchor }
   | { phase: "finished"; pending: PendingFluidEntry; newCol: number; existingId: string; anchor: FConflictAnchor }
   | { phase: "volume"; pending: PendingFluidEntry; newCol: number; existingId: string; volInput: string; anchor: FConflictAnchor }
+  // A bolus of the fluid that hangs as a bag: from that bag its volume is already counted.
+  | { phase: "same_bag"; pending: PendingFluidEntry; newCol: number; existingId: string; existingName: string; existingVolumeMl: number; anchor: FConflictAnchor }
 
 /** What the chart currently has selected. */
 export type TtSel =
@@ -82,7 +87,9 @@ export type TtFP = {
   rate: number; rateUnit: string; rateUnits: string[];
   rateMin: number; rateMax: number; rateStep: number;
   color: string; fluidScale?: "S" | "L";
-  fluidEntryMode?: FluidEntryMode
+  fluidEntryMode?: FluidSheetMode
+  /** Its own number: switching between bag and bolus never turns a bag's 500 mL into a bolus. */
+  fluidBolus?: string
   fluidEntryModes?: FluidEntryMode[]
   fluidRate?: string
   fluidRateHint?: string

@@ -1,3 +1,5 @@
+import { caseDate } from "@lospor/core/dashboard-date-scope"
+
 export type DashboardCaseRouteInput = {
   status: string
   intraop?: unknown
@@ -55,11 +57,6 @@ export type DashboardCountableCase = {
   intraop?: { endTime?: string | null; startedAt?: string | null } | null
 }
 
-/** "Today": created today, or anaesthesia started today (1.9.2) -- what the server counts. */
-function todays(caseItem: DashboardCountableCase, isToday: (iso: string) => boolean): boolean {
-  return isToday(caseItem.createdAt) || (caseItem.intraop?.startedAt ? isToday(caseItem.intraop.startedAt) : false)
-}
-
 /**
  * The server's true counts over every accessible case, not just the ones
  * loaded onto this screen. Falls back to counting the loaded page only if an
@@ -82,8 +79,8 @@ export function dashboardTabCounts(
   }
   return {
     All: cases.length,
-    Today: cases.filter(c => todays(c, isToday)).length,
-    Month: cases.filter(c => isThisMonth(c.createdAt)).length,
+    Today: cases.filter(c => isToday(caseDate(c).toISOString())).length,
+    Month: cases.filter(c => isThisMonth(caseDate(c).toISOString())).length,
     Active: cases.filter(c => c.status !== "COMPLETE").length,
     Drafts: cases.filter(c => c.status === "DRAFT").length,
     // `endTime != null`, matching both the server's count and the screen's own
@@ -117,8 +114,8 @@ export function caseMatchesDashboardTab(
   isThisMonth: (iso: string) => boolean,
 ): boolean {
   switch (tab) {
-    case "Today":           return todays(caseItem, isToday)
-    case "Month":           return isThisMonth(caseItem.createdAt)
+    case "Today":           return isToday(caseDate(caseItem).toISOString())
+    case "Month":           return isThisMonth(caseDate(caseItem).toISOString())
     case "Active":          return caseItem.status !== "COMPLETE" && caseItem.status !== "CANCELLED"
     case "Drafts":          return caseItem.status === "DRAFT"
     case "Awaiting Postop": return caseItem.status !== "COMPLETE" && caseItem.status !== "CANCELLED" && caseItem.intraop?.endTime != null

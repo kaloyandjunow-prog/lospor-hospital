@@ -213,12 +213,13 @@ export function legacyWallClock(value: Date | null | undefined): string | null {
   return `${String(value.getUTCHours()).padStart(2, "0")}:${String(value.getUTCMinutes()).padStart(2, "0")}`
 }
 
+/** The minutes between two clock times as they are shown: 12:27 to 12:33 is 6, whatever seconds the instants carry. */
 export function durationMinutesBetween(
   start: Date | null,
   end: Date | null,
 ): number | null {
   if (!start || !end) return null
-  const diff = Math.round((end.getTime() - start.getTime()) / 60_000)
+  const diff = Math.floor(end.getTime() / 60_000) - Math.floor(start.getTime() / 60_000)
   return diff >= 0 ? diff : null
 }
 

@@ -34,6 +34,8 @@ export type FluidConflictPopoverProps = {
   onFinishedAnswer: (fullyInfused: boolean) => void
   onVolumeInput: (value: string) => void
   onConfirmVolume: () => void
+  /** A bolus: true when it came out of the bag that hangs. */
+  onSameBag: (fromRunningBag: boolean) => void
 }
 
 const POPOVER_WIDTH = 230
@@ -54,6 +56,7 @@ export function FluidConflictPopover({
   onFinishedAnswer,
   onVolumeInput,
   onConfirmVolume,
+  onSameBag,
 }: FluidConflictPopoverProps) {
   const copy = useIntraopUiCopy()
   if (typeof document === "undefined") return null
@@ -97,6 +100,17 @@ export function FluidConflictPopover({
               <button type="button" onClick={onRunInParallel} className={secondaryButton}>
                 {copy.fluidConflict.runParallel}
               </button>
+            </div>
+          </>
+        )}
+
+        {conflict.phase === "same_bag" && (
+          <>
+            <p className={captionClass}>{copy.fluidConflict.sameBag}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300">{copy.fluidConflict.sameBagHint(conflict.existingName, conflict.existingVolumeMl)}</p>
+            <div className="space-y-1">
+              <button type="button" data-testid="fluid-same-bag-yes" onClick={() => onSameBag(true)} className={primaryButton}>{copy.fluidConflict.sameBagYes}</button>
+              <button type="button" data-testid="fluid-same-bag-no" onClick={() => onSameBag(false)} className={secondaryButton}>{copy.fluidConflict.sameBagNo}</button>
             </div>
           </>
         )}

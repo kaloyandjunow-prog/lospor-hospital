@@ -324,6 +324,7 @@ export function TimelineSection({
               {askedForEnd ? <p data-testid="intraop-end-asked" className="text-xs font-semibold text-amber-700 dark:text-amber-400">{t("intraop.timeline.pastCaseAsk")}</p> : null}
               <TimeWheel value={wheel} onChange={setWheel} labels={wheelCopy} />
               {endDurationLabel ? <p data-testid="intraop-end-duration" className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{t("intraop.timeline.duration")}: {endDurationLabel}</p> : null}
+              {endAtStart ? <p role="alert" data-testid="intraop-end-at-start" className="text-center text-xs font-semibold text-red-600 dark:text-red-400">{t("intraop.timeline.endAfterStart")}</p> : null}
               <button type="button" data-testid="intraop-end-confirm" disabled={endAtStart}
                 onClick={() => { const hhmm = formatClockTime(wheel); closePopover(); if (endRunningCase(hhmm)) return; requestEndWallClock(hhmm) }}
                 className="w-full min-h-11 text-sm font-semibold px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white transition-colors disabled:cursor-not-allowed disabled:opacity-40">

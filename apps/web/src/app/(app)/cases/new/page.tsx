@@ -19,6 +19,7 @@ import type { LogEvent } from "@/types/timetable"
 import type { CaseDetail, CaseDetailPreop, CaseDetailIntraop, CaseDetailPostop } from "@/types/case-detail"
 import { PostopForm, type PostopData } from "@/components/forms/PostopForm"
 import { CheckCircle2 } from "lucide-react"
+import { ValueCheckProvider } from "@/components/ValueCheck"
 import {
   dbPreopToForm,
   dbPostopToForm,
@@ -39,7 +40,7 @@ import {
   readBlockedSaveIssue,
   type BlockedSaveIssue,
 } from "@lospor/core/sync"
-import { onOutboxChange } from "@/lib/case-outbox"
+import { useOutboxDrained } from "./useOutboxDrained"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { blockedSaveMessage, failedSaveMessage, withBlockedPreopRejection } from "@/lib/blocked-save-message"
 import { randomId } from "@/lib/random-id"
@@ -56,6 +57,9 @@ import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
 import { canProgressAfterSave } from "@lospor/core/save-progression"
 import { useCaseEventLog } from "./useCaseEventLog"
+import { useCaseVersionWatch } from "@/lib/case-version-watch"
+import { LiveCaseUpdater } from "@/components/LiveCaseUpdater"
+import { useLivePreopSummary } from "./useLivePreopSummary"
 import { intraopAutosaveValues } from "@/lib/intraop-submit"
 import { PendingCloseBanner } from "./PendingCloseBanner"
 
@@ -121,17 +125,11 @@ export default function NewCasePage() {
     step < 3  // only lock during editing steps, not the summary step
   )
   const [autoEnded, setAutoEnded] = useState(false)
+  // The open step takes in what changes on another device: each form listens for this look at the case.
+  useCaseVersionWatch(step < 3 ? caseId : null)
+  useLivePreopSummary(caseId, step === 1 || step === 2, setPreopData)
 
-  // The app-wide flusher lives in OutboxBadge (header). Here we only listen:
-  // when the tray drains to zero while the pill shows "queued", flip to "saved".
-  useEffect(() => {
-    return onOutboxChange(({ count }) => {
-      if (count === 0) {
-        setSaveStatus(s => s === "queued" ? "saved" : s)
-        setTimeout(() => setSaveStatus(s => s === "saved" ? "idle" : s), 2000)
-      }
-    })
-  }, [])
+  useOutboxDrained(setSaveStatus)
 
   // Refs for synchronous access inside async callbacks
   const caseIdRef  = useRef<string | null>(null)
@@ -384,9 +382,10 @@ export default function NewCasePage() {
           onError?.(message)
           return "blocked" as const
         }
+        // The same field changed on another screen: nothing was stored, and the dialog asks which value stays.
+        if (outcome.result === "conflict") return showToast ? (toast.error(t("case.saveConflict")), "blocked" as const) : "queued" as const
         if (outcome.result === "queued" || outcome.result === "failed") {
-          // A 4xx is the server saying no, not the network being away; "saved
-          // locally, will sync" would promise a sync that waiting cannot bring.
+          // A 4xx is the server saying no, not the network being away: waiting cannot bring the sync.
           if (isServerRefusal(outcome.failure)) throw new Error(t("case.saveRefused"))
           if (showToast) toast.info(t("case.savedOffline"))
           return "queued" as const
@@ -530,8 +529,8 @@ export default function NewCasePage() {
       // Why this starts the countdown, and why a refusal keeps the clinician
       // here (a case finalised elsewhere opens instead): submit-case-for-review.ts.
       const submitted = await submitCaseForReview(caseIdRef.current)
-      if (!submitted.ok && submitted.reason === "finalised") return void (toast.info(t(submitForReviewMessage(submitted))), router.push(`/cases/${caseIdRef.current}`))
-      if (!submitted.ok) return void toast.error(t(submitForReviewMessage(submitted)))
+      if (!submitted.ok && submitted.reason === "finalised") return void (toast.info(submitForReviewMessage(submitted, t, locale)), router.push(`/cases/${caseIdRef.current}`))
+      if (!submitted.ok) return void toast.error(submitForReviewMessage(submitted, t, locale))
       setAwaitingReviewAt(submitted.awaitingReviewAt)
       setStep(3); window.scrollTo(0, 0)
     } catch {
@@ -687,7 +686,7 @@ export default function NewCasePage() {
         </div>
       )}
 
-      <fieldset disabled={isWatching} style={{ border: "none", padding: 0, margin: 0, minWidth: 0 }}>
+      <ValueCheckProvider preop={preopData}><fieldset disabled={isWatching} style={{ border: "none", padding: 0, margin: 0, minWidth: 0 }}>
         {loading && (
           <div className="flex items-center justify-center py-20 text-slate-400">
             <span className="animate-pulse">{t("case.loadingDraft")}</span>
@@ -698,7 +697,7 @@ export default function NewCasePage() {
           <PreopForm focus={searchParams.get("focus")}
             rejectedFields={visiblePreopRejections}
             defaultValues={preopData ?? undefined}
-            onSubmit={handlePreopSubmit}
+            onSubmit={handlePreopSubmit} onLeave={setPreopData}
             onAutoSave={onPreopAutoSave}
             layoutMode={preopLayout}
             stages={caseStages}
@@ -717,7 +716,7 @@ export default function NewCasePage() {
             defaultTimetable={timetableDefault ?? undefined}
             preop={preopData ? preopSummaryForIntraop(preopData) : null}
             caseStarted={!!(intraopData?.startTime)}
-            onSubmit={handleIntraopSubmit}
+            onSubmit={handleIntraopSubmit} onLeave={setIntraopData}
             onBack={() => setStep(0)}
             onAutoSave={onIntraopAutoSave}
             onPostopContinued={items => setContinuedPostopItems(items)}
@@ -746,25 +745,24 @@ export default function NewCasePage() {
             layoutMode={postopLayout}
             stages={caseStages}
             patient={sidebarPatientOf(preopData ? preopSummaryForIntraop(preopData) : null, locale)}
-            onSubmit={handlePostopSubmit}
+            onSubmit={handlePostopSubmit} onLeave={setPostopData}
             onBack={() => setStep(1)}
             submitting={submitting}
             onAutoSave={onPostopAutoSave}
             initialComplicationsText={continuedPostopItems.length > 0 ? `Continued postoperatively: ${continuedPostopItems.join(", ")}` : undefined}
           />
         )}
-      </fieldset>
+      </fieldset></ValueCheckProvider>
 
       {/* Step 3: Case summary / protocol preview */}
       {step === 3 && caseId && (
         <div className="space-y-4">
           {/* Graceful close countdown banner - hidden once finalized */}
           {closeSecsLeft !== null && <PendingCloseBanner seconds={closeSecsLeft} onEdit={setStep} onClose={finaliseCase} />}
-          {/*
-          */}
 
           {/* Case summary - patient name dialog is inside CaseSummary */}
           <div data-tour="summary-print" className="no-print absolute opacity-0 pointer-events-none" aria-hidden />
+          <LiveCaseUpdater caseId={caseId} />
           <CaseSummary caseId={caseId} />
 
           {/* Navigation - hidden on print */}

@@ -64,7 +64,8 @@ export function intraopItemRef(event: LogEvent): ItemRef | null {
     case "infusion_start": return event.infId ? { kind: "infusion", key: event.infId, role: "start" } : null
     case "infusion_rate": return event.infId ? { kind: "infusion", key: event.infId, role: "change" } : null
     case "infusion_stop": return event.infId ? { kind: "infusion", key: event.infId, role: "stop" } : null
-    case "fluid_start": return event.fluidId ? { kind: "fluid", key: event.fluidId, role: "start" } : null
+    // A bolus is given at once: an entry of its own, never something that runs.
+    case "fluid_start": return event.fluidId && !event.bolus ? { kind: "fluid", key: event.fluidId, role: "start" } : null
     case "fluid_rate": return event.fluidId ? { kind: "fluid", key: event.fluidId, role: "change" } : null
     case "fluid_end": return event.fluidId ? { kind: "fluid", key: event.fluidId, role: "stop" } : null
     case "agent_start": return event.name ? { kind: "agent", key: event.name, role: "start" } : null
@@ -288,6 +289,19 @@ export function intraopRunningItemsAt(
     }
   }
   return [...running.values()]
+}
+
+/**
+ * The end of a case given as a clock time ("12:33"), moved to the last entry charted within that minute: a fluid started
+ * at 12:33:40 is part of a case ended at 12:33, and is stopped at its end instead of being asked about as later than it.
+ */
+export function caseEndCovering(events: LogEvent[], endedAt: Date | string | number): Date {
+  const endMs = ms(endedAt)
+  const minute = Math.floor(endMs / 60_000)
+  return new Date(events.reduce((latest, event) => {
+    const at = ms(event.ts)
+    return Math.floor(at / 60_000) === minute && at > latest ? at : latest
+  }, endMs))
 }
 
 /** Entries later than an instant: listed at End case, and they block finalisation. */

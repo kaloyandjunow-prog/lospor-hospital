@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest"
-import { catalogueNameMatches, diagnosisSynonymCodes, DIAGNOSIS_SYNONYMS, MEDICINE_SYNONYMS, PROCEDURE_SYNONYMS, soundOfName, soundScore, synonymKey } from "./bulgarian-search"
+import { caseMatchesQuery, catalogueNameMatches, diagnosisSynonymCodes, DIAGNOSIS_SYNONYMS, MEDICINE_SYNONYMS, PROCEDURE_SYNONYMS, soundOfName, soundScore, synonymKey } from "./bulgarian-search"
 import { searchMedications } from "./medications"
 import { searchIcd10, searchProcedures } from "./search"
 import { icd10Rows } from "./vocabulary/icd10"
 import { medicationRows } from "./vocabulary/medications"
 import { procedureRows } from "./vocabulary/procedures"
+
+describe("finding a case in a list", () => {
+  const item = { texts: ["Тонзилектомия и аденоидектомия", null, "AB-12"], procedureGroups: ["Tonsilectomy and adenoidectomy"], diagnosisCodes: ["J35.1"] }
+  it("finds it by its text and by everyday names", () => {
+    expect(caseMatchesQuery("ab-12", item)).toBe(true)
+    expect(caseMatchesQuery("сливици", item)).toBe(true)
+    expect(caseMatchesQuery("сливи", { texts: [], procedureGroups: item.procedureGroups })).toBe(true)
+    expect(caseMatchesQuery("сливици", { texts: [], diagnosisCodes: ["J35.1"] })).toBe(true)
+    expect(caseMatchesQuery("апендицит", item)).toBe(false)
+    expect(caseMatchesQuery("  ", item)).toBe(true)
+  })
+})
 
 describe("searching in Bulgarian", () => {
   it.each([

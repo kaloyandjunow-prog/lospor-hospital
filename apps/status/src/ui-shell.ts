@@ -562,7 +562,7 @@ export function mapNodes(data: DashboardData, attention: readonly AttentionItem[
     if (ids.has("backup")) return { sub: localize(locale, "Backups are not being made", "Резервните копия не се създават"), short: localize(locale, "not being made", "не се създават"), state: "bad" }
     if (ids.has("offhost")) return { sub: localize(locale, "The backup copy outside the server failed", "Резервното копие извън сървъра е неуспешно"), short: localize(locale, "copy outside failed", "копието навън е неуспешно"), state: "warn" }
     if (byId.get("offhost-backup")?.code === "OFFHOST_BACKUP_NOT_CONFIGURED") return { sub: localize(locale, "Copies outside the server are not set up or have a problem", "Копията извън сървъра не са настроени или изпитват проблем"), short: localize(locale, "no copy outside the server", "няма копие извън сървъра"), state: "warn" }
-    if (ids.has("drill")) return { sub: localize(locale, "restore drill due", "предстои пробно възстановяване"), state: "warn" }
+    if (ids.has("drill")) return { sub: localize(locale, "restore drill due", "за пробно възстановяване"), state: "warn" }
     return { sub: localize(locale, "Up to date", "Актуални"), state: "good" }
   }
 
@@ -586,7 +586,7 @@ export function mapNodes(data: DashboardData, attention: readonly AttentionItem[
   }
 
   return [
-    { href: "/status/accounts", x: 112, y: 62, en: "Users right now", bg: "Потребителите в момента", ...(users ? { sub: String(users.activeUsers), state: "good" as const } : noData) },
+    { href: "/status/accounts", x: 112, y: 62, en: "Users right now", bg: "Потребители в момента", ...(users ? { sub: String(users.activeUsers), state: "good" as const } : noData) },
     { href: "/status/release", x: 112, y: 200, en: "Updates", bg: "Обновявания", ...updates() },
     { href: "/status/maintenance/backups", x: 112, y: 338, en: "Backups", bg: "Резервни копия", ...backups() },
     { href: "/status/control/ehr", x: 568, y: 62, en: "Hospital information system (HIS)", bg: "Болнична информационна система (БИС)", boxEn: "HIS", boxBg: "БИС", ...hospitalSystem() },
@@ -597,14 +597,14 @@ export function mapNodes(data: DashboardData, attention: readonly AttentionItem[
 }
 
 /** The appliance's own parts, drawn as dots inside the centre box. "Server" is the host: disk, certificate, clock, services, database migrations. */
-function coreParts(data: DashboardData): { id: string; en: string; bg: string; state: MapState }[] {
+function coreParts(data: DashboardData): { id: string; en: string; bg: string; /** Shorter, for the box. */ boxBg?: string; state: MapState }[] {
   const byId = new Map(data.components.map(item => [item.component, item]))
   const part = (id: string) => stateOf(byId.get(id)?.status)
   const host = ["host-storage", "host-certificate", "host-clock", "host-services", "migrations"]
     .filter(id => byId.has(id)).map(part)
   return [
     { id: "web", en: "Web", bg: "Уеб", state: part("web") },
-    { id: "pwa", en: "Mobile app", bg: "Мобилно приложение", state: part("pwa") },
+    { id: "pwa", en: "Mobile app", bg: "Мобилно приложение", boxBg: "Мобилно", state: part("pwa") },
     { id: "api", en: "API", bg: "API", state: part("api") },
     { id: "database", en: "Database", bg: "База данни", state: part("database") },
     { id: "proxy", en: "Gateway", bg: "HTTPS вход", state: part("proxy") },
@@ -624,7 +624,7 @@ export function overviewMap(data: DashboardData, attention: readonly AttentionIt
     return `<path class="wire ${node.state}" d="${d}"/>${traffic}`
   }).join("")
   const box = (node: MapNode) => `<a href="${node.href}" class="node ${node.state}"><rect x="${node.x - 94}" y="${node.y - 23}" width="188" height="46" rx="12"/><circle cx="${node.x - 79}" cy="${node.y - 6}" r="4.5"/><text x="${node.x - 69}" y="${node.y - 1}">${escapeHtml(locale === "bg" ? node.boxBg ?? node.bg : node.boxEn ?? node.en)}</text><text class="sub" x="${node.x - 69}" y="${node.y + 14}">${escapeHtml(node.short ?? node.sub)}</text><title>${escapeHtml(`${label(locale, node)}: ${node.sub}`)}</title></a>`
-  const dots = parts.map((item, index) => `<circle class="${item.state}" cx="${cx - 82 + (index % 2) * 96}" cy="${cy - 10 + Math.floor(index / 2) * 22}" r="4.5"/><text class="sub" x="${cx - 72 + (index % 2) * 96}" y="${cy - 6 + Math.floor(index / 2) * 22}">${escapeHtml(label(locale, item))}</text>`).join("")
+  const dots = parts.map((item, index) => `<circle class="${item.state}" cx="${cx - 82 + (index % 2) * 96}" cy="${cy - 10 + Math.floor(index / 2) * 22}" r="4.5"/><text class="sub" x="${cx - 72 + (index % 2) * 96}" y="${cy - 6 + Math.floor(index / 2) * 22}">${escapeHtml(locale === "bg" ? item.boxBg ?? item.bg : item.en)}</text>`).join("")
   const core = `<a href="/status/services" class="node core ${worst}"><rect x="${cx - 102}" y="${cy - 62}" width="204" height="124" rx="18"/><text x="${cx - 84}" y="${cy - 34}" class="strong">${localize(locale, "LOSPOR", "LOSPOR")}</text><g class="parts">${dots}</g></a>`
   const coreSub = known.length ? parts.filter(item => item.state === "bad" || item.state === "warn").map(item => label(locale, item)).join(", ") || localize(locale, "Server hardware and services are working", "Хардуерът и услугите на сървъра работят") : localize(locale, "no data yet", "още няма данни")
   const list = `<ul class="map-list" aria-label="${localize(locale, "The appliance and its connections", "Системата и връзките ѝ")}">${[{ href: "/status/services", en: "LOSPOR", bg: "LOSPOR", sub: coreSub, state: worst }, ...nodes].map(node => `<li><a href="${node.href}"><span class="state-dot ${node.state}" aria-hidden="true"></span><span>${escapeHtml(label(locale, node))}</span><small>${escapeHtml(node.sub)}</small></a></li>`).join("")}</ul>`

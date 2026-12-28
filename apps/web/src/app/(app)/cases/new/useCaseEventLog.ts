@@ -57,7 +57,7 @@ export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: 
     // A later change made on another screen is not a mistake to correct: a toast says it.
     if (code === "SUPERSEDED") toast.error(t(`intraop.timelineRules.refused.${code}`))
     else if (code && TIMELINE_RULE_CODES.has(code)) setRefusals(queue => [...queue, t(`intraop.timelineRules.refused.${code}`)])
-    else toast.error(t("case.timelineEditFailed"))
+    else toast.error(t("case.timelineEditRefused"))
     fetch(`/api/cases/${caseId}`)
       .then(response => response.ok ? response.json() : null)
       .then(record => {

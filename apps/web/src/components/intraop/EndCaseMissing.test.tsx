@@ -75,7 +75,7 @@ describe("nothing running is left behind", () => {
   const fluid = { id: "f1", name: "Ringer lactate", category: "Crystalloids", startCol: 0, endCol: 4, volume: "500", color: "#06b6d4" } as unknown as EndCaseModalProps["fluids"][number]
   const gas = { id: "g1", fgf: 2, fio2: 50, startCol: 0, endCol: 4 } as unknown as NonNullable<EndCaseModalProps["gasSettings"]>[number]
 
-  it("stays locked until the infusion, the agent, the fluid with its amount, and the gas are all answered", () => {
+  it("stays locked until the infusion, the agent, the fluid and the gas are all answered", () => {
     const { onConfirm } = open(DONE, { infusions: [infusion], agents: [agent], fluids: [fluid], gasSettings: [gas] })
     const stops = () => screen.getAllByRole("button", { name: "Прекрати" })
     expect(stops()).toHaveLength(4)
@@ -83,9 +83,6 @@ describe("nothing running is left behind", () => {
       expect(confirm().disabled).toBe(true)
       fireEvent.click(button)
     }
-    // The bag's amount is still open.
-    expect(confirm().disabled).toBe(true)
-    fireEvent.click(screen.getByRole("button", { name: /Да — целият сак/ }))
     fireEvent.click(confirm())
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({
       discontinuedInfusionIds: ["i1"], discontinuedAgentCols: [0], discontinuedGasIds: ["g1"],
@@ -108,16 +105,18 @@ describe("nothing running is left behind", () => {
   })
 
   it("does not record another amount than the one on screen", () => {
-    const { onConfirm } = open(DONE, { fluids: [fluid] })
+    const row = { key: "rl", name: "Ringer lactate", category: "Crystalloids", calculatedMl: 500, manualMl: null, manualTs: null, countedMl: 500 }
+    const { onConfirm } = open(DONE, { fluids: [fluid], fluidTotalsAt: () => [row] })
     fireEvent.click(screen.getByRole("button", { name: "Прекрати" }))
-    fireEvent.click(screen.getByRole("button", { name: /Не — частично/ }))
+    fireEvent.click(screen.getByTestId("fluid-total-edit-rl"))
     const box = screen.getByRole("spinbutton")
     fireEvent.focus(box)
-    fireEvent.change(box, { target: { value: "5000" } })
+    fireEvent.change(box, { target: { value: "60000" } })
     expect(confirm().disabled).toBe(true)
     fireEvent.change(box, { target: { value: "300" } })
+    // Without Done: what stands in the box is what is recorded.
     fireEvent.click(confirm())
-    expect(onConfirm.mock.calls[0]?.[0].finalizedFluidWithAmounts[0]).toMatchObject({ amount: 300 })
+    expect(onConfirm.mock.calls[0]?.[0].fluidTotals).toEqual([{ row, volumeMl: 300 }])
   })
 })
 

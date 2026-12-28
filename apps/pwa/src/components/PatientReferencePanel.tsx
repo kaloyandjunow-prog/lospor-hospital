@@ -152,7 +152,7 @@ export function PatientReferencePanel({ reference, language, onRelink, onAddEgn,
             maxLength={12}
             keyboardType="number-pad"
             editable={!egnSaving}
-            style={{ flex: 1, color: colors.textPrimary, backgroundColor: colors.surface, borderColor: egnIssue ? colors.danger : colors.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}
+            style={{ flex: 1, minWidth: 0, color: colors.textPrimary, backgroundColor: colors.surface, borderColor: egnIssue ? colors.danger : colors.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}
           />
           <TouchableOpacity accessibilityRole="button" onPress={addEgn} disabled={egnSaving || !egn.trim() || egnIssue === "invalid"}
             style={{ borderRadius: 9, paddingVertical: 9, paddingHorizontal: 12, backgroundColor: colors.primary, opacity: egnSaving || !egn.trim() || egnIssue === "invalid" ? 0.5 : 1 }}>

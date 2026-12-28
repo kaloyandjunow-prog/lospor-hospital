@@ -62,7 +62,7 @@ export function PostopRecoverySection({
           ))}
           <div className={`border rounded-lg text-center py-1.5 ${aldreteBg}`}>
             <p className="text-xs font-medium">{steward ? L.stewardTotalLbl : L.aldreteTotalLbl}</p>
-            <p className="text-[15px] font-extrabold leading-tight">{(steward ? o?.stewardTotal : o?.aldreteTotal) ?? "—"} / {steward ? 6 : 10}</p>
+            <p className="text-[15px] font-extrabold leading-tight">{(steward ? o?.stewardTotal : o?.aldreteTotal) == null ? "—" : `${steward ? o?.stewardTotal : o?.aldreteTotal} / ${steward ? 6 : 10}`}</p>
             <p className="text-xs">{aldreteStatus === "ready" ? L.readyDischarge : aldreteStatus === "observe" ? L.monitor : aldreteStatus === "not_ready" ? L.continueStr : "—"}</p>
           </div>
         </div>

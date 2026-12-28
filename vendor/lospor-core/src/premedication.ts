@@ -54,7 +54,10 @@ export type PremedicationItem = {
   route: string | null
 }
 
-const DRUG_NAMES = Object.keys(PREMED_DOSES).sort((a, b) => b.length - a.length)
+/** Names the catalogue once offered: "Insulin" (until 10.19.1) said no particular insulin, so it is read and never coded. */
+const FORMER_DRUG_NAMES = ["Insulin"]
+
+const DRUG_NAMES = [...Object.keys(PREMED_DOSES), ...FORMER_DRUG_NAMES].sort((a, b) => b.length - a.length)
 
 /** A premedication drug's ATC code, by its catalogue name. */
 export function premedicationAtcCode(drug: string | null | undefined): string | null {

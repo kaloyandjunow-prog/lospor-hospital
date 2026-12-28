@@ -46,7 +46,7 @@ describe("the adult premedication table", () => {
     expect(PREMED_DOSES.Promethazine.routes).not.toContain("IV")
     expect(PREMED_DOSES.Diazepam.routes).toContain("IM")
     expect(PREMED_DOSES.Ketamine.routes).toContain("PO")
-    expect(PREMED_DOSES.Insulin.routes).toContain("IV")
+    expect(PREMED_DOSES["Regular insulin / Actrapid"].routes).toContain("IV")
   })
 })
 
@@ -68,7 +68,7 @@ describe("adultPremedDoseForRoute", () => {
   })
 
   it("leaves home medicines empty (as prescribed)", () => {
-    for (const [drug, route] of [["Warfarin", "PO"], ["Insulin", "SC"], ["Insulin", "IV"], ["Levothyroxine", "PO"], ["Clonidine", "Transdermal"]]) {
+    for (const [drug, route] of [["Warfarin", "PO"], ["Regular insulin / Actrapid", "SC"], ["Regular insulin / Actrapid", "IV"], ["Levothyroxine", "PO"], ["Clonidine", "Transdermal"]]) {
       expect(adultPremedDoseForRoute(drug, route), `${drug} ${route}`).toMatchObject({ status: "as-prescribed", dose: null })
     }
   })
