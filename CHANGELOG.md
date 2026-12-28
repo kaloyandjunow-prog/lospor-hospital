@@ -12,6 +12,18 @@
 
 - **Every update switches to the newest guidance set of each age group**, also where a person had gone back to an earlier one or
   chosen a set of the hospital's own. Going back holds until the next update.
+- The handover item for pain names no scale: "Alert if pain score > 4 at rest". A small child is not scored with the NRS.
+
+### Fixed
+
+- **A child without an approved profile for a drug no longer gets an adult's quick doses**: for a bolus on the web, and for an
+  infusion on the phone, when it is started or its rate is changed. The dose is typed by hand.
+- **The phone's table of vital signs colours values by the patient's age.** A normal infant pressure or heart rate was marked as
+  an adult's abnormal one.
+- **On the web, entries made on another device appear while a cell of the vital-signs table is only selected**, with nothing
+  typed in it. They were held back until the cell was left.
+- The event log gives the CVP in the unit chosen in the settings, on the web and the phone, and the phone's table shows the TOF
+  ratio as 0.4.
 
 ## [1.28.1] - 2026-12-28
 
