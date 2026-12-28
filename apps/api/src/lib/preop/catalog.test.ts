@@ -55,8 +55,9 @@ describe("bundled preoperative catalog", () => {
   it("keeps the approved OMOP boundaries in the catalog", () => {
     expect(bundledQuestion("A2_REDUCED_EXERCISE_TOLERANCE")?.omopSourceCode)
       .toBe("LOSPOR:PREOP_A2_REDUCED_EXERCISE_TOLERANCE")
-    // Every question carries a concept; 0 where no standard concept says what it asks.
-    expect(bundledQuestion("A2_REDUCED_EXERCISE_TOLERANCE")?.omopConceptId).toBe(0)
+    // Every question carries a concept; 0 where no standard one says what it asks (the export then gives LOSPOR's own).
+    expect(bundledQuestion("A1_RECENT_INFECTION")?.omopConceptId).toBe(0)
+    expect(bundledQuestion("A2_REDUCED_EXERCISE_TOLERANCE")?.omopConceptId).toBe(4147189)
     expect(bundledQuestion("A3_UNINTENTIONAL_WEIGHT_LOSS")?.omopConceptId)
       .toBe(A3_WEIGHT_LOSS_CONCEPT_ID)
     expect(BUNDLED_PREOP_QUESTIONS.some(question => JSON.stringify(question).includes("NOT_ASSESSED"))).toBe(false)

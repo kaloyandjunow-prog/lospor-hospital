@@ -32,10 +32,12 @@ describe("the green light", () => {
 })
 
 describe("today", () => {
-  it("is created today or anaesthesia started today, by the Sofia calendar", () => {
+  it("goes by the start of anaesthesia, and until it starts by the day the case was opened, in Sofia", () => {
     expect(isTodaysCase(kase("a"), NOW)).toBe(true)
     // Assessed yesterday, operated on this morning.
     expect(isTodaysCase(kase("b", { createdAt: "2026-11-14T15:00:00Z", intraop: { startedAt: "2026-11-15T06:00:00Z" } }), NOW)).toBe(true)
+    // Opened today with an anaesthesia of yesterday, entered afterwards.
+    expect(isTodaysCase(kase("e", { createdAt: "2026-11-15T07:00:00Z", intraop: { startedAt: "2026-11-14T08:00:00Z" } }), NOW)).toBe(false)
     // 23:30 on 14 November in Sofia is still the 14th.
     expect(isTodaysCase(kase("c", { createdAt: "2026-11-14T21:30:00Z" }), NOW)).toBe(false)
     // 00:30 on the 15th in Sofia is the 14th in UTC.
