@@ -1,5 +1,14 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased]
+
+### Changed
+
+- **An update switches on the new guidance set it brings**, also where a person had chosen the one before; until now that
+  choice stayed and the new set was only offered. Hospitals where paediatric edition 6 is installed but not in use move to it
+  with this update. An administrator can go back in the clinical app, under "Clinical rulesets", and that choice is kept until
+  a newer set comes.
+
 ## [1.28.0] - 2026-12-28
 
 Vendors Core, API, Web and PWA 10.19.1 and Browser 0.11.6. **No migration.** Fluids by bolus and by hand, a question
