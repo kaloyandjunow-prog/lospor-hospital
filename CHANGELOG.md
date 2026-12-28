@@ -2,8 +2,11 @@
 
 ## [1.28.0] - 2026-12-28
 
-Vendors Core, API, Web and PWA 10.19.0; Browser stays 0.11.5. **No migration.** Fluids by bolus and by hand, a question
+Vendors Core, API, Web and PWA 10.19.1 and Browser 0.11.6. **No migration.** Fluids by bolus and by hand, a question
 under unusual values, and what a day of testing on a running appliance found.
+
+A site that sends to Central: update Central to 2.9.6 first. An older one still takes every batch, but its research database has
+no names for the 28 new LOSPOR concepts.
 
 ### Added
 
@@ -28,6 +31,9 @@ under unusual values, and what a day of testing on a running appliance found.
 - Indicators name the operations in Bulgarian, and a count of one to four cases is shown as "<5" everywhere.
 - The dashboards' search knows everyday names ("сливици").
 - "Неизмеримо" and "Приблизителна кръвозагуба" on the web, as on the phone.
+
+- The premedication "Insulin" is "Regular insulin / Actrapid", as in the intraoperative list, and is exported with its code. Saved
+  entries stay as written.
 
 ### Fixed
 
