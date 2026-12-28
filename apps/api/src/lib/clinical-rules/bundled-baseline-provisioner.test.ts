@@ -645,7 +645,7 @@ describe("bundled clinical baseline provisioner", () => {
     expect(db.state.selections.find(row => row.clinicalMode === "PEDIATRIC")).toMatchObject({
       presetId: "lospor-pediatrics-v6", selectedById: null, selectedByTechnicalPrincipalId: "lospor-release:10.18.0", selectedAt: upgradedAt,
     })
-    expect(db.state.audits.at(-1)).toMatchObject({ userId: "lospor-hospital:update", action: "CLINICAL_RULESET_SELECT", entityId: "lospor-pediatrics-v6" })
+    expect(db.state.audits.at(-1)).toMatchObject({ userId: "lospor:update", action: "CLINICAL_RULESET_SELECT", entityId: "lospor-pediatrics-v6" })
     // The next update changes nothing: not after the switch, and not once an administrator went back, or picked v6 again.
     db.writes.length = 0
     expect((await provisionBundledClinicalBaselines(db as never)).switched).toEqual([])

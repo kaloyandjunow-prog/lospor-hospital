@@ -494,7 +494,7 @@ function prismaErrorCode(error: unknown): string {
 }
 
 /** Its own actor: each release's principal may have written only its own installation row, and is verified for that. */
-const UPDATE_ACTOR = "lospor-hospital:update"
+const UPDATE_ACTOR = "lospor:update"
 
 /**
  * A new set is switched on by the update that brings it, whoever chose the one before it (clinical owner, 2026-12-28).
