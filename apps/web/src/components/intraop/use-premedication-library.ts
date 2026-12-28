@@ -4,7 +4,7 @@ import { mapPremedicationCategories } from "@lospor/core/option-library"
 import { adultPremedDoseForRoute } from "@lospor/core/premedication"
 import {
   buildPediatricPremedLibrary,
-  pediatricPremedDoseForRoute,
+  pediatricPremedRouteView,
   type PediatricPremedAnnotation,
   type PediatricPremedPatient,
 } from "@lospor/core/pediatric-premedication-library"
@@ -87,10 +87,7 @@ export function usePremedicationLibrary(patient: PremedicationPatient | null | u
   const premedDoseForRoute = useCallback((drugName: string, route: string): PremedRouteView | null => {
     const cfg = premedDoses[drugName]
     if (!cfg) return null
-    if (premedPediatric) {
-      const next = pediatricPremedDoseForRoute({ name: drugName, ...cfg }, route, premedPatient)
-      return { dose: next.status === "calculated" ? next.dose : null, unit: cfg.unit, min: cfg.min, max: cfg.max, step: cfg.step, hint: cfg.hint }
-    }
+    if (premedPediatric) return pediatricPremedRouteView({ name: drugName, ...cfg }, route, premedPatient)
     // Adults: each route has its own dose, range and step (Core, 1.4.9).
     const view = adultPremedDoseForRoute({ name: drugName, routeDoses: cfg.routeDoses }, route, weightKg)
     return view.status === "unknown" ? null : { ...view, ...(view.status === "needs-weight" ? { min: 0, max: 1000 } : {}) }

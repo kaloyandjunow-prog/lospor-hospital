@@ -64,15 +64,18 @@ describe("a running infusion in the cells after now, on the web", () => {
   })
 })
 
+// The strip has room for the whole words only (10.19.2); the full rate is kept beside them.
+const rateStrips = () => [...document.querySelectorAll('[data-tt-full*="mg/kg/hr"]')]
+
 describe("a stopped infusion on the web", () => {
   it("keeps its rate strip, so the rates it ran at can still be followed", () => {
     lane([propofol, { id: "r", ts: at(0), type: "infusion_rate", infId: "prop", name: "Propofol", rate: "6", unit: "mg/kg/hr" }, { id: "s", ts: at(5), type: "infusion_stop", infId: "prop" }], false)
-    expect(screen.getAllByText(/mg\/kg\/hr/).length).toBeGreaterThan(0)
+    expect(rateStrips().length).toBeGreaterThan(0)
   })
 
   it("opens the stopped menu from its rate strip", () => {
     const onOpenMenu = lane([propofol, { id: "s", ts: at(5), type: "infusion_stop", infId: "prop" }], false)
-    fireEvent.click(screen.getAllByText(/mg\/kg\/hr/)[0])
+    fireEvent.click(rateStrips()[0]!)
     expect(onOpenMenu).toHaveBeenCalledWith(expect.objectContaining({ segId: "prop", stopped: true }))
   })
 })

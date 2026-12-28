@@ -63,7 +63,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-full flex flex-col">
         <NextIntlClientProvider messages={messages}>
           {children}
-          <Toaster richColors position="top-right" />
+          {/* In the middle: at the right it covered the menu and the top of the side panel (10.19.2). */}
+          <Toaster richColors position="top-center" />
         </NextIntlClientProvider>
         <GestureGuard />
         <GlobalInteractionGuards />

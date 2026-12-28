@@ -75,6 +75,27 @@ describe("classifyError", () => {
   })
 })
 
+describe("the first save of a section", () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it("sends only what differs from the empty form it started as", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({ ok: true, status: 200, json: async () => ({ postopRevision: 1 }) }))
+    vi.stubGlobal("fetch", fetchMock)
+    const { idbKV } = await import("./kv-idb")
+    const stored = new Map<string, string>()
+    vi.mocked(idbKV.get).mockImplementation(async key => stored.get(key) ?? null)
+    vi.mocked(idbKV.set).mockImplementation(async (key, value) => { stored.set(key, value) })
+    vi.mocked(idbKV.delete).mockImplementation(async key => { stored.delete(key) })
+    const empty = { ponv: null, handoverItems: [], performedProcedures: [] }
+    autosaveManager.hydrateSection("first-save", "postop", empty, null)
+    await autosaveManager.saveSection("first-save", "postop", { ...empty, performedProcedures: [{ label: "A" }] })
+    const body = String(fetchMock.mock.calls.find(call => call[1]?.method === "PATCH")![1]!.body)
+    expect(body).toContain("performedProcedures")
+    expect(body).not.toContain("ponv")
+    expect(body).not.toContain("handoverItems")
+  })
+})
+
 describe("resolveConflict", () => {
   afterEach(() => {
     vi.restoreAllMocks()

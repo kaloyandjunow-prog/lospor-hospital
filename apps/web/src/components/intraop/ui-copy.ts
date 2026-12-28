@@ -93,7 +93,8 @@ const COPY = {
       saving: "Saving…",
     },
     fluidConflict: {
-      conflict: "conflict",
+      conflict: "Conflict",
+      category: (category: string) => category,
       alreadyRunning: "is already running.",
       sameBag: "From the same bag?",
       sameBagHint: (name: string, ml: number) => `${name}, a ${ml} mL bag, is running. A bolus from it is already counted in the bag.`,
@@ -296,7 +297,8 @@ const COPY = {
       saving: "Запазване…",
     },
     fluidConflict: {
-      conflict: "конфликт",
+      conflict: "Конфликт",
+      category: (category: string) => ({ crystalloids: "Кристалоиди", colloids: "Колоиди", blood: "Кръвни продукти", "blood products": "Кръвни продукти" } as Record<string, string>)[category.toLowerCase()] ?? category,
       alreadyRunning: "вече се влива.",
       sameBag: "От същия сак ли е?",
       sameBagHint: (name: string, ml: number) => `Влива се сак ${name} ${ml} mL. Болус от него вече е включен в обема на сака.`,

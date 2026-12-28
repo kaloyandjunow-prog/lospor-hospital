@@ -1,5 +1,6 @@
 "use client"
 
+import { softBreaks } from "./fit-label"
 import { useLocale } from "next-intl"
 import { amountWithStrength, mixtureParts } from "@lospor/core/entry-detail"
 import { useRef } from "react"
@@ -94,11 +95,11 @@ export function ClinicalEventsLane({
                     if (eventId && menu?.openPoint({ eventId, rect: e.currentTarget.getBoundingClientRect(), title: displayEventName(event.label) })) return
                     onRemove(ci, event.label)
                   }}
-                  className={`relative flex items-center rounded-full px-2 min-h-[28px] cursor-pointer hover:brightness-110 transition select-none w-full min-w-0 ${event.planned ? "opacity-50" : ""}`}
+                  className={`relative flex items-center rounded-lg px-1.5 py-0.5 min-h-[28px] cursor-pointer hover:brightness-110 transition select-none w-full min-w-0 ${event.planned ? "opacity-50" : ""}`}
                   style={{ backgroundColor: event.color + "20", color: event.color, border: `1px ${event.planned ? "dashed" : "solid"} ${event.color}40` }}
                 >
                   <SaveMark eventIds={[(event as { eventId?: string }).eventId]} />
-                  <span className="text-xs font-bold truncate leading-tight" data-testid={`events-lane-chip-${event.kind ?? "event"}`}>
+                  <span className="min-w-0 text-xs font-bold line-clamp-3 break-words hyphens-auto leading-tight" data-testid={`events-lane-chip-${event.kind ?? "event"}`}>
                     {displayEventName(event.label)}{event.kind === "defibrillation" && event.energyJ != null ? ` ${event.energyJ} J` : ""}
                   </span>
                 </div>
@@ -221,9 +222,9 @@ export function DrugLane({
                 >
                   <SaveMark eventIds={[drug.eventId]} />
                   <span className={`text-xs font-semibold leading-tight min-w-0 flex-1 ${chip ? "" : "text-violet-800 dark:text-violet-300"}`}>
-                    {/* The name gives way (ellipsis); the dose is what is read at a glance and is never cut. */}
-                    <span className="block truncate">{displayDrugName(drug.name)}</span>
-                    {drug.dose && <span className="block whitespace-nowrap font-normal font-mono text-xs tracking-tighter opacity-90">{amountWithStrength(`${drug.dose} ${drug.unit}`, drug.unit, drug.concentration)}</span>}
+                    {/* The name on up to four lines; the dose is read at a glance, never cut, and wraps inside its own cell (10.19.2). */}
+                    <span className="line-clamp-4 break-words hyphens-manual">{softBreaks(displayDrugName(drug.name))}</span>
+                    {drug.dose && <span className="block font-normal font-mono text-xs tracking-tighter opacity-90">{amountWithStrength(`${drug.dose} ${drug.unit}`, drug.unit, drug.concentration)}</span>}
                   </span>
                 </div>
               )

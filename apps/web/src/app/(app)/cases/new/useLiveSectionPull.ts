@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { differingFieldKeys } from "@lospor/core/sync"
 import type { CaseDetailPostop, CaseDetailPreop } from "@/types/case-detail"
 import type { PreopData } from "@/components/forms/PreopForm"
@@ -30,10 +30,14 @@ type CaseRecord = { clinicalMode?: PreopData["clinicalMode"]; preop?: CaseDetail
  * the last 3 s, a popup open), then reads the case and fills in the fields that differ. The case is read again
  * if this screen saved meanwhile. The confirmed copy and revision move with it, so the next save sends only
  * what is typed after, and is not refused as stale.
+ * With `onOpen` the form is also brought up to date as it opens (10.19.2): the page may have read the case long
+ * before a colleague started this part. The answer is true once that first read is in; until then nothing may be
+ * filled in by itself, as it could go over what the colleague entered. Offline it stays false until the server answers.
  * Only for the case it is given: a form with no case yet (a new case before its first save) has nothing to follow.
  */
-export function useLiveSectionPull(part: Part, form: Form, caseId?: string | null) {
+export function useLiveSectionPull(part: Part, form: Form, caseId?: string | null, { onOpen = false }: { onOpen?: boolean } = {}): boolean {
   const formRef = useLatestRef(form)
+  const [readCase, setReadCase] = useState<string | null>(null)
   useEffect(() => {
     if (!caseId) return
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -41,14 +45,15 @@ export function useLiveSectionPull(part: Part, form: Form, caseId?: string | nul
     // One read at a time: a change that arrives while one is under way is read after it, not alongside it.
     let running = false
     let again = false
-    const attempt = async (id: string) => {
+    const attempt = async (id: string, opening = false) => {
       timer = null
       if (stopped || running) return
       running = true
       again = false
-      const done = await pullSectionOnce(id, part, formRef.current).catch(() => "busy" as const)
+      const done = await pullSectionOnce(id, part, formRef.current, { opening }).catch(() => "busy" as const)
       running = false
       if (stopped) return
+      if (done === "done") setReadCase(id)
       if (done === "done" && !again) return
       timer = setTimeout(() => { void attempt(id) }, done === "done" ? 0 : LIVE_PULL_RETRY_MS)
     }
@@ -62,13 +67,15 @@ export function useLiveSectionPull(part: Part, form: Form, caseId?: string | nul
       if (changedCase !== caseId || revision == null || running || timer) return
       if (revision !== autosaveManager.getRevision(caseId, part)) void attempt(caseId)
     })
+    if (onOpen) void attempt(caseId, true)
     return () => {
       stopped = true
       offCues()
       offVersion()
       if (timer) clearTimeout(timer)
     }
-  }, [caseId, part, formRef])
+  }, [caseId, part, formRef, onOpen])
+  return !caseId || readCase === caseId
 }
 
 /** What an emptied field holds in a form: the saved copy has none (the mappers turn "nothing" into undefined). */
@@ -77,8 +84,10 @@ const emptied = (held: unknown) => Array.isArray(held) ? [] : typeof held === "s
 const payloadOf = (part: Part, values: Values) => sectionPayload(part, values as PreopData & PostopData)
 const unsaved = (caseId: string, part: Part, form: Form) => autosaveManager.hasUnsavedChanges(caseId, part, payloadOf(part, form.getValues()))
 
-export async function pullSectionOnce(caseId: string, part: Part, form: Form): Promise<"done" | "busy"> {
-  if (formLooksBusy() || unsaved(caseId, part, form)) return "busy"
+/** `opening`: the tap that opened the form is not someone at work in it; only something still to be saved holds the read back. */
+export async function pullSectionOnce(caseId: string, part: Part, form: Form, { opening = false }: { opening?: boolean } = {}): Promise<"done" | "busy"> {
+  const busy = () => (!opening && formLooksBusy()) || unsaved(caseId, part, form)
+  if (busy()) return "busy"
   const revision = autosaveManager.getRevision(caseId, part)
   const response = await fetch(`/api/cases/${caseId}`, { cache: "no-store" })
   if (!response.ok) return "busy"
@@ -86,7 +95,7 @@ export async function pullSectionOnce(caseId: string, part: Part, form: Form): P
   const saved = record[part]
   if (!saved) return "done"
   // Typed, saved or tapped while the case was read: this read may be older than the screen. Read again.
-  if (formLooksBusy() || unsaved(caseId, part, form) || autosaveManager.getRevision(caseId, part) !== revision) return "busy"
+  if (busy() || autosaveManager.getRevision(caseId, part) !== revision) return "busy"
   const theirs = (part === "preop" ? dbPreopToForm(saved as CaseDetailPreop, record.clinicalMode) : dbPostopToForm(saved as CaseDetailPostop)) as Values
   const current = form.getValues()
   // A field the other person emptied comes back from the server as nothing: it empties here too, or this screen

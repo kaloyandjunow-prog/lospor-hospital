@@ -103,7 +103,7 @@ export function VitalsPopover({
         onClick={event => event.stopPropagation()}
       >
         <PopoverClose onClose={commit} className="absolute right-1.5 top-1.5 z-10" />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pr-8">
           <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{label}</span>
           <span className="text-xs text-slate-400 ml-auto">{unit}</span>

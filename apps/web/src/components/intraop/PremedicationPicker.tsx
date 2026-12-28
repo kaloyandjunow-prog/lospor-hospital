@@ -14,6 +14,7 @@ import type {
 } from "@lospor/core/pediatric-premedication-library"
 import { useDoseBox } from "@/lib/dose-input"
 import { doseEntryNotice } from "@lospor/core/dose-entry"
+import { premedicationHintText, premedicationReasonText } from "@lospor/core/pediatric-premedication"
 import { useIntraopUiCopy } from "./ui-copy"
 
 // Premedication drug categories/doses live in the OptionLibrary table
@@ -29,7 +30,7 @@ export type PremDoseCfg = Omit<PremedicationDrug, "name">
 export type PremedCat = PediatricPremedCategory
 
 /** A drug as it applies to one route: that route's dose, unit, range, step and hint. */
-export type PremedRouteView = { dose: number | null; unit: string; min: number; max: number; step: number; hint: string }
+export type PremedRouteView = { dose: number | null; unit: string; min: number; max: number; step: number; hint: string; pediatric?: PediatricPremedAnnotation }
 
 /**
  * Paediatric provenance per drug: how the dose was reached, or why there is
@@ -122,7 +123,7 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
 
   const catInfo = categories.find(c => c.category === activeCat)
   const doseCfg = activeDrug && doses[activeDrug] ? { ...doses[activeDrug], ...(routeView ?? {}) } : null
-  const annotation = activeDrug ? annotations[activeDrug] : undefined
+  const annotation = routeView?.pediatric ?? (activeDrug ? annotations[activeDrug] : undefined)
 
   // Compared only with a range that is this patient's: a child the rules gave no dose has none.
   const doseNotice = prospectiveGuidanceEnabled && showDoseGuidance && doseCfg && (!annotation || annotation.kind === "calculated")
@@ -196,7 +197,7 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
                       disappearing from the list without explanation. */}
                   {note && note.kind !== "calculated" && (
                     <span className={`block text-xs ${withheld ? "text-red-500 dark:text-red-400" : "text-amber-600 dark:text-amber-400"}`}>
-                      {note.reason}
+                      {premedicationReasonText(note.reason, locale)}
                     </span>
                   )}
                 </span>
@@ -218,7 +219,7 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
 
           {/* Hint */}
           {prospectiveGuidanceEnabled && showDoseGuidance && doseCfg?.hint && (
-            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-1">{doseCfg.hint}</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-1">{premedicationHintText(doseCfg.hint, locale)}</p>
           )}
 
           {/* Calculation metadata remains available for a later explicit
@@ -226,12 +227,12 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
           {prospectiveGuidanceEnabled && showDoseGuidance && annotation?.kind === "calculated" && (
             <p className="text-xs text-sky-600 dark:text-sky-400 -mt-1">
               {annotation.perKg} {annotation.unit}/kg × {annotation.weightUsedKg} kg
-              {annotation.basis === "IBW" ? " (ideal body weight)" : ""}
-              {annotation.capped ? ` — capped at ${annotation.cap} ${annotation.unit}` : ""}
+              {annotation.basis === "IBW" ? locale === "bg" ? " (идеално тегло)" : " (ideal body weight)" : ""}
+              {annotation.capped ? ` — ${locale === "bg" ? "най-много" : "capped at"} ${annotation.cap} ${annotation.unit}` : ""}
             </p>
           )}
           {annotation && annotation.kind !== "calculated" && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 -mt-1">{annotation.reason}</p>
+            <p className="text-xs text-amber-600 dark:text-amber-400 -mt-1">{premedicationReasonText(annotation.reason, locale)}</p>
           )}
 
           {/* Dose input + unit */}

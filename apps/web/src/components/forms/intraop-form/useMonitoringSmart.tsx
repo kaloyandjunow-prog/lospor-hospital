@@ -5,6 +5,8 @@ import { monitoringDismissalEventId } from "@lospor/core/intraop-automation-acti
 import type { LogEvent } from "@lospor/core/intraop-types"
 import type { IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import { MONITORING_READINGS, asksNibpOff, isRelaxant, monitoringAutomationId, monitoringSuggestionKey, monitoringSuggestions, type MonitoringSuggestion } from "@lospor/core/monitoring-smart"
+import { monitorReadingText } from "@lospor/core/monitoring-values"
+import { useUnitPreferences } from "@/hooks/useUnitPreferences"
 import { MonitoringSmart } from "@/components/intraop/MonitoringSmart"
 import { serverNow } from "@/lib/intraop-clock"
 import { useMonitoringScreen } from "@/lib/use-monitoring-screen"
@@ -74,11 +76,12 @@ export function useMonitoringSmart({ control, setValue, getValues, monitoringOpt
       update: [], remove: [],
     })
   }, [onEventOps])
+  const units = useUnitPreferences()
   function lastMonitorReading(field: string) {
     const key = MONITOR_VITAL_KEY[MONITORING_READINGS[field]?.vital ?? "temp"]
     // A value auto-fill carried forward is not a reading: counting it would keep EtCO2 and temperature from ever falling due.
     const event = [...timelineLog].reverse().find(item => item.type === "vital" && !item.autoFilled && typeof item[key] === "number")
-    return event ? { text: String(event[key]), at: event.ts } : null
+    return event ? { text: monitorReadingText(key, event[key] as number, units), at: event.ts } : null
   }
   const monitoringNode = monitoringScreen === "smart" && !readOnly ? (
     <MonitoringSmart monitoring={activeMonitoring} onChange={applyMonitoring} monitoringOptions={monitoringOptions} suggestions={monitoringSuggestionList}

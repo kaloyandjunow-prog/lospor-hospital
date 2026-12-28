@@ -8,6 +8,13 @@ export const LABEL_W = 112
 export const INTERVAL = INTRAOP_COLUMN_MINUTES
 export const ROW_COLS = 60 / INTRAOP_COLUMN_MINUTES
 
+/** Where the hour rows must be scrolled sideways for the column of now to be seen; null when it already is. */
+export function hourStripScrollLeft({ nowCol, colW, scrollLeft, clientWidth }: { nowCol: number; colW: number; scrollLeft: number; clientWidth: number }): number | null {
+  const left = LABEL_W + (nowCol % ROW_COLS) * colW
+  if (left >= scrollLeft && left + colW <= scrollLeft + clientWidth) return null
+  return Math.max(0, Math.round(left - clientWidth / 2))
+}
+
 /** Presents a stored picker rectangle as the measurable element openFP expects. */
 export function rectAnchor(rect: FConflictAnchor & { height?: number }): HTMLElement {
   return {

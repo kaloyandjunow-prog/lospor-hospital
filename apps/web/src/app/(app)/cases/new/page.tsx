@@ -52,6 +52,7 @@ import { useEhrImportCapability } from "@/lib/deployment-capabilities"
 import { usePreopSubmitGate } from "@/hooks/usePreopSubmitGate"
 import { useUnsavedCaseWarning } from "@/hooks/useUnsavedCaseWarning"
 import { useRejectedFields } from "@/hooks/useRejectedFields"
+import { hydrateEmptyPostop, requestFinalization } from "./case-finalization"
 import { saveOutcomeKind } from "@/lib/save-outcome-kind"
 import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
@@ -202,7 +203,7 @@ export default function NewCasePage() {
             record.postop.syncRevision ?? record.postop.updatedAt,
           )
           setPostopData(dbPostopToForm({ ...record.postop, ...queuedPostop } as CaseDetailPostop))
-        }
+        } else hydrateEmptyPostop(continueId)
         if (record.intraop) {
           const serverForm = dbIntraopToForm(record.intraop) as IntraopData
           autosaveManager.hydrateSection(
@@ -334,6 +335,7 @@ export default function NewCasePage() {
         const patientReferenceVerified = acceptPatientReference(createdBody)
         if (code) setCaseCode(code)
         autosaveManager.hydrateSection(id, "preop", acceptedPayload, preopRevision ?? preopUpdatedAt ?? null)
+        hydrateEmptyPostop(id)
         if (!patientReferenceVerified) {
           const message = t("patientReference.verifyFailed")
           setAutoSaveErrMsg(message)
@@ -549,21 +551,13 @@ export default function NewCasePage() {
       if (autosaveManager.getState(id).pending > 0) {
         throw new Error("Pending changes must sync before finalization")
       }
-      const res = await fetch(`/api/cases/${id}/finalize`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      })
-      if (!res.ok) throw new Error()
+      const finalized = await requestFinalization(id)
       // Cleared only now the server has confirmed finalization -- clearing it
       // on the request instead of the response hid the countdown even when
       // the request then failed and the case was still AWAITING_REVIEW.
       setAwaitingReviewAt(null)
-      // Use server finalizedAt if available, otherwise use current timestamp
-      let serverFinalizedAt: number = Date.now()
-      try {
-        const body = await res.json()
-        if (body?.finalizedAt) serverFinalizedAt = new Date(body.finalizedAt).getTime()
-      } catch {}
+      if (finalized.already) { router.push(`/cases/${id}`); return }
+      const serverFinalizedAt = finalized.at
       // Start 5-minute undo countdown
       finalizedAtRef.current = serverFinalizedAt
       const UNDO_WINDOW_SECS = FINALIZE_UNDO_WINDOW_MS / 1000

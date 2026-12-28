@@ -14,7 +14,8 @@ vi.mock("@/lib/autosave-manager", () => ({
   },
 }))
 
-import { pullSectionOnce } from "./useLiveSectionPull"
+import { act, renderHook } from "@testing-library/react"
+import { pullSectionOnce, useLiveSectionPull } from "./useLiveSectionPull"
 import { CHART_QUIET_MS, resetChartActivityForTests } from "@/lib/chart-live-pull"
 
 function serve(postop: Record<string, unknown>, during?: () => void) {
@@ -83,6 +84,26 @@ describe("an open form taking in a colleague's change", () => {
     await expect(pullSectionOnce("c1", "postop", f)).resolves.toBe("busy")
     expect(f.setValue).not.toHaveBeenCalled()
     expect(manager.hydrate).toHaveLength(0)
+  })
+
+  it("reads a colleague's part as the form opens, right after the tap that opened it, and says when it has (10.19.2)", async () => {
+    serve({ ponv: true, handoverItems: ["A"] })
+    window.dispatchEvent(new Event("pointerdown"))
+    window.dispatchEvent(new Event("pointerup"))
+    const f = form({ ponv: null, handoverItems: [], ...UNOBTAINABLE })
+    const { result } = renderHook(() => useLiveSectionPull("postop", f, "c1", { onOpen: true }))
+    expect(result.current).toBe(false)
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
+    expect(result.current).toBe(true)
+    expect(f.state).toMatchObject({ ponv: true, handoverItems: ["A"] })
+  })
+
+  it("is not read while the server does not answer", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline") }))
+    const { result, unmount } = renderHook(() => useLiveSectionPull("postop", form({}), "c1", { onOpen: true }))
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
+    expect(result.current).toBe(false)
+    unmount()
   })
 
   it("waits while the cursor is in a box or a key was just pressed", async () => {

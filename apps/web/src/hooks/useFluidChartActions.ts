@@ -174,7 +174,9 @@ export function useFluidChartActions({ dataRef, onChangeRef, nowCol, tsForCol, u
     const existing = (d.fluids ?? []).find(fluid => fluid.id === fluidConflict.existingId)
     if (!existing) return
     const endTs = fluidActionTimestamp(fluidConflict.newCol)
-    const endCol = Math.max(existing.startCol, fluidConflict.newCol - 1)
+    // It ends in the column the new one starts in: the saved end takes its time from the column, so one column earlier
+    // left minutes without a fluid that never were (10.19.2).
+    const endCol = Math.max(existing.startCol, fluidConflict.newCol)
     const nextFluid = createFluidEntry(fluidConflict.pending, fluidConflict.newCol)
     onChangeRef.current({
       ...d,

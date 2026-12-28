@@ -16,6 +16,7 @@ import { ttCell, ttLane } from "./chart-cursor"
 import { runOnStripes } from "./run-on-stripes"
 import { readableTextColor } from "@lospor/core/drug-colors"
 import { LaneTotal, totalColumn } from "./lane-extras"
+import { fitWords, labelRoom } from "./fit-label"
 import { intraopFluidTotalLabel } from "@lospor/core/intraop-run-totals"
 import { useLocale } from "next-intl"
 import { runsOnAt } from "@lospor/core/intraop-summary"
@@ -180,7 +181,7 @@ export function FluidLane({
                 style={{ ...runOnStripes(color, ci, colW), opacity: Math.max(0.08, 0.34 - 0.04 * (ci - (nowCol ?? ci))) }} />
             )}
             {!seg && segments.filter(s => !s.planned && totalColumn(s, nowCol) === ci).map(s => {
-              return <LaneTotal key={s.id} text={totalOf(s)} color={color} testId="fluid-total" />
+              return <LaneTotal key={s.id} text={totalOf(s)} room={(colEnd - ci) * colW} color={color} testId="fluid-total" />
             })}
             {seg && (
               <>
@@ -193,6 +194,7 @@ export function FluidLane({
                     height={26}
                     top={6}
                     inline
+                    room={labelRoom({ col: ci, lastCol: Math.min(effectiveEnd, colEnd - 1), changes: stretches.map(stretch => stretch.col), colW, left: timedLeft.left, right: effectiveEnd < colEnd ? timed.right ?? 0 : 0 })}
                     roundStart={isActualStart || isRowCont}
                     roundEnd={isActualEnd && !isRowExit}
                     faded={!!seg.stopped || isDragPreview || cutOff}
@@ -220,13 +222,18 @@ export function FluidLane({
                 {(isActualStart || isRowCont) && (() => {
                   const visStart = Math.max(seg.startCol, colStart)
                   const visEnd = Math.min(effectiveEnd, colEnd - 1)
-                  const visW = (visEnd - visStart + 1) * colW
+                  // The bar itself: from its real start to its real stop inside their columns.
+                  const visLeft = timedLeft.left ?? 0
+                  const visW = (visEnd - visStart + 1) * colW - visLeft - (visEnd === effectiveEnd ? timed.right ?? 0 : 0)
                   const rate = currentFluidRate(seg)
                   const concentration = seg.concentration ? ` ${seg.concentration}` : ""
                   // The rate itself is on the strip above.
                   const barLabel = seg.fluidEntryMode === "RATE"
                     ? `${displayFluidName(seg.name)}${concentration}`
                     : `${displayFluidName(seg.name)}${concentration}${(seg.bagVolumeMl ?? Number(seg.volume)) ? ` · ${seg.bagVolumeMl ?? seg.volume} mL` : ""}`
+
+                  const shownLabel = fitWords(barLabel, visW - 8)
+                  const cut = shownLabel !== barLabel ? "" : undefined
 
                   // A running rate is the thing most likely to change, so its
                   // label is the control that changes it.
@@ -244,17 +251,17 @@ export function FluidLane({
                           rect: event.currentTarget.getBoundingClientRect(),
                         })
                       }}
-                      data-tt-full={barLabel} data-tt-owner={`fluid:${seg.id}`} className={`${seg.stopped ? "" : "tt-onbar"} absolute top-1/2 -translate-y-1/2 z-20 select-none truncate px-1 text-xs font-bold`}
-                      style={{ color, ["--tt-on" as string]: readableTextColor(color), left: 0, width: visW, top: "calc(50% + 14px)" }}
+                      data-tt-full={barLabel} data-tt-owner={`fluid:${seg.id}`} className={`${seg.stopped ? "" : "tt-onbar"} absolute top-1/2 -translate-y-1/2 z-20 select-none whitespace-nowrap overflow-hidden px-1 text-xs font-bold`} data-tt-cut={cut}
+                      style={{ color, ["--tt-on" as string]: readableTextColor(color), left: visLeft, width: visW, top: "calc(50% + 14px)" }}
                     >
-                      {barLabel}
+                      {shownLabel}
                     </button>
                   ) : (
                     <span
-                      data-tt-full={barLabel} data-tt-owner={`fluid:${seg.id}`} className={`${seg.stopped ? "" : "tt-onbar"} absolute top-1/2 -translate-y-1/2 z-10 pointer-events-none select-none truncate px-1 text-center text-xs font-bold`}
-                      style={{ color, ["--tt-on" as string]: readableTextColor(color), left: 0, width: visW, ...(isRate ? { top: "calc(50% + 14px)" } : {}) }}
+                      data-tt-full={barLabel} data-tt-owner={`fluid:${seg.id}`} className={`${seg.stopped ? "text-slate-900 dark:text-slate-100" : "tt-onbar"} absolute top-1/2 -translate-y-1/2 z-10 pointer-events-none select-none whitespace-nowrap overflow-hidden px-1 text-center text-xs font-bold`} data-tt-cut={cut}
+                      style={{ ...(seg.stopped ? {} : { color }), ["--tt-on" as string]: readableTextColor(color), left: visLeft, width: visW, ...(isRate ? { top: "calc(50% + 14px)" } : {}) }}
                     >
-                      {barLabel}
+                      {shownLabel}
                     </span>
                   )
                 })()}

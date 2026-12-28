@@ -1,6 +1,7 @@
 "use client"
 
 import { intraopRunDurationLabel } from "@lospor/core/intraop-summary"
+import { labelWidth } from "./fit-label"
 
 /**
  * Small pieces every continuous lane shares (10.8.0, rule 5 web):
@@ -15,11 +16,11 @@ export function totalColumn(seg: { endCol: number; stopped?: boolean }, nowCol: 
   return seg.stopped || nowCol == null ? seg.endCol + 1 : nowCol + 1
 }
 
-export function LaneTotal({ text, color, testId = "lane-total" }: { text: string; color?: string; testId?: string }) {
+export function LaneTotal({ text, color, testId = "lane-total", room }: { text: string; /** What is left of the hour row from this column, in px: a total that would run out of it is drawn back from this column's end (10.19.2). */ room?: number; color?: string; testId?: string }) {
   return (
     <span
       data-testid={testId}
-      className="pointer-events-none absolute inset-y-0 left-1 z-30 flex items-center whitespace-nowrap text-xs font-bold tabular-nums text-slate-600 dark:text-slate-300"
+      className={`pointer-events-none absolute inset-y-0 ${room != null && labelWidth(`Σ ${text}`) + 16 > room ? "right-1" : "left-1"} z-20 flex items-center whitespace-nowrap text-xs font-bold tabular-nums text-slate-600 dark:text-slate-300`}
       style={color ? { color } : undefined}
     >
       {/* On a pill, so the running stripes after it do not run through the figures. */}

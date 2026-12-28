@@ -86,7 +86,7 @@ export function FluidConflictPopover({
         <PopoverClose onClose={onDismiss} className="absolute right-1.5 top-1.5 z-10" />
         {conflict.phase === "choose" && (
           <>
-            <p className={captionClass}>{conflict.pending.category} {copy.fluidConflict.conflict}</p>
+            <p className={captionClass}>{copy.fluidConflict.conflict}: {copy.fluidConflict.category(conflict.pending.category)}</p>
             <p className="text-xs text-slate-600 dark:text-slate-300">
               <span className="font-semibold" style={{ color: conflict.pending.color }}>
                 {conflict.existingName}
@@ -119,7 +119,7 @@ export function FluidConflictPopover({
           <>
             <p className={captionClass}>{labels.wasItFinished}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {copy.fluidConflict.fullVolumeQuestion(conflict.pending.category.toLowerCase())}
+              {copy.fluidConflict.fullVolumeQuestion(copy.fluidConflict.category(conflict.pending.category).toLowerCase())}
             </p>
             <div className="space-y-1">
               <button type="button" onClick={() => onFinishedAnswer(true)} className={primaryButton}>

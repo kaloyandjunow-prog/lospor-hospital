@@ -61,9 +61,8 @@ export function FluidDoseFields({
     ? fluidBolusVolumes({ name: fp.name, category, concentration: fp.concentration, clinicalMode, weightKg: tbw })
     : []
   const bolusSlider = fluidBolusSlider({ clinicalMode, weightKg: tbw })
-  // One fluid at a time: a bolus or a bag. A rate runs on, and its total is not known here.
-  const volume = isBolus ? fp.fluidBolus : fluidEntryMode === "VOLUME" && fp.unit === "mL" ? fp.dose : null
-  const volumeCheck = useValueCheck("fluidMl", volume ? Number(volume) : null)
+  // Only a bolus is asked about: all of it goes in. A bag's volume is the size of what hangs, not what is given (10.19.2).
+  const volumeCheck = useValueCheck("fluidMl", isBolus && fp.fluidBolus ? Number(fp.fluidBolus) : null)
   return (
     <div className="space-y-2">
       {(

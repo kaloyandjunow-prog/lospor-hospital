@@ -13,6 +13,7 @@
  */
 
 import { bundledColorHex, readableTextColor } from "@lospor/core/drug-colors"
+import { fitWords } from "./fit-label"
 
 export type StripStretch = { col: number; label: string }
 
@@ -32,13 +33,15 @@ export function stretchAt(stretches: readonly StripStretch[], col: number): Stri
 }
 
 export function ChangeStripCell({
-  col, stretches, color, tone, height, top = 0, roundStart, roundEnd, faded, selected, timed, onClick, testId, inline = false, owner, fullPrefix,
+  col, stretches, color, tone, height, top = 0, roundStart, roundEnd, faded, selected, timed, onClick, testId, inline = false, owner, fullPrefix, room,
 }: {
   /** "kind:key" of the item and the name to put before the dose: the chart shows the full text of a cut-off label. */
   owner?: string
   fullPrefix?: string
   /** 10.8.0: drawn inside the bar (its dose at the start and at each change), with no fill of its own. */
   inline?: boolean
+  /** How far the label may run on over the bar, in px; without it, to the end of this cell. */
+  room?: number
   col: number
   stretches: readonly StripStretch[]
   /** The bar colour as a hex; or `tone`, the bar's own classes, where it is drawn by class (agents). */
@@ -61,18 +64,19 @@ export function ChangeStripCell({
   if (!current) return null
   const isChange = stretches.some((stretch, index) => index > 0 && stretch.col === col)
   const showLabel = stretches.some(stretch => stretch.col === col) || roundStart
+  const shown = room == null ? current.label : fitWords(current.label, room - 10)
   return (
     <div
       data-testid={testId}
-      className={`absolute z-20 flex items-center overflow-hidden select-none ${onClick ? "cursor-pointer hover:opacity-90" : "pointer-events-none"} ${faded ? "opacity-50" : ""} ${roundStart ? "left-1 rounded-tl-full" : "left-0"} ${roundEnd ? "right-3 rounded-tr-sm" : "right-0"}`}
+      className={`absolute z-20 flex items-center ${room == null ? "overflow-hidden" : ""} select-none ${onClick ? "cursor-pointer hover:opacity-90" : "pointer-events-none"} ${faded ? "opacity-50" : ""} ${roundStart ? "left-1 rounded-tl-full" : "left-0"} ${roundEnd ? "right-3 rounded-tr-sm" : "right-0"}`}
       style={{ top, height, ...(color && !inline ? { backgroundColor: color + (selected ? "50" : "2e") } : {}), ...timed }}
       onClick={onClick ? event => { event.stopPropagation(); onClick(event) } : undefined}
     >
       {tone && !inline && <div className={`absolute inset-0 ${tone.bg} ${selected ? "opacity-40" : "opacity-25"}`} />}
       {isChange && <div className={`absolute left-0 top-1 bottom-1 w-[2px] rounded-full opacity-70 ${tone?.bg ?? ""}`} style={color ? { backgroundColor: color } : undefined} />}
       {showLabel && (
-        <span {...(owner ? { "data-tt-full": fullPrefix ? `${fullPrefix} · ${current.label}` : current.label, "data-tt-owner": owner } : {})} className={`relative text-xs font-bold whitespace-nowrap truncate leading-none ${inline && !faded ? "tt-onbar" : ""} ${tone?.text ?? ""}`} style={{ ...(color ? { color } : {}), ["--tt-on" as string]: readableTextColor(color ?? bundledColorHex(tone?.bg)), paddingLeft: isChange ? 6 : 5 }}>
-          {current.label}
+        <span {...(owner ? { "data-tt-full": fullPrefix ? `${fullPrefix} · ${current.label}` : current.label, "data-tt-owner": owner, ...(shown !== current.label ? { "data-tt-cut": "" } : {}) } : {})} className={`relative text-xs font-bold whitespace-nowrap ${room == null ? "truncate" : ""} leading-none ${inline && !faded ? "tt-onbar" : ""} ${tone?.text ?? ""}`} style={{ ...(color ? { color } : {}), ["--tt-on" as string]: readableTextColor(color ?? bundledColorHex(tone?.bg)), paddingLeft: isChange ? 6 : 5 }}>
+          {shown}
         </span>
       )}
     </div>

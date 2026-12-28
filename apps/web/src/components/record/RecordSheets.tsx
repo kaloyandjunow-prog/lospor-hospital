@@ -9,13 +9,13 @@ import { rcriHistory } from "@lospor/core/risk"
 import { recordAge, recordDiagnoses, recordPreopVitals, recordRiskScores, recordRiskText } from "@lospor/core/record-facts"
 import { aldreteBand, handoverGroups, stewardBand } from "@lospor/core/postop"
 import { handoverItemText } from "@lospor/core/handover-limits"
-import { preopAgeDays } from "@lospor/core/vital-questions"
 import { calculateDrugTotals } from "@lospor/core/intraop-summary"
 import { formatInfusionTotal, manualFluidTotalsText } from "@lospor/core/intraop-totals"
 import { resolveIdealBodyWeight } from "@lospor/core/ideal-body-weight"
 import { buildRecordEpisodes, buildRecordEventLog } from "@lospor/core/record-log"
 import { recordLabels } from "@lospor/core/record-labels"
 import { buildRecordTimetable } from "@lospor/core/record-timetable"
+import { preopAgeDays } from "@lospor/core/vital-questions"
 import { displayClinicalCode, displayOptionEntry } from "@/lib/clinical-display"
 import type { Tag } from "@/components/TagInput"
 import type { CaseDetail } from "@/types/case-detail"
@@ -195,7 +195,7 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
         {model.vitals.length > 0 && (
           <div className={`${BOX} rec-flow`}>
             <p className={H}>{R.vitals} <span className="font-normal normal-case tracking-normal text-slate-500">· {R.vitalsEveryFive} ({model.vitals.length})</span></p>
-            <VitalsTable model={model} labels={R} columns={vitalGroups} bp={locale === "bg" ? "АН" : "BP"} hr={locale === "bg" ? "Пулс" : "HR"} />
+            <VitalsTable model={model} labels={R} columns={vitalGroups} bp={locale === "bg" ? "АН" : "BP"} hr={locale === "bg" ? "Пулс" : "HR"} ageDays={preopAgeDays(p)} />
             {model.vitals.some(v => v.autoFilled) && <p className="text-[9px] text-slate-500 mt-1" data-testid="record-vitals-copied">{R.copiedVitals}</p>}
           </div>
         )}
