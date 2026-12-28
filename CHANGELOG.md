@@ -33,6 +33,24 @@
 - **An EtCO2 nobody measured is no longer recorded after extubation.** It was copied along with the vital signs entered there.
 - The glucose reminder stays until a value is entered, and "TOF 0.4: reversal before extubation?" goes once a reversal agent is
   given.
+- **With both pressures recorded, the curve is drawn from the arterial one**, and from the cuff where a column has no
+  arterial value. The record's table has an "IBP" column when the case has arterial values, and a row is marked low if
+  either pressure is low.
+- **The web timeline shows whole words**: names of drugs and events take up to three lines, bars show the words that fit, and
+  the names on the left no longer cover the buttons. Diagnoses and operations are shown in full.
+- **A bag, infusion or gas stopped in a row says so** ("stopped 13:40") and is pale; it looked as if it was still running.
+- **A closed case says so and its fields are locked**, also when it is closed on another device; a tap used to look saved.
+- The web app waits before asking for a tube or line whose entry is on its way from the phone.
+- A value filled in automatically after a measured one was entered elsewhere is left out quietly; "Not saved" stood in red
+  over a row that was saved.
+- "1 entry waiting" goes away within seconds of the entry being sent.
+- Ending a case that was already ended on another device counts as done, not as an error.
+- A total no longer shows an average rate while the infusion is still running or goes on after the operation.
+- An open complication lists only what was given from its own card, not every drug since it began.
+- The preop overview button is in the strip of sections and no longer covers fields; units of laboratory values, names of drug groups,
+  diagnoses and the line "tap for the wheel" are no longer cut.
+- Long drug names at the left of the record's chart are no longer cut.
+- Status: a long button stays inside its card, the side menu no longer scrolls sideways, and Certificate has its icon.
 
 ## [1.28.0] - 2026-12-28
 
