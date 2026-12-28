@@ -1,16 +1,13 @@
 import {
   intraopVitalHardError,
-  intraopVitalWarning,
   type IntraopVitalHardError,
   type IntraopVitalKey,
-  type IntraopVitalWarning,
 } from "@lospor/core/intraop-vitals"
 import { cvpToCanonical } from "@lospor/core/monitoring-values"
 
 export type WebVitalFeedback = {
   value: number | undefined
   error: IntraopVitalHardError | null
-  warning: IntraopVitalWarning | null
 }
 
 export type VitalFeedbackMessageKey =
@@ -20,16 +17,6 @@ export type VitalFeedbackMessageKey =
   | "vitalErrorWholeNonnegative"
   | "vitalErrorNonnegative"
   | "vitalErrorNumber"
-  | "vitalWarningSysLow"
-  | "vitalWarningSysHigh"
-  | "vitalWarningDiaHigh"
-  | "vitalWarningHeartLow"
-  | "vitalWarningHeartHigh"
-  | "vitalWarningTempLow"
-  | "vitalWarningTempHigh"
-  | "vitalWarningSpo2Low"
-  | "vitalWarningEtco2Low"
-  | "vitalWarningEtco2High"
 
 export function evaluateVitalInput(
   key: IntraopVitalKey,
@@ -37,31 +24,26 @@ export function evaluateVitalInput(
   cvpUnit: "cmH2O" | "mmHg" = "mmHg",
 ): WebVitalFeedback {
   const normalized = raw.trim().replace(",", ".")
-  if (normalized === "") return { value: undefined, error: null, warning: null }
+  if (normalized === "") return { value: undefined, error: null }
   const displayValue = Number(normalized)
   const value = key === "cvp" && Number.isFinite(displayValue)
     ? cvpToCanonical(displayValue, cvpUnit)
     : displayValue
-  const error = intraopVitalHardError(key, value)
-  return {
-    value,
-    error,
-    warning: error ? null : intraopVitalWarning(key, value),
-  }
+  return { value, error: intraopVitalHardError(key, value) }
 }
 
 export function evaluateVitalValue(
   key: IntraopVitalKey,
   value: number | undefined,
 ): WebVitalFeedback {
-  if (value == null) return { value: undefined, error: null, warning: null }
-  const error = intraopVitalHardError(key, value)
-  return { value, error, warning: error ? null : intraopVitalWarning(key, value) }
+  if (value == null) return { value: undefined, error: null }
+  return { value, error: intraopVitalHardError(key, value) }
 }
 
+/** Why a value was refused. An unusual one that is kept is asked about by Core (value-checks). */
 export function vitalFeedbackMessageKey(
   key: IntraopVitalKey,
-  feedback: Pick<WebVitalFeedback, "error" | "warning">,
+  feedback: Pick<WebVitalFeedback, "error">,
 ): VitalFeedbackMessageKey | null {
   if (feedback.error) {
     if (key === "bis") return "vitalErrorBis"
@@ -71,14 +53,5 @@ export function vitalFeedbackMessageKey(
     if (key === "etco2") return "vitalErrorNonnegative"
     return "vitalErrorNumber"
   }
-  if (!feedback.warning) return null
-  const low = feedback.warning === "low"
-  if (key === "systolic") return low ? "vitalWarningSysLow" : "vitalWarningSysHigh"
-  if (key === "diastolic") return "vitalWarningDiaHigh"
-  if (key === "heartRate") return low ? "vitalWarningHeartLow" : "vitalWarningHeartHigh"
-  if (key === "spO2") return "vitalWarningSpo2Low"
-  if (key === "etco2") return low ? "vitalWarningEtco2Low" : "vitalWarningEtco2High"
-  if (key === "temp") return low ? "vitalWarningTempLow" : "vitalWarningTempHigh"
-  // A field with no warning band has no warning text: never borrow another field's.
   return null
 }

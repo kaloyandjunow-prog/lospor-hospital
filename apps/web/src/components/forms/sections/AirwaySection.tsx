@@ -13,12 +13,11 @@ import type { Control, UseFormWatch, UseFormSetValue, UseFormRegister, Path } fr
 import type { IntraopFormFields } from "@/components/forms/IntraopForm"
 import { VENT_ASSISTED, VENT_CONTROLLED } from "@lospor/core/ventilation"
 import { CormackLehaneField } from "@/components/forms/sections/CormackLehaneField"
+import { TubeSizeCheck } from "@/components/ValueCheck"
 import {
   AIRWAY_DEVICE_REQUIRED_FIELDS,
   AIRWAY_DEVICES_WITH_SUBOPTIONS,
-  DLT_SIDES,
-  DLT_SIZES,
-  DLT_TYPES,
+  DLT_SIDES, DLT_SIZES, DLT_TYPES,
   ENDOBRONCHIAL_SIZES,
   ETT_SIZES,
   LMA_SIZES,
@@ -259,7 +258,7 @@ export function AirwaySection({
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <Label>{t("intraop.airway.tubeSizeMmId")}</Label>
-                    <RangeSelect name="oralTubeSize" control={control} values={[...ETT_SIZES]} placeholder={t("intraop.airway.sizePlaceholder")} />
+                    <RangeSelect name="oralTubeSize" control={control} values={[...ETT_SIZES]} placeholder={t("intraop.airway.sizePlaceholder")} /><TubeSizeCheck device="ORAL_ETT" size={watch("oralTubeSize")} />
                   </div>
                   <div className="space-y-1">
                     <Label>{t("intraop.airway.cuffed")}</Label>
@@ -285,7 +284,7 @@ export function AirwaySection({
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <Label>{t("intraop.airway.tubeSizeMmId")}</Label>
-                    <RangeSelect name="nasalTubeSize" control={control} values={[...ETT_SIZES]} placeholder={t("intraop.airway.sizePlaceholder")} />
+                    <RangeSelect name="nasalTubeSize" control={control} values={[...ETT_SIZES]} placeholder={t("intraop.airway.sizePlaceholder")} /><TubeSizeCheck device="NASAL_ETT" size={watch("nasalTubeSize")} />
                   </div>
                   <div className="space-y-1">
                     <Label>{t("intraop.airway.cuffed")}</Label>

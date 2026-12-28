@@ -51,6 +51,8 @@ export type DoseSelectorProps = {
   extraHint?: string
 
   quickValues?: number[]
+  /** A second line under each quick value ("10 mL/kg"), in the same order. */
+  quickNotes?: string[]
   quickValue?: number
 
   value: string
@@ -103,7 +105,7 @@ export type DoseSelectorProps = {
 
 export function DoseSelector({
   accent = "violet", hint, extraHint,
-  quickValues, quickValue,
+  quickValues, quickNotes, quickValue,
   value, onValueChange, min, max, step, sliderStep, valuePlaceholder, manualEntryOnly = false, notice,
   showGuidance = true,
   units, unit, onUnitChange, unitSuffix,
@@ -278,12 +280,13 @@ export function DoseSelector({
             className="grid gap-1"
             style={{ gridTemplateColumns: `repeat(${visibleDoseValues.length}, minmax(0, 1fr))` }}
           >
-            {visibleDoseValues.map(qv => (
+            {visibleDoseValues.map((qv, index) => (
               <button key={qv} type="button"
                 onClick={() => onValueChange(String(qv))}
                 aria-pressed={(quickValue ?? num) === qv}
                 className={`${pillBase} ${(quickValue ?? num) === qv ? a.solid + " text-white" : pillOff + " " + a.pillHover}`}>
                 {qv}
+                {quickNotes && <span className="block text-xs font-normal opacity-80">{quickNotes[safeDosePage * DOSE_PILL_PAGE_SIZE + index]}</span>}
               </button>
             ))}
           </div>

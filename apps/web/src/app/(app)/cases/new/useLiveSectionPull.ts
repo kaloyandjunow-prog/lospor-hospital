@@ -8,6 +8,7 @@ import type { PostopData } from "@/components/forms/PostopForm"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { onCaseActivityFreshFields } from "@/lib/case-activity-store"
 import { formLooksBusy } from "@/lib/chart-live-pull"
+import { onCaseVersion } from "@/lib/case-version-watch"
 import { useLatestRef } from "@/hooks/useLatestRef"
 import { dbPostopToForm, dbPreopToForm, sectionPayload } from "./case-record-mapping"
 import { LIVE_PULL_RETRY_MS } from "./useLiveEventLogPull"
@@ -21,8 +22,8 @@ type Form = {
 type CaseRecord = { clinicalMode?: PreopData["clinicalMode"]; preop?: CaseDetailPreop | null; postop?: CaseDetailPostop | null }
 
 /**
- * An open preop or postop form takes in what a colleague changed in it (10.15.0). Only with editing cues on: the
- * cues are what notice another person's change, so the cloud and a hospital with them off are as before.
+ * An open preop or postop form takes in what a colleague changed in it (10.15.0): at once where
+ * editing cues are on, and otherwise at the next look at the case's version (case-version-watch, every 10 s).
  *
  * It never writes and never decides between two versions of a field. It waits until everything typed on this
  * screen has been saved and the person is not in the middle of something (the cursor in a box, a tap or key in
@@ -51,14 +52,20 @@ export function useLiveSectionPull(part: Part, form: Form, caseId?: string | nul
       if (done === "done" && !again) return
       timer = setTimeout(() => { void attempt(id) }, done === "done" ? 0 : LIVE_PULL_RETRY_MS)
     }
-    const off = onCaseActivityFreshFields((changedCase, changedPart) => {
+    const offCues = onCaseActivityFreshFields((changedCase, changedPart) => {
       if (changedCase !== caseId || changedPart !== part) return
       if (running) again = true
       else if (!timer) void attempt(changedCase)
     })
+    const offVersion = onCaseVersion((changedCase, version) => {
+      const revision = version[`${part}Revision`]
+      if (changedCase !== caseId || revision == null || running || timer) return
+      if (revision !== autosaveManager.getRevision(caseId, part)) void attempt(caseId)
+    })
     return () => {
       stopped = true
-      off()
+      offCues()
+      offVersion()
       if (timer) clearTimeout(timer)
     }
   }, [caseId, part, formRef])

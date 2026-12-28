@@ -42,7 +42,7 @@ export function suggestionFluidPrefill(
   suggestion: string,
 ): TtFP {
   const next: TtFP = { ...fp, suggestion }
-  const modes = fp.fluidEntryModes ?? [fp.fluidEntryMode ?? "VOLUME"]
+  const modes = fp.fluidEntryModes ?? ["VOLUME"]
   const mode = prefill.mode && modes.includes(prefill.mode) ? prefill.mode : fp.fluidEntryMode
   if (mode) next.fluidEntryMode = mode
   if (prefill.concentration && (fp.fluidConcentrations ?? []).includes(prefill.concentration)) next.concentration = prefill.concentration

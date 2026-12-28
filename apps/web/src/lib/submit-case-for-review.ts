@@ -1,3 +1,7 @@
+import { readinessFromRefusal } from "@lospor/core/case-readiness"
+import { READINESS_COPY } from "@/components/case-summary/readiness-labels"
+import { serverMessage } from "@/lib/server-message"
+
 /**
  * Reaching the case summary from postop is the clinician's deliberate "I'm
  * done with postop" action, and is what starts the closure countdown -- not
@@ -23,6 +27,8 @@ export type SubmitForReviewResult =
   | { ok: false; reason: "blocked"; blockers: SubmitForReviewBlocker[] }
   /** Finalised meanwhile (for example on the phone): nothing left to submit. */
   | { ok: false; reason: "finalised" }
+  /** Refused for another reason (cancelled, handed over, not in progress), in the server's words. */
+  | { ok: false; reason: "refused"; message: string }
   /** The request never got an answer, or got one that made no sense. */
   | { ok: false; reason: "unreachable" }
 
@@ -39,14 +45,15 @@ export async function submitCaseForReview(caseId: string): Promise<SubmitForRevi
   if (res.ok && body?.status === "AWAITING_REVIEW") {
     return { ok: true, awaitingReviewAt: body.awaitingReviewAt ?? null }
   }
-  // 422 is the readiness refusal and carries the blockers. Anything else that
-  // is not a confirmed AWAITING_REVIEW is treated as unreachable rather than
-  // guessed at -- the case screen re-reads the truth from the server anyway.
+  // 422 is the readiness refusal and carries the blockers.
   if (res.status === 422 && Array.isArray(body?.blockers)) {
     return { ok: false, reason: "blocked", blockers: body.blockers }
   }
   // Said as what it is, not as the server being unreachable.
   if (res.status === 409 && body?.code === "CASE_ALREADY_FINALISED") return { ok: false, reason: "finalised" }
+  // Any other refusal says why: it used to read as "try again when online".
+  if (!res.ok && typeof body?.error === "string" && body.error) return { ok: false, reason: "refused", message: body.error }
+  // Not a confirmed AWAITING_REVIEW and no reason given: not guessed at.
   return { ok: false, reason: "unreachable" }
 }
 
@@ -54,11 +61,18 @@ export async function submitCaseForReview(caseId: string): Promise<SubmitForRevi
  * What to tell the clinician about a refusal. Here rather than at the call
  * site so the two reasons stay beside the code that distinguishes them.
  */
-export function submitForReviewMessage(result: SubmitForReviewResult & { ok: false }): string {
-  if (result.reason === "finalised") return "case.submitForReviewFinalised"
-  return result.reason === "blocked"
-    ? "case.submitForReviewBlocked"
-    : "case.submitForReviewUnreachable"
+export function submitForReviewMessage(
+  result: SubmitForReviewResult & { ok: false },
+  t: (key: string, values?: Record<string, string>) => string,
+  locale: string,
+): string {
+  if (result.reason === "finalised") return t("case.submitForReviewFinalised")
+  if (result.reason === "refused") return serverMessage(result.message)
+  if (result.reason === "unreachable") return t("case.submitForReviewUnreachable")
+  // Each missing part by name, as the summary lists them.
+  const copy = READINESS_COPY[locale === "bg" ? "bg" : "en"]
+  const items = readinessFromRefusal(result)?.blockers.map(item => copy[item.kind]) ?? []
+  return items.length ? t("case.submitForReviewBlockedList", { items: items.join("; ") }) : t("case.submitForReviewBlocked")
 }
 
 /** Reads back whatever the server decided after an undo re-submits postop -- see handleUndo. */

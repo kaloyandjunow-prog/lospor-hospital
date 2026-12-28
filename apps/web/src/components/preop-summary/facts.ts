@@ -1,4 +1,5 @@
 import { rcriHistory } from "@lospor/core/risk"
+import { recordRiskScores, recordRiskText, type RecordPreop } from "@lospor/core/record-facts"
 import { displayResearchScore } from "@lospor/core/research-scores"
 import { calculateMostellerBsa } from "@lospor/core/pediatric-calculators"
 import {
@@ -111,9 +112,8 @@ export function summaryFacts(data: PreopSummaryData, locale: string, printedAt: 
 
   const scores: string[] = []
   if (p?.asaScore) scores.push(`ASA ${p.asaScore}${p.emergencySurgery ? "E" : ""}`)
-  if (p?.rcriScore != null) scores.push(`RCRI ${displayResearchScore("rcri", p.rcriScore, lang)}`)
-  if (p?.apfelScore != null) scores.push(`Apfel ${displayResearchScore("apfel", p.apfelScore, lang)}`)
-  if (p?.stopBangScore != null) scores.push(`STOP-BANG ${displayResearchScore("stopBang", p.stopBangScore, lang)}`)
+  // The same words as the case summary and the record: no risk while unanswered questions could still change it.
+  for (const item of recordRiskScores(p as RecordPreop | null | undefined, lang)) scores.push(`${item.name} ${recordRiskText(item, lang)}`)
   if (p?.povocScore != null) scores.push(`POVOC ${displayResearchScore("povoc", p.povocScore, lang)}`)
   if (p?.coldsScore != null) scores.push(`COLDS ${displayResearchScore("colds", p.coldsScore, lang)}`)
 

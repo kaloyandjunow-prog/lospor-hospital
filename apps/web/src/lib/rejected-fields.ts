@@ -75,6 +75,10 @@ export function rejectionsForSection(
   return rejected.filter(r => !r.path.includes(".") || r.path.startsWith(`${section}.`))
 }
 
+/** The words around a range, in the page's language. */
+export type RejectionCopy = { mustBe: string; notAccepted: string }
+const ENGLISH: RejectionCopy = { mustBe: "must be", notAccepted: "value not accepted" }
+
 /**
  * What to show beside the field.
  *
@@ -87,26 +91,29 @@ export function describeRejection(
   path: string,
   serverMessage?: string,
   notSavedLabel = "Not saved",
+  copy: RejectionCopy = ENGLISH,
 ): string {
   const key = fieldKeyOf(path)
   const rangeKey = RANGE_FOR_FIELD[key]
   if (rangeKey) {
     const r = CLINICAL_RANGES[rangeKey]
     const unit = r.unit ? ` ${r.unit}` : ""
-    return `${notSavedLabel} — must be ${r.min}–${r.max}${unit}`
+    return `${notSavedLabel} — ${copy.mustBe} ${r.min}–${r.max}${unit}`
   }
-  return serverMessage ? `${notSavedLabel} — ${serverMessage}` : `${notSavedLabel} — value not accepted`
+  // The server's own words are English: shown only on an English screen.
+  return serverMessage && copy === ENGLISH ? `${notSavedLabel} — ${serverMessage}` : `${notSavedLabel} — ${copy.notAccepted}`
 }
 
 /** Per-field messages, keyed by field name, ready to render inline. */
 export function rejectionMessages(
   rejected: RejectedField[],
   notSavedLabel?: string,
+  copy?: RejectionCopy,
 ): Map<string, string> {
   const out = new Map<string, string>()
   for (const r of rejected) {
     const key = fieldKeyOf(r.path)
-    if (!out.has(key)) out.set(key, describeRejection(r.path, r.message, notSavedLabel))
+    if (!out.has(key)) out.set(key, describeRejection(r.path, r.message, notSavedLabel, copy))
   }
   return out
 }

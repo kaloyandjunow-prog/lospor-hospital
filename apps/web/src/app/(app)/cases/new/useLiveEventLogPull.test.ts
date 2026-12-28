@@ -139,3 +139,23 @@ describe("the web chart taking in a colleague's entries", () => {
     expect(chartLooksBusy(Date.now() + 20_000)).toBe(false)
   })
 })
+
+describe("what the server only adds to this screen's own entries", () => {
+  it("comes in without making the chart forget its Undo", async () => {
+    resetChartActivityForTests()
+    pending.mockResolvedValue(0)
+    const stamped = { ...mine, recordedAt: "2026-12-12T08:30:01.000Z" } as LogEvent
+    const heard = vi.fn()
+    window.addEventListener(INTRAOP_REMOTE_LOG_EVENT, heard)
+    const logRef = { current: [mine] }
+    serve([stamped])
+    await pullOnce("c1", logRef, vi.fn())
+    expect(logRef.current).toEqual([stamped])
+    expect(heard).not.toHaveBeenCalled()
+    serve([{ ...stamped, name: "Ketamine" } as LogEvent])
+    await pullOnce("c1", logRef, vi.fn())
+    expect(heard).toHaveBeenCalledTimes(1)
+    window.removeEventListener(INTRAOP_REMOTE_LOG_EVENT, heard)
+    vi.unstubAllGlobals()
+  })
+})

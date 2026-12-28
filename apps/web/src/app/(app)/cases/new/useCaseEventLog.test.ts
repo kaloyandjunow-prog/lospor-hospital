@@ -103,7 +103,7 @@ describe("the web chart's event journal", () => {
     act(() => { calls.refusal?.({ caseId: "case-2", eventId: "x", code: "SUPERSEDED" }) })
     expect(toastError).not.toHaveBeenCalled()
     act(() => { calls.refusal?.({ caseId: "case-1", eventId: "x", code: "SOMETHING_NEW" }) })
-    expect(toastError).toHaveBeenCalledWith("case.timelineEditFailed")
+    expect(toastError).toHaveBeenCalledWith("case.timelineEditRefused")
     vi.unstubAllGlobals()
   })
 })

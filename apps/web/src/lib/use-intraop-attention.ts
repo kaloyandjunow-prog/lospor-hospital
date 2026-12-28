@@ -9,6 +9,7 @@ import {
   type IntraopAttentionAction,
   type IntraopAttentionItem,
 } from "@lospor/core/intraop-attention"
+import { caseEndCovering } from "@lospor/core/intraop-commands"
 import { localTimeOf } from "@lospor/core/intraop-time"
 import { applyIntraopEventOps, isEmptyIntraopEventOps, type IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import { vitalEpisodeOps, vitalQuestionText, type VitalQuestionContext } from "@lospor/core/vital-questions"
@@ -105,7 +106,7 @@ export function useIntraopAttention({ caseId = null, log, endedAt, endCaseAt = n
     [log, minute, endedAt, timeZone, locale, vitals, suggestions],
   )
   const endCaseEntries = useMemo(
-    () => decorate(intraopAttentionItems(log, { now: minute, endedAt: endCaseAt ?? endedAt ?? minute }), timeZone, locale),
+    () => decorate(intraopAttentionItems(log, { now: minute, endedAt: endCaseAt ?? endedAt ?? caseEndCovering(log, minute) }), timeZone, locale),
     [log, minute, endedAt, endCaseAt, timeZone, locale],
   )
 

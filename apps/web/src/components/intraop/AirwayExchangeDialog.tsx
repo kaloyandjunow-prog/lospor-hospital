@@ -120,6 +120,7 @@ export function AirwayExchangeDialog({ entries, deviceOptions, deviceLabel, reas
             </div>
           </div>
         ))}
+        {(!device || !reason) && <p data-testid="airway-exchange-needs" className="text-right text-xs text-amber-600 dark:text-amber-400">{t("needs")}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="text-xs px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-600">{t("cancel")}</button>
           <button type="button" data-testid="airway-exchange-save" disabled={!device || !reason} onClick={save}

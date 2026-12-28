@@ -109,4 +109,30 @@ describe("the anaesthesia record", () => {
     expect(screen.getByTestId("record-sheets")).toBeTruthy()
     expect(within(screen.getByTestId("record-page-1")).getByText("LOSPOR")).toBeTruthy()
   })
+
+  it("prints a newborn's age in days, the visit's vitals, and no band for a score nobody answered", () => {
+    const { data } = fixture({ preop: { ageYears: 0, ageValue: 5, ageUnit: "DAYS", sex: "FEMALE", bpSystolic: 65, bpDiastolic: 40, heartRate: 140, heartArrhythmia: true, rcriScore: 0, smoking: true, looseTeeth: true, teamNotes: "Топла зала", diagnosesJson: [{ label: "A" }, { label: "B" }], diagnosis: "A" } })
+    render(<RecordSheets data={data} locale="bg" />)
+    const first = screen.getByTestId("record-page-1").textContent
+    expect(first).toContain("5 дни")
+    expect(first).toContain("A; B")
+    expect(first).toContain("0 / 6 · 0/5 критерия отговорени")
+    expect(first).toContain("Сърдечна аритмия")
+    expect(screen.getByTestId("record-preop-vitals").textContent).toContain("АН 65/40 · СЧ 140")
+    expect(screen.getByTestId("record-habits").textContent).toBe("ТютюнопушенеРазклатени зъби")
+    expect(screen.getByTestId("record-team-notes").textContent).toContain("Топла зала")
+  })
+
+  it("prints the grade seen at intubation, the premedication and a fluid total entered by hand", () => {
+    const at = "2026-11-07T09:00:00.000Z"
+    const { data } = fixture({ intraop: {
+      startedAt: "2026-11-07T08:00:00.000Z", endedAt: at, timezone: "UTC", cormackLehane: "IIb", premedicationMorning: "Midazolam 5 mg", crystalloidsMl: 650, labResults: [],
+      keyEvents: { vitals: [], drugs: [], log, fluidTotals: [{ ts: at, name: "Ringer", category: "Crystalloids", volumeMl: 650 }],
+        fluids: [{ id: "f", name: "Ringer", category: "Crystalloids", color: "#06b6d4", startCol: 0, endCol: 4, startTs: "2026-11-07T08:10:00.000Z", fluidEntryMode: "VOLUME", bagVolumeMl: 500, volume: "500" }] },
+    } })
+    render(<RecordSheets data={data} locale="bg" />)
+    expect(screen.getByTestId("record-page-1").textContent).toContain("C-L при интубация")
+    expect(screen.getByTestId("record-premedication").textContent).toContain("5 mg")
+    expect(screen.getByTestId("record-manual-fluids").textContent).toMatch(/^Общо влято \(ръчно\): .+ 650 mL \(изчислено 500 mL\)$/)
+  })
 })

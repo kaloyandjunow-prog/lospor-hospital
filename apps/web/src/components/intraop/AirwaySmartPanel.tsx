@@ -27,6 +27,7 @@ import { localTimeOf } from "@lospor/core/intraop-time"
 import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
 import { CaseTimeWheel } from "@/components/time/CaseTimeWheel"
 import { DepthWheel } from "@/components/time/DepthWheel"
+import { TubeSizeCheck } from "@/components/ValueCheck"
 import { clinicalRecordId } from "@lospor/core/clinical-record-id"
 
 /**
@@ -182,6 +183,7 @@ export function AirwaySmartPanel({
               </button>
             ))}
           </div>
+          {ask.field === "oralTubeSize" || ask.field === "nasalTubeSize" ? <TubeSizeCheck device={request.device} size={details[ask.field]} patient={patient} /> : null}
         </div>
       ))}
 
@@ -237,6 +239,7 @@ export function AirwaySmartPanel({
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onClose} className="text-xs px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-600">{te("cancel")}</button>
         {timeMissing && <p data-testid="airway-smart-time-missing" className="rounded-lg border border-amber-300/60 bg-amber-50 px-2 py-1.5 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200">{t("timeMissing")}</p>}
+        {!!replacementId && !reason && <p data-testid="airway-smart-reason-missing" className="self-center text-xs text-amber-600 dark:text-amber-400">{te("needsReason")}</p>}
         <button type="button" data-testid="airway-smart-add" disabled={(!!replacementId && !reason) || timeMissing} onClick={save}
           className="text-xs px-4 py-1.5 rounded-full bg-violet-600 text-white font-semibold disabled:opacity-50">{t("add")}</button>
       </div>

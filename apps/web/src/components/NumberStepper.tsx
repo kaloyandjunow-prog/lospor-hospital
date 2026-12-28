@@ -24,6 +24,8 @@ interface Props {
   unit?: string
   placeholder?: string
   showSlider?: boolean
+  /** Where the slider ends when that is before `max`; a larger number is still typed or stepped to. */
+  sliderMax?: number
   /**
    * False: a typed number outside the range is passed on as it is, for a host that judges it itself (the chart's vitals).
    * Otherwise it stays in the box with the range beside it and nothing is recorded for it (null): it is never replaced
@@ -36,7 +38,7 @@ interface Props {
   ariaLabel?: string
 }
 
-export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, unit, placeholder = "—", showSlider = false, clampManualInput = true, onInvalid, ariaLabel }: Props) {
+export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, unit, placeholder = "—", showSlider = false, sliderMax = max, clampManualInput = true, onInvalid, ariaLabel }: Props) {
   const bg = useLocale() === "bg"
   // What is being typed, exactly as typed. It leaves with the field, unless it is outside the range: that stays to be corrected.
   const [draft, setDraft] = useState<string | null>(null)
@@ -154,7 +156,7 @@ export function NumberStepper({ value, onChange, min, max, step = 1, stepFn, uni
           type="range"
           tabIndex={-1}
           min={min}
-          max={max}
+          max={Math.min(sliderMax, max)}
           step={step}
           value={value ?? min}
           onChange={handleSlider}

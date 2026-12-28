@@ -2,7 +2,9 @@
 
 import { cvpToDisplay } from "@lospor/core/monitoring-values"
 import type { IntraopVitalKey } from "@lospor/core/intraop-vitals"
-import { useTranslations } from "next-intl"
+import { intraopVitalCheck } from "@lospor/core/value-checks"
+import { useValueCheckPatient } from "@/components/ValueCheck"
+import { useLocale, useTranslations } from "next-intl"
 import { useRef, useSyncExternalStore } from "react"
 import { SaveMark } from "./SaveMark"
 
@@ -143,6 +145,8 @@ export function TimetableVitalsRows({
     () => false,
   )
   const t = useTranslations("intraop.timetable")
+  const locale = useLocale()
+  const { ageDays } = useValueCheckPatient()
   if (rows.length === 0) {
     return isFirstRow ? (
       <div className="flex items-center border-b border-slate-50 dark:border-[#222] py-2">
@@ -195,11 +199,18 @@ export function TimetableVitalsRows({
                 ? evaluateVitalValue(key, stored)
                 : evaluateVitalInput(key, draft, row.key === "cvp" && row.unit === "cmH₂O" ? "cmH2O" : "mmHg")
               const wasRefused = refused?.cell === cellKey && draft === undefined
-              const messageKey = wasRefused ? vitalFeedbackMessageKey(key, refused.feedback)
-                : activeCell === cellKey ? vitalFeedbackMessageKey(key, feedback) : null
+              const errorKey = vitalFeedbackMessageKey(key, wasRefused ? refused.feedback : feedback)
+              // A diastolic is read against the systolic as it stands now, typed or saved.
+              const systolicRow = key === "diastolic" ? "systolic" : key === "ibpDiastolic" ? "ibpSystolic" : null
+              const systolicDraft = systolicRow ? drafts[`${ci}-${systolicRow}`] : undefined
+              const reading = systolicRow && systolicDraft !== undefined
+                ? { [systolicRow]: evaluateVitalInput(systolicRow, systolicDraft).value }
+                : vitals[ci]
+              const check = errorKey ? null : intraopVitalCheck(key, feedback.value, ageDays, locale, reading)
+              const message = wasRefused || activeCell === cellKey ? (errorKey ? t(errorKey) : check) : null
               // Copied from the reading before, not measured: italic and faded, and said on hover (10.18.0).
               const copied = stored != null && draft === undefined && !!vitals[ci]?.autoFilled
-              const feedbackId = messageKey ? `vital-feedback-${ci}-${row.key}` : undefined
+              const feedbackId = message ? `vital-feedback-${ci}-${row.key}` : undefined
               return (
               <div
                 key={ci}
@@ -260,12 +271,12 @@ export function TimetableVitalsRows({
                     })
                     if (next) inputRefs.current.get(`${next.col}-${next.key}`)?.focus()
                   }}
-                  className={`${cellClass} ${copied ? "italic opacity-50" : ""} ${feedback.error ? "ring-1 ring-red-500" : feedback.warning ? "ring-1 ring-amber-400" : ""}`}
+                  className={`${cellClass} ${copied ? "italic opacity-50" : ""} ${feedback.error ? "ring-1 ring-red-500" : check ? "ring-1 ring-amber-400" : ""}`}
                 />
-                {messageKey ? (
+                {message ? (
                   <p id={feedbackId} role={feedback.error || wasRefused ? "alert" : undefined}
                     className={`mt-1 text-xs leading-tight ${feedback.error || wasRefused ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"}`}>
-                    {t(messageKey)}{wasRefused ? ` ${t("vitalNotSaved")}` : ""}
+                    {message}{wasRefused ? ` ${t("vitalNotSaved")}` : ""}
                   </p>
                 ) : null}
               </div>

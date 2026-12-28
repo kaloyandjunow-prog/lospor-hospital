@@ -13,16 +13,18 @@ import { OfflineLibraryBanner } from "@/components/OfflineLibraryBanner"
 import { OutboxBadge } from "@/components/OutboxBadge"
 import { AccountLocaleSync } from "@/components/AccountLocaleSync"
 import { ServerUnreachable } from "@/components/ServerUnreachable"
+import { headers } from "next/headers"
+import { DEFAULT_CALLBACK_URL, loginUrlForCallback, REQUESTED_PATH_HEADER } from "@/lib/safe-navigation"
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const sessionResult = await getLiveSessionResult()
   if (sessionResult.unavailable) return <ServerUnreachable />
   const session = sessionResult.session
   if (!session?.user?.id) {
-    const params = sessionResult.errorCode === "CLINICAL_APP_FORBIDDEN"
-      ? `?${new URLSearchParams({ error: sessionResult.errorCode }).toString()}`
-      : ""
-    redirect(`/login${params}`)
+    if (sessionResult.errorCode === "CLINICAL_APP_FORBIDDEN") {
+      redirect(`/login?${new URLSearchParams({ error: sessionResult.errorCode }).toString()}`)
+    }
+    redirect(loginUrlForCallback((await headers()).get(REQUESTED_PATH_HEADER) ?? DEFAULT_CALLBACK_URL))
   }
 
   const needsOnboarding = !session.user.acceptedTermsAt

@@ -6,15 +6,17 @@ import { useMemo } from "react"
 import { plannedProcedureLabel, plannedProcedureText } from "@lospor/core/procedure-codes"
 import { cancellationReasonLabel } from "@lospor/core/case-cancellation"
 import { rcriHistory } from "@lospor/core/risk"
-import { displayApfelRisk, displayRcriRisk, displayStopBangRisk } from "@lospor/core/risk-band-display"
+import { recordAge, recordDiagnoses, recordPreopVitals, recordRiskScores, recordRiskText } from "@lospor/core/record-facts"
 import { aldreteBand, handoverGroups, stewardBand } from "@lospor/core/postop"
+import { handoverItemText } from "@lospor/core/handover-limits"
+import { preopAgeDays } from "@lospor/core/vital-questions"
 import { calculateDrugTotals } from "@lospor/core/intraop-summary"
-import { formatInfusionTotal } from "@lospor/core/intraop-totals"
+import { formatInfusionTotal, manualFluidTotalsText } from "@lospor/core/intraop-totals"
 import { resolveIdealBodyWeight } from "@lospor/core/ideal-body-weight"
 import { buildRecordEpisodes, buildRecordEventLog } from "@lospor/core/record-log"
 import { recordLabels } from "@lospor/core/record-labels"
 import { buildRecordTimetable } from "@lospor/core/record-timetable"
-import { displayClinicalCode, toClinicalLocale } from "@/lib/clinical-display"
+import { displayClinicalCode, displayOptionEntry } from "@/lib/clinical-display"
 import type { Tag } from "@/components/TagInput"
 import type { CaseDetail } from "@/types/case-detail"
 import type { LegacyKeyEvents } from "@/types/timetable"
@@ -44,7 +46,6 @@ const BOX = "border border-slate-200 rounded-md p-2 bg-white break-inside-avoid"
 export function RecordSheets({ data, locale }: { data: CaseDetail; locale: string }) {
   const R = recordLabels(locale)
   const L = locale === "bg" ? LABELS.bg : LABELS.en
-  const bandLocale = toClinicalLocale(locale)
   const infusionWeightBasis = useInfusionWeightBasis()
   const p = data.preop, i = data.intraop, o = data.postop, inst = data.institution
   const keyEvents = i?.keyEvents
@@ -81,7 +82,9 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
   const performed = plannedProcedureText(o?.performedProceduresJson)
   const cancelled = (data as { status?: string }).status === "CANCELLED"
   const theatre = (data as { theatreName?: string | null }).theatreName ?? data.theatre?.name ?? null
-  const ageSuffix = locale === "bg" ? "г." : "y"
+  const preopVitals = recordPreopVitals(p, locale)
+  const premedication = ([[L.evening, i?.premedicationEvening], [L.morning, i?.premedicationMorning]] as const).filter(([, given]) => given)
+  const airwayFeatures = ([[p?.retrognathia, L.retrognathia], [p?.prominentIncisors, L.prominentIncisors], [p?.facialHair, L.facialHair]] as const).filter(([yes]) => yes).map(([, label]) => label)
   const drugTotals = calculateDrugTotals({ drugs: timetable.drugs ?? [] })
   const infTotals = calcInfTotals(timetable, { ibw: ibw.available ? ibw.roundedKg : null, tbw: p?.weightKg, heightCm: p?.heightCm, endedAt: i?.endedAt, weightBasis: infusionWeightBasis, ageYears: p?.ageYears, ageValue: p?.ageValue, ageUnit: p?.ageUnit, sex: p?.sex })
   const draws = groupLabDraws(i?.labResults, L.undatedDraw, at => format(new Date(at), "HH:mm"))
@@ -89,11 +92,12 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
   const recoveryTotal = steward ? o?.stewardTotal : o?.aldreteTotal
   const band = recoveryTotal != null ? (steward ? stewardBand(recoveryTotal) : aldreteBand(recoveryTotal)) : null
   const bandStyle = band === "ready" ? "bg-green-100 text-green-800 border-green-300" : band === "observe" ? "bg-amber-100 text-amber-800 border-amber-300" : band === "not_ready" ? "bg-red-100 text-red-800 border-red-300" : "bg-white text-slate-500 border-slate-200"
-  const handoverLookup = Object.fromEntries(handoverGroups(locale === "bg" ? "bg" : "en").flatMap(g => g.items.map(item => [item.code, item.label])))
+  const handoverLookup = Object.fromEntries(handoverGroups(locale === "bg" ? "bg" : "en").flatMap(g => g.items.map(item => [item.code, handoverItemText(item.code, item.label, preopAgeDays(p), locale)])))
   const handoverItems: string[] = Array.isArray(o?.handoverItems) ? o.handoverItems : []
   const vitalGroups = model.vitals.length > 72 ? 4 : 3
   const drugName = (name: string) => displayClinicalCode("option:INTRAOP_DRUG", name, locale, { label: name })
   const airway = deviceLabel(i, locale)
+  const manualFluids = manualFluidTotalsText(timetable as Parameters<typeof manualFluidTotalsText>[0], i?.endedAt ?? new Date(), locale, name => displayClinicalCode("option:INTRAOP_FLUID", name, locale, { label: name }))
   const fluidCells: Array<[string, number | null | undefined]> = [
     [L.fluidCrystalloid, i?.crystalloidsMl], [L.fluidColloid, i?.colloidsMl], [L.fluidBlood, i?.bloodMl],
     [L.fluidInfusions, (i as { infusionsMl?: number | null } | null | undefined)?.infusionsMl], [L.fluidUrine, i?.urineMl], [L.fluidBloodLoss, i?.bloodLossMl],
@@ -111,7 +115,7 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
             <div className="flex items-baseline gap-2"><span className="text-[17px] font-black tracking-tight">{hospital}</span><span className="text-[10px] font-bold tracking-[0.16em] text-blue-900 uppercase">{R.title}</span></div>
             {plannedProcedureLabel(p, locale) && <div className="text-[13px] font-bold mt-0.5">{plannedProcedureLabel(p, locale)}</div>}
             {performed && performed !== p?.plannedProcedure && <div className="text-[10.5px]" data-testid="summary-performed">{L.performedLbl}: <b>{performed}</b></div>}
-            {(p?.diagnosis || p?.icdCode) && <div className="text-[9.5px] text-slate-500">{[p?.diagnosis, p?.icdCode].filter(Boolean).join(" · ")}</div>}
+            {(recordDiagnoses(p) || p?.icdCode) && <div className="text-[9.5px] text-slate-500">{[recordDiagnoses(p), p?.icdCode].filter(Boolean).join(" · ")}</div>}
           </div>
           <div className="text-right text-[9.5px] text-slate-500 leading-relaxed shrink-0">
             <div>{printCaseDate(i, locale)}</div>
@@ -130,18 +134,18 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mb-1.5">
           <div className={BOX}><p className={H}>{R.patient}</p>
             <div className="text-[11px] leading-snug">
-              {[p?.ageYears != null ? `${p.ageYears} ${ageSuffix}` : "", p?.sex === "MALE" ? (locale === "bg" ? "м" : "M") : p?.sex === "FEMALE" ? (locale === "bg" ? "ж" : "F") : "", p?.bloodType ? `${p.bloodType} Rh${p.rhFactor === "POSITIVE" ? "+" : p.rhFactor === "NEGATIVE" ? "−" : ""}` : ""].filter(Boolean).join(" · ")}
+              {[recordAge(p, locale), p?.sex === "MALE" ? (locale === "bg" ? "м" : "M") : p?.sex === "FEMALE" ? (locale === "bg" ? "ж" : "F") : "", p?.bloodType ? `${p.bloodType} Rh${p.rhFactor === "POSITIVE" ? "+" : p.rhFactor === "NEGATIVE" ? "−" : ""}` : ""].filter(Boolean).join(" · ")}
               {p?.heightCm && p?.weightKg ? <div>{p.heightCm} cm / {p.weightKg} kg</div> : null}
               {p?.bmi != null || ibw.available ? <div>{p?.bmi != null ? `BMI ${formatBmi(p.bmi)}` : ""}{p?.bmi != null && ibw.available ? " · " : ""}{ibw.available ? `IBW ${ibw.roundedKg} kg` : ""}</div> : null}
             </div></div>
           <div className={BOX}><p className={H}>{R.risk}</p>
             <F label="ASA" value={p?.asaScore ? `${L.asaClass} ${p.asaScore}${p.emergencySurgery ? "E" : ""}` : null} />
-            {p?.rcriScore != null && <F label="RCRI" value={`${p.rcriScore} / 6 — ${displayRcriRisk(p.rcriScore, bandLocale).label}`} />}
-            {p?.apfelScore != null && <F label="Apfel" value={`${p.apfelScore} / 4 — ${displayApfelRisk(p.apfelScore, bandLocale).label}`} />}
-            {p?.stopBangScore != null && <F label="STOP-BANG" value={`${p.stopBangScore} / 8 — ${displayStopBangRisk(p.stopBangScore, bandLocale).label}`} />}
+            {recordRiskScores(p, locale).map(item => <F key={item.name} label={item.name} value={recordRiskText(item, locale)} />)}
           </div>
           <div className={BOX}><p className={H}>{R.times}</p>
             <F label={R.start} value={printTimeSpan(i?.startTime, i?.endTime, locale, i)} />
+            {preopVitals.length > 0 && <div data-testid="record-preop-vitals"><p className={`${H} mt-1.5`}>{L.preVitals}</p><p className="text-[10px] leading-snug">{preopVitals.join(" · ")}</p></div>}
+            {p?.heartArrhythmia === true && <p className="text-[10px] font-semibold text-amber-700">{L.arrhythmia}</p>}
           </div>
         </div>
 
@@ -152,6 +156,8 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
             <F label={L.thyromental} value={p?.thyromental ? `${p.thyromental} cm` : null} />
             <F label={L.neckMobility} value={p?.neckMobility ? displayClinicalCode("option:NECK_MOBILITY", p.neckMobility, locale) : null} />
             <F label={L.clGrade} value={p?.cormackLehane ? displayClinicalCode("option:CORMACK_LEHANE", p.cormackLehane, locale) : null} />
+            <F label="ULBT" value={p?.upperLipBiteTest ? displayClinicalCode("option:UPPER_LIP_BITE", p.upperLipBiteTest, locale) : null} />
+            {airwayFeatures.length > 0 && <F label="" value={airwayFeatures.join(", ")} />}
             {p?.difficultAirwayHistory === true && <p className="text-[8.5px] font-semibold text-red-700 bg-red-50 rounded px-1.5 py-0.5 mt-1">{L.difficultAirway}{p.difficultAirwayNotes ? `: ${p.difficultAirwayNotes}` : ""}</p>}
             {p?.anticipatedDifficultAirway === true && <p className="text-[8.5px] font-semibold text-red-700 bg-red-50 rounded px-1.5 py-0.5 mt-1">{L.anticipatedDifficultAirway}</p>}
           </div>
@@ -164,6 +170,7 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mb-1.5">
           <div className={BOX}><p className={H}>{R.airway}</p>
             <F label={R.airwayDevice} value={airway !== "—" ? airway : null} />
+            <F label={L.clSeen} value={i?.cormackLehane ? displayClinicalCode("option:CORMACK_LEHANE", i.cormackLehane, locale) : null} />
             {airwayTools.length > 0 && <F label="" value={airwayTools.map(tool => displayClinicalCode("option:AIRWAY_MANAGEMENT", tool, locale)).join(", ")} />}
           </div>
           <div className={BOX}><p className={H}>{R.access}</p><F label="" value={accessLabel(i, vascular, locale) || "—"} /></div>
@@ -172,10 +179,13 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
               {techniques.length > 0 && <div>{techniques.map(t => techniqueName(t, locale, { sides: (i as { techniqueSides?: unknown } | null | undefined)?.techniqueSides })).join(" + ")}</div>}
               {ventModes.length > 0 && <div>{ventModes.map(m => displayClinicalCode("ventilationMode", m, locale)).join(", ")}{i?.peepCmH2O != null ? ` · PEEP ${i.peepCmH2O}` : ""}</div>}
               {i?.volatileAgent && <div>{displayClinicalCode("option:INHALATIONAL_AGENT", i.volatileAgent, locale, { label: i.volatileAgent })}</div>}
+              {premedication.map(([when, given]) => <div key={when} data-testid="record-premedication">{L.premed} ({when.toLowerCase()}): {displayOptionEntry("PREMED_DRUG", given!, locale)}</div>)}
               {positions.length > 0 && <div>{positions.map(pos => displayClinicalCode("option:POSITION", pos, locale)).join(" → ")}</div>}
               {monitors.length > 0 && <div className="text-slate-500">{L.monitoringShort} · {monitors.join(" · ")}</div>}
             </div></div>
         </div>
+
+        {p?.teamNotes && <div className={`${BOX} mb-1.5`} data-testid="record-team-notes"><p className={H}>{L.teamNotes}</p><p className="text-[10.5px] leading-snug whitespace-pre-line">{p.teamNotes}</p></div>}
 
         <div className={`${BOX} mb-1.5 rec-flow`}>
           <p className={H}>{R.eventLog} <span className="font-normal normal-case tracking-normal text-slate-500">· {R.eventLogNote}</span></p>
@@ -234,7 +244,8 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
             <div className={BOX}><p className={H}>{R.fluidBalance} (mL)</p>
               <div className="grid grid-cols-3 gap-1.5">
                 {fluidCells.map(([label, value]) => <div key={label} className="border border-slate-200 rounded text-center py-1"><p className="text-[13px] font-extrabold leading-tight">{value ?? "—"}</p><p className="text-[8px] text-slate-500">{label}</p></div>)}
-              </div></div>
+              </div>
+              {manualFluids && <p className="text-[9.5px] text-slate-600 mt-1" data-testid="record-manual-fluids">{manualFluids}</p>}</div>
             {draws.length > 0 && <InvestigationsBox shownDraws={draws} title={L.investigations} Field={F} />}
           </div>
         </div>

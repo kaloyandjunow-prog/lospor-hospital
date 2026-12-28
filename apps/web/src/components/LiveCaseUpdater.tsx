@@ -1,9 +1,7 @@
 "use client"
-import { useEffect, useRef } from "react"
+import { useRef } from "react"
 import { useRouter } from "next/navigation"
-import { createSingleFlightPoller } from "@lospor/core/sync"
-
-const POLL_MS = 10_000
+import { useCaseVersionWatch } from "@/lib/case-version-watch"
 
 /**
  * Keeps an open case in step with edits made elsewhere (a colleague, or your
@@ -23,52 +21,14 @@ export function LiveCaseUpdater({ caseId }: { caseId: string }) {
   const router = useRouter()
   const lastSeen = useRef<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-
-    async function check() {
-      // No point polling a case nobody is currently looking at.
-      if (typeof document !== "undefined" && document.hidden) return
-      try {
-        const res = await fetch(`/api/cases/${caseId}/version`, { cache: "no-store" })
-        if (!res.ok || cancelled) return
-        const v = await res.json() as Record<string, string | null>
-        const stamp = [v.updatedAt, v.preopUpdatedAt, v.intraopUpdatedAt, v.postopUpdatedAt, v.status].join("|")
-        if (lastSeen.current === null) {
-          lastSeen.current = stamp   // first read is the baseline, not a change
-          return
-        }
-        if (stamp !== lastSeen.current) {
-          lastSeen.current = stamp
-          window.dispatchEvent(new CustomEvent("case-live-update", { detail: v }))
-          router.refresh()
-        }
-      } catch {
-        // Offline or a blip — the next tick tries again.
-      }
-    }
-
-    const poller = createSingleFlightPoller({
-      intervalMs: POLL_MS,
-      poll: check,
-      isActive: () => !document.hidden,
-      scheduler: {
-        schedule: (callback, delayMs) => window.setTimeout(callback, delayMs),
-        cancel: handle => window.clearTimeout(handle as number),
-      },
-    })
-    // Catch up immediately when the user returns to the tab.
-    const onVisible = () => { if (!document.hidden) void poller.trigger() }
-    document.addEventListener("visibilitychange", onVisible)
-    poller.start()
-    void poller.trigger()
-
-    return () => {
-      cancelled = true
-      poller.stop()
-      document.removeEventListener("visibilitychange", onVisible)
-    }
-  }, [caseId, router])
+  useCaseVersionWatch(caseId, v => {
+    const stamp = [v.updatedAt, v.preopUpdatedAt, v.intraopUpdatedAt, v.postopUpdatedAt, v.status].join("|")
+    const before = lastSeen.current
+    lastSeen.current = stamp
+    if (before === null || before === stamp) return   // the first read is the baseline, not a change
+    window.dispatchEvent(new CustomEvent("case-live-update", { detail: v }))
+    router.refresh()
+  })
 
   return null
 }

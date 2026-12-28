@@ -53,7 +53,7 @@ async function openChart(page: Page, id: string) {
 }
 
 for (const on of [true, false]) {
-  test(`a colleague's chart entry ${on ? "comes into the open web chart" : "waits for a reload with editing cues off"}`, async ({ browser }) => {
+  test(`a colleague's chart entry ${on ? "comes into the open web chart" : "comes in with editing cues off too, with no colour or name"}`, async ({ browser }) => {
     await setCues(on ? true : null)
     const doctorContext = await contextFor(browser, "hod-a")
     const colleagueContext = await contextFor(browser, "admin")
@@ -81,8 +81,9 @@ for (const on of [true, false]) {
       const entry = doctor.locator(`[data-tt-point="${theirs}"]`)
 
       if (!on) {
-        await doctor.waitForTimeout(15_000)
-        await expect(entry, "off: no live pull, as before").toHaveCount(0)
+        // Open screens keep up by themselves whatever the setting; the cues only add who did it.
+        await expect(entry, "off: the entry still arrives without a reload").toBeVisible({ timeout: 45_000 })
+        await expect(doctor.locator(`[data-tt-point="${theirs}"][data-activity-glow]`)).toHaveCount(0)
         return
       }
 

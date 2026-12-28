@@ -38,6 +38,12 @@ export function HistoryAndAllergiesBox({
             {comorbidities.length > 0 && (
               <div className="flex flex-wrap mb-1">{comorbidities.map((c, idx) => <Chip key={idx} color="amber">{c.label ?? String(c)}</Chip>)}</div>
             )}
+            {p && (p.smoking || p.substanceAbuse || p.dentalProsthetics || p.looseTeeth) && (
+              <div className="flex flex-wrap mb-1" data-testid="record-habits">
+                {([[p.smoking, L.smoking], [p.substanceAbuse, L.substanceAbuse], [p.dentalProsthetics, L.dentalProsthetics], [p.looseTeeth, L.looseTeeth]] as const)
+                  .filter(([yes]) => yes).map(([, label]) => <Chip key={label}>{label}</Chip>)}
+              </div>
+            )}
             {currentMedicationsText && (
               <>
                 <p className="text-xs font-bold tracking-[0.1em] text-blue-900 dark:text-blue-300 mb-1 mt-1.5">{L.medications.toUpperCase()}</p>

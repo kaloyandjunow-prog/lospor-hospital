@@ -37,6 +37,8 @@ export function computeFluidRows(
 ): FluidLaneRow[] {
   const byCat = new Map<string, TimetableFluid[]>()
   for (const f of fluids) {
+    // A bolus is a point, not a line: it has the row of its own under these lanes.
+    if (f.bolus) continue
     // 10.8.0: an empty category (a fluid entered without one) showed as an "UNKNOWN" lane.
     const cat = f.category?.trim() || fluidCategory(f.name, fluidGroups)
     const normalised = f.endCol < f.startCol ? { ...f, endCol: f.startCol } : f

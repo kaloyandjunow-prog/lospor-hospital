@@ -15,7 +15,11 @@ describe("printed record dates and durations", () => {
     expect(printDuration(31, "bg")).toBe("0 h 31 min")
     expect(printDuration(125, "bg")).toBe("2 h 5 min")
     expect(printTimeSpan("2026-09-27T14:43:00Z", "2026-09-27T15:14:00Z", "bg")).toBe("14:43 → 15:14 · 0 h 31 min")
+    // The length between the clock times shown, whatever seconds the instants carry.
+    expect(printTimeSpan("2026-12-27T12:27:00Z", "2026-12-27T12:33:00Z", "bg", { startedAt: "2026-12-27T10:27:05Z", endedAt: "2026-12-27T10:33:50Z", timezone: "Europe/Sofia" })).toBe("12:27 → 12:33 · 0 h 6 min")
     expect(printTimeSpan(null, "2026-09-27T15:14:00Z", "en")).toBeNull()
+    expect(printTimeSpan("2026-09-27T14:43:00Z", null, "bg"), "a case still running").toBe("14:43 →")
+    expect(printTimeSpan(null, null, "bg", { startedAt: "2026-12-27T20:46:00Z", timezone: "Europe/Sofia" })).toBe("22:46 →")
   })
 
   it("dates the footer the way each language writes a date", () => {

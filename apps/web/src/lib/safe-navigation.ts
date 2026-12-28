@@ -3,6 +3,10 @@ const SAFE_CALLBACK_ROOTS = [
   "/cases",
   "/admin",
   "/clinical-rules",
+  "/indicators",
+  "/account",
+  // The hospital edition's page, added by its overlay.
+  "/central-delivery",
 ] as const
 
 export const DEFAULT_CALLBACK_URL = "/dashboard"
@@ -48,3 +52,6 @@ export function safeResetPath(value: unknown, origin: string): string | undefine
     return undefined
   }
 }
+
+/** Set by the proxy on every page request: a layout does not know which page it wraps. */
+export const REQUESTED_PATH_HEADER = "x-lospor-path"

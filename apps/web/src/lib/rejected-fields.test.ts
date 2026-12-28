@@ -85,6 +85,12 @@ describe("describeRejection", () => {
     expect(describeRejection("preop.mysteryField")).toBe("Not saved — value not accepted")
   })
 
+  it("is wholly in the page's language when its words are given", () => {
+    const copy = { mustBe: "трябва да е", notAccepted: "стойността не е приета" }
+    expect(describeRejection("preop.heightCm", undefined, "Не е запазено", copy)).toMatch(/^Не е запазено — трябва да е \d/)
+    expect(describeRejection("preop.mysteryField", "must be a number", "Не е запазено", copy)).toBe("Не е запазено — стойността не е приета")
+  })
+
   it("honours a translated not-saved label", () => {
     expect(describeRejection("preop.mysteryField", undefined, "Незапазено"))
       .toContain("Незапазено")

@@ -84,7 +84,8 @@ describe("CaseSummary — Aldrete banding", () => {
     render(<CaseSummary caseId="case-1" initialData={caseFixture()} />)
 
     const tile = aldreteTile()
-    expect(within(tile).getByText("— / 10")).toBeTruthy()
+    expect(within(tile).getAllByText("—").length).toBeTruthy()
+    expect(tile.textContent).not.toContain("/ 10")
     // A patient nobody has scored yet is not a 0/10 emergency.
     expect(tile.className).not.toMatch(/red/)
     expect(within(tile).queryByText("Continue")).toBeNull()
@@ -145,7 +146,7 @@ describe("CaseSummary — neonatal age", () => {
     })} />)
 
     // A neonate's age in years is legitimately 0; the record must not drop it.
-    expect(screen.getByText(/0 y · M/)).toBeTruthy()
+    expect(screen.getByText(/0y · M/)).toBeTruthy()
   })
 })
 

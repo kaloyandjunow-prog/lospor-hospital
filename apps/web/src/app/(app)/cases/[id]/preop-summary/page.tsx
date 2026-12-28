@@ -1,4 +1,5 @@
 import { apiServerFetch, apiServerJson, getLiveSessionResult } from "@/lib/live-session"
+import { LiveCaseUpdater } from "@/components/LiveCaseUpdater"
 import { ServerUnreachable } from "@/components/ServerUnreachable"
 import { OPERATING_THEATRES_OFF, parseOperatingTheatreConfig, type CaseTheatreView } from "@lospor/core/operating-theatres"
 import { notFound, redirect } from "next/navigation"
@@ -33,7 +34,8 @@ export default async function PreopSummaryPage({ params }: { params: Promise<{ i
     : null
   if (!data.preopDocuments?.summaryEnabled) redirect(`/cases/new?continue=${encodeURIComponent(id)}&step=1`)
 
-  return (
+  return (<>
+    <LiveCaseUpdater caseId={id} />
     <PreopSummaryView
       caseId={id}
       data={data}
@@ -44,5 +46,5 @@ export default async function PreopSummaryPage({ params }: { params: Promise<{ i
       theatre={caseRead?.theatre ?? null}
       theatres={theatreConfig.enabled ? theatreConfig.theatres : null}
     />
-  )
+  </>)
 }
