@@ -8,6 +8,15 @@
   choice stayed and the new set was only offered. Hospitals where paediatric edition 6 is installed but not in use move to it
   with this update. An administrator can go back in the clinical app, under "Clinical rulesets", and that choice is kept until
   a newer set comes.
+- **A fluid bolus is shown as one on the phone's timeline** ("Bolus 160 mL"), no longer as a fluid that is still running.
+
+### Fixed
+
+- **A decimal comma counts in every number box of the web app**: doses, rates, weight, temperature, labs. In a browser set
+  to English the comma was dropped without a word, so that 1,5 mg became 15 mg and 0,05 became 5.
+- **A vital sign typed quickly is saved as typed.** A digit could be refused as "a later change on another screen", with
+  the whole number still on screen and only its beginning saved.
+- The premedication notes for children in the web app are in Bulgarian on a Bulgarian screen.
 
 ## [1.28.0] - 2026-12-28
 
