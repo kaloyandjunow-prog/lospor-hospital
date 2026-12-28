@@ -31,6 +31,7 @@ import { caseTheatreView } from "@lospor/core/operating-theatres"
 import { operatingTheatresEnabled } from "@/lib/operating-theatres"
 import { admissionNumberVisible, patientDisplayOf, patientDisplaySelect, patientReferenceOf, patientReferenceSelect } from "@/lib/hospital/patient-display"
 import { logCaseStaff } from "@/lib/case-staff-log"
+import { caseSearchKeys } from "@/lib/case-search-keys"
 
 const CORS = (req: NextRequest) => corsHeaders(req)
 
@@ -379,7 +380,7 @@ export async function GET(req: NextRequest) {
   const take = Number.isFinite(takeRaw) ? Math.trunc(Math.min(200, Math.max(1, takeRaw))) : 50
 
   const include = {
-    preop:  { select: { diagnosis: true, plannedProcedure: true, proceduresJson: true, procedureUndetermined: true, ageYears: true, ageValue: true, ageUnit: true, sex: true, asaScore: true } },
+    preop:  { select: { diagnosis: true, plannedProcedure: true, diagnosesJson: true, proceduresJson: true, procedureUndetermined: true, ageYears: true, ageValue: true, ageUnit: true, sex: true, asaScore: true } },
     postop: { select: { disposition: true, aldreteTotal: true } },
     intraop: { select: { monthYear: true, durationMinutes: true, endTime: true, startedAt: true, endedAt: true, startTime: true } },
     operatingTheatre: { select: { name: true } },
@@ -427,7 +428,14 @@ export async function GET(req: NextRequest) {
       patientLink: record.patientLink ? { id: record.patientLink.id, maskedIdentifier: record.patientLink.maskedIdentifier } : null,
       patientDisplay: showAdmissionNumber ? patientDisplayOf(record.patientLink) : null,
       capabilities: await caseCapabilitiesForUser(user, record, caseVisibilityEnabled),
-      preop: record.preop && { ...record.preop, plannedProcedure: plannedProcedureAsChosen(record.preop), proceduresJson: undefined },
+      preop: record.preop && {
+        ...record.preop,
+        plannedProcedure: plannedProcedureAsChosen(record.preop),
+        // What everyday names are searched by ("сливици"): the operation groups and the diagnosis codes, not the whole tags.
+        ...caseSearchKeys(record.preop),
+        diagnosesJson: undefined,
+        proceduresJson: undefined,
+      },
       operatingTheatre: undefined,
       // Off, a case shows no theatre, unless it kept one from its start.
       theatre: theatresOn || record.operatingTheatreName ? caseTheatreView(record) : null,
