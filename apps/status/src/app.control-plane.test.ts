@@ -58,6 +58,7 @@ function setup() {
     setCentralPolicy: vi.fn(async () => {}),
     retryCentralBatch: vi.fn(async () => {}),
     setGuidance: vi.fn(async () => {}),
+    setClinicalSets: vi.fn(async () => {}),
     setCaseVisibilityPolicy: vi.fn(async () => {}),
     setHospitalName: vi.fn(async () => {}),
     setExternalAiPolicy: vi.fn(async () => {}),
@@ -429,6 +430,31 @@ describe("Status Hospital control plane", () => {
     })
     expect(mutation.status).toBe(403)
     expect(controlPlane.setGuidance).not.toHaveBeenCalled()
+  })
+
+  it("chooses the appliance's clinical set per age group, with the password and a reason", async () => {
+    const { app, auth, controlPlane } = setup()
+    const base = structuredClone(VIEW)
+    base.guidance.baselines.adult.available = [{ presetId: "lospor-adults-v5", version: 5 }, { presetId: "lospor-adults-v2", version: 2 }]
+    base.guidance.baselines.pediatric.available = [{ presetId: "lospor-pediatrics-v6", version: 6 }]
+    vi.mocked(controlPlane.get).mockResolvedValue(base)
+    const cookie = await passwordCookie(app, auth)
+    const page = await (await app.request("/status/control/clinical", { headers: { cookie } })).text()
+    expect(page).toContain('<option value="lospor-adults-v5" >v5 – най-нов</option>')
+    expect(page).toContain('<option value="lospor-adults-v2" selected>v2</option>')
+    // Nothing of the release's is in use for children: no change unless one is picked.
+    expect(page).toContain('<option value="" selected>Без промяна</option>')
+    expect(page).toContain("Всяко обновяване включва отново най-новия набор.")
+
+    const post = (password: string) => app.request("/status/control/guidance/sets", {
+      method: "POST",
+      headers: origin({ cookie, "content-type": "application/x-www-form-urlencoded" }),
+      body: new URLSearchParams({ adultPresetId: "lospor-adults-v5", pediatricPresetId: "", reason: "Newest adult set again", password }),
+    })
+    expect((await post("wrong password")).status).toBe(401)
+    expect(controlPlane.setClinicalSets).not.toHaveBeenCalled()
+    expect((await post("Initial password phrase1!")).status).toBe(200)
+    expect(controlPlane.setClinicalSets).toHaveBeenCalledWith({ adultPresetId: "lospor-adults-v5", reason: "Newest adult set again" })
   })
 
   it("protects the hospital-wide read-only case viewer policy with the Status password and reason", async () => {

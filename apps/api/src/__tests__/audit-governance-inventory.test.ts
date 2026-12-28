@@ -78,6 +78,7 @@ const EXPLICIT_OUT_OF_SCOPE_MUTATION_SOURCES: Readonly<Record<string, string>> =
   "src/app/v1/user/accept-terms/route.ts": "Tracked in the Hospital governance inventory (existing-account-legal-lifecycle)",
   "src/lib/hospital/account-authority.ts": "Tracked in the Hospital governance inventory (role-and-institution-authority)",
   "src/lib/hospital/account-provisioning.ts": "Tracked in the Hospital governance inventory (hospital-account-provision-activation-recovery)",
+  "src/lib/hospital/control-plane.ts": "Tracked in the Hospital governance inventory (hospital-policy-and-central-control)",
   "src/lib/hospital/research-control.ts": "Tracked in the Hospital governance inventory (hospital-research-grants)",
   "scripts/bootstrap-hospital-admin.ts": "Guarded operator bootstrap script; a named administrator against a protected database",
   "scripts/lib/appliance-operator-db.ts": "Shared operator-bootstrap database adapter used only by bootstrap-hospital-admin.ts",

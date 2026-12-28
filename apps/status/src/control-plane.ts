@@ -877,6 +877,8 @@ export type ClinicalBaselineReadiness = {
   })
   /** The release's newest set, when a sound older one is in use; absent otherwise. */
   newer?: { presetId: string; version: number; installed: boolean }
+  /** The release's own sets installed on the appliance, newest first; an older API sends none. */
+  available?: { presetId: string; version: number }[]
 }
 
 type CertificateView = {
@@ -927,6 +929,8 @@ export interface ControlPlanePort {
     pediatricEnabled: boolean
     reason: string
   }): Promise<void>
+  /** The clinical set the whole appliance works with; an age group left out stays as it is. */
+  setClinicalSets(input: { adultPresetId?: string; pediatricPresetId?: string; reason: string }): Promise<void>
   setCaseVisibilityPolicy(input: { enabled: boolean; reason: string }): Promise<void>
   /** The hospital's name as the anaesthesia record titles itself: the institution's own name. */
   setHospitalName(input: { institutionId: string; name: string; reason: string }): Promise<void>
@@ -1189,6 +1193,8 @@ function clinicalBaseline(
   if (value.baselineReady !== (value.reasonCode === "READY")) return null
   if (value.newer !== undefined && (!isRecord(value.newer) || !text(value.newer.presetId, 128)
     || !finiteInteger(value.newer.version, 10_000) || typeof value.newer.installed !== "boolean")) return null
+  if (value.available !== undefined && (!Array.isArray(value.available) || value.available.length > 50
+    || !value.available.every(set => isRecord(set) && text(set.presetId, 128) && finiteInteger(set.version, 10_000)))) return null
   if (value.selected === null) {
     return value.reasonCode === "SELECTION_MISSING"
       ? value as unknown as ClinicalBaselineReadiness
@@ -1873,6 +1879,9 @@ export class ControlPlaneClient implements ControlPlanePort {
   }
   setGuidance(input: Parameters<ControlPlanePort["setGuidance"]>[0]): Promise<void> {
     return this.mutate("/guidance", input)
+  }
+  setClinicalSets(input: Parameters<ControlPlanePort["setClinicalSets"]>[0]): Promise<void> {
+    return this.mutate("/guidance/sets", input)
   }
   setCaseVisibilityPolicy(input: Parameters<ControlPlanePort["setCaseVisibilityPolicy"]>[0]): Promise<void> {
     return this.mutate("/case-visibility", input)

@@ -1,5 +1,18 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased]
+
+### Added
+
+- **Status chooses the guidance set the whole appliance works with**, for adults and for children, under "Calculated guidance". It
+  asks for a reason and the administrator password, and keeps both sets in the change history. Only the sets delivered with
+  LOSPOR are offered, and one whose stored rules differ from the delivered ones is refused.
+
+### Changed
+
+- **Every update switches to the newest guidance set of each age group**, also where a person had gone back to an earlier one or
+  chosen a set of the hospital's own. Going back holds until the next update.
+
 ## [1.28.1] - 2026-12-28
 
 Vendors Core, API, Web and PWA 10.19.2; Browser stays 0.11.6. **No migration.** Fixes from cases charted from end to end on a

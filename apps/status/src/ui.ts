@@ -1035,6 +1035,28 @@ function clinicalBaselineFacts(
   </div></details><p><strong>${escapeHtml(readinessWord(baseline.baselineReady, locale))}.</strong> ${escapeHtml(baselineReason(baseline, locale))}</p>${newerBaselineNote(baseline, locale)}</div>`
 }
 
+/** Which of the release's sets the whole appliance works with, per age group. */
+function clinicalSetControls(
+  baselines: { adult: ClinicalBaselineReadiness; pediatric: ClinicalBaselineReadiness },
+  locale: StatusLocale,
+): string {
+  const picker = (name: string, label: string, baseline: ClinicalBaselineReadiness) => {
+    const sets = baseline.available ?? []
+    if (sets.length === 0) return ""
+    const selected = baseline.selected?.presetId
+    const options = sets.map((set, index) => `<option value="${escapeHtml(set.presetId)}" ${set.presetId === selected ? "selected" : ""}>v${set.version}${index === 0 ? ` – ${localize(locale, "newest", "най-нов")}` : ""}</option>`)
+    // A set the hospital made itself is in use: it stays until one of these is chosen.
+    if (!sets.some(set => set.presetId === selected)) options.unshift(`<option value="" selected>${localize(locale, "No change", "Без промяна")}</option>`)
+    return `<div><label>${label}<select name="${name}" data-testid="clinical-set-${name}">${options.join("")}</select></label></div>`
+  }
+  const pickers = picker("adultPresetId", localize(locale, "Adults", "Възрастни"), baselines.adult)
+    + picker("pediatricPresetId", localize(locale, "Children", "Деца"), baselines.pediatric)
+  if (!pickers) return ""
+  return `<div class="component" data-testid="clinical-set-control"><h3 id="guidance-set">${localize(locale, "Guidance set in use", "Набор клинични насоки")}</h3>
+    <p class="component-detail">${localize(locale, "Applies to the whole appliance. Every update switches to the newest set again.", "Важи за цялата система. Всяко обновяване включва отново най-новия набор.")}</p>
+    <form method="post" action="/status/control/guidance/sets"><div class="form-grid">${pickers}<div class="wide"><label>${localize(locale, "Reason for the change", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label></div><div class="wide"><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label></div><div class="wide"><button type="submit">${localize(locale, "Save guidance set", "Запазване")}</button></div></div></form></div>`
+}
+
 function permissionSummary(
   grant: ControlPlaneView["research"]["grants"][number],
   locale: StatusLocale,
@@ -1536,7 +1558,7 @@ export function renderControlPlane(
     : section === "intraop/cards" ? renderCardPreviewPage(cardPreview, view?.intraopAutomation, cardQuery ?? { complication: "", patient: "adult" }, locale)
     : renderIntraopPage(view?.intraopAutomation, locale)
   // The preop questions, summary and consent have their own page (1.6.1).
-  const guidancePolicy = guidance ? `${pediatricModeFacts}${baselineFacts}<div class="component"><form method="post" action="/status/control/guidance"><div class="checks"><label class="check"><input type="checkbox" name="adultEnabled" value="true" ${guidance.adultEnabled ? "checked" : ""}> ${localize(locale, "Adult prospective calculation guidance policy", "Изчислителни насоки — възрастни")}</label><label class="check"><input type="checkbox" name="pediatricEnabled" value="true" ${guidance.pediatricEnabled ? "checked" : ""}> ${localize(locale, "Pediatric prospective calculation guidance policy", "Изчислителни насоки — деца")}</label></div><p>${localize(locale, "Off stops drug, infusion and fluid dose suggestions. Nothing recorded changes.", "Изключването спира предложенията за дози на медикаменти, инфузии и течности. Вече записаното не се променя.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save guidance policy", "Запазване")}</button></form></div>` : ""
+  const guidancePolicy = guidance ? `${pediatricModeFacts}${baselineFacts}${clinicalSetControls(guidance.baselines, locale)}<div class="component"><form method="post" action="/status/control/guidance"><div class="checks"><label class="check"><input type="checkbox" name="adultEnabled" value="true" ${guidance.adultEnabled ? "checked" : ""}> ${localize(locale, "Adult prospective calculation guidance policy", "Изчислителни насоки — възрастни")}</label><label class="check"><input type="checkbox" name="pediatricEnabled" value="true" ${guidance.pediatricEnabled ? "checked" : ""}> ${localize(locale, "Pediatric prospective calculation guidance policy", "Изчислителни насоки — деца")}</label></div><p>${localize(locale, "Off stops drug, infusion and fluid dose suggestions. Nothing recorded changes.", "Изключването спира предложенията за дози на медикаменти, инфузии и течности. Вече записаното не се променя.")}</p><label>${localize(locale, "Change reason", "Причина за промяната")}<input name="reason" minlength="10" maxlength="1000" required></label><label>${localize(locale, "Administrator password", "Администраторска парола")}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button type="submit">${localize(locale, "Save guidance policy", "Запазване")}</button></form></div>` : ""
 
   // The name the anaesthesia record carries as its title (11.0): the institution's own name, changed here.
   const hospitalLogoControls = research && research.institutions.length > 0 ? `

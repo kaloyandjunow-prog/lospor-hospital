@@ -9,10 +9,14 @@ import { LAB_CATEGORIES, LAB_LIBRARY } from "@lospor/core/labs"
 import { Prisma, type PrismaClient } from "@/generated/prisma/client"
 import { labScanLocalFrom, labScanSettingsSchema } from "./lab-scan-settings"
 import { prisma } from "@/lib/prisma"
-import { logAuditInTransaction } from "@/lib/audit"
+import { logAuditInTransaction, recordAdministrativeReason } from "@/lib/audit"
 import { serializableTransaction } from "@/lib/account-lifecycle"
 import { pediatricCapabilities } from "@/lib/pediatric-mode"
-import { assessHospitalClinicalBaselines } from "./clinical-baseline-readiness"
+import {
+  assessHospitalClinicalBaselines,
+  assessSelectedHospitalClinicalBaseline,
+  isReleaseOwnedClinicalSet,
+} from "@/lib/hospital/clinical-baseline-readiness"
 import { countCasesAwaitingCentralExport } from "./central-status"
 import { hospitalConfig, isCentralDeliveryConfigured } from "./config"
 import { isHospitalDeployment } from "./deployment"
@@ -120,6 +124,13 @@ export const centralClinicalPolicySchema = z.object({
 export const guidancePolicySchema = z.object({
   adultEnabled: z.boolean(),
   pediatricEnabled: z.boolean(),
+  reason: z.string().trim().min(10).max(1000),
+}).strict()
+
+/** The platform's clinical set per age group; an age group left out stays as it is. */
+export const clinicalSetSelectionSchema = z.object({
+  adultPresetId: z.string().trim().min(1).max(128).optional(),
+  pediatricPresetId: z.string().trim().min(1).max(128).optional(),
   reason: z.string().trim().min(10).max(1000),
 }).strict()
 
@@ -720,6 +731,51 @@ export async function setGuidancePolicy(input: z.infer<typeof guidancePolicySche
     })
     return policy
   })
+}
+
+/**
+ * Chooses the clinical set the whole appliance works with, from Status. Only the release's own sets: with any other
+ * the calculated guidance would go off. The set is checked rule for rule after the change, and one that does not
+ * match undoes it. The next update switches to the newest set again.
+ */
+export async function setClinicalSets(input: z.infer<typeof clinicalSetSelectionSchema>) {
+  const parsed = clinicalSetSelectionSchema.parse(input)
+  return prisma.$transaction(tx => setClinicalSetsInTransaction(tx, parsed), serializableTransaction)
+}
+
+/** The work itself, for a test that rolls everything back. */
+export async function setClinicalSetsInTransaction(tx: Prisma.TransactionClient, parsed: z.infer<typeof clinicalSetSelectionSchema>) {
+  const wanted = [["ADULT", parsed.adultPresetId], ["PEDIATRIC", parsed.pediatricPresetId]] as const
+  const actor = await operatorActor(tx)
+  const changed: { clinicalMode: "ADULT" | "PEDIATRIC"; presetId: string }[] = []
+  for (const [clinicalMode, presetId] of wanted) {
+    if (!presetId) continue
+    if (!isReleaseOwnedClinicalSet(clinicalMode, presetId)) throw new HospitalControlPlaneError("CLINICAL_SET_NOT_FOUND")
+    const previous = await tx.platformClinicalPresetSelection.findUnique({ where: { clinicalMode }, select: { presetId: true } })
+    if (previous?.presetId === presetId) continue
+    const preset = await tx.clinicalPreset.findUnique({ where: { id: presetId }, select: { status: true } })
+    const evidence = await tx.clinicalRulesetPublicationEvidence.findUnique({ where: { presetId }, select: { contentSha256: true, diffSha256: true } })
+    if (preset?.status !== "PUBLISHED" || !evidence) throw new HospitalControlPlaneError("CLINICAL_SET_NOT_FOUND")
+    await tx.platformClinicalPresetSelection.upsert({
+      where: { clinicalMode },
+      create: { clinicalMode, presetId, selectedById: actor.id },
+      update: { presetId, selectedById: actor.id, selectedByTechnicalPrincipalId: null, selectedAt: new Date() },
+    })
+    const readiness = await assessSelectedHospitalClinicalBaseline(clinicalMode, tx)
+    if (!readiness.baselineReady) throw new HospitalControlPlaneError("CLINICAL_SET_NOT_READY")
+    await recordAdministrativeReason(tx, { action: "CLINICAL_RULESET_SELECT", entityId: presetId, actorId: actor.id, reason: parsed.reason })
+    await logAuditInTransaction(tx, actor.id, "CLINICAL_RULESET_SELECT", presetId, {
+      scope: "PLATFORM",
+      clinicalMode,
+      previousPresetId: previous?.presetId ?? null,
+      contentSha256: evidence.contentSha256,
+      diffSha256: evidence.diffSha256,
+      reasonRecorded: true,
+    })
+    changed.push({ clinicalMode, presetId })
+  }
+  if (changed.length === 0) throw new HospitalControlPlaneError("CLINICAL_SET_ALREADY_SELECTED")
+  return { changed }
 }
 
 /**

@@ -110,6 +110,40 @@ describe.skipIf(!runPostgres)("bundled baseline PostgreSQL transaction", () => {
     await expectPristine()
   })
 
+  it("chooses the appliance's set from Status, and the next update switches to the newest one again", async () => {
+    const { setClinicalSetsInTransaction } = await import("@/lib/hospital/control-plane")
+    await expect(prisma.$transaction(async tx => {
+      await provisionInTransaction(tx, { installedAt: new Date("2026-12-28T12:00:00.000Z") })
+      await tx.institution.create({ data: { id: "set-test-inst", name: "Set test", city: "Test" } })
+      await tx.user.create({ data: {
+        id: "set-test-admin", email: "set-test@example.test", username: "set-test-admin", usernameCanonical: "set-test-admin",
+        name: "Operator", passwordHash: "hash", role: "ADMIN", accountKind: "CLINICAL", institutionId: "set-test-inst", activatedAt: new Date(),
+      } })
+      await tx.hospitalInstallation.upsert({
+        where: { id: "local" },
+        create: { id: "local", applianceOperatorUserId: "set-test-admin" },
+        update: { applianceOperatorUserId: "set-test-admin" },
+      })
+      const reason = "Back to the previous set"
+      await expect(setClinicalSetsInTransaction(tx, { adultPresetId: "lospor-adults-v5", pediatricPresetId: "lospor-pediatrics-v5", reason }))
+        .resolves.toEqual({ changed: [{ clinicalMode: "PEDIATRIC", presetId: "lospor-pediatrics-v5" }] })
+      await expect(tx.platformClinicalPresetSelection.findUnique({ where: { clinicalMode: "PEDIATRIC" } }))
+        .resolves.toMatchObject({ presetId: "lospor-pediatrics-v5", selectedById: "set-test-admin", selectedByTechnicalPrincipalId: null })
+      await expect(tx.administrativeReason.count({ where: { actorId: "set-test-admin", entityId: "lospor-pediatrics-v5", reason } })).resolves.toBe(1)
+      await expect(tx.auditLog.count({ where: { userId: "set-test-admin", action: "CLINICAL_RULESET_SELECT" } })).resolves.toBe(1)
+      await expect(setClinicalSetsInTransaction(tx, { pediatricPresetId: "lospor-pediatrics-v5", reason })).rejects.toThrow("CLINICAL_SET_ALREADY_SELECTED")
+      await expect(setClinicalSetsInTransaction(tx, { adultPresetId: "lospor-pediatrics-v6", reason })).rejects.toThrow("CLINICAL_SET_NOT_FOUND")
+      const update = await provisionInTransaction(tx, { installedAt: new Date("2027-01-10T12:00:00.000Z") })
+      expect(update.switched).toEqual([{ clinicalMode: "PEDIATRIC", presetId: "lospor-pediatrics-v6", previousPresetId: "lospor-pediatrics-v5" }])
+      throw new Error("ROLL_BACK_SET_CHOICE_TEST")
+    }, {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      timeout: 120_000,
+    })).rejects.toThrow("ROLL_BACK_SET_CHOICE_TEST")
+
+    await expectPristine()
+  })
+
   it("rejects mutation of published technical authorship and rolls the install back", async () => {
     await expect(prisma.$transaction(async tx => {
       await provisionInTransaction(tx)

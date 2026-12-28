@@ -19346,6 +19346,110 @@
         }
       }
     },
+    "/v1/internal/hospital/control-plane/guidance/sets": {
+      "post": {
+        "operationId": "post_v1_internal_hospital_control_plane_guidance_sets",
+        "summary": "Choose the appliance's adult and pediatric clinical guidance set",
+        "tags": [
+          "internal"
+        ],
+        "x-lospor-explicit-contract": true,
+        "x-lospor-stability": "internal",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Dedicated Status control-plane bearer; grants no clinical or research session authority"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HospitalClinicalSetSelectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalClinicalSetSelectionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, ownership, or uniqueness conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/internal/hospital/control-plane/case-visibility": {
       "post": {
         "operationId": "post_v1_internal_hospital_control_plane_case_visibility",
@@ -24272,6 +24376,30 @@
         ],
         "additionalProperties": false
       },
+      "HospitalClinicalSetSelectionRequest": {
+        "type": "object",
+        "properties": {
+          "adultPresetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "pediatricPresetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
       "HospitalCaseVisibilityPolicyRequest": {
         "type": "object",
         "properties": {
@@ -25197,6 +25325,38 @@
           "adultEnabled",
           "pediatricEnabled",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "HospitalClinicalSetSelectionResponse": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clinicalMode": {
+                  "type": "string",
+                  "enum": [
+                    "ADULT",
+                    "PEDIATRIC"
+                  ]
+                },
+                "presetId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "clinicalMode",
+                "presetId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "changed"
         ],
         "additionalProperties": false
       },

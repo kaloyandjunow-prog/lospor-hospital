@@ -95,6 +95,8 @@ export type ClinicalBaselineReadiness = {
   }
   /** The release's newest set for this mode, when a sound older one is in use: someone chose that one. */
   newer?: { presetId: string; version: number; installed: boolean }
+  /** The release's own sets installed here, newest first: what Status may choose from. */
+  available?: { presetId: string; version: number }[]
 }
 
 type ComparableRule = {
@@ -363,10 +365,29 @@ export async function assessSelectedHospitalClinicalBaseline(
   return { ...readiness, newer: { presetId: newest.presetId, version: newest.version, installed: stored?.status === "PUBLISHED" } }
 }
 
+export function isReleaseOwnedClinicalSet(mode: ClinicalRuleMode, presetId: string): boolean {
+  return RELEASE_OWNED_BASELINES[mode].some(baseline => baseline.presetId === presetId)
+}
+
 export async function assessHospitalClinicalBaselines(db: Database = prisma) {
-  const [adult, pediatric] = await Promise.all([
+  const [adult, pediatric, installed] = await Promise.all([
     assessSelectedHospitalClinicalBaseline("ADULT", db),
     assessSelectedHospitalClinicalBaseline("PEDIATRIC", db),
+    db.clinicalPreset.findMany({
+      where: {
+        id: { in: [...RELEASE_OWNED_BASELINES.ADULT, ...RELEASE_OWNED_BASELINES.PEDIATRIC].map(baseline => baseline.presetId) },
+        scope: "PLATFORM",
+        status: "PUBLISHED",
+      },
+      select: { id: true },
+    }),
   ])
-  return { adult, pediatric }
+  const ids = new Set(installed.map(preset => preset.id))
+  const available = (mode: ClinicalRuleMode) => RELEASE_OWNED_BASELINES[mode]
+    .filter(baseline => ids.has(baseline.presetId))
+    .map(({ presetId, version }) => ({ presetId, version }))
+  return {
+    adult: { ...adult, available: available("ADULT") },
+    pediatric: { ...pediatric, available: available("PEDIATRIC") },
+  }
 }

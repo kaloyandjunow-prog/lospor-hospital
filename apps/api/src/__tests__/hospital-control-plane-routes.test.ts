@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   centralPolicy: vi.fn(),
   retry: vi.fn(),
   guidance: vi.fn(),
+  clinicalSets: vi.fn(),
   externalAiPolicy: vi.fn(),
   externalAiModels: vi.fn(),
   externalAiReplace: vi.fn(),
@@ -43,6 +44,7 @@ vi.mock("@/lib/hospital/control-plane", async importOriginal => ({
   setCentralClinicalPolicy: mocks.centralPolicy,
   retryCentralBatch: mocks.retry,
   setGuidancePolicy: mocks.guidance,
+  setClinicalSets: mocks.clinicalSets,
   setExternalAiPolicy: mocks.externalAiPolicy,
   setExternalAiModels: mocks.externalAiModels,
   replaceExternalAiCredential: mocks.externalAiReplace,
@@ -260,6 +262,17 @@ describe("private Status Hospital control-plane routes", () => {
       adultEnabled: false,
       pediatricEnabled: true,
     }))
+  })
+
+  it("chooses the appliance's clinical set, and takes no other field", async () => {
+    mocks.clinicalSets.mockResolvedValue({ changed: [{ clinicalMode: "PEDIATRIC", presetId: "lospor-pediatrics-v5" }] })
+    const { POST } = await import("@/app/v1/internal/hospital/control-plane/guidance/sets/route")
+    const path = "/v1/internal/hospital/control-plane/guidance/sets"
+    const response = await POST(request(path, { pediatricPresetId: "lospor-pediatrics-v5", reason: "Back to the previous set" }))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ changed: [{ clinicalMode: "PEDIATRIC", presetId: "lospor-pediatrics-v5" }] })
+    expect((await POST(request(path, { institutionId: "x", reason: "Back to the previous set" }))).status).toBe(400)
+    expect(mocks.clinicalSets).toHaveBeenCalledTimes(1)
   })
 
   it("keeps the provider secret out of responses and removes it through a distinct mutation", async () => {
