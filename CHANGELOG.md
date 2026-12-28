@@ -18,7 +18,8 @@
   to English the comma was dropped without a word, so that 1,5 mg became 15 mg and 0,05 became 5.
 - **A vital sign typed quickly is saved as typed.** A digit could be refused as "a later change on another screen", with
   the whole number still on screen and only its beginning saved.
-- The premedication notes for children in the web app are in Bulgarian on a Bulgarian screen.
+- The premedication notes for children are in Bulgarian on a Bulgarian screen. In the web app the note, the arithmetic and the
+  range now follow the route chosen; midazolam IV was still compared with the oral ceiling. The dose itself did follow it.
 - **Opening the postop form no longer empties PONV and the handover list** entered shortly before on another device.
 - **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
 - **"No airway intervention" keeps the ventilation chosen with it** ("Spontaneous"); it was dropped on saving.
