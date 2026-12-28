@@ -130,6 +130,12 @@ describe("R6 and E3: residual blockade around extubation", () => {
     expect(kinds([rocuronium, event("Extubated", 0), vital(3, { tofRatio: 0.8 })])).toEqual(["residualBlock"])
   })
 
+  it("does not ask to reverse once a reversal is given, until a later low reading", () => {
+    const log = [rocuronium, vital(-30, { tofRatio: 0.4 }), drug("Sugammadex", -28, "V03AB35")]
+    expect(kinds(log)).toEqual([])
+    expect(kinds([...log, vital(-15, { tofRatio: 0.6 })])).toEqual(["reverseBeforeExtubation"])
+  })
+
   it("warns before extubation without logging anything", () => {
     const log = [rocuronium, vital(-30, { tofRatio: 0.7 })]
     const [question] = readingQuestions(log, context())

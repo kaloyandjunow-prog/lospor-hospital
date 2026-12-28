@@ -206,13 +206,13 @@ export type GlucoseReminder = { key: string; kind: "glucose"; dueAt: string }
 
 /**
  * Two hours without a glucose result (since the start, the last result or the
- * last dismissal) asks to check glucose. The entry opens the lab sheet.
+ * last dismissal) asks to check glucose. A glucose row without a value yet is not a result. The entry opens the lab sheet.
  */
 export function glucoseReminder(preop: SuggestionPreop, labs: readonly LabResult[], log: LogEvent[], startedAt: string | null | undefined, now: Date | string | number): GlucoseReminder | null {
   if (!preop.diabetes || !startedAt) return null
   const times = [
     ms(startedAt),
-    ...labs.filter(result => result.test === "Glucose" && result.takenAt).map(result => ms(result.takenAt!)),
+    ...labs.filter(result => result.test === "Glucose" && result.takenAt && String(result.value ?? "").trim() !== "").map(result => ms(result.takenAt!)),
     ...log.filter(event => event.type === "prompt_answer" && event.answerKind === "reminder:glucose").map(event => ms(event.ts)),
   ].filter(Number.isFinite)
   const dueAt = Math.max(...times) + GLUCOSE_CHECK_HOURS * 3_600_000

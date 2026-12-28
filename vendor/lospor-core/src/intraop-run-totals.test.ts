@@ -27,6 +27,12 @@ describe("run totals", () => {
     expect(intraopFluidTotalLabel(fluid, { ...ctx, language: "bg" })).toBe("300 mL от сак 500 mL · 40 min · ≈ 450 mL/h")
   })
 
+  it("a bag still running, or going on after the case: no average rate", () => {
+    const bag = { id: "b", name: "NaCl", volume: "500", color: "#0ff", startCol: 0, endCol: 0, fluidEntryMode: "VOLUME", bagVolumeMl: 500, startTs: at(89) } as unknown as TimetableFluid
+    expect(intraopFluidTotalLabel(bag, ctx)).not.toContain("mL/h")
+    expect(intraopFluidTotalLabel({ ...bag, stopped: true, endTs: at(90), continuesAfterEnd: true }, ctx)).not.toContain("mL/h")
+  })
+
   it("an infusion: the amount and how long; a running one has run until now", () => {
     const infusion = { id: "i", name: "Propofol", rate: "6", unit: "mg/kg/h", color: "#00f", startCol: 0, endCol: 17, startTs: at(0) } as unknown as TimetableInfusion
     expect(intraopInfusionTotalLabel(infusion, ctx)).toMatch(/ · 1 h 30 min$/)

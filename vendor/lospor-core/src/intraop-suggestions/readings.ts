@@ -82,6 +82,14 @@ function covered(log: LogEvent[], label: string, at: number): boolean {
 }
 const isOpenVitalsLike = (event: LogEvent) => event.complicationSource === "vitals" && !event.endTs
 
+const isReversal = (event: LogEvent) => event.type === "drug" && (event.name === "Sugammadex" || event.name === "Neostigmine")
+
+/** Reversal given in the reading's five minutes or after it: the question whether to reverse is already answered. */
+function reversedSince(log: LogEvent[], reading: LogEvent): boolean {
+  const from = Math.floor(ms(reading.ts) / minutes(5)) * minutes(5)
+  return log.some(event => isReversal(event) && ms(event.ts) >= from)
+}
+
 /** An airway is in: one was placed and the patient has not been extubated since. */
 function airwayInAt(log: LogEvent[], at: number): boolean {
   const placed = sortIntraopEvents(log).filter(event => event.type === "clinical_event" && ms(event.ts) <= at
@@ -170,13 +178,13 @@ export function readingQuestions(log: LogEvent[], context: ReadingContext): Read
       const aroundExtubation = extubated != null && ms(reading.ts) >= ms(extubated.ts) - minutes(10)
       if (aroundExtubation && !answered(log, "residualBlock", reading.id)) {
         questions.push({ key: `reading:residualBlock:${reading.id}`, kind: "residualBlock", reading, value: reading.tofRatio! })
-      } else if (!aroundExtubation && !extubated && !answered(log, "reverseBeforeExtubation", reading.id)) {
+      } else if (!aroundExtubation && !extubated && !reversedSince(log, reading) && !answered(log, "reverseBeforeExtubation", reading.id)) {
         questions.push({ key: `reading:reverseBeforeExtubation:${reading.id}`, kind: "reverseBeforeExtubation", reading, value: reading.tofRatio! })
       }
     }
     // E3: extubated with TOF monitoring, no reversal and no TOF of 0.9 or more.
     if (extubated && context.tofMonitor && !logged && !questions.some(question => question.kind === "residualBlock")) {
-      const reversed = log.some(event => event.type === "drug" && (event.name === "Sugammadex" || event.name === "Neostigmine"))
+      const reversed = log.some(isReversal)
       const recovered = tof.some(event => event.tofRatio! >= TOF_RECOVERED)
       if (!reversed && !recovered && !answered(log, "residualBlock", extubated.id)) {
         questions.push({ key: `reading:residualBlock:${extubated.id}`, kind: "residualBlock", reading: extubated, value: Number.NaN })

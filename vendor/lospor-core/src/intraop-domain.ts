@@ -340,7 +340,8 @@ export function buildAirwaySectionPatch(input: AirwaySectionInput): Record<strin
     dltSize: noIntervention ? null : nullableNumber(input.dltSize),
     endobronchialSize: noIntervention ? null : nullableNumber(input.endobronchialSize),
     cormackLehane: noIntervention ? null : input.cormackLehane || null,
-    ventilationModes: noIntervention ? [] : [...input.ventilationModes],
+    // How the patient breathed is not an airway intervention: spontaneous breathing is what such a case records (10.19.2).
+    ventilationModes: [...input.ventilationModes],
     airwayNotes: input.airwayNotes ?? "",
     // Explicit false rather than an omitted key: an absent key is dropped from
     // a patch as "not mentioned", so a flag turned back off would silently keep

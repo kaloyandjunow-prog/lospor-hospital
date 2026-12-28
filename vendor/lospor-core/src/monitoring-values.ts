@@ -1,4 +1,4 @@
-import { MEASUREMENT_DISPLAY_SPECS, roundMeasurement } from "./units"
+import { MEASUREMENT_DISPLAY_SPECS, celsiusToFahrenheit, mmHgToKPa, roundMeasurement } from "./units"
 
 /**
  * Numeric values for the monitors that carry one.
@@ -43,6 +43,18 @@ const cmH2OToMmHg = CVP_SPEC.toCanonical
  */
 export function cvpToDisplay(mmHg: number, unit: CvpUnit): number {
   return round1(unit === "cmH2O" ? mmHgToCmH2O(mmHg) : mmHg)
+}
+
+/** A monitor's last reading in the units the person reads in (10.19.2); stored as mmHg and °C. */
+export function monitorReadingText(
+  vital: string,
+  stored: number,
+  units: { etco2Unit: string; temperatureUnit: string; cvpUnit: CvpUnit },
+): string {
+  if (vital === "cvp") return String(cvpToDisplay(stored, units.cvpUnit))
+  if (vital === "etco2" && units.etco2Unit === "kPa") return String(round1(mmHgToKPa(stored)))
+  if (vital === "temp" && units.temperatureUnit === "F") return String(round1(celsiusToFahrenheit(stored)))
+  return String(stored)
 }
 
 export function cvpToCanonical(displayValue: number, unit: CvpUnit): number {

@@ -342,6 +342,7 @@ export function formatClinicalGasMixLabel(
   locale: ClinicalLocale,
 ): string {
   const raw = formatGasMixLabel(settings)
+  if (raw === "O2 100%") return `${clinicalShortDisplayLabel("carrierGas", "o2", locale)} 100%`
   const carrierCode = clean(settings.carrierGas)?.toLocaleLowerCase("en") ?? "o2"
   const sourcePrefix = carrierCode === "air"
     ? "O2/Air"

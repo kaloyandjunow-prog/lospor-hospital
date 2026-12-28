@@ -6,6 +6,7 @@ import {
   CVP_MAX_MMHG,
   CVP_MIN_MMHG,
   cvpDisplayRange,
+  monitorReadingText,
   cvpStep,
   cvpToCanonical,
   cvpToDisplay,
@@ -124,5 +125,19 @@ describe("a dismissed stepper cannot invent a monitor reading", () => {
     for (const vital of ["systolic", "heartRate", "spO2", "etco2", "temp", "bis", "cvp"]) {
       expect(mayCommitVitalDefault(vital, true)).toBe(true)
     }
+  })
+})
+
+describe("monitorReadingText", () => {
+  it("gives the last reading in the chosen units", () => {
+    const chosen = { etco2Unit: "kPa", temperatureUnit: "F", cvpUnit: "cmH2O" as const }
+    const stored = { etco2Unit: "mmHg", temperatureUnit: "C", cvpUnit: "mmHg" as const }
+    expect(monitorReadingText("cvp", 8, chosen)).toBe("10.9")
+    expect(monitorReadingText("cvp", 8, stored)).toBe("8")
+    expect(monitorReadingText("etco2", 35, chosen)).toBe("4.7")
+    expect(monitorReadingText("etco2", 35, stored)).toBe("35")
+    expect(monitorReadingText("temp", 36.4, chosen)).toBe("97.5")
+    expect(monitorReadingText("temp", 36.4, stored)).toBe("36.4")
+    expect(monitorReadingText("bis", 45, chosen)).toBe("45")
   })
 })

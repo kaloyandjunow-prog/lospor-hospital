@@ -95,8 +95,9 @@ export function buildRecordEventLog(
 
 /**
  * An episode on the record: a complication, with what was given and done while it lasted: medicines, shocks and
- * the steps of a resuscitation. A complication that has not ended (or was a moment) is looked at for half an hour
- * after it began; an arrest until ROSC or death.
+ * the steps of a resuscitation. For a complication that has not ended (or was a moment) only what was charted from its
+ * own treatment card is named, for half an hour: everything given later read as its treatment, a relaxant under
+ * hypothermia (10.19.2). An arrest runs until ROSC or death.
  */
 export type RecordEpisodeEntry = {
   id: string
@@ -132,9 +133,10 @@ export function buildRecordEpisodes(
       const ended = validTs(endTs) && Date.parse(endTs) > start
       const arrestEnd = !ended && isArrestStart(e as LogEvent)
         ? arrestEnds.filter(item => Date.parse(item.ts) > start).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))[0] : undefined
+      const open = !ended && !isArrestStart(e as LogEvent)
       const end = ended ? Date.parse(endTs) : arrestEnd ? Date.parse(arrestEnd.ts) : start + EPISODE_WINDOW_MS
       const treated = actions
-        .filter(d => Date.parse(d.ts!) >= start && Date.parse(d.ts!) <= end)
+        .filter(d => Date.parse(d.ts!) >= start && Date.parse(d.ts!) <= end && (!open || cardName(d.suggestion) === e.label))
         .sort((a, b) => Date.parse(a.ts!) - Date.parse(b.ts!))
         .map(d => ({
           time: shownTime(d, clock(d.id!, d.ts!)),

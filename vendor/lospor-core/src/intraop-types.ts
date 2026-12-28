@@ -497,6 +497,8 @@ export type AgentPercentChange = {
 }
 
 export type AgentSegment = SegmentEventRefs & {
+  /** When it was stopped, by its stop event (10.19.2). */
+  endTs?: string
   name: string
   color?: string
   startCol: number
@@ -551,6 +553,8 @@ export type GasSettingsChange = {
 }
 
 export type GasSettingsSegment = SegmentEventRefs & {
+  /** When it was stopped, by its stop event (10.19.2). */
+  endTs?: string
   id: string
   startCol: number
   endCol: number
@@ -580,6 +584,8 @@ export type JetSettingsChange = {
 
 /** A run of jet ventilation (10.2.0), drawn as its own lane like the gas settings. */
 export type JetSegment = SegmentEventRefs & {
+  /** When it was stopped, by its stop event (10.19.2). */
+  endTs?: string
   id: string
   startCol: number
   endCol: number

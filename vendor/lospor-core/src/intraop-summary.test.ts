@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import { formatClinicalGasMixLabel } from "./display"
+import { projectIntraopEvents } from "./intraop-engine"
 import type { TimetableData, TimetableFluid, TimetableInfusion } from "./intraop-types"
 import {
   buildDrugLogEntries,
@@ -12,6 +14,8 @@ import {
   naturalTimetableColumnCount,
   normalizeGasSettings,
   rateAtColumn,
+  formatGasMixLabel,
+  runningItemsAt,
 } from "./intraop-summary"
 
 /**
@@ -361,5 +365,28 @@ describe("what goes on after the case (10.18.0)", () => {
       }
     }
     expect(describeIntraopEvent({ type: "fluid_end", name: "Ringer", administeredVolumeMl: 300, continuesAfterEnd: true }, { language: "bg" }).text).toBe("Ringer — продължава следоперативно · 300 mL")
+  })
+})
+
+describe("what a row says of an item stopped in it, and of oxygen alone (10.19.2)", () => {
+  it("marks it as stopped, with the time; not in the rows before", () => {
+    const fluid = { id: "f", name: "Ringer", volume: "500", color: "#0ff", startCol: 0, endCol: 2, stopped: true, endTs: "2026-12-28T11:41:00.000Z" } as unknown as TimetableFluid
+    const timetable = { vitals: [], agents: [], infusions: [], fluids: [fluid], drugs: [], clinicalEvents: [] } as unknown as TimetableData
+    expect(runningItemsAt(timetable, 1)[0]).not.toHaveProperty("stopped")
+    expect(runningItemsAt(timetable, 2)[0]).toMatchObject({ stopped: true, stoppedAt: "2026-12-28T11:41:00.000Z" })
+  })
+
+  it("gives the time a gas was stopped at, from its stop", () => {
+    const at = (minute: number) => new Date(Date.UTC(2026, 11, 28, 11, minute)).toISOString()
+    const timetable = projectIntraopEvents([
+      { id: "g1", type: "gas_start", ts: at(0), fgf: 1, carrierGas: "air", fio2: 40 },
+      { id: "g2", type: "gas_stop", ts: at(12) },
+    ], { start: at(0), openThrough: at(20) })
+    expect(timetable.gasSettings?.[0]).toMatchObject({ stopped: true, endTs: at(12) })
+  })
+
+  it("names oxygen alone when the air is turned down to nothing", () => {
+    expect(formatGasMixLabel({ fgf: 6, carrierGas: "air", fio2: 100 })).toBe("O2 100%")
+    expect(formatClinicalGasMixLabel({ fgf: 6, carrierGas: "air", fio2: 100 }, "bg")).toBe("O₂ 100%")
   })
 })
