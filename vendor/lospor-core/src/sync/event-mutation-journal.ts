@@ -185,7 +185,7 @@ export function createEventMutationJournal(deps: EventMutationJournalDeps) {
         }
         if (result.ok) {
           await removeAcknowledged(caseId, operation.operationId)
-          deps.onAcknowledged?.(caseId, result.revision ?? revision)
+          deps.onAcknowledged?.(caseId, result.revision ?? null)
           saved += 1
           continue
         }
@@ -227,7 +227,7 @@ export function createEventMutationJournal(deps: EventMutationJournalDeps) {
       }
       if (result.ok || (operation.kind === "event.delete" && result.status === 404)) {
         await removeAcknowledged(caseId, operationId)
-        if (result.ok) deps.onAcknowledged?.(caseId, result.revision ?? revision)
+        if (result.ok) deps.onAcknowledged?.(caseId, result.revision ?? null)
         return "saved"
       }
       // 412: a later change to this entry was made on another device (9.13.0);
