@@ -51,7 +51,7 @@ export function DashboardCaseMenu({ menuCase, menuMode, menuActions, caseLabel, 
   // Back from a step of the case menu returns to the menu (10.13.0); the next Back closes the menu.
   useBackLayer(menuCase !== null && menuMode !== "menu", () => setMenuMode("menu"))
   return <Modal visible={menuCase !== null} transparent animationType="fade" onRequestClose={closeMenu}>
-    <TouchableOpacity style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" }} onPress={closeMenu} activeOpacity={1}>
+    <TouchableOpacity accessibilityRole="button" style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" }} onPress={closeMenu} activeOpacity={1}>
       <View style={{ backgroundColor: colors.surfaceRaised, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }} onStartShouldSetResponder={() => true}>
         <View style={{ width: 38, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: "center", marginBottom: 16 }} />
         {menuMode === "menu" ? <>

@@ -8,6 +8,7 @@ import {
   createLosporAdultV3Draft,
   createLosporAdultV4Draft,
   createLosporAdultV5Draft,
+  createLosporAdultV6Draft,
   createLosporPediatricV2Draft,
   createLosporPediatricV3Draft,
   createLosporPediatricV4Draft,
@@ -23,7 +24,7 @@ function canonicalSelection(
   version: 2 | 3 | 4 | 5 | 6 = 2,
 ): ClinicalBaselineSelection {
   const draft = version === 6
-    ? createLosporPediatricV6Draft()
+    ? (mode === "ADULT" ? createLosporAdultV6Draft() : createLosporPediatricV6Draft())
     : version === 5
     ? (mode === "ADULT" ? createLosporAdultV5Draft() : createLosporPediatricV5Draft())
     : version === 4
@@ -60,7 +61,7 @@ describe("Hospital selected clinical baseline readiness", () => {
     const { expectedHospitalClinicalBaseline } = await import("./clinical-baseline-readiness")
     for (const mode of ["ADULT", "PEDIATRIC"] as const) {
       const expected = expectedHospitalClinicalBaseline(mode)
-      expect(expected.version).toBe(mode === "ADULT" ? 5 : 6)
+      expect(expected.version).toBe(6)
       expect(expected.digestSha256).toMatch(/^[a-f0-9]{64}$/)
       expect(expected.ruleCount).toBeGreaterThan(0)
       expect(expected.profileCounts.total).toBe(expected.ruleCount)
@@ -212,20 +213,19 @@ describe("Hospital selected clinical baseline readiness", () => {
 })
 
 describe("the baselines an update installs are the ones readiness accepts (1.6.0)", () => {
-  it("names the presets the bundled provisioners install and select (adult v5, paediatric v6)", async () => {
+  it("names the presets the bundled provisioners install and select (v6 in both age groups)", async () => {
     const { expectedHospitalClinicalBaseline } = await import("./clinical-baseline-readiness")
-    const { BUNDLED_BASELINE_V5_PRESET_IDS } = await import("@/lib/clinical-rules/bundled-baseline-v5")
+    const { BUNDLED_BASELINE_ADULT_V6_PRESET_IDS } = await import("@/lib/clinical-rules/bundled-baseline-adult-v6")
     const { BUNDLED_BASELINE_V6_PRESET_IDS } = await import("@/lib/clinical-rules/bundled-baseline-v6")
     const accepted = new Set((["ADULT", "PEDIATRIC"] as const).map(mode => expectedHospitalClinicalBaseline(mode).presetId))
-    expect(accepted).toEqual(new Set(["lospor-adults-v5", ...BUNDLED_BASELINE_V6_PRESET_IDS]))
-    expect(BUNDLED_BASELINE_V5_PRESET_IDS.has("lospor-adults-v5")).toBe(true)
+    expect(accepted).toEqual(new Set([...BUNDLED_BASELINE_ADULT_V6_PRESET_IDS, ...BUNDLED_BASELINE_V6_PRESET_IDS]))
   })
 
-  it("is READY for every release-owned baseline a selection may be: v2 to v5 in both modes, and paediatric v6", async () => {
+  it("is READY for every release-owned baseline a selection may be: v2 to v6 in both modes", async () => {
     // 1.8.0 selected v4 while readiness knew only v3 and v2: every guidance switch went off (IDENTITY_MISMATCH).
     const { assessHospitalClinicalBaselineSelection } = await import("./clinical-baseline-readiness")
     for (const mode of ["ADULT", "PEDIATRIC"] as const) {
-      for (const version of mode === "ADULT" ? [2, 3, 4, 5] as const : [2, 3, 4, 5, 6] as const) {
+      for (const version of [2, 3, 4, 5, 6] as const) {
         expect(assessHospitalClinicalBaselineSelection(mode, canonicalSelection(mode, version)), `${mode} v${version}`).toMatchObject({ baselineReady: true, reasonCode: "READY" })
       }
     }

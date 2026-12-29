@@ -460,7 +460,7 @@ export default function DashboardScreen() {
     const scale = getCardScale(item.id)
     return (
       <Animated.View style={{ transform: [{ scale }] }}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={{
           backgroundColor: colors.surfaceRaised,
           borderRadius: 14,
@@ -561,7 +561,7 @@ export default function DashboardScreen() {
               ) : null}
 
               {query.trim() ? (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => setSearchOpen(true)}
                   style={{
                     flexDirection: "row", alignItems: "center", gap: 8,

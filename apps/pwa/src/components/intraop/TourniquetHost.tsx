@@ -85,7 +85,7 @@ export function TourniquetSheet({ request, log, save, ageDays, sex, clockOf }: {
           const w = Math.max(spot.w + 10, 44)
           const h = Math.max(spot.h + 10, 44)
           return (
-            <TouchableOpacity key={spot.site} testID={`tourniquet-spot-${spot.site}`} disabled={!allowed} accessibilityLabel={tourniquetSiteLabel(spot.site, lang)}
+            <TouchableOpacity accessibilityRole="button" key={spot.site} testID={`tourniquet-spot-${spot.site}`} disabled={!allowed} accessibilityLabel={tourniquetSiteLabel(spot.site, lang)}
               onPress={() => setPicked(spot.site)}
               style={{ position: "absolute", left: spot.x - w / 2, top: spot.y - h / 2, width: w, height: h, transform: [{ rotate: `${spot.angle}deg` }] }} />
           )

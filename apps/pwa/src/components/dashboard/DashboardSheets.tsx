@@ -25,7 +25,7 @@ export function DashboardSheets({ filterSheet, filterOptions, currentFilter, onC
 }) {
   return <>
     <Modal visible={filterSheet !== null} transparent animationType="fade" onRequestClose={onCloseFilter}>
-      <TouchableOpacity style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" }} onPress={onCloseFilter} activeOpacity={1}>
+      <TouchableOpacity accessibilityRole="button" style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" }} onPress={onCloseFilter} activeOpacity={1}>
         <View style={{ backgroundColor: colors.surfaceRaised, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }} onStartShouldSetResponder={() => true}>
           <View style={{ width: 38, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: "center", marginBottom: 16 }} />
           <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "800", marginBottom: 12 }}>{filterSheet === "theatre" ? t("filterTheatre") : t("filterAnaesthesiologist")}</Text>
@@ -43,7 +43,7 @@ export function DashboardSheets({ filterSheet, filterOptions, currentFilter, onC
           {query.trim().length > 0 && <OverflowCueScrollView style={{ maxHeight: 380, flexShrink: 1 }} scrollViewStyle={{ maxHeight: 380 }} keyboardShouldPersistTaps="handled">{searchResults.map(result => <TouchableOpacity accessibilityRole="button" key={result.id} onPress={() => { onCloseSearch(); onOpenResult(result.href) }} style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border }}><Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "700" }} numberOfLines={1}>{result.label}</Text><Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>{[result.admissionNumber, result.caseCode, result.status].filter(Boolean).join(" · ")}</Text></TouchableOpacity>)}{searchResults.length === 0 && <Text style={{ color: colors.textMuted, fontSize: 14, paddingVertical: 16, textAlign: "center" }}>{t("noCasesFound")}</Text>}</OverflowCueScrollView>}
           <TouchableOpacity accessibilityRole="button" style={{ marginTop: 10, paddingVertical: 12, alignItems: "center", borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} onPress={onCloseSearch}><Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: "700" }}>{query.trim() ? t("showInDashboard") : t("cancel")}</Text></TouchableOpacity>
         </View>
-        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onCloseSearch} />
+        <TouchableOpacity accessibilityRole="button" style={{ flex: 1 }} activeOpacity={1} onPress={onCloseSearch} />
       </View>
     </Modal>
   </>

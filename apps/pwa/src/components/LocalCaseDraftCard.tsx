@@ -41,10 +41,10 @@ export function LocalCaseDraftCard({
   const procedures = Array.isArray(draft.formValues?.procedures) ? draft.formValues.procedures : []
   const title = firstLabel(diagnoses) ?? firstLabel(procedures) ?? unsyncedTitle
   const subtitle = ageSexLabel(draft.formValues as Parameters<typeof ageSexLabel>[0], language === "bg" ? "bg" : "en")
-  const date = new Date(draft.createdAt).toLocaleDateString()
+  const date = new Date(draft.createdAt).toLocaleDateString(language === "bg" ? "bg-BG" : "en-GB")
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       onPress={onPress}
       style={{
         backgroundColor: withAlpha(needsReview ? colors.danger : colors.warning, "12"),

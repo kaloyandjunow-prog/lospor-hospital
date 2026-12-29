@@ -60,7 +60,7 @@ function ScanCamera({ t, onClose }: { t: (key: TranslationKey) => string; onClos
         <View ref={node => { host.current = node as unknown as HTMLElement | null }} style={{ flex: 1 }} />
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 20, gap: 12, backgroundColor: shade("#050505") + "99" }}>
           <Text accessibilityLiveRegion="polite" style={{ color: shade("#fefefe"), fontSize: 16, fontWeight: "700", textAlign: "center" }}>{message ?? t("accountLinkScanAim")}</Text>
-          <TouchableOpacity testID="account-link-camera-close" onPress={onClose}
+          <TouchableOpacity accessibilityRole="button" testID="account-link-camera-close" onPress={onClose}
             style={{ minHeight: 52, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: shade("#fefefe") }}>
             <Text style={{ color: shade("#fefefe"), fontSize: 16, fontWeight: "800" }}>{t("accountLinkClose")}</Text>
           </TouchableOpacity>

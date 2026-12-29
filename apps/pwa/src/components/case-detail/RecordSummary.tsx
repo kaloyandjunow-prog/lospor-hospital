@@ -55,7 +55,7 @@ export function RecordTimetableCard({ keyEvents, clock, onPress, actionLabel }: 
   const scene = useMemo(() => layoutRecordChart(model, { width, labelWidth, fontSize: 12, graphHeight: 150, ink: P.lbl, faint: P.grid }), [model, width, labelWidth, P.lbl, P.grid])
   if (model.vitals.length === 0 && model.lanes.length === 0) return null
   return (
-    <TouchableOpacity testID="record-timetable-card" activeOpacity={onPress ? 0.8 : 1} onPress={onPress}
+    <TouchableOpacity accessibilityRole="button" testID="record-timetable-card" activeOpacity={onPress ? 0.8 : 1} onPress={onPress}
       style={{ backgroundColor: P.card, borderRadius: 14, borderWidth: 1, borderColor: P.grid, padding: 10, marginBottom: 12 }}>
       <Text style={{ color: P.title, fontSize: 12, fontWeight: "800", letterSpacing: 1.2, marginBottom: 6 }}>{R.timetable.toUpperCase()}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={SIDE_SCROLL_STYLE}>
