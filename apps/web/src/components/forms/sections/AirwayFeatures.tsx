@@ -3,6 +3,7 @@
 import { Controller, type Control } from "react-hook-form"
 import { useTranslations } from "next-intl"
 import { Label } from "@/components/ui/label"
+import { asksFacialHair } from "@lospor/core/preop-orders"
 import { ClinicalYesNo } from "@/components/ClinicalYesNo"
 import type { PreopData } from "@/components/forms/preopSchema"
 
@@ -19,7 +20,7 @@ import type { PreopData } from "@/components/forms/preopSchema"
  * history is answered "no" or cleared is handled by an effect in PreopForm,
  * which fires for both.
  */
-export function AirwayFeatures({ control }: { control: Control<PreopData> }) {
+export function AirwayFeatures({ control, ageYears }: { control: Control<PreopData>; ageYears?: number | null }) {
   const t = useTranslations()
   const features = [
     { id: "retrognathia", label: t("preop.retrognathia") },
@@ -34,7 +35,7 @@ export function AirwayFeatures({ control }: { control: Control<PreopData> }) {
       </Label>
       <div className="flex flex-wrap gap-2">
         {features.map(item => (
-          <Controller key={item.id} name={item.id} control={control} render={({ field }) => (
+          <Controller key={item.id} name={item.id} control={control} render={({ field }) => item.id === "facialHair" && !asksFacialHair(ageYears, field.value) ? <></> : (
             <ClinicalYesNo
               id={item.id}
               label={item.label}

@@ -249,16 +249,17 @@ function latestVitalBeforeColumn(log: LogEvent[], chartStartMs: number, colStart
 }
 
 /**
- * The newest entry a clinician made by hand: anything that is not an
- * auto-filled vital. Null when there is none.
+ * When a clinician last entered something by hand: anything that is not an auto-filled vital, by the time it is charted
+ * at or the time it was entered, whichever is later -- an earlier hour filled in now is work done now. Null when there is none.
  */
-export function lastManualEntryMs(log: LogEvent[]): number | null {
+export function lastManualEntryMs(log: LogEvent[], until = Infinity): number | null {
   let latest: number | null = null
   for (const event of log) {
     if (event.autoFilled) continue
-    const ms = new Date(event.ts).getTime()
-    if (!Number.isFinite(ms)) continue
-    latest = latest === null ? ms : Math.max(latest, ms)
+    for (const at of [event.ts, event.recordedAt]) {
+      const ms = at ? new Date(at).getTime() : NaN
+      if (Number.isFinite(ms) && ms <= until) latest = latest === null ? ms : Math.max(latest, ms)
+    }
   }
   return latest
 }
@@ -266,7 +267,8 @@ export function lastManualEntryMs(log: LogEvent[]): number | null {
 /**
  * The instant autofill pauses: 60 minutes after the last manual entry, the
  * case start, or the clinician's last "still running" answer, whichever is
- * newest. Planned (future-dated) entries do not count as activity.
+ * newest. A planned (future-dated) entry counts by when it was entered, not
+ * by the hour it is planned for.
  */
 export function autoFillPauseAtMs({
   log,
@@ -280,8 +282,7 @@ export function autoFillPauseAtMs({
   acknowledgedAt?: Date | number | null
 }): number {
   const nowMs = typeof now === "number" ? now : now.getTime()
-  const past = log.filter(event => new Date(event.ts).getTime() <= nowMs)
-  const candidates = [chartStart.getTime(), lastManualEntryMs(past) ?? -Infinity]
+  const candidates = [chartStart.getTime(), lastManualEntryMs(log, nowMs) ?? -Infinity]
   if (acknowledgedAt != null) {
     candidates.push(typeof acknowledgedAt === "number" ? acknowledgedAt : acknowledgedAt.getTime())
   }
@@ -536,6 +537,22 @@ export function mergeChangedVitals<T extends Record<string, unknown>>(waiting: R
   const whole = { ...next }
   delete whole[CHANGED_VITALS_FIELD]
   return whole
+}
+
+const PRESSURE_MEANS = [["systolic", "diastolic", "nibpMap"], ["ibpSystolic", "ibpDiastolic", "ibpMap"]] as const
+
+/**
+ * A reading whose pressure was changed, without the mean that belonged to the old one: it is then worked out from the
+ * new two. A mean the edit gives itself is kept, and so is one charted before there was a pressure beside it.
+ */
+export function withoutStaleMeans<T extends object>(before: object | undefined, after: T): T {
+  const was = (before ?? {}) as Record<string, unknown>
+  const next = { ...after } as Record<string, unknown>
+  for (const [systolic, diastolic, mean] of PRESSURE_MEANS) {
+    const changed = [systolic, diastolic].some(key => was[key] != null && (next[key] ?? null) !== was[key])
+    if (changed && next[mean] != null && next[mean] === was[mean]) next[mean] = undefined
+  }
+  return next as T
 }
 
 export type PressureReading = { systolic?: number | null; diastolic?: number | null; ibpSystolic?: number | null; ibpDiastolic?: number | null; ibpMap?: number | null; nibpMap?: number | null }

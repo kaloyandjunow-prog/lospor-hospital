@@ -7,6 +7,8 @@ import { randomId } from "@/lib/random-id"
 import { applyIntraopEventOps, type IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import { withChangedVitals } from "@lospor/core/intraop-vitals"
 import { withArrestEndRespace } from "@lospor/core/intraop-suggestions"
+import { whileEditIsHeld } from "@/lib/chart-live-pull"
+import { resolveRemoteEdits } from "@/lib/remote-edit-conflict"
 import { useLiveEventLogPull } from "./useLiveEventLogPull"
 
 const EVENT_SAVE_RETRY_DELAYS_MS = [250, 750, 1_500] as const
@@ -38,7 +40,7 @@ const TIMELINE_RULE_CODES = new Set([
  * removed in 9.13.0: nothing called them, and they read the log as last
  * rendered, so an edit right after an add could be sent as a second add.
  */
-export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: string) => string) {
+export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: string) => string, locale = "en") {
   const [eventLog, setEventLog] = useState<LogEvent[]>([])
   // The log as last written, for the edit that follows before a re-render.
   const logRef = useRef<LogEvent[]>([])
@@ -79,10 +81,20 @@ export function useCaseEventLog(caseIdRef: { current: string | null }, t: (key: 
     // ROSC or Death logged from anywhere spreads the doses tapped during that arrest (10.2.0).
     const ops = withArrestEndRespace(logRef.current as Parameters<typeof withArrestEndRespace>[0], requested)
     // An edited reading is sent with what this edit changed, so a correction made meanwhile on another screen stays.
-    const shown = new Map(logRef.current.map(event => [event.id, event]))
-    const updates = ops.update.map(event => withChangedVitals(shown.get(event.id), event) as unknown as Record<string, unknown> & { id: string })
+    const shown = new Map(logRef.current.map(event => [event.id ?? "", event]))
     logRef.current = applyIntraopEventOps(logRef.current as Parameters<typeof applyIntraopEventOps>[0], ops) as LogEvent[]
     setEventLog(prev => applyIntraopEventOps(prev as Parameters<typeof applyIntraopEventOps>[0], ops) as LogEvent[])
+    // Where a colleague changed something meanwhile, only what this edit changed is written; the same number is asked about.
+    const settled = await whileEditIsHeld(async () => {
+      const kept = await resolveRemoteEdits({ caseId, opened: shown, updates: ops.update as LogEvent[], language: locale === "bg" ? "bg" : "en" })
+      if (kept.some((event, index) => event !== ops.update[index])) {
+        const byId = new Map(kept.map(event => [event.id, event]))
+        logRef.current = logRef.current.map(event => byId.get(event.id) ?? event)
+        setEventLog(prev => prev.map(event => byId.get(event.id) ?? event))
+      }
+      return kept
+    })
+    const updates = settled.map(event => withChangedVitals(shown.get(event.id ?? ""), event) as unknown as Record<string, unknown> & { id: string })
     const base = () => autosaveManager.getRevision(caseId, "intraop")
     try {
       const operationCount = ops.add.length + ops.update.length + ops.remove.length

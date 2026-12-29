@@ -6,7 +6,7 @@ import type { CaseDetailIntraop } from "@/types/case-detail"
 import { dbIntraopToForm } from "./case-record-mapping"
 import { autosaveManager, sectionValuesFromServer } from "@/lib/autosave-manager"
 import { onCaseActivityFreshEntries } from "@/lib/case-activity-store"
-import { INTRAOP_REMOTE_LOG_EVENT, chartLooksBusy } from "@/lib/chart-live-pull"
+import { INTRAOP_REMOTE_LOG_EVENT, chartLooksBusy, setPullPending } from "@/lib/chart-live-pull"
 import { onCaseVersion } from "@/lib/case-version-watch"
 
 /** How often a waiting pull looks again (a local check; the case is read only once the screen is quiet). */
@@ -41,12 +41,13 @@ export function useLiveEventLogPull(
       const done = await pullOnce(caseId, logRef, setEventLog).catch(() => "busy" as const)
       running = false
       if (stopped) return
-      if (done === "done" && !again) return
+      if (done === "done" && !again) { setPullPending(caseId, false); return }
       timer = setTimeout(() => { void attempt(caseId) }, done === "done" ? 0 : LIVE_PULL_RETRY_MS)
     }
 
     const offCues = onCaseActivityFreshEntries(caseId => {
       if (caseId !== caseIdRef.current) return
+      setPullPending(caseId, true)
       if (running) again = true
       else if (!timer) void attempt(caseId)
     })
@@ -59,6 +60,7 @@ export function useLiveEventLogPull(
       const first = !seen?.startsWith(`${caseId}|`)
       seen = stamp
       if (first) return
+      setPullPending(caseId, true)
       if (running) again = true
       else if (!timer) void attempt(caseId)
     })

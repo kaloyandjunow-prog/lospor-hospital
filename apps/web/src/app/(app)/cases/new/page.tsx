@@ -63,10 +63,15 @@ import { LiveCaseUpdater } from "@/components/LiveCaseUpdater"
 import { useLivePreopSummary } from "./useLivePreopSummary"
 import { intraopAutosaveValues } from "@/lib/intraop-submit"
 import { PendingCloseBanner } from "./PendingCloseBanner"
+import { useCaseScreenKey } from "./useCaseScreenKey"
 
 type HospitalCaseDetail = CaseDetail & { patientReference?: unknown }
 
 export default function NewCasePage() {
+  return <CaseScreen key={useCaseScreenKey(useSearchParams().get("continue"))} />
+}
+
+function CaseScreen() {
   const router       = useRouter()
   const preopDocuments = usePreopDocumentSettings() // summary between preop and intraop, when on
   const searchParams = useSearchParams()
@@ -137,7 +142,7 @@ export default function NewCasePage() {
   const caseLoadingRef = useRef(false)
   const savingRef  = useRef(false)
   const { eventLog, setEventLog, applyEventOps, refusal, dismissRefusal } =
-    useCaseEventLog(caseIdRef, t)
+    useCaseEventLog(caseIdRef, t, locale)
   // One idempotency key per form session: a create retried after a network
   // blip (autosave re-fires while caseIdRef is still null) can't double-create.
   const createDraftIdRef = useRef(`web-${randomId()}`)

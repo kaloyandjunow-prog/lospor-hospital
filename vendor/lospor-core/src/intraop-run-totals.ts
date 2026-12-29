@@ -90,18 +90,42 @@ export function intraopInfusionTotalLabel(infusion: TimetableInfusion, ctx: RunT
   return [amount, intraopMinutesLabel(minutes)].filter(Boolean).join(" · ")
 }
 
+const COLUMN_MS = COLUMN_MINUTES * 60_000
+
+/**
+ * An item as it stood at the end of a row: what came after (a later rate, the stop, the time since) is left out. The
+ * item itself where the row reaches to now or past its end. A bag stays counted whole from the moment it was hung.
+ */
+function upToRow<T extends TimetableFluid | TimetableInfusion>(item: T, column: number, now: number): { item: T; now: number } {
+  if (!item.startTs || !(ms(item.startTs) > 0) || column < item.startCol) return { item, now }
+  const rowEnd = (Math.floor(ms(item.startTs) / COLUMN_MS) + column - item.startCol + 1) * COLUMN_MS
+  if (rowEnd >= now || (item.stopped && item.endTs && ms(item.endTs) <= rowEnd)) return { item, now }
+  const cut = {
+    ...item, stopped: false, endCol: Math.min(item.endCol, column), endTs: new Date(rowEnd).toISOString(),
+    rateChanges: (item.rateChanges as Array<{ col: number }> | undefined)?.filter(change => change.col <= column),
+  } as T
+  // The volume or the pump's total read at the stop belongs to the whole run.
+  if (item.stopped) { delete (cut as TimetableFluid).administeredVolumeMl; delete (cut as TimetableInfusion).pumpTotal }
+  return { item: cut, now: rowEnd }
+}
+
 /**
  * The total for one running item of a row, by the id the row gives it (agent-NAME, inf-ID, fluid-ID,
- * gas-settings, jet...): the PWA's open row. Null where the item cannot be found.
+ * gas-settings, jet...): the PWA's open row. Every item is counted to the end of that row, or to now in the row of now.
+ * Null where the item cannot be found.
  */
 export function intraopRunTotalLabel(timetable: TimetableData, itemId: string, column: number, ctx: RunTotalContext): string | null {
   if (itemId.startsWith("inf-")) {
     const infusion = (timetable.infusions ?? []).find(item => item.id === itemId.slice(4))
-    return infusion ? intraopInfusionTotalLabel(infusion, ctx, column) : null
+    if (!infusion) return null
+    const upTo = upToRow(infusion, column, ms(ctx.now))
+    return intraopInfusionTotalLabel(upTo.item, { ...ctx, now: upTo.now }, column)
   }
   if (itemId.startsWith("fluid-")) {
     const fluid = (timetable.fluids ?? []).find(item => item.id === itemId.slice(6))
-    return fluid ? intraopFluidTotalLabel(fluid, ctx, column) : null
+    if (!fluid) return null
+    const upTo = upToRow(fluid, column, ms(ctx.now))
+    return intraopFluidTotalLabel(upTo.item, { ...ctx, now: upTo.now }, column)
   }
   const timed = (seg: { startCol: number; endCol: number; stopped?: boolean }) => intraopMinutesLabel(runMinutes(seg, ms(ctx.now), column))
   if (itemId.startsWith("agent-")) {

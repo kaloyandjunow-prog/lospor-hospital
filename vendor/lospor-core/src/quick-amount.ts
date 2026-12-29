@@ -1,5 +1,6 @@
 import { maxTypedDose } from "./dose-entry"
 import { invalidIntraopVitalFields } from "./intraop-vitals"
+import { administrationRouteLabel, normalizeAdministrationRoute, type AdministrationRouteCode } from "./clinical-rule-vocabulary"
 
 /**
  * An amount typed after a name in a search ("propofol 160", "lido 2%"), one rule for the PWA's row search and the web's
@@ -7,13 +8,67 @@ import { invalidIntraopVitalFields } from "./intraop-vitals"
  * library gives the medicine. What it makes is offered, never charted: the dose panel opens filled in.
  */
 
-/** The search split into its words and a trailing number, with the unit typed after it, if any. */
-export function parseAmountQuery(query: string): { text: string; amount: number; unitHint: string | null } | null {
-  const match = /^(.*?\S)\s*(\d+(?:[.,]\d+)?)\s*(%|[a-zа-яµμ][a-zа-яµμ/]*)?\s*$/iu.exec(query.trim())
+/** The words a route is typed with, in both alphabets (dots left out). "in" is not one: it is a word of names. */
+const ROUTE_WORDS: ReadonlyArray<readonly [AdministrationRouteCode, readonly string[]]> = [
+  ["PO", ["po", "per os", "peros", "oral", "orally", "по", "перо", "пер ос", "перос", "орално", "перорално"]],
+  ["IV", ["iv", "intravenous", "ив", "в/в", "венозно", "интравенозно"]],
+  ["IM", ["im", "intramuscular", "им", "м/м", "мускулно", "интрамускулно"]],
+  ["SC", ["sc", "subcutaneous", "сц", "п/к", "подкожно"]],
+  ["PR", ["pr", "rectal", "пр", "рект", "ректално"]],
+  ["IN", ["intranasal", "nasal", "назално", "интраназално"]],
+  ["SL", ["sl", "sublingual", "сублингвално"]],
+  ["BUCCAL", ["buccal", "букално"]],
+  ["INTRAOSSEOUS", ["io", "intraosseous", "ио", "интраосално"]],
+  ["EPIDURAL", ["epidural", "епидурално"]],
+  ["INTRATHECAL", ["intrathecal", "spinal", "интратекално", "спинално"]],
+  ["PERINEURAL", ["perineural", "периневрално"]],
+  ["INFILTRATION", ["infiltration", "инфилтрация", "инфилтрационно"]],
+]
+const routeText = (text: string) => text.toLowerCase().replace(/\./g, "")
+const routeOf = (text: string) => ROUTE_WORDS.find(([, words]) => words.includes(routeText(text)))?.[0] ?? null
+const routeBegun = (text: string) => ROUTE_WORDS.some(([, words]) => words.some(word => word.startsWith(routeText(text))))
+
+/**
+ * The route typed beside an amount, before it or after it ("мидаз 8мг по", "мидаз перо 8 мг"), taken out of the query.
+ * The beginning of a route word after an amount is a route still being typed: left out, with no route read from it.
+ */
+function takeRoute(query: string): { rest: string; route: AdministrationRouteCode | null } {
+  const words = query.trim().split(/\s+/)
+  for (const length of [2, 1]) {
+    const before = words.slice(0, -length).join(" ")
+    const tail = words.slice(-length).join(" ")
+    if (/\p{L}.*\d\s*(?:%|[a-zа-яµμ/]+)?$/iu.test(before)) {
+      const route = routeOf(tail)
+      if (route) return { rest: before, route }
+      const unitFirst = /\d$/.test(before) && typedUnit(tail)
+      if (!/\d/.test(tail) && !unitFirst && routeBegun(tail)) return { rest: before, route: null }
+    }
+    for (let at = 1; at + length < words.length; at += 1) {
+      const route = /^\d/.test(words[at + length]) ? routeOf(words.slice(at, at + length).join(" ")) : null
+      if (route) return { rest: [...words.slice(0, at), ...words.slice(at + length)].join(" "), route }
+    }
+  }
+  return { rest: query.trim(), route: null }
+}
+
+/** The search split into its words and a trailing number, with the unit and the route typed beside it, if any. */
+export function parseAmountQuery(query: string): { text: string; amount: number; unitHint: string | null; route?: AdministrationRouteCode } | null {
+  const { rest, route } = takeRoute(query)
+  const match = /^(.*?\S)\s*(\d+(?:[.,]\d+)?)\s*(%|[a-zа-яµμ][a-zа-яµμ/]*)?\s*$/iu.exec(rest)
   if (!match || !/\p{L}/u.test(match[1])) return null
   const amount = Number(match[2].replace(",", "."))
-  return Number.isFinite(amount) && amount > 0 ? { text: match[1].trim(), amount, unitHint: match[3]?.toLowerCase() ?? null } : null
+  return Number.isFinite(amount) && amount > 0
+    ? { text: match[1].trim(), amount, unitHint: match[3]?.toLowerCase() ?? null, ...(route ? { route } : {}) } : null
 }
+
+/** Why a medicine offers nothing for the route typed: it is not given that way here. Null when it is. */
+export function routeRefusal(source: ProposalSource, route: AdministrationRouteCode | undefined, locale: string): string | null {
+  const routes = source.routes?.length ? source.routes : Object.keys(source.profiles ?? {})
+  if (!route || routes.length === 0 || routes.some(item => codeOf(item) === route)) return null
+  const label = administrationRouteLabel(route, locale === "bg" ? "bg" : "en")
+  return locale === "bg" ? `За този медикамент няма път „${label}“.` : `This medicine is not listed by the route "${label}".`
+}
+const codeOf = (route: string) => normalizeAdministrationRoute(route) ?? route
 
 /** The units a number is typed with, in both alphabets; the beginning of one is a unit still being typed. */
 const TYPED_UNITS = ["mg", "mcg", "ug", "µg", "μg", "ng", "g", "ml", "l", "iu", "u", "units", "mmol", "meq", "bar", "j", "%", "мг", "мкг", "нг", "г", "мл", "л", "ме", "ед", "единици", "ммол", "бар", "дж"]
@@ -25,7 +80,7 @@ const typedUnit = (text: string) => { const head = text.toLowerCase().split("/")
  * a name that has digits of its own (D5W). `finds` says whether a text finds anything in the caller's list.
  */
 export function mistypedAmount(query: string, finds: (text: string) => boolean): { name: string; typed: string } | null {
-  const parts = /^(\D*?\p{L}\D*?)\s*([-+.,]*\d.*)$/u.exec(query.trim())
+  const parts = /^(\D*?\p{L}\D*?)\s*([-+.,]*\d.*)$/u.exec(takeRoute(query).rest)
   if (!parts || finds(query)) return null
   const [, name, number] = parts
   const parsed = parseAmountQuery(query)
@@ -80,10 +135,12 @@ export const sameTypedUnit = (a?: string | null, b?: string | null): boolean => 
  * The entries a number makes for one medicine: the amount in each unit it is given in (the first route of each unit), a
  * strength where the library lists that %, and for an infusion the pump rate in mL/hr too. Nothing is invented: a unit
  * or strength the library does not give this medicine is not offered. A unit typed after the number keeps only the
- * entries in that unit.
+ * entries in that unit, and a route typed beside it only that route.
  */
-export function amountProposals(kind: "drug" | "infusion", source: ProposalSource, amount: number, unitHint: string | null): AmountProposal[] {
-  const routes = source.routes?.length ? source.routes : Object.keys(source.profiles ?? {})
+export function amountProposals(kind: "drug" | "infusion", source: ProposalSource, amount: number, unitHint: string | null, wantedRoute?: AdministrationRouteCode): AmountProposal[] {
+  const all = source.routes?.length ? source.routes : Object.keys(source.profiles ?? {})
+  const routes = wantedRoute && all.length > 0 ? all.filter(route => codeOf(route) === wantedRoute) : all
+  if (all.length > 0 && routes.length === 0) return []
   const ways = (routes.length ? routes : [undefined]).map(route => {
     const profile = (route ? source.profiles?.[route] : undefined) ?? source.base
     return { route, profile, unit: profile?.unit ?? source.unit ?? "" }

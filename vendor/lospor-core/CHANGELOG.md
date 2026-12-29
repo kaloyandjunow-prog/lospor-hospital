@@ -1,5 +1,25 @@
 # Changelog - LOSPOR Core
 
+## [10.21.0] - 2026-12-29
+
+Released with API 10.21.0, Web 10.21.0 and PWA 10.21.0.
+
+### Added
+
+- **A route typed beside a medicine in the search** ("midaz 8 mg po", "мидаз перо 8мг"): `parseAmountQuery` returns it, only that
+  route is offered (`amountProposals`), and `routeRefusal` says when the medicine has no such route.
+- `intraopFirstRoute`: during the operation a medicine the library starts by mouth or rectally opens on the vein when it lists it.
+- `edit-conflict`: whether two people changed the same number of one entry, the question to ask, and an edit written over the
+  entry as it is stored now (`rebaseEdit`).
+- `withoutStaleMeans`: a corrected pressure does not keep the mean of the old one.
+- `asksFacialHair`: a beard is not asked about under 12 years; a saved answer is still shown.
+
+### Fixed
+
+- "Инцизия" finds "Оперативен разрез".
+- The totals of an opened row count up to the end of that row, not to now.
+- The pause of the autofill counts from when something was last entered, also when it was entered for an earlier hour.
+
 ## [10.20.0] - 2026-12-28
 
 Released with API 10.20.0, Web 10.20.0 and PWA 10.20.0.

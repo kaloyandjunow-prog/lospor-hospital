@@ -1,6 +1,7 @@
 "use client"
 
 import { cvpToDisplay } from "@lospor/core/monitoring-values"
+import { meanArterialPressure } from "@lospor/core/vital-questions"
 import type { IntraopVitalKey } from "@lospor/core/intraop-vitals"
 import { intraopVitalCheck } from "@lospor/core/value-checks"
 import { useValueCheckPatient } from "@/components/ValueCheck"
@@ -111,6 +112,12 @@ export type TimetableVitalsRowsProps = {
   /** Last value recorded for this vital before this column, if any. */
   lastVitalBefore: (col: number, key: VitalRowDef["key"]) => number | null | undefined
   onOpenStepper: (request: VitalsPopupRequest) => void
+}
+
+/** The mean of the pressure in this column, shown faintly in its own empty box: nobody measured it, it is worked out. */
+function workedOutMean(key: string, reading: VitalsEntry | undefined): string | null {
+  const [high, low] = key === "nibpMap" ? [reading?.systolic, reading?.diastolic] : key === "ibpMap" ? [reading?.ibpSystolic, reading?.ibpDiastolic] : []
+  return high != null && low != null && high >= low ? `(${meanArterialPressure(high, low)})` : null
 }
 
 export function TimetableVitalsRows({
@@ -224,7 +231,7 @@ export function TimetableVitalsRows({
                   tabIndex={-1}
                   min={row.min}
                   max={row.max}
-                  placeholder="."
+                  placeholder={workedOutMean(row.key, vitals[ci]) ?? "."}
                   // CVP is stored in mmHg and may be shown in cmH2O. The row's
                   // own unit label decides, so what is displayed and what it
                   // claims to be cannot drift apart. Every other vital is

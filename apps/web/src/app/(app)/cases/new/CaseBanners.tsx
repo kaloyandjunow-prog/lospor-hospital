@@ -2,6 +2,7 @@
 
 import { WatchingBanner } from "@/components/WatchingBanner"
 import { CasePresenceBanner } from "@/components/CasePresenceBanner"
+import { EditConflictDialog } from "@/components/EditConflictDialog"
 import { CaseActivityLayer } from "@/components/case-activity/CaseActivityLayer"
 
 const PART_OF_STEP = ["preop", "intraop", "postop"] as const
@@ -23,6 +24,7 @@ export function CaseBanners({ isWatching, holderName, onTakeover, caseId, presen
     <>
       {isWatching && <WatchingBanner onTakeover={onTakeover} holderName={holderName} />}
       <CasePresenceBanner caseId={caseId} enabled={presence} />
+      <EditConflictDialog />
       <CaseActivityLayer caseId={caseId} part={step == null ? null : PART_OF_STEP[step] ?? null} enabled={presence} />
     </>
   )

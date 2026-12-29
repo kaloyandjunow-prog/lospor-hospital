@@ -48,6 +48,16 @@ export function techniqueRouteFor(name: string, routes: readonly string[], techn
   return routesOfTechniques(techniques, use).includes(codeOf(ordered[0] ?? "")) && isLocalAnaesthetic(name) ? ordered[0] : undefined
 }
 
+const SWALLOWED = new Set(["PO", "PR", "SL", "BUCCAL", "ENTERAL"])
+
+/**
+ * The route a medicine opens on during the operation when none was named: the vein, where the library starts it by mouth
+ * or rectally but lists the vein too (a child's paracetamol). The other routes stay a tap away. Undefined: the usual one.
+ */
+export function intraopFirstRoute(routes: readonly string[], usual: string | null | undefined): string | undefined {
+  return SWALLOWED.has(codeOf(usual ?? routes[0] ?? "")) ? routes.find(route => codeOf(route) === "IV") : undefined
+}
+
 /** A map of routes by medicine, as the apps hold it, reordered for the case. The same object when nothing changes. */
 export function routeMapForTechniques<M extends Record<string, string[]>>(map: M, techniques: readonly string[] | null | undefined, use: RouteUse = "bolus"): M {
   if (routesOfTechniques(techniques, use).length === 0) return map

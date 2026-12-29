@@ -56,7 +56,7 @@ function uid(): string {
   return [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("")
 }
 
-export function TimetableMenuHost({ children, log, applyOps, gridStartMs, startedAt, endedAt, timeZone, locale, readOnly, now, dialogs, facts, cursor = true, onEndDrop: onEndDropReady }: {
+export function TimetableMenuHost({ children, log, applyOps, gridStartMs, startedAt, endedAt, timeZone, locale, readOnly, now, dialogs, facts, displayName, cursor = true, onEndDrop: onEndDropReady }: {
   /** The chart's own gestures (an end grip dropped) reach the menu's actions through this (given once; keep it stable). */
   onEndDrop?: (endDrop: (target: ContinuousTarget, stopped: boolean) => void) => void
   children: ReactNode
@@ -71,6 +71,7 @@ export function TimetableMenuHost({ children, log, applyOps, gridStartMs, starte
   now: () => Date
   dialogs: LaneDialogs
   facts?: ChartFacts
+  displayName?: (event: LogEvent) => string // a running item's name as its lane shows it, by the reader's names setting
   cursor?: boolean // the chart's keyboard and touch cursor; off for the event log's own host
 }) {
   const copy = TIMETABLE_MENU_COPY[locale]
@@ -371,7 +372,7 @@ export function TimetableMenuHost({ children, log, applyOps, gridStartMs, starte
           onCancel={() => setPairQuestion(null)} />
       ) : null}
       {stillRunning && !wheel ? (
-        <StillRunningBar copy={copy} title={stillRunning.name ?? stillRunning.label ?? ""} time={timeOf(stillRunning.ts)}
+        <StillRunningBar copy={copy} title={displayName?.(stillRunning) || (stillRunning.name ?? stillRunning.label ?? "")} time={timeOf(stillRunning.ts)}
           onRunning={() => answerStillRunning(stillRunning.id)}
           onStopped={() => {
             const start = stillRunning

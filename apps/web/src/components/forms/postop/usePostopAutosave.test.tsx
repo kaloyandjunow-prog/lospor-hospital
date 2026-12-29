@@ -38,6 +38,19 @@ describe("postop autosave", () => {
     expect(replacements.map(save => save.mock.calls.length)).toEqual([0, 0, 0])
   })
 
+  it("sends a waiting change when the form is left, and nothing when none waits", () => {
+    const save = vi.fn()
+    const { result, unmount } = harness(save)
+    act(() => { result.current.setValue("note", "edited") })
+    unmount()
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save.mock.calls[0]![0]).toMatchObject({ note: "edited" })
+
+    const idle = vi.fn()
+    harness(idle).unmount()
+    expect(idle).not.toHaveBeenCalled()
+  })
+
   it("does nothing without a callback, and hands a pending save to the newest one", () => {
     const none = harness(undefined)
     act(() => { none.result.current.setValue("note", "x") })

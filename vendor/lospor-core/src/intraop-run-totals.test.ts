@@ -54,3 +54,14 @@ describe("a stopped run with no recorded end", () => {
     expect(soon).toContain("30 min")
   })
 })
+
+describe("the totals of an opened earlier row", () => {
+  const start = Date.parse("2026-01-01T09:40:00.000Z")
+  const iso = (minutes: number) => new Date(start + minutes * 60_000).toISOString()
+  const base = { ibw: null, tbw: null, language: "en" as const, now: iso(96) }
+  const table = { fluids: [{ id: "f", name: "R", volume: "", color: "", startCol: 2, endCol: 21, fluidEntryMode: "RATE", rate: 60, unit: "mL/hr", startTs: iso(0), rateChanges: [] }] } as never
+  it("reach to the end of that row, and to now in the last one", () => {
+    expect(intraopRunTotalLabel(table, "fluid-f", 6, base)).toBe("25 mL · 25 min · 60 mL/h")
+    expect(intraopRunTotalLabel(table, "fluid-f", 21, base)).toBe("96 mL · 1 h 36 min · 60 mL/h")
+  })
+})

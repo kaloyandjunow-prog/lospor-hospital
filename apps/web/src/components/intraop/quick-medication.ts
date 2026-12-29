@@ -2,7 +2,7 @@ import { catalogueNameBg, catalogueNameMatches, soundScore } from "@lospor/core/
 import { doseEntryRefusal, notEnteredText, otherUnitReason } from "@lospor/core/dose-entry"
 import { eventSearchScore } from "@lospor/core/event-synonyms"
 import {
-  amountProposals, mistypedAmount, overLimitUnit, parseAmountQuery, sameTypedUnit, typedAmount,
+  amountProposals, mistypedAmount, overLimitUnit, parseAmountQuery, routeRefusal, sameTypedUnit, typedAmount,
   type AmountProposal, type ProposalProfile, type ProposalSource,
 } from "@lospor/core/quick-amount"
 import { bolusOnRoute, infusionOnRoute, type FlyoutRouteContext } from "./flyout-routes"
@@ -95,14 +95,14 @@ export function quickMedicationRows<T extends QuickMedicationItem>({ query, item
     // More amounts than anyone reads: the rest are listed by name.
     const source = amount && rows.length < 24 ? sourceOf(item) : null
     if (!amount || !source) { rows.push({ item }); continue }
-    const proposals = amountProposals(kind, source, amount.amount, amount.unitHint)
+    const proposals = amountProposals(kind, source, amount.amount, amount.unitHint, amount.route)
     if (proposals.length > 0) {
       const usual = proposals.filter(proposal => !proposal.outOfRange)
       rows.push(...[...usual, ...proposals.filter(proposal => proposal.outOfRange)].map(proposal => ({ item, proposal })))
       continue
     }
     const unit = overLimitUnit(source, amount.amount)
-    const refusal = unit == null ? undefined : doseEntryRefusal({ text: typedAmount(query), unit, locale })?.text
+    const refusal = routeRefusal(source, amount.route, locale) ?? (unit == null ? undefined : doseEntryRefusal({ text: typedAmount(query), unit, locale })?.text)
     rows.push({ item, refusal, ...(refusal ? { notEntered: notEnteredText({ typed: typedAmount(query), reason: refusal, locale }) } : {}) })
   }
   const best = new Set(hits.filter(hit => hit.score === hits[0].score).map(hit => hit.item.name))

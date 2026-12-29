@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { amountProposals, mistypedAmount, overLimitUnit, parseAmountQuery, parsePressureQuery, sameTypedUnit } from "./quick-amount"
+import { amountProposals, mistypedAmount, overLimitUnit, parseAmountQuery, parsePressureQuery, routeRefusal, sameTypedUnit } from "./quick-amount"
 import { usualBodySize } from "./usual-values"
 
 const propofol = { routes: ["IV"], profiles: { IV: { unit: "mg", min: 10, max: 300 } } }
@@ -50,5 +50,28 @@ describe("where a wheel starts", () => {
     expect(usualBodySize(40)).toEqual({ heightCm: 170, weightKg: 75 })
     expect(usualBodySize(null)).toEqual({ heightCm: 170, weightKg: 75 })
     expect(usualBodySize(undefined, true)).toEqual({ heightCm: 122, weightKg: 23 })
+  })
+})
+
+describe("a route typed beside the amount", () => {
+  const midazolam = { routes: ["IV", "IM", "PO"], profiles: { IV: { unit: "mg", min: 0, max: 10 }, IM: { unit: "mg", min: 0, max: 10 }, PO: { unit: "mg", min: 0, max: 20 } } }
+  it("is read before or after it, in both alphabets", () => {
+    for (const text of ["мидаз 8мг по", "мидаз 8 мг по", "мидаз перо 8мг", "мидаз перо 8 мг", "мидаз 8 per os", "мидаз пер ос 8", "мидаз 8 мг p.o."]) {
+      expect(parseAmountQuery(text), text).toMatchObject({ text: "мидаз", amount: 8, route: "PO" })
+      expect(mistypedAmount(text, name => "мидазолам".startsWith(name)), text).toBeNull()
+    }
+    expect(parseAmountQuery("midaz 2 iv")).toMatchObject({ route: "IV" })
+  })
+  it("offers that route only, and says when the medicine has none", () => {
+    expect(amountProposals("drug", midazolam, 8, "мг", "PO")).toEqual([{ amount: 8, unit: "mg", route: "PO", outOfRange: false }])
+    expect(amountProposals("drug", propofol, 160, null, "PO")).toEqual([])
+    expect(routeRefusal(propofol, "PO", "bg")).toContain("Перорално")
+    expect(routeRefusal(midazolam, "PO", "bg")).toBeNull()
+  })
+  it("is waited for while it is typed, and never taken from a name or a unit", () => {
+    const half = parseAmountQuery("мидаз 8мг п")
+    expect(half).toEqual({ text: "мидаз", amount: 8, unitHint: "мг" })
+    expect(parseAmountQuery("insulin 8 i")).toEqual({ text: "insulin", amount: 8, unitHint: "i" })
+    expect(parseAmountQuery("ропи 5")).toEqual({ text: "ропи", amount: 5, unitHint: null })
   })
 })

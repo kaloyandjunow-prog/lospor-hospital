@@ -28,7 +28,7 @@ type Args = {
 /**
  * Vitals autofill on the web, as saved events (1.4.9), with the Core rules the
  * PWA uses: never the future, never past the case end, at most 30 minutes
- * back, marked auto-filled, and paused 60 minutes after the last manual entry
+ * back, marked auto-filled, and paused 60 minutes after something was last entered
  * until the clinician says the case is still running. The preferences are the
  * account's (synced through /api/user by the settings menu).
  */
@@ -43,6 +43,8 @@ export function useIntraopEventAutofill({ log, chartStartMs, endedAt, addEvents,
   }, [log, addEvents])
   const acknowledgedAtRef = useRef<number | null>(null)
   const pausePromptRef = useRef(false)
+  /** The pause whose question was closed: not asked about again; the next entry makes a later one. */
+  const declinedPauseRef = useRef<number | null>(null)
   const backfillOfferedRef = useRef(false)
   // The prompts belong to this screen (10.9.0): "Is the case still running?" has no end of its own, and left in the toaster it
   // stayed over every other page, the dashboard included. Leaving the screen takes them away.
@@ -89,7 +91,7 @@ export function useIntraopEventAutofill({ log, chartStartMs, endedAt, addEvents,
       if (column === null || previous === null || column <= previous) { previous = column; return }
       const pauseAt = autoFillPauseAtMs({ log: logRef.current, chartStart, now: serverNow().getTime(), acknowledgedAt: acknowledgedAtRef.current })
       if (serverNow().getTime() >= pauseAt) {
-        if (!pausePromptRef.current) {
+        if (!pausePromptRef.current && declinedPauseRef.current !== pauseAt) {
           pausePromptRef.current = true
           pausedToastRef.current = toast(t("autofillPausedTitle"), {
             description: t("autofillPausedMessage"),
@@ -98,7 +100,7 @@ export function useIntraopEventAutofill({ log, chartStartMs, endedAt, addEvents,
               label: t("autofillStillRunning"),
               onClick: () => { acknowledgedAtRef.current = serverNow().getTime(); pausePromptRef.current = false },
             },
-            onDismiss: () => { pausePromptRef.current = false },
+            onDismiss: () => { pausePromptRef.current = false; declinedPauseRef.current = pauseAt },
           })
         }
         return

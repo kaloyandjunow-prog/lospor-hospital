@@ -944,7 +944,7 @@ export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layout
               </div>
             )} />
           </div>
-          <AirwayFeatures control={control} />
+          <AirwayFeatures control={control} ageYears={preopAgeInYears({ ageYears: ageYearsVal, ageValue, ageUnit })} />
           {/*
             The conclusion the section builds to, kept as its own row rather
             than another pill among the bedside tests: this is the

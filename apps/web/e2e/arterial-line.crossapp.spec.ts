@@ -100,7 +100,9 @@ test("an IBP reading entered on the phone reaches the record and the web chart",
     await expect(chart.getByText("IBP Sys").first()).toBeVisible({ timeout: 30_000 })
     await expect(chart.getByText("NIBP Sys").first()).toBeVisible()
     await expect(chart.locator('[title="131"]').first()).toBeVisible({ timeout: 30_000 })
-    await expect(chart.locator('[title="123"]').first()).toBeVisible()
+    // The curve is the arterial line's alone (10.19.2); the cuff's reading stays in its own row.
+    await expect(chart.locator('[title="123"]')).toHaveCount(0)
+    await expect.poll(() => chart.locator('input[type="number"]').evaluateAll(all => all.map(box => (box as HTMLInputElement).value))).toContain("123")
   } finally {
     await context.close().catch(() => {})
     await web.close().catch(() => {})

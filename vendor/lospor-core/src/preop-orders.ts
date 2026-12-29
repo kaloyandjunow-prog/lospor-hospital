@@ -640,3 +640,8 @@ export function medicationInstructionText(
     ? `${label} ${instruction.medicationLabel} ${holdHoursText(hours, language)} преди операцията`
     : `${label} ${instruction.medicationLabel} ${holdHoursText(hours, language)} before surgery`
 }
+
+/** A beard is asked about from this age (a child has none); an answer already saved is still shown. */
+export const FACIAL_HAIR_MIN_AGE_YEARS = 12
+export const asksFacialHair = (ageYears: number | null | undefined, saved?: boolean | null): boolean =>
+  saved != null || ageYears == null || ageYears >= FACIAL_HAIR_MIN_AGE_YEARS
