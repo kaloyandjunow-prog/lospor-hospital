@@ -98,7 +98,9 @@ export function usePreopLocalRecovery({
       localId: localIdRef.current,
       owner,
       formValues: clinicalValues,
-      ...(caseIdRef.current ? { serverCaseId: caseIdRef.current } : { patientNumber }),
+      ...(caseIdRef.current
+        ? { serverCaseId: caseIdRef.current, confirmed: autosaveManager.confirmed(caseIdRef.current, "preop") ?? undefined }
+        : { patientNumber }),
       syncReview,
     })
     if (!ok) {
