@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { CasePresenceBanner } from "./CasePresenceBanner"
 
@@ -17,7 +17,9 @@ describe("the case presence notice", () => {
   it("names everyone who has the case open", () => {
     snapshot.mockReturnValue({ caseId: "case-1", presence: { people: [{ name: "Мария", you: true }, { name: "Иван", you: false }], screens: 2 }, activity: null, glow })
     render(<CasePresenceBanner caseId="case-1" />)
-    expect(screen.getByTestId("case-presence").textContent).toBe("Случаят е отворен от: Мария (вие), Иван")
+    expect(screen.getByTestId("case-presence").textContent).toBe("И")
+    fireEvent.click(screen.getByTestId("case-presence"))
+    expect(screen.getByTestId("case-presence-list").textContent).toBe("Случаят е отворен от: Мария (вие), Иван")
   })
 
   it("is not there while the screen is alone", () => {
@@ -38,9 +40,11 @@ describe("the case presence notice", () => {
       glow,
     })
     render(<CasePresenceBanner caseId="case-1" />)
-    const text = screen.getByTestId("case-presence").textContent
-    expect(text).toContain("В случая сега:")
-    expect(text).toContain("Мария Иванова— Медикаменти")
+    expect(screen.queryByTestId("case-presence-list")).toBeNull()
+    fireEvent.click(screen.getByTestId("case-presence"))
+    const text = screen.getByTestId("case-presence-list").textContent
+    expect(text).toContain("В случая сега")
+    expect(text).toContain("Мария Иванова — Медикаменти")
     expect(text).toContain("— Дихателни пътища")
     expect(text).not.toContain("Иван Петров")
     expect(screen.getByTestId("case-presence-person-maria")).toBeTruthy()

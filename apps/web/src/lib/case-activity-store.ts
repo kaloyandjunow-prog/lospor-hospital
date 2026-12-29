@@ -263,6 +263,14 @@ export function useCurrentCaseActivityStore(): CaseActivitySnapshot {
   )
 }
 
+/** The name of another person who last changed (or entered) a chart entry; null when it is not known, or it was the reader. */
+export function caseEntryChanger(caseId: string, eventId: string): string | null {
+  const activity = stores.get(caseId)?.snapshot.activity
+  const author = activity?.entries[eventId]
+  const userId = author?.changedBy ?? author?.addedBy
+  return activity && userId && userId !== activity.you ? activity.names[userId] ?? null : null
+}
+
 /** Says where in the case this page is; reported at once so the others see the move. */
 export function reportCaseSection(caseId: string, section: CaseActivitySection | null) {
   const store = stores.get(caseId)

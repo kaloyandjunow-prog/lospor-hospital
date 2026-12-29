@@ -18,12 +18,24 @@ export function usePostopAutosave<T extends FieldValues>({ control, getValues, o
 }) {
   const allValuesKey = JSON.stringify(useWatch({ control }))
   const mountedRef = useRef(false)
+  const waitingRef = useRef(false)
   const onAutoSaveRef = useLatestRef(onAutoSave)
   const autosaveEnabled = Boolean(onAutoSave)
   useEffect(() => {
     if (!autosaveEnabled) return
     if (!mountedRef.current) { mountedRef.current = true; return }
-    const timer = setTimeout(() => onAutoSaveRef.current?.(getValues()), 1500)
+    waitingRef.current = true
+    const timer = setTimeout(() => {
+      waitingRef.current = false
+      onAutoSaveRef.current?.(getValues())
+    }, 1500)
     return () => clearTimeout(timer)
   }, [allValuesKey, autosaveEnabled, getValues, onAutoSaveRef])
+  // Leaving the form sends what is still waiting, as the other two forms do (2026-12-29).
+  useEffect(() => () => {
+    if (!waitingRef.current) return
+    waitingRef.current = false
+     
+    onAutoSaveRef.current?.(getValues())
+  }, [getValues, onAutoSaveRef])
 }

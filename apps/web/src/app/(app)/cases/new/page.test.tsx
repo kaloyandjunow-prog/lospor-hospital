@@ -162,6 +162,20 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+describe("leaving a case for a new one", () => {
+  it("New case, pressed inside a case, opens an empty form that is not that case", async () => {
+    hoisted.searchParams = new URLSearchParams({ continue: "case-1" })
+    stubFetch(matrixRecord(baseRecord))
+    const { rerender } = render(<NewCasePage />)
+    await waitFor(() => expect(hoisted.captured.preop?.defaultValues).toBeTruthy())
+    hoisted.searchParams = new URLSearchParams()
+    rerender(<NewCasePage />)
+    await waitFor(() => expect(hoisted.captured.preop?.defaultValues ?? null).toBeNull())
+    await act(async () => { hoisted.captured.preop?.onAutoSave?.({} as PreopData) })
+    expect(hoisted.autosave.saveSection).not.toHaveBeenCalled()
+  })
+})
+
 describe("reopening a draft — preop field matrix", () => {
   it("has a row for every field the preop form can edit", () => {
     const uncovered = Object.keys(preopFormSchema.shape).filter(

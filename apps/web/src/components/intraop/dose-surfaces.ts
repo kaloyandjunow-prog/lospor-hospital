@@ -1,6 +1,6 @@
 "use client"
 
-import { routesForTechniques, techniqueRouteFor } from "@lospor/core/technique-routes"
+import { routesForTechniques, intraopFirstRoute, techniqueRouteFor } from "@lospor/core/technique-routes"
 import { suggestedDoseFromWeights } from "@/lib/dose-calc"
 import { resolveAdultDrugSelectorSurface } from "@/lib/drug-selector-surface"
 import {
@@ -197,7 +197,8 @@ export function createDoseSurfaces({
       profiles: pediatricDrugProfiles,
     })
     const usual = profile ? pediatricProfileResolution(profile, route) : null
-    const caseRoute = usual && route == null ? techniqueRouteFor(name, usual.routes, techniques) : undefined
+    // Opened without a route: a local anaesthetic goes where the block is, and a medicine the library starts by mouth into the vein.
+    const caseRoute = usual && route == null ? techniqueRouteFor(name, usual.routes, techniques) ?? intraopFirstRoute(usual.routes, usual.route) : undefined
     const resolution = profile && caseRoute ? pediatricProfileResolution(profile, caseRoute) ?? usual : usual
     return resolution ? forCase(name, resolution) : null
   }
@@ -406,8 +407,8 @@ export function createDoseSurfaces({
 
   function adultBolusSurface(name: string, route?: string): DrugSelectionSurface | null {
     const usual = adultBolusSurfaceFromRules(name, route)
-    // Opened without a route: a local anaesthetic goes where the block is.
-    const caseRoute = usual && route == null ? techniqueRouteFor(name, usual.routes, techniques) : undefined
+    // Opened without a route: as for a child, above.
+    const caseRoute = usual && route == null ? techniqueRouteFor(name, usual.routes, techniques) ?? intraopFirstRoute(usual.routes, usual.route) : undefined
     const surface = caseRoute ? adultBolusSurfaceFromRules(name, caseRoute) ?? usual : usual
     return surface ? forCase(name, surface) : null
   }

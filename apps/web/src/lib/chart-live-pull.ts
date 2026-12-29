@@ -11,6 +11,21 @@ import { portalHost } from "@/lib/portal-host"
 /** Dispatched on window after the chart took in entries made on another screen. */
 export const INTRAOP_REMOTE_LOG_EVENT = "lospor:intraop-remote-log"
 
+/** The cases with another screen's change known of and not yet read, because this screen is busy. */
+const pendingPulls = new Set<string>()
+export const isPullPending = (caseId: string) => pendingPulls.has(caseId)
+export function setPullPending(caseId: string, pending: boolean): void {
+  if (pending) pendingPulls.add(caseId)
+  else pendingPulls.delete(caseId)
+}
+
+/** Edits being compared with what the server holds: the chart takes nothing in until they are on their way. */
+let heldEdits = 0
+export async function whileEditIsHeld<T>(work: () => Promise<T>): Promise<T> {
+  heldEdits += 1
+  try { return await work() } finally { heldEdits -= 1 }
+}
+
 /** How long after the last tap, click or key the screen still counts as in use. */
 export const CHART_QUIET_MS = 3_000
 
@@ -81,7 +96,7 @@ function holding(now: number): boolean {
 
 export function chartLooksBusy(now = Date.now()): boolean {
   if (typeof document === "undefined") return true
-  return holding(now) || now - lastActive < CHART_QUIET_MS || editingInChart() || chartOverlayOpen()
+  return heldEdits > 0 || holding(now) || now - lastActive < CHART_QUIET_MS || editingInChart() || chartOverlayOpen()
 }
 
 /** Typing anywhere in the page, or a box left with the cursor in it. */

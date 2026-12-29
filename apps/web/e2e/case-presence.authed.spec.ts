@@ -19,9 +19,9 @@ test("a second screen on a case makes both say who has it open", async ({ page, 
     await expect(page.getByTestId("case-presence"), "alone: nothing is said").toHaveCount(0)
 
     await other.goto(`/cases/new?continue=${id}`, { waitUntil: "domcontentloaded" })
-    await expect(other.getByTestId("case-presence")).toContainText(/Case open by: .+\(you\)/, { timeout: 30_000 })
+    await expect(other.getByTestId("case-presence")).toHaveAttribute("aria-label", /Case open by: .+\(you\)/, { timeout: 30_000 })
     // The first screen hears of the second at its next report (every 20 s).
-    await expect(page.getByTestId("case-presence")).toContainText("Case open by:", { timeout: 40_000 })
+    await expect(page.getByTestId("case-presence")).toHaveAttribute("aria-label", /Case open by:/, { timeout: 40_000 })
 
     // Closing the second screen leaves the case: the first goes quiet again.
     await other.goto("about:blank")

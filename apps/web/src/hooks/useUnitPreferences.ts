@@ -63,6 +63,9 @@ function subscribe(onStoreChange: () => void) {
   return () => window.removeEventListener("storage", onStorage)
 }
 
+/** The same, for text put together outside a component. */
+export const getUnitPreferences = (): UnitPreferences => getSnapshot()
+
 export function useUnitPreferences(): UnitPreferences {
   return useSyncExternalStore(subscribe, getSnapshot, () => DEFAULTS)
 }

@@ -93,6 +93,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </nav>
 
           <div className="flex items-center gap-1 sm:gap-3 md:ml-0 ml-auto md:justify-self-end">
+            <span id="case-presence-slot" className="contents" />
             <OutboxBadge />
             <span data-tour="settings-menu">
               <SettingsMenu userName={session.user?.name} institutionId={session.user?.institutionId} institutionName={session.user?.institutionName} currentLocale={locale} role={session.user.role} lastLoginAt={session.user.lastLoginAt} />

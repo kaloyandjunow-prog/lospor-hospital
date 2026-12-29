@@ -1324,6 +1324,9 @@ export function IntraopTimetable({
   // A card's row opens this chart's own sheet, prefilled, at the now row; the
   // entry it saves carries the suggestion's tag. On an ended case the last row.
   const sheetCol = nowCol ?? Math.max(0, colCount - 1)
+  /** A running item as its lane names it. */
+  const runningName = (event: { type: string; name?: string }) => event.type === "infusion_start" ? displayInfusionName(event.name ?? "")
+    : event.type === "fluid_start" ? displayFluidName(event.name ?? "") : event.type === "agent_start" ? displayAgentName(event.name ?? "") : event.name ?? ""
   const suggestionSheets: SuggestionSheets = {
     nowIso: () => serverNow().toISOString(),
     timeOf: iso => caseClockOf(iso, attention?.timeZone),
@@ -1396,10 +1399,7 @@ export function IntraopTimetable({
             : null
       if (stopEvent) attention.applyOps({ add: [stopEvent], update: [], remove: [] })
     },
-    displayName: event => event.type === "infusion_start" ? displayInfusionName(event.name ?? "")
-      : event.type === "fluid_start" ? displayFluidName(event.name ?? "")
-        : event.type === "agent_start" ? displayAgentName(event.name ?? "")
-          : event.name ?? "",
+    displayName: runningName,
     ...suggestionForm,
   }
 
@@ -1427,7 +1427,7 @@ export function IntraopTimetable({
   return (
     <TciPatientContext.Provider value={tciPatient}>
     {/* 10.8.0: one menu for whatever is in a cell; the dialogs a lane owns stay with it. */}
-    <TimetableMenuHost onEndDrop={registerEndDrop} log={attention?.log ?? []} applyOps={ops => attention?.applyOps(ops)} gridStartMs={gridStartMs} startedAt={startedAt ? new Date(startedAt) : null} endedAt={endedAt ? new Date(endedAt) : null}
+    <TimetableMenuHost onEndDrop={registerEndDrop} displayName={runningName} log={attention?.log ?? []} applyOps={ops => attention?.applyOps(ops)} gridStartMs={gridStartMs} startedAt={startedAt ? new Date(startedAt) : null} endedAt={endedAt ? new Date(endedAt) : null}
       timeZone={clinicalTimeZone(attention?.timeZone) ?? "UTC"} locale={locale === "bg" ? "bg" : "en"} readOnly={!attention?.canAnswer} now={serverNow} dialogs={menuDialogs} facts={{ ibw: ibw ?? null, tbw: tbw ?? null, tciPatient, nowCol, chartChangedAt: histDepth.lastAt }}>
     <div ref={touchDragRoot} data-intraop-chart-root data-touch-drag-ready={touchDragReady ? "true" : "loading"} className="space-y-3 pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] [&:fullscreen]:overflow-auto [&:fullscreen]:p-4 [&:fullscreen]:bg-white dark:[&:fullscreen]:bg-[#111]">
       <TimetableToolbar chartOpen={chartOpen} onToggleChart={() => setChartOpen(o => { void patchWebClinicalPreferences({ vitalsChartExpanded: !o }); return !o })}

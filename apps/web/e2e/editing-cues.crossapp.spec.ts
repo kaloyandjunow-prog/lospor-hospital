@@ -261,7 +261,7 @@ test.describe("a tablet that sleeps", () => {
         await doctor.goto(`/cases/new?continue=${caseId}&step=0`, { waitUntil: "domcontentloaded" })
         await openPhonePreop(phone, caseId)
         const banner = doctor.getByTestId("case-presence")
-        await expect(banner, "the tablet is listed while open").toContainText("E2E Tester", { timeout: 45_000 })
+        await expect(banner, "the tablet is listed while open").toHaveAttribute("aria-label", /E2E Tester/, { timeout: 45_000 })
 
         const asleepAt = Date.now()
         if (how === "goes to the background") {
@@ -273,7 +273,7 @@ test.describe("a tablet that sleeps", () => {
           await phoneContext.setOffline(true)
         }
         // Alone again, the doctor sees no banner at all.
-        await expect(banner.filter({ hasText: "E2E Tester" }), "the sleeping tablet is no longer listed").toHaveCount(0, { timeout: how === "goes to the background" ? 30_000 : 100_000 })
+        await expect(doctor.locator('[data-testid="case-presence"][aria-label*="E2E Tester"]'), "the sleeping tablet is no longer listed").toHaveCount(0, { timeout: how === "goes to the background" ? 30_000 : 100_000 })
         console.log(`[presence] tablet that ${how}: gone after ${Math.round((Date.now() - asleepAt) / 1000)} s`)
 
         if (how === "goes to the background") {
@@ -281,7 +281,7 @@ test.describe("a tablet that sleeps", () => {
             Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" })
             document.dispatchEvent(new Event("visibilitychange"))
           })
-          await expect(banner, "woken, it is listed again").toContainText("E2E Tester", { timeout: 30_000 })
+          await expect(banner, "woken, it is listed again").toHaveAttribute("aria-label", /E2E Tester/, { timeout: 30_000 })
         }
       } finally {
         await phoneContext.close()
