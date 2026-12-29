@@ -1,5 +1,31 @@
 # Changelog - LOSPOR Hospital
 
+## [1.30.1] - 2026-12-29
+
+Vendors Core, API, Web and PWA 10.21.1; Browser stays 0.11.6. **No migration.** A case filled in from two devices keeps what both
+entered, and a field both changed is asked about on the phone too.
+
+### Added
+
+- **"Which one stays?" on the phone**: "Meanwhile another device recorded blood loss 300 mL. Keep 300 mL or record 250 mL?" Only
+  when both changed the same field to different values. A change made without a connection is asked about when it is back.
+
+### Fixed
+
+- **A tap on the phone no longer undoes what another device entered.** Choosing a ventilation mode removed the airway note
+  written on the web, a position replaced the other one, and blood loss emptied the diuresis. Lists are put together too.
+- **A form left open on the web shows what another device saved just before its own save.**
+- **A preoperative form kept on the phone sends only what was changed in it**, not the whole form over the case.
+- **The case's notes no longer write over a colleague's.** What both added stays; the same text changed on both is asked about.
+  On the phone there is no blank box when the notes could not be read.
+- **An intraoperative form opened on the web before the case was started takes in what the phone enters** (start, technique,
+  monitoring, airway), and its first save no longer empties it.
+- **A number typed in a filled cell of the vital signs on the web replaces the one there.** Typing 130 over 100 made 100130,
+  which was refused.
+- The age of a small child is "5 months" in the phone's preoperative overview and in unsent cases, not "0y".
+- The question about a number changed twice says "another device" when no name is known, not "another user".
+- The list before closing a case says no fluids are charted, not no infusions.
+
 ## [1.30.0] - 2026-12-29
 
 Vendors Core, API, Web and PWA 10.21.0; Browser stays 0.11.6. **No migration.** "New case" on the web no longer keeps the earlier

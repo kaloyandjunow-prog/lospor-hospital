@@ -3,6 +3,7 @@
 import { observedFetch } from "@/lib/intraop-clock"
 import {
   createAutosaveManager,
+  differingFieldKeys,
   eventIdempotencyKey,
   IDEMPOTENCY_HEADER,
   OPERATION_ID_HEADER,
@@ -11,7 +12,6 @@ import {
   buildSectionRevisionHeaders,
   isTransientNetworkError,
   readBlockedSaveIssue,
-  responseRevision,
   serverVersionRevision,
   type BlockedSaveIssue,
   type CaseSection,
@@ -236,12 +236,14 @@ export const autosaveManager = createAutosaveManager({
       emitEventCount()
     },
   },
-  onConflict: (info) => {
-    for (const listener of conflictListeners) {
-      try { listener(info) } catch { /* status UI cannot break saving */ }
-    }
-  },
+  onConflict: (info) => conflictDetected(info),
 })
+
+function conflictDetected(info: ConflictInfo): void {
+  for (const listener of conflictListeners) {
+    try { listener(info) } catch { /* status UI cannot break saving */ }
+  }
+}
 
 export function onPatchOutboxChange(listener: (summary: OutboxSummary) => void): () => void {
   patchListeners.add(listener)
@@ -255,52 +257,30 @@ export function onConflictDetected(listener: (info: ConflictInfo) => void): () =
 }
 
 /**
- * Send what the clinician keeps of a conflicted edit, bypassing the
- * normal stale-write guard: the resolution modal already showed both sides
- * and the clinician chose, field by field, so the server's own
- * overrideConflict escape hatch (already there for exactly this) is correct
- * here, not a second silent overwrite. On success the outbox's now-obsolete
- * queued patch is cleared and the tracked revision moves to what the server
- * echoes back, so a later same-page save does not immediately re-conflict.
- *
- * Only the fields changed here are sent (10.18.0), less those where the other
- * version was chosen (`theirs`): the section used to go back whole, in the
- * shape the server reads out rather than the one it takes in. An open form is
- * told of the values chosen from the other side, or it would save its own again.
+ * Save what is kept of an edit that met another device's change (10.21.1): what each side changed, and the fields chosen
+ * in the conflict window. It goes on the revision that was read, so a change made there while the window was open is
+ * looked at again instead of being written over. The open form is told of the values that are not its own.
  */
 export async function resolveConflict(
-  { caseId, section, localPayload, serverRevision }: Pick<ConflictInfo, "caseId" | "section" | "localPayload" | "serverRevision">,
-  theirs: Record<string, unknown>,
+  info: ConflictInfo,
+  { resolved, server, revision }: { resolved: Record<string, unknown>; server: Record<string, unknown>; revision: SectionRevision },
 ): Promise<void> {
-  const mine = Object.fromEntries(Object.entries(localPayload).filter(([key]) => !Object.hasOwn(theirs, key)))
-  const settle = (revision: ReturnType<typeof responseRevision>) => {
-    autosaveManager.setRevision(caseId, section, revision)
-    autosaveManager.confirmFields(caseId, section, { ...mine, ...theirs })
-    if (Object.keys(theirs).length > 0) sectionValuesFromServer({ caseId, section, values: theirs })
-  }
-  if (Object.keys(mine).length === 0) {
-    await autosaveManager.outbox.clearOne(caseId, section)
-    settle(serverRevision)
+  const { caseId, section, localPayload } = info
+  // What the form shows in these fields, those that go with its change included (an age and its unit).
+  const shown: Record<string, unknown> = { ...info.base, ...localPayload }
+  const theirs = Object.fromEntries(Object.keys(shown).map(key => [key, server[key] ?? null]))
+  const outcome = await autosaveManager.settleConflict(info, { resolved, server: theirs, revision })
+  if (outcome.result === "conflict" && outcome.conflict) {
+    conflictDetected({ caseId, section, ...outcome.conflict })
     return
   }
-  const response = await observedFetch(`/api/cases/${caseId}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...(section === "preop" && mine.clinicalMode ? { clinicalMode: mine.clinicalMode } : {}),
-      [section]: mine,
-      overrideConflict: true,
-    }),
-  })
-  const body = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    const message = body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string"
-      ? (body as { error: string }).error
-      : `Save failed (HTTP ${response.status})`
-    throw new AutosaveHttpError(response.status, undefined, undefined, message)
-  }
-  await autosaveManager.outbox.clearOne(caseId, section)
-  settle(responseRevision(section, body))
+  // Refused or offline: the edit stays queued, and the next send reports it again.
+  if (outcome.result !== "saved") return
+  const held = { ...theirs, ...resolved }
+  const values = Object.fromEntries(differingFieldKeys(shown, held, { undefinedClears: true }).filter(key => key in shown).map(key => [key, held[key]]))
+  if (Object.keys(values).length === 0) return
+  autosaveManager.confirmFields(caseId, section, values)
+  sectionValuesFromServer({ caseId, section, values })
 }
 
 /** Values taken from the server's copy (chosen in the conflict window, or the case ended on another device), for the form that has the case open. */

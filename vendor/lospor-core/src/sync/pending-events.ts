@@ -227,7 +227,7 @@ export function createPendingEventStore(deps: PendingEventStoreDeps) {
     try {
       let res = await postEvent(caseId, serializeEventForServer(ev), deps.getRevision?.(caseId))
       if (!res.ok && res.status === 409 && res.serverRevision != null) {
-        deps.onAcknowledged?.(caseId, res.serverRevision)
+        // Not acknowledged: that revision holds another device's change this screen has not read (10.21.1).
         res = await postEvent(caseId, serializeEventForServer(ev), res.serverRevision)
       }
       if (res.ok) {
@@ -303,7 +303,6 @@ export function createPendingEventStore(deps: PendingEventStoreDeps) {
       try {
         let res = await postEvent(caseId, serializeEventForServer(ev), deps.getRevision?.(caseId))
         if (!res.ok && res.status === 409 && res.serverRevision != null) {
-          deps.onAcknowledged?.(caseId, res.serverRevision)
           res = await postEvent(caseId, serializeEventForServer(ev), res.serverRevision)
         }
         if (res.ok) {

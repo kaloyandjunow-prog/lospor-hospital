@@ -1,5 +1,6 @@
 import { Text, TouchableOpacity, View } from "react-native"
 import { STRINGS } from "@/i18n/strings"
+import { ageSexLabel } from "@lospor/core/pediatric"
 import type { LocalCaseDraft } from "@/lib/local-case-store"
 import { localDraftReviewSummary } from "@/lib/local-draft-review"
 import { draftRefusalText } from "@/lib/draft-refusal"
@@ -39,11 +40,7 @@ export function LocalCaseDraftCard({
   const diagnoses = Array.isArray(draft.formValues?.diagnoses) ? draft.formValues.diagnoses : []
   const procedures = Array.isArray(draft.formValues?.procedures) ? draft.formValues.procedures : []
   const title = firstLabel(diagnoses) ?? firstLabel(procedures) ?? unsyncedTitle
-  const age = draft.formValues?.ageYears
-  const sex = draft.formValues?.sex
-  const subtitle = [age ? `${age}y` : null, sex ? String(sex)[0] : null]
-    .filter(Boolean)
-    .join(" · ")
+  const subtitle = ageSexLabel(draft.formValues as Parameters<typeof ageSexLabel>[0], language === "bg" ? "bg" : "en")
   const date = new Date(draft.createdAt).toLocaleDateString()
 
   return (

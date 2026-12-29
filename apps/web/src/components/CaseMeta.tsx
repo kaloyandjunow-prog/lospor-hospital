@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useRef, useCallback, useEffect } from "react"
+import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { DoorOpen, StickyNote, X } from "lucide-react"
+import { useCaseNotes } from "@/hooks/useCaseNotes"
 
 /**
  * The case code, and the notes attached to it.
@@ -31,60 +32,11 @@ export function CaseMeta({
 }) {
   const t = useTranslations()
   const [open, setOpen]   = useState(false)
-  const [notes, setNotes] = useState(initialNotes ?? "")
-  const timerRef          = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // The last edit the debounce is still holding, so that leaving the page can send it instead of dropping it.
-  const pendingRef        = useRef<string | null>(null)
-  const [saveFailed, setSaveFailed] = useState(false)
-
-  const send = useCallback(async (value: string, keepalive = false) => {
-    try {
-      const response = await fetch(`/api/cases/${caseId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes: value }),
-        keepalive,
-      })
-      // A refusal (the case is being edited elsewhere, or was handed on) is as much a failure as a dropped
-      // connection: the note on screen is not the note on the server, and nothing used to say so.
-      if (!response.ok) throw new Error(String(response.status))
-      setSaveFailed(false)
-    } catch {
-      setSaveFailed(true)
-    }
-  }, [caseId])
-
-  const saveNotes = useCallback((value: string) => {
-    if (timerRef.current) clearTimeout(timerRef.current)
-    pendingRef.current = value
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null
-      pendingRef.current = null
-      void send(value)
-    }, 800)
-  }, [send])
-
-  // Send an edit still waiting out its delay when the component goes away (another case, another page) or the
-  // tab is closed. keepalive lets the request finish after the page is gone.
-  useEffect(() => {
-    const flush = () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
-      timerRef.current = null
-      const value = pendingRef.current
-      pendingRef.current = null
-      if (value !== null) void send(value, true)
-    }
-    window.addEventListener("pagehide", flush)
-    return () => {
-      window.removeEventListener("pagehide", flush)
-      flush()
-    }
-  }, [send])
+  const { notes, change, refresh, saveFailed, question, answer } = useCaseNotes(caseId, initialNotes ?? "")
 
   function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
     if (!canWrite) return
-    setNotes(e.target.value)
-    saveNotes(e.target.value)
+    change(e.target.value)
   }
 
   const showNotes = canWrite || notes.length > 0
@@ -108,7 +60,7 @@ export function CaseMeta({
       <div className="relative">
         {showNotes && <button
           type="button"
-          onClick={() => setOpen(o => !o)}
+          onClick={() => { if (!open) refresh(); setOpen(o => !o) }}
           className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md border transition-colors ${
             open
               ? "bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-900/20 dark:border-amber-700/40 dark:text-amber-400"
@@ -139,6 +91,16 @@ export function CaseMeta({
               <p role="alert" className="px-3 pt-2 text-xs font-medium text-red-600 dark:text-red-400">
                 {t("case.notesNotSaved")}
               </p>
+            )}
+            {question && (
+              <div role="alert" data-testid="notes-conflict" className="space-y-2 border-b border-amber-100 dark:border-amber-700/30 px-3 py-2 text-xs text-slate-700 dark:text-slate-200">
+                <p className="font-medium">{t("case.notesChangedElsewhere")}</p>
+                <p className="max-h-24 overflow-y-auto whitespace-pre-wrap break-words rounded bg-slate-50 dark:bg-[#2a2a2a] px-2 py-1">{question.theirs || "—"}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => answer(true)} className="rounded-md border border-slate-300 dark:border-[#444] px-2 py-1 font-semibold">{t("case.notesKeepTheirs")}</button>
+                  <button type="button" onClick={() => answer(false)} className="rounded-md border border-slate-300 dark:border-[#444] px-2 py-1 font-semibold">{t("case.notesRecordMine")}</button>
+                </div>
+              </div>
             )}
             <textarea
               autoFocus={canWrite}

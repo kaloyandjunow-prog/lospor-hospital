@@ -21,7 +21,8 @@ import {
 import { mergeChangedVitals } from "../intraop-vitals"
 import { createCaseWriteQueue } from "./case-write-queue"
 import { createSendOrder, sameSendOrderEntry, type SendOrderEntry } from "./send-order"
-import { createSectionSnapshotStore } from "./field-diff"
+import { createSectionSnapshotStore, differingFieldKeys } from "./field-diff"
+import { withCompanionFields } from "./section-merge"
 import {
   responseRevision,
   type BlockedSaveIssue,
@@ -38,6 +39,8 @@ export type ConflictInfo = {
   serverRevision: SectionRevision
   /** The revision the queued edit was made on (10.18.0). */
   baseRevision?: SectionRevision
+  /** What the screen held in the queued fields before they were changed, as far as known (10.21.1). */
+  base?: Record<string, unknown>
 }
 
 /** Something the server refused for good; kept in view until dismissed (9.13.0). */
@@ -158,15 +161,62 @@ export function createAutosaveManager(deps: AutosaveManagerDeps) {
     return next
   }
 
-  function acknowledgeEvent(caseId: string, revision: SectionRevision): void {
-    noteOwnRevision(caseId, "intraop", revision)
-    setRevision(caseId, "intraop", revision)
+  /**
+   * A write of this device landed. The known revision is the one this screen has READ, so it moves over this device's own
+   * writes only (10.21.1): it used to jump to whatever the reply said, past another person's change made just before, which
+   * the open screen then never read and the next save wrote over.
+   */
+  function acknowledge(caseId: string, section: CaseSection, revision: SectionRevision): void {
+    noteOwnRevision(caseId, section, revision)
+    const known = revisionFor(caseId, section)
+    if (typeof revision !== "number" || typeof known === "string") setRevision(caseId, section, revision)
+    // No record had been read: this write made it only when it is the first.
+    else if (known === null) { if (revision === 1) setRevision(caseId, section, revision) }
+    else setRevision(caseId, section, freshenBase(caseId, section, known) ?? null)
   }
+  const acknowledgeEvent = (caseId: string, revision: SectionRevision) => acknowledge(caseId, "intraop", revision)
 
   function acknowledgePatch(caseId: string, section: CaseSection, response: Parameters<typeof responseRevision>[1]): void {
-    const revision = responseRevision(section, response)
-    noteOwnRevision(caseId, section, revision)
-    setRevision(caseId, section, revision)
+    acknowledge(caseId, section, responseRevision(section, response))
+  }
+
+  /** What the screen holds in the fields of an edit, as far as the server ever confirmed it. */
+  function heldBefore(caseId: string, section: CaseSection, edit: Record<string, unknown>): Record<string, unknown> | undefined {
+    const held = snapshots.get(caseId, section)
+    // The fields said together with them too, where this copy has them: a unit changed elsewhere matters to a new number.
+    const fields = held ? withCompanionFields(section, Object.keys(edit)).filter((field) => field in edit || field in held) : []
+    return held ? Object.fromEntries(fields.map((field) => [field, held[field] ?? null])) : undefined
+  }
+
+  /** Durable at once, before any send: a tap waiting to be sent with the ones after it (10.21.1: with what it changed). */
+  function queueSection(caseId: string, section: CaseSection, payload: Record<string, unknown>): Promise<void> {
+    return outbox.queue(caseId, section, payload, revisionFor(caseId, section) as BaseUpdatedAtInput, heldBefore(caseId, section, payload))
+  }
+
+  /**
+   * Saves what is left of a conflicted edit once it was looked at against the server's copy (10.21.1). Sent on the revision
+   * that copy was read at, so a third change made meanwhile is a conflict again, never written over.
+   */
+  async function settleConflict(
+    { caseId, section, localPayload }: Pick<ConflictInfo, "caseId" | "section" | "localPayload">,
+    { resolved, server, revision }: { resolved: Record<string, unknown>; server: Record<string, unknown>; revision: SectionRevision },
+  ): Promise<CasePatchOutcome> {
+    await outbox.rebase(caseId, section, { from: localPayload, resolved, server, revision })
+    const result = await outbox.flushOne(caseId, section)
+    if (result.response) acknowledgePatch(caseId, section, result.response)
+    const settled = result.result === "saved" || result.result === "empty"
+    // Only what the screen really shows is confirmed: a field that ends with another value is confirmed by the screen once
+    // it has taken it in. Counted as known before that, its old value would pass for a new edit on the next save.
+    if (settled) {
+      const saved = { ...server, ...resolved }
+      const shown = Object.keys(localPayload).filter((field) => !differingFieldKeys({ v: localPayload[field] }, { v: saved[field] }, { undefinedClears: true }).length)
+      snapshots.merge(caseId, section, Object.fromEntries(shown.map((field) => [field, localPayload[field]])))
+    }
+    const pending = await refreshPending(caseId)
+    emit(caseId, settled
+      ? { status: pending > 0 ? "queued" : "saved", lastSavedAt: now().toISOString(), error: null, conflict: null }
+      : { status: result.result === "blocked" ? "blocked" : result.result === "conflict" ? "conflict" : "queued", blocked: result.blocked ?? null })
+    return result.result === "empty" && !result.dropped ? { ...result, result: "saved" } : result
   }
 
   const outbox: CaseOutbox = createCaseOutbox({
@@ -307,7 +357,7 @@ export function createAutosaveManager(deps: AutosaveManagerDeps) {
     }
 
     // Durable first: the operation is recoverable before any network request.
-    await outbox.queue(caseId, section, body, revisionFor(caseId, section) as BaseUpdatedAtInput)
+    await queueSection(caseId, section, body)
     emit(caseId, { status: "queued", pending: await refreshPending(caseId), error: null, blocked: null })
 
     const result = await outbox.flushOne(caseId, section)
@@ -366,15 +416,12 @@ export function createAutosaveManager(deps: AutosaveManagerDeps) {
 
   async function flushIntraopBeforeEvents(caseId: string): Promise<boolean> {
     const result = await outbox.flushOne(caseId, "intraop")
-    if (result.result === "saved" && result.response) {
-      setRevision(caseId, "intraop", responseRevision("intraop", result.response))
-    } else if (result.result === "blocked") {
-      if (result.response) {
-        setRevision(caseId, "intraop", responseRevision("intraop", result.response))
-      }
+    if (result.response) acknowledgePatch(caseId, "intraop", result.response)
+    if (result.result === "blocked") {
       if (result.savedPayload) snapshots.merge(caseId, "intraop", result.savedPayload)
     }
-    return result.result === "empty" || result.result === "saved" || result.result === "blocked"
+    // A field to be asked about does not hold back the chart: its entries are saved on their own.
+    return ["empty", "saved", "blocked", "conflict"].includes(result.result)
   }
 
   /**
@@ -583,6 +630,18 @@ export function createAutosaveManager(deps: AutosaveManagerDeps) {
       return () => listeners.delete(listener)
     },
     saveSection,
+    queueSection,
+    settleConflict,
+    /** A write this device made outside the queue landed at this revision. */
+    acknowledge,
+    /** Changes whenever this device reads the section or writes it: a read that began before is older than the screen. */
+    changeMark: (caseId: string, section: CaseSection): string =>
+      `${revisionFor(caseId, section) ?? ""}|${Math.max(0, ...(ownRevisions.get(key(caseId, section)) ?? []))}`,
+    /** The section as last confirmed to this screen, and the revision it was read at. */
+    confirmed(caseId: string, section: CaseSection): { payload: Record<string, unknown>; revision: SectionRevision } | null {
+      const payload = snapshots.get(caseId, section)
+      return payload ? { payload, revision: revisionFor(caseId, section) } : null
+    },
     /**
      * Whether a section's form holds anything the server has not confirmed: typed and waiting for its save,
      * being sent, or queued offline. Editing cues (10.15.0) take in another person's change only when not.

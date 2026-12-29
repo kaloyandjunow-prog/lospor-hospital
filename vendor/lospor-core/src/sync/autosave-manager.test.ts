@@ -208,7 +208,7 @@ describe("createAutosaveManager", () => {
 
     await expect(autosave.saveSection("case-1", "preop", { asaScore: "III" })).resolves.toEqual({
       result: "conflict",
-      conflict: { localPayload: { asaScore: "III" }, serverRevision: 9, baseRevision: 3 },
+      conflict: { localPayload: { asaScore: "III" }, base: { asaScore: "II" }, serverRevision: 9, baseRevision: 3 },
     })
     expect(autosave.getState("case-1")).toMatchObject({
       status: "conflict",
@@ -219,6 +219,7 @@ describe("createAutosaveManager", () => {
       caseId: "case-1",
       section: "preop",
       localPayload: { asaScore: "III" },
+      base: { asaScore: "II" },
       serverRevision: 9,
       baseRevision: 3,
     })
@@ -257,6 +258,7 @@ describe("createAutosaveManager", () => {
     expect(onConflict).toHaveBeenCalledWith({
       caseId: "case-1",
       section: "postop",
+      base: { painScoreNRS: 2 },
       localPayload: { painScoreNRS: 5 },
       serverRevision: "server-t9",
       baseRevision: 1,

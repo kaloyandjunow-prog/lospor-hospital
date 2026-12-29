@@ -19,22 +19,37 @@ export function editConflicts(opened: object | undefined, stored: object | undef
 /** The numbers of an entry a second person may have changed meanwhile, for the entries that are not a reading. */
 export const ENTRY_CONFLICT_FIELDS = ["dose", "value", "unit", "rate", "volume", "bagVolumeMl", "administeredVolumeMl", "volumeRateMlPerHour", "percent", "n2o", "fgf", "fio2", "drugRoute", "concentration", "ts"] as const
 
-/** "Междувременно д-р Цветанов записа пулс 105. Да остане 105 или да се запише 120?" */
+/**
+ * "Междувременно д-р Цветанов записа пулс 105. Да остане 105 или да се запише 120?"
+ * Without a name only the device is said: it may have been the same person, on their phone.
+ */
 export function editConflictText(input: { who: string | null; items: ReadonlyArray<{ name: string; theirs: string; mine: string }>; language: "bg" | "en" }): { message: string; keep: string; replace: string } {
   const bg = input.language === "bg"
   const list = (pick: (item: { name: string; theirs: string; mine: string }) => string) => input.items.map(pick).join(", ")
   const theirs = list(item => `${item.name} ${item.theirs}`)
   const one = input.items.length === 1 ? input.items[0] : null
-  const who = input.who ?? (bg ? "друг потребител" : "another user")
   return bg ? {
-    message: `Междувременно ${who} записа ${theirs}. ${one ? `Да остане ${one.theirs} или да се запише ${one.mine}?` : `Да остане така или да се запише ${list(item => `${item.name} ${item.mine}`)}?`}`,
+    message: `${input.who ? `Междувременно ${input.who} записа` : "Междувременно от друго устройство е записано:"} ${theirs}. ${one ? `Да остане ${one.theirs} или да се запише ${one.mine}?` : `Да остане така или да се запише ${list(item => `${item.name} ${item.mine}`)}?`}`,
     keep: one ? `Остави ${one.theirs}` : "Остави записаното",
     replace: one ? `Запиши ${one.mine}` : "Запиши моето",
   } : {
-    message: `Meanwhile ${who} recorded ${theirs}. ${one ? `Keep ${one.theirs} or record ${one.mine}?` : `Keep it, or record ${list(item => `${item.name} ${item.mine}`)}?`}`,
+    message: `Meanwhile ${input.who ?? "another device"} recorded ${theirs}. ${one ? `Keep ${one.theirs} or record ${one.mine}?` : `Keep it, or record ${list(item => `${item.name} ${item.mine}`)}?`}`,
     keep: one ? `Keep ${one.theirs}` : "Keep theirs",
     replace: one ? `Record ${one.mine}` : "Record mine",
   }
+}
+
+/**
+ * A free text saved here after it was changed elsewhere (10.21.1): "known" is what this screen last read or saved.
+ * Added to on both sides, both additions stay; anything else both changed is asked about (null).
+ */
+export function mergeNoteText({ known, mine, stored, max }: { known: string; mine: string; stored: string; max: number }): string | null {
+  if (stored === known || stored === mine) return mine
+  if (mine === known) return stored
+  if (!stored.startsWith(known) || !mine.startsWith(known)) return null
+  const [there, here] = [stored, mine.slice(known.length)].map((text) => text.trim())
+  const both = [there, here].filter(Boolean).join("\n")
+  return both.length <= max ? both : null
 }
 
 /**

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { NextIntlClientProvider } from "next-intl"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
@@ -79,6 +79,20 @@ const cell = () => screen.getAllByRole("spinbutton")[0] as HTMLInputElement
 const type = (...steps: string[]) => { fireEvent.focus(cell()); for (const value of steps) fireEvent.change(cell(), { target: { value } }) }
 
 describe("a number typed in a cell (10.18.0)", () => {
+  it("replaces the one there: it is selected on entering the cell, on a click, and after Esc", () => {
+    render(<Cells />)
+    const select = vi.spyOn(cell(), "select")
+    act(() => cell().focus())
+    expect(select).toHaveBeenCalledTimes(1)
+    fireEvent.click(cell())
+    expect(select).toHaveBeenCalledTimes(2)
+    type("9")
+    fireEvent.click(cell())
+    expect(select).toHaveBeenCalledTimes(2)
+    fireEvent.keyDown(cell(), { key: "Escape" })
+    expect(select).toHaveBeenCalledTimes(3)
+  })
+
   it("is not saved while typing: 184 for SpO2 never leaves 18, and says why", () => {
     saved.mockReset()
     render(<Cells />)

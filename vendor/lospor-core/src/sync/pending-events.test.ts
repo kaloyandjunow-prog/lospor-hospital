@@ -123,7 +123,7 @@ describe("createPendingEventStore", () => {
     expect(await s.loadPending("case-1")).toHaveLength(2)
   })
 
-  it("adopts the server revision and retries one 409 immediately", async () => {
+  it("retries one 409 immediately, and reports only its own write as known", async () => {
     const onAcknowledged = vi.fn()
     const s = createPendingEventStore({
       kv,
@@ -139,8 +139,7 @@ describe("createPendingEventStore", () => {
 
     await expect(s.flushCase("case-1")).resolves.toEqual({ saved: 1, failed: 0 })
     expect(postEvent.mock.calls.map((call) => call[2])).toEqual([4, 5])
-    expect(onAcknowledged).toHaveBeenNthCalledWith(1, "case-1", 5)
-    expect(onAcknowledged).toHaveBeenNthCalledWith(2, "case-1", 6)
+    expect(onAcknowledged.mock.calls).toEqual([["case-1", 6]])
   })
 
   it("keeps events on 5xx but continues the batch", async () => {

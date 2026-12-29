@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { useWatchedMonitoring } from "@/components/forms/useWatchedMonitoring"
 import { removeAirwayEntryWithUndo } from "@/components/forms/airway-entry-removal"
 import { useSectionValues } from "@/hooks/useSectionValues"
+import { intraopFormDefaults } from "@/lib/intraop-form-defaults"
 import { useLiveIntraopPull } from "@/app/(app)/cases/new/useLiveIntraopPull"
 import { drugContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
 import { useForm, useWatch, type Resolver } from "react-hook-form"
@@ -53,7 +54,7 @@ import { endCaseMissing } from "@/components/intraop/EndCaseMissing"
 import { useAllergyGate } from "@/components/intraop/AllergyGate"
 import { useSuggestionGate } from "@/components/intraop/SuggestionGate"
 import { intraopFocusTab, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
-import { AIRWAY_DEVICE_REQUIRED_FIELDS, isAirwayDeviceComplete, monitoringPatchForTechniques, monthYearForDate, syncAirwayDeviceSelection, type AirwayDeviceWithProfile, airwayDeviceSummary } from "@lospor/core/intraop"
+import { AIRWAY_DEVICE_REQUIRED_FIELDS, isAirwayDeviceComplete, monitoringPatchForTechniques, syncAirwayDeviceSelection, type AirwayDeviceWithProfile, airwayDeviceSummary } from "@lospor/core/intraop"
 import { AIRWAY_EVENT_DEVICE, airwayRecordFields, type AirwayPatient } from "@lospor/core/airway-smart"
 import { localTimeOf } from "@lospor/core/intraop-time"
 import { AirwaySmart } from "@/components/intraop/AirwaySmart"
@@ -145,11 +146,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
     // something this cast is hiding a real mismatch behind.
     resolver: zodResolver(schema) as Resolver<IntraopFormFields>,
     defaultValues: {
-      monthYear: monthYearForDate(new Date()),
-      drugsAdministered: [], vitals: [], positions: [], techniques: [],
-      airwayDevices: [], ventilationModes: [], airwayTools: [],
-      presentsIntubated: false, airwayNotApplicable: false, labResults: [],
-      nbpMonitor: true, spO2Monitor: true, ecg: true,
+      ...intraopFormDefaults(),
       ...defaultValues,
     },
   })

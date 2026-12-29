@@ -9,7 +9,7 @@ const manager = vi.hoisted(() => ({
 vi.mock("@/lib/autosave-manager", () => ({
   autosaveManager: {
     hasUnsavedChanges: () => manager.unsaved,
-    getRevision: () => manager.revision,
+    getRevision: () => manager.revision, changeMark: () => String(manager.revision),
     hydrateSection: (...args: unknown[]) => { manager.hydrate.push(args) },
   },
 }))

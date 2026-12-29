@@ -2,11 +2,11 @@
 import { renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const manager = vi.hoisted(() => ({ confirmed: {} as Record<string, unknown> | null, queued: [] as string[], hydrate: [] as unknown[][] }))
+const manager = vi.hoisted(() => ({ revision: 3 as number | null, confirmed: {} as Record<string, unknown> | null, queued: [] as string[], hydrate: [] as unknown[][] }))
 const look = vi.hoisted(() => ({ listener: null as null | ((caseId: string, version: Record<string, unknown>) => void) }))
 vi.mock("@/lib/autosave-manager", () => ({
   autosaveManager: {
-    getRevision: () => 3, confirmedAt: () => manager.confirmed, getState: () => ({ queuedSections: manager.queued }),
+    getRevision: () => manager.revision, confirmedAt: () => manager.confirmed, getState: () => ({ queuedSections: manager.queued }),
     hydrateSection: (...args: unknown[]) => { manager.hydrate.push(args) },
     runExclusive: <T,>(_caseId: string, operation: () => Promise<T>) => operation(),
   },
@@ -14,6 +14,7 @@ vi.mock("@/lib/autosave-manager", () => ({
 vi.mock("@/lib/case-version-watch", () => ({ onCaseVersion: (listener: typeof look.listener) => { look.listener = listener; return () => { look.listener = null } } }))
 
 import { pullIntraopOnce, useLiveIntraopPull } from "./useLiveIntraopPull"
+import { intraopFormDefaults } from "@/lib/intraop-form-defaults"
 import { resetChartActivityForTests } from "@/lib/chart-live-pull"
 
 const serve = (intraop: Record<string, unknown>) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ intraop: { syncRevision: 4, timezone: "UTC", ...intraop } }))))
@@ -56,6 +57,49 @@ describe("the open intraop form taking in a change from another device", () => {
     await expect(pullIntraopOnce("c1", f)).resolves.toBe("busy")
     expect(f.setValue).not.toHaveBeenCalled()
     expect(manager.hydrate).toHaveLength(0)
+  })
+
+  it("takes in a case started elsewhere after this form was opened, before it had an intraop record", async () => {
+    manager.confirmed = null
+    serve({ startTime: "10:05", startedAt: "2026-12-29T10:05:00.000Z", techniques: ["GA"], ecg: false, nbpMonitor: true, spO2Monitor: true })
+    const f = form({ ...intraopFormDefaults(), timezone: undefined, bloodLossMl: 50 })
+    await expect(pullIntraopOnce("c1", f)).resolves.toBe("done")
+    // What was only the form's own starting value gives way; what was typed here stays.
+    expect(f.state).toMatchObject({ startTime: "10:05", startedAt: "2026-12-29T10:05:00.000Z", techniques: ["GA"], ecg: false, bloodLossMl: 50 })
+    expect(manager.hydrate[0]).toMatchObject(["c1", "intraop", { startTime: "10:05", ecg: false }, 4])
+    expect((manager.hydrate[0][2] as Record<string, unknown>).bloodLossMl ?? null).toBeNull()
+  })
+
+  it("treats the empty copy a case without a record is opened with the same way", async () => {
+    manager.confirmed = { monthYear: undefined, startTime: undefined, endTimeNextDay: false }
+    serve({ techniques: ["GA"], ecg: false, nbpMonitor: null, monthYear: null })
+    const f = form({ ...intraopFormDefaults() })
+    await expect(pullIntraopOnce("c1", f)).resolves.toBe("done")
+    // Nothing was said about the cuff or the month: the form keeps its own.
+    expect(f.state).toMatchObject({ techniques: ["GA"], ecg: false, nbpMonitor: true, monthYear: intraopFormDefaults().monthYear })
+  })
+
+  it("leaves a field entered in both before the first save here to the save", async () => {
+    manager.confirmed = null
+    serve({ techniques: ["GA"] })
+    const f = form({ ...intraopFormDefaults(), techniques: ["Spinal"] })
+    await expect(pullIntraopOnce("c1", f)).resolves.toBe("busy")
+    expect(f.state.techniques).toEqual(["Spinal"])
+  })
+
+  it("reads the record once after this screen's own first save made its revision the latest", async () => {
+    manager.revision = null
+    serve({ techniques: ["GA"] })
+    const f = form({ techniques: ["GA"] })
+    renderHook(() => useLiveIntraopPull(f, "c1", false))
+    manager.revision = 4
+    look.listener!("c1", { intraopRevision: 4 })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(manager.hydrate).toHaveLength(1))
+    await Promise.resolve()
+    look.listener!("c1", { intraopRevision: 4 })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    manager.revision = 3
   })
 
   it("empties what was emptied there", async () => {

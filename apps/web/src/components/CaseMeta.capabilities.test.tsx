@@ -15,15 +15,15 @@ function renderMeta(props: Partial<Parameters<typeof CaseMeta>[0]> = {}) {
 }
 
 describe("CaseMeta — notes are a write", () => {
-  it("saves an edit for the current assignee", () => {
-    const fetchMock = vi.fn(() => Promise.resolve({ ok: true } as Response))
+  it("saves an edit for the current assignee", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true, json: async () => ({ notes: "" }) } as unknown as Response))
     vi.stubGlobal("fetch", fetchMock)
     vi.useFakeTimers()
 
     renderMeta({ canWrite: true })
     fireEvent.click(screen.getByRole("button", { name: /Notes/ }))
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "line placed" } })
-    vi.advanceTimersByTime(1_000)
+    await vi.advanceTimersByTimeAsync(1_000)
 
     expect(fetchMock).toHaveBeenCalledWith("/api/cases/case-1", expect.objectContaining({ method: "PATCH" }))
     vi.useRealTimers()

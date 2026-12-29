@@ -1,7 +1,9 @@
 import { classifyFinalizationError } from "@lospor/core"
 import { autosaveManager } from "@/lib/autosave-manager"
-import type { CaseDetailPostop } from "@/types/case-detail"
-import { dbPostopToForm, sectionPayload } from "./case-record-mapping"
+import { intraopFormDefaults } from "@/lib/intraop-form-defaults"
+import type { IntraopData } from "@/components/forms/IntraopForm"
+import type { CaseDetailIntraop, CaseDetailPostop } from "@/types/case-detail"
+import { dbIntraopToForm, dbPostopToForm, sectionPayload } from "./case-record-mapping"
 
 /**
  * A case with no postop section yet: the empty form is what the server holds, so the first save sends only what was
@@ -10,6 +12,20 @@ import { dbPostopToForm, sectionPayload } from "./case-record-mapping"
  */
 export function hydrateEmptyPostop(caseId: string) {
   autosaveManager.hydrateSection(caseId, "postop", sectionPayload("postop", dbPostopToForm({} as CaseDetailPostop)), null)
+}
+
+/** The same for a case with no intraop record: the first save here sent an empty technique and position over the phone's. */
+export function hydrateEmptyIntraop(caseId: string) {
+  const { nbpMonitor, spO2Monitor, ecg, monthYear, ...untouched } = intraopFormDefaults()
+  void nbpMonitor; void spO2Monitor; void ecg; void monthYear // Ticked before anything is entered: these are still to be saved.
+  const empty = { ...dbIntraopToForm({} as CaseDetailIntraop), ...untouched, airwayNotes: "" }
+  autosaveManager.hydrateSection(caseId, "intraop", sectionPayload("intraop", empty as unknown as IntraopData), null)
+}
+
+/** A case just made here has neither. */
+export function hydrateEmptySections(caseId: string) {
+  hydrateEmptyIntraop(caseId)
+  hydrateEmptyPostop(caseId)
 }
 
 /**

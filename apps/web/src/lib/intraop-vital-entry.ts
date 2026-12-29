@@ -14,9 +14,12 @@ export type VitalFeedbackMessageKey =
   | "vitalErrorBis"
   | "vitalErrorTofRatio"
   | "vitalErrorSpo2"
-  | "vitalErrorWholeNonnegative"
+  | "vitalErrorWhole400"
   | "vitalErrorNonnegative"
   | "vitalErrorNumber"
+
+/** Pressures and the pulse: whole numbers up to Core's INTRAOP_PRESSURE_MAX and INTRAOP_HEART_RATE_MAX (both 400). */
+const WHOLE_TO_400: ReadonlySet<IntraopVitalKey> = new Set(["systolic", "diastolic", "nibpMap", "ibpSystolic", "ibpDiastolic", "ibpMap", "heartRate"])
 
 export function evaluateVitalInput(
   key: IntraopVitalKey,
@@ -49,7 +52,7 @@ export function vitalFeedbackMessageKey(
     if (key === "bis") return "vitalErrorBis"
     if (key === "tofRatio") return "vitalErrorTofRatio"
     if (key === "spO2") return "vitalErrorSpo2"
-    if (key === "systolic" || key === "diastolic" || key === "heartRate") return "vitalErrorWholeNonnegative"
+    if (WHOLE_TO_400.has(key)) return "vitalErrorWhole400"
     if (key === "etco2") return "vitalErrorNonnegative"
     return "vitalErrorNumber"
   }

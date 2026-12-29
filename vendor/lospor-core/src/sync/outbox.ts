@@ -27,6 +27,7 @@ import {
   type SectionRevision,
 } from "./protocol"
 import { createCaseWriteQueue } from "./case-write-queue"
+import { withCompanionFields } from "./section-merge"
 import { createSingleFlightQueue } from "./single-flight-queue"
 
 export type CasePatchResult = "saved" | "queued" | "blocked" | "empty" | "failed" | "conflict"
@@ -43,7 +44,13 @@ export type CasePatchOutcome = {
    */
   dropped?: true
   /** Set when result is "conflict": the queued edit and what the server has now, unresolved. */
-  conflict?: { localPayload: Record<string, unknown>; serverRevision: SectionRevision; baseRevision?: SectionRevision }
+  conflict?: {
+    localPayload: Record<string, unknown>
+    serverRevision: SectionRevision
+    baseRevision?: SectionRevision
+    /** What the screen held in the queued fields before they were changed, as far as known (10.21.1). */
+    base?: Record<string, unknown>
+  }
 }
 
 /** What flushOne needs in order to decide whether a 409 is safe to auto-retry. */
@@ -174,6 +181,8 @@ type StoredBlockedChange = {
 
 type StoredPatch = {
   payload?: unknown
+  /** What the screen held in the payload's fields before they were changed (10.21.1): kept with the patch over a restart. */
+  base?: Record<string, unknown>
   baseUpdatedAt?: SectionRevision
   queuedAt?: string
   blocked?: StoredBlockedChange[]
@@ -301,10 +310,11 @@ export function createCaseOutbox(deps: OutboxDeps) {
     section: CaseSection,
     payload: unknown,
     baseUpdatedAtInput?: BaseUpdatedAtInput,
+    base?: Record<string, unknown>,
   ): Promise<void> {
     // Stored patches need a concrete base — resolve any thunk at queue time.
     const baseUpdatedAt = resolveBase(baseUpdatedAtInput)
-    await withPatchLock(caseId, section, () => mergeIntoStored(caseId, section, payload, baseUpdatedAt))
+    await withPatchLock(caseId, section, () => mergeIntoStored(caseId, section, payload, baseUpdatedAt, base))
     await addIndexEntry(caseId, section)
     notifyChanged()
   }
@@ -314,6 +324,7 @@ export function createCaseOutbox(deps: OutboxDeps) {
     section: CaseSection,
     payload: unknown,
     baseUpdatedAt: SectionRevision | undefined,
+    base: Record<string, unknown> = {},
   ): Promise<void> {
     // Write patch data BEFORE updating the index so a crash between the two
     // leaves a repairable orphan rather than an index entry with no data.
@@ -322,6 +333,7 @@ export function createCaseOutbox(deps: OutboxDeps) {
     let nextPayload = payload
     let nextBaseUpdatedAt = baseUpdatedAt
     let nextBlocked: StoredBlockedChange[] = []
+    let nextBase = base
     if (existingRaw) {
       try {
         const existing = JSON.parse(existingRaw) as StoredPatch
@@ -350,16 +362,63 @@ export function createCaseOutbox(deps: OutboxDeps) {
           }
         }
         nextBaseUpdatedAt = existing.baseUpdatedAt ?? baseUpdatedAt
+        // A field queued before keeps what it held before its first change; one queued without that stays unknown.
+        const queuedBefore = Object.keys(asRecord(existing.payload))
+        nextBase = {
+          ...Object.fromEntries(Object.entries(base).filter(([field]) => !queuedBefore.includes(field))),
+          ...asRecord(existing.base),
+        }
       } catch {
         nextPayload = payload
       }
     }
     await kv.set(key, JSON.stringify({
       payload: nextPayload,
+      ...(hasKeys(nextBase) ? { base: nextBase } : {}),
       baseUpdatedAt: nextBaseUpdatedAt,
       queuedAt: new Date().toISOString(),
       ...(nextBlocked.length > 0 ? { blocked: nextBlocked } : {}),
     }))
+  }
+
+  /**
+   * Puts the outcome of a conflict in place of the queued patch (10.21.1): `resolved` is what is still to be saved of
+   * the payload `from` that was looked at, to be sent on the revision read for it. A field changed again meanwhile
+   * keeps its newer value.
+   */
+  async function rebase(
+    caseId: string,
+    section: CaseSection,
+    { from, resolved, server, revision }: {
+      from: Record<string, unknown>
+      resolved: Record<string, unknown>
+      /** The fields of `from` as the server holds them: what the next comparison is made against. */
+      server: Record<string, unknown>
+      revision: SectionRevision
+    },
+  ): Promise<void> {
+    let left = false
+    await withPatchLock(caseId, section, async () => {
+      const raw = await kv.get(outboxPatchKey(caseId, section))
+      if (!raw) return
+      const stored = JSON.parse(raw) as StoredPatch
+      const payload = { ...resolved }
+      const now = asRecord(stored.payload)
+      for (const field of Object.keys(now)) {
+        if (!(field in from) || JSON.stringify(now[field]) !== JSON.stringify(from[field])) payload[field] = now[field]
+      }
+      const base = { ...asRecord(stored.base), ...server }
+      left = hasKeys(payload) || !!stored.blocked?.length
+      if (!left) await kv.delete(outboxPatchKey(caseId, section))
+      else await kv.set(outboxPatchKey(caseId, section), JSON.stringify({
+        ...stored,
+        payload,
+        base: Object.fromEntries(withCompanionFields(section, Object.keys(payload)).filter((field) => field in base).map((field) => [field, base[field]])),
+        baseUpdatedAt: revision ?? undefined,
+      }))
+    })
+    if (!left) await removeIndexEntry(caseId, section)
+    notifyChanged()
   }
 
   /**
@@ -610,6 +669,7 @@ export function createCaseOutbox(deps: OutboxDeps) {
     section: CaseSection,
     raw: string,
     response: CasePatchResponse,
+    sent: Record<string, unknown>,
     whenUnchanged: () => Promise<void>,
   ): Promise<void> {
     // Check and act under the patch lock, so a tap queued between the check
@@ -619,7 +679,12 @@ export function createCaseOutbox(deps: OutboxDeps) {
       if (current === "unchanged") return whenUnchanged()
       if (current === null) return
       const revision = responseRevision(section, response)
-      await storePatch(caseId, section, { ...current, baseUpdatedAt: revision ?? current.baseUpdatedAt })
+      await storePatch(caseId, section, {
+        ...current,
+        // What was sent is now what the server holds: a newer change to the same field is made on that.
+        ...(current.base ? { base: { ...current.base, ...sent } } : {}),
+        baseUpdatedAt: revision ?? current.baseUpdatedAt,
+      })
     })
   }
 
@@ -657,10 +722,10 @@ export function createCaseOutbox(deps: OutboxDeps) {
         // The base is read inside the queued run, after the writes ahead of it have landed.
         const response = await sendInOrder(caseId, section, sendable, () => deps.freshenBase?.(caseId, section, parsed.baseUpdatedAt) ?? parsed.baseUpdatedAt)
         if (blocked.length === 0) {
-          await settleSent(caseId, section, raw, response, () => clearOne(caseId, section))
+          await settleSent(caseId, section, raw, response, sendable, () => clearOne(caseId, section))
           return { result: "saved", response }
         }
-        await settleSent(caseId, section, raw, response, () =>
+        await settleSent(caseId, section, raw, response, sendable, () =>
           storeBlockedOnly(caseId, section, blocked, responseRevision(section, response)))
         return {
           result: "blocked",
@@ -705,16 +770,16 @@ export function createCaseOutbox(deps: OutboxDeps) {
             // The queued patch is left exactly as stored: not cleared, not
             // resent. A blind retry here would silently overwrite whatever
             // the server now has with this stale offline payload.
-            return { result: "conflict", conflict: { localPayload: { ...sendable }, serverRevision: conflictBase, baseRevision: parsed.baseUpdatedAt ?? null } }
+            return { result: "conflict", conflict: { localPayload: { ...sendable }, serverRevision: conflictBase, baseRevision: parsed.baseUpdatedAt ?? null, ...(parsed.base ? { base: parsed.base } : {}) } }
           }
           parsed.baseUpdatedAt = conflictBase
           try {
             const response = await sendInOrder(caseId, section, sendable, conflictBase)
             if (blocked.length === 0) {
-              await settleSent(caseId, section, raw, response, () => clearOne(caseId, section))
+              await settleSent(caseId, section, raw, response, sendable, () => clearOne(caseId, section))
               return { result: "saved", response }
             }
-            await settleSent(caseId, section, raw, response, () =>
+            await settleSent(caseId, section, raw, response, sendable, () =>
               storeBlockedOnly(caseId, section, blocked, responseRevision(section, response)))
             return {
               result: "blocked",
@@ -812,5 +877,6 @@ export function createCaseOutbox(deps: OutboxDeps) {
     flushOne,
     flushAll,
     droppedPatches,
+    rebase,
   }
 }

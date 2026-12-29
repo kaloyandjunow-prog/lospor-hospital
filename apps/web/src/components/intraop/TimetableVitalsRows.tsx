@@ -6,7 +6,7 @@ import type { IntraopVitalKey } from "@lospor/core/intraop-vitals"
 import { intraopVitalCheck } from "@lospor/core/value-checks"
 import { useValueCheckPatient } from "@/components/ValueCheck"
 import { useLocale, useTranslations } from "next-intl"
-import { useRef, useSyncExternalStore } from "react"
+import { useEffect, useRef, useSyncExternalStore } from "react"
 import { SaveMark } from "./SaveMark"
 
 import { nextVitalsField } from "./vitals-navigation"
@@ -146,6 +146,13 @@ export function TimetableVitalsRows({
   // A finger's tap on a cell opens the stepper (10.0.0); on a touch screen the
   // on-screen keyboard stays down, while a real keyboard still types.
   const lastPointer = useRef("mouse")
+  // The number in the cell is selected until something is typed, so typing replaces it: 130 over 100 became 100130.
+  // Also after Enter and Esc, which leave the cursor in the cell.
+  const idleCell = activeCell && drafts[activeCell] === undefined ? activeCell : null
+  useEffect(() => {
+    const input = idleCell ? inputRefs.current.get(idleCell) : null
+    if (input && input === document.activeElement && lastPointer.current === "mouse") input.select()
+  }, [idleCell, inputRefs])
   const touchScreen = useSyncExternalStore(
     () => () => {},
     () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(any-pointer: coarse)").matches,
@@ -256,7 +263,10 @@ export function TimetableVitalsRows({
                     // A finger gets the stepper on its tap (10.0.0); double-tap is unreliable.
                     // On the tap, not on touch-down: the tap's click would land on the
                     // stepper's own backdrop and close it at once.
-                    if (lastPointer.current !== "touch" && lastPointer.current !== "pen") return
+                    if (lastPointer.current !== "touch" && lastPointer.current !== "pen") {
+                      if (draft === undefined) e.currentTarget.select()
+                      return
+                    }
                     e.stopPropagation()
                     onOpenStepper(stepperFor(ci, e.currentTarget.getBoundingClientRect()))
                   }}

@@ -52,7 +52,7 @@ import { useEhrImportCapability } from "@/lib/deployment-capabilities"
 import { usePreopSubmitGate } from "@/hooks/usePreopSubmitGate"
 import { useUnsavedCaseWarning } from "@/hooks/useUnsavedCaseWarning"
 import { useRejectedFields } from "@/hooks/useRejectedFields"
-import { hydrateEmptyPostop, requestFinalization } from "./case-finalization"
+import { hydrateEmptyIntraop, hydrateEmptyPostop, hydrateEmptySections, requestFinalization } from "./case-finalization"
 import { saveOutcomeKind } from "@/lib/save-outcome-kind"
 import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
@@ -248,7 +248,7 @@ function CaseScreen() {
             }
           }
           if (restoredLog.length > 0) setEventLog(restoredLog)
-        }
+        } else hydrateEmptyIntraop(continueId)
         // URL step param wins; fall back to deriving from saved data.
         // `parseInt("abc")` is NaN, and clamping NaN stays NaN — which matched
         // no step at all and rendered an empty page over a real case.
@@ -340,7 +340,7 @@ function CaseScreen() {
         const patientReferenceVerified = acceptPatientReference(createdBody)
         if (code) setCaseCode(code)
         autosaveManager.hydrateSection(id, "preop", acceptedPayload, preopRevision ?? preopUpdatedAt ?? null)
-        hydrateEmptyPostop(id)
+        hydrateEmptySections(id)
         if (!patientReferenceVerified) {
           const message = t("patientReference.verifyFailed")
           setAutoSaveErrMsg(message)

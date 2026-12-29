@@ -55,6 +55,17 @@ describe("native local case drafts", () => {
     })).toBe(false)
   })
 
+  it("keeps the copy the server confirmed with a server case only, and never one with a patient number (10.21.1)", async () => {
+    const save = async (extra: { serverCaseId?: string; patientNumber?: string }, payload: Record<string, unknown>) => {
+      const localId = makeLocalCaseId()
+      expect(await saveLocalCaseDraft({ localId, owner: ownerA, formValues: { ageYears: 64 }, confirmed: { payload, revision: 4 }, ...extra })).toBe(true)
+      return (await loadLocalCaseDraft(localId, ownerA))?.confirmed
+    }
+    expect(await save({ serverCaseId: "case-1" }, { ageYears: 63 })).toEqual({ payload: { ageYears: 63 }, revision: 4 })
+    expect(await save({ patientNumber: "HOSP-1" }, { ageYears: 63 })).toBeUndefined()
+    expect(await save({ serverCaseId: "case-2" }, { ageYears: 63, patientNumber: "HOSP-1" })).toBeUndefined()
+  })
+
   it("round-trips a large local-only draft through file plus protected reference storage", async () => {
     const id = makeLocalCaseId()
     const formValues = {

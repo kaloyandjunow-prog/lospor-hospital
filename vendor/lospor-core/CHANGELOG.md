@@ -1,5 +1,27 @@
 # Changelog - LOSPOR Core
 
+## [Unreleased]
+
+## [10.21.1] - 2026-12-29
+
+Released with API 10.21.1, Web 10.21.1 and PWA 10.21.1.
+
+### Added
+
+- `mergeSectionEdit`: a section changed on two devices is put together field by field and, in a list, entry by entry. Only a
+  field both changed to different values is left to ask about. An age and its unit, a time and its instant go together.
+- The outbox keeps, with a queued edit, what the screen held before it (`base`), also over a restart.
+- `autosaveManager.queueSection`, `settleConflict`, `acknowledge`, `confirmed`, `changeMark`; `mergeNoteText`; `conflict-value`.
+
+### Fixed
+
+- **A device's own save no longer counts another device's change as read.** The known revision was moved to the server's answer,
+  so a change made just before it was never shown, and the next save wrote over it. Now it moves only over the device's own
+  consecutive writes, and when the case is read.
+- The revision named in a refused save (409) is not taken for one that was read.
+- The question about a number changed twice no longer says "another user" when no name is known: it may be the same person on
+  another device. "Междувременно от друго устройство е записано: пулс 105. Да остане 105 или да се запише 120?"
+
 ## [10.21.0] - 2026-12-29
 
 Released with API 10.21.0, Web 10.21.0 and PWA 10.21.0.
