@@ -1,5 +1,12 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased]
+
+### Fixed
+
+- **Status says "being downloaded" while a release is only downloading**, not "an update is under way".
+- **A vulnerability accepted for several packages is listed once**, with how many times it was accepted.
+
 ## [1.30.1] - 2026-12-29
 
 Vendors Core, API, Web and PWA 10.21.1; Browser stays 0.11.6. **No migration.** A case filled in from two devices keeps what both
