@@ -395,7 +395,9 @@ export default function NewCaseScreen() {
       localId: localIdRef.current,
       owner: draftOwner,
       formValues: clinicalValues,
-      ...(caseIdRef.current ? { serverCaseId: caseIdRef.current } : { patientNumber }),
+      ...(caseIdRef.current
+        ? { serverCaseId: caseIdRef.current, confirmed: autosaveManager.confirmed(caseIdRef.current, "preop") ?? undefined }
+        : { patientNumber }),
     })
     // State, not a log: a failure left on screen after the draft has since
     // been written tells the clinician their work is unsaved when it is not.
@@ -950,7 +952,7 @@ export default function NewCaseScreen() {
   }
 
   function computeSectionItems() {
-    return buildPreopSectionItems(getValues(), SECTION_LABELS, preopOverviewText(tc), preopProfile.vitalsRequired)
+    return buildPreopSectionItems(getValues(), SECTION_LABELS, preopOverviewText(tc, language), preopProfile.vitalsRequired)
   }
 
   const blockedField =

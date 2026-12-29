@@ -21,6 +21,8 @@ export type LocalCaseDraft = {
   /** Immutable account + institution boundary for this device-local record. */
   owner: LocalDraftOwner
   serverCaseId?: string
+  /** The case as the server last confirmed it to the form (10.21.1): a replay sends only what differs from it. */
+  confirmed?: { payload: Record<string, unknown>; revision: string | number | null }
   /**
    * The server case exists, but one or more values from this local copy still
    * need a clinician's attention. Only structural field names and reason
@@ -55,6 +57,8 @@ export type SaveLocalCaseDraftInput = {
   /** Stored outside formValues, encrypted on web and in SecureStore natively. */
   patientNumber?: string
   serverCaseId?: string
+  /** Kept only with a server case, and never with a patient number in it. */
+  confirmed?: LocalCaseDraft["confirmed"]
   syncReview?: LocalCaseDraftSyncReview
   /** Set only by the replay; a save from the form leaves it out and so clears it. */
   rejected?: DraftRefusal
@@ -403,6 +407,7 @@ export async function saveLocalCaseDraft(input: SaveLocalCaseDraftInput): Promis
       localId: input.localId,
       owner: { ...input.owner },
       ...(input.serverCaseId ? { serverCaseId: input.serverCaseId } : {}),
+      ...(input.serverCaseId && input.confirmed && !containsPatientNumberField(input.confirmed.payload) ? { confirmed: input.confirmed } : {}),
       ...(input.syncReview ? { syncReview: input.syncReview } : {}),
       ...(input.rejected && !input.serverCaseId ? { rejected: input.rejected } : {}),
       formValues: { ...input.formValues },
