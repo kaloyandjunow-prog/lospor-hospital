@@ -1,5 +1,35 @@
 # Changelog - LOSPOR Hospital
 
+## [1.30.0] - 2026-12-29
+
+Vendors Core, API, Web and PWA 10.21.0; Browser stays 0.11.6. **No migration.** "New case" on the web no longer keeps the earlier
+patient's case open, and two people who change the same number are asked which one stays.
+
+### Changed
+
+- **Two people on one number are asked which stays**, on the web and the phone: "Meanwhile Dr Ivanova recorded heart rate 105. Keep
+  105 or record 120?" Only where both changed the same number of the same entry while it was open; anything else is kept from both.
+- **A route typed in the search wins** ("midaz 8 mg po", "мидаз перо 8мг"): the dose opens on it.
+- **During the operation a child's paracetamol, metamizole and clonidine open on the vein**; by mouth stays in the list. Clonidine
+  has no intravenous dose in the library, so its box is empty. Premedication is as it was.
+- **Who else has the case open is a circle with initials at the top**: nothing on the screen moves; a tap says who and where.
+- A beard is not asked about under 12 years. An answer already saved is still shown.
+- "Инцизия" finds "Оперативен разрез".
+- On the phone, an entry sheet's title says the time of its row, the timetable follows the current time only while it is on
+  screen and no sheet is open, and "… added · Undo" goes by itself after 15 seconds.
+
+### Fixed
+
+- **"New case" pressed inside a case on the web opens an empty form.** The earlier patient stayed on screen, and what was typed
+  next was saved into that patient's case. The phone was not affected.
+- **A corrected blood pressure no longer keeps the mean of the old one**, cuff and arterial line alike. A mean typed by hand stays.
+- **On the phone, a row's vital signs open with what is in the row.** In a case not begun on a whole five minutes the sheet could
+  open empty over a reading already there, and saving wrote a second one.
+- On the web, the postoperative form sends its last change when it is left at once.
+- "Is the case still running?" waits 60 minutes from when something was last entered, and is not asked again after Cancel until
+  the next entry. "Still running?" names a fluid, an infusion or an agent as the table does.
+- On the phone, the totals in an opened row count to the end of that row, and the green dot marks only a row with vital signs.
+
 ## [1.29.0] - 2026-12-29
 
 Vendors Core, API, Web and PWA 10.20.0; Browser stays 0.11.6. **No migration.** The guidance set is chosen in Status, one-time
