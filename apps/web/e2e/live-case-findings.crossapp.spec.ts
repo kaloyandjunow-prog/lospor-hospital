@@ -190,6 +190,52 @@ test("the web: New case inside a case opens empty, and the case left behind keep
   }
 })
 
+test("the web: opened before the case has an intraop record, it takes in the start and the technique from the phone", async ({ browser }) => {
+  const doctor = await contextFor(browser, "hod-a")
+  const page = await doctor.newPage()
+  let id = ""
+  try {
+    const created = await doctor.request.post("/api/cases", {
+      headers: JSON_HEADERS,
+      data: { clinicalMode: "ADULT", preop: { ageYears: 40, ageValue: 40, ageUnit: "YEARS", sex: "MALE", heightCm: 180, weightKg: 80, clinicalMode: "ADULT", diagnoses: [{ label: "Appendicitis" }] } },
+    })
+    expect(created.status(), await created.text()).toBe(201)
+    id = (await created.json() as { id: string }).id
+    expect((await read(doctor.request, id)).intraop).toBeNull()
+    await page.addInitScript(() => window.localStorage.setItem("tourCompleted", "1"))
+    await page.goto(`/cases/new?continue=${id}&step=1`, { waitUntil: "domcontentloaded" })
+    // This screen's first save reaches the server only after the phone has started the case: it must not take that back.
+    let phoneStarted = () => {}
+    const afterPhone = new Promise<void>(resolve => { phoneStarted = resolve })
+    await page.route(`**/api/cases/${id}`, async route => {
+      if (route.request().method() === "PATCH") await afterPhone
+      await route.continue()
+    })
+    const start = page.getByRole("button", { name: /^(Start case|Започни случая)/i })
+    await expect(start.first()).toBeVisible({ timeout: 90_000 })
+    // Its first look at the case's version is over, and nobody is touching the page.
+    await page.waitForTimeout(8_000)
+    await shot(page, "web-before-start")
+
+    const startedAt = new Date(Math.floor(Date.now() / 60_000) * 60_000 - 20 * 60_000)
+    const started = await doctor.request.patch(`/api/cases/${id}`, {
+      headers: JSON_HEADERS, data: { intraop: { startedAt: startedAt.toISOString(), timezone: "Europe/Sofia", techniques: ["GENERAL_TIVA"] } },
+    })
+    expect(started.status(), await started.text()).toBe(200)
+    await put(doctor.request, id, { id: `v-${id}`, type: "vital", ts: new Date(startedAt.getTime() + 5 * 60_000).toISOString(), systolic: 118, diastolic: 70, heartRate: 71 })
+    phoneStarted()
+    await expect(start).toHaveCount(0, { timeout: 40_000 })
+    await shot(page, "web-after-start")
+    // What the web saves next does not take the start or the technique back.
+    await page.waitForTimeout(5_000)
+    expect((await read(doctor.request, id)).intraop).toMatchObject({ startedAt: startedAt.toISOString(), techniques: ["GENERAL_TIVA"] })
+  } finally {
+    await page.goto("about:blank").catch(() => {})
+    if (id) await doctor.request.delete(`/api/cases/${id}`, { headers: JSON_HEADERS }).catch(() => {})
+    await doctor.close()
+  }
+})
+
 test("the web: a corrected pressure, the same number changed by two, who is here", async ({ browser }) => {
   const c = await childCase(browser)
   const page = await c.doctor.newPage()
@@ -213,7 +259,9 @@ test("the web: a corrected pressure, the same number changed by two, who is here
       return boxes.nth(index)
     }
     const systolic = await cell("97")
-    await systolic.fill("120")
+    // A click and the new number: it replaces the one there, and does not follow it (97120).
+    await systolic.click()
+    await page.keyboard.type("120")
     await systolic.press("Enter")
     await expect.poll(async () => (await entry(c.doctor.request, c.id, c.reading.id))?.systolic, { timeout: 30_000 }).toBe(120)
     expect((await entry(c.doctor.request, c.id, c.reading.id))?.nibpMap ?? null).toBeNull()

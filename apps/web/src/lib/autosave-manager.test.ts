@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 // import; neither is needed to exercise the failure classifier.
 vi.mock("./kv-idb", () => ({ idbKV: { get: vi.fn(), set: vi.fn(), delete: vi.fn() } }))
 
-const { AutosaveHttpError, autosaveManager, classifyError, isNetworkSaveError, resolveConflict, SECTION_VALUES_EVENT } =
+const { AutosaveHttpError, autosaveManager, classifyError, isNetworkSaveError, onConflictDetected, resolveConflict, SECTION_VALUES_EVENT } =
   await import("./autosave-manager")
 
 /**
@@ -97,55 +97,36 @@ describe("the first save of a section", () => {
 })
 
 describe("resolveConflict", () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-    vi.unstubAllGlobals()
-  })
+  afterEach(() => { vi.restoreAllMocks() })
+  const info = { caseId: "case-1", section: "preop" as const, localPayload: { asaScore: "III", notes: "mine" }, serverRevision: 10, baseRevision: 9 }
+  const kept = { resolved: { asaScore: "III" }, server: { asaScore: "II", notes: "theirs" }, revision: 10 }
 
-  it("PATCHes with overrideConflict, then clears the queued patch and adopts the echoed revision", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ preopRevision: 11 }),
-    })
-    vi.stubGlobal("fetch", fetchMock)
-    const clearOne = vi.spyOn(autosaveManager.outbox, "clearOne").mockResolvedValue(undefined)
-    const setRevision = vi.spyOn(autosaveManager, "setRevision")
-
-    // The other version was chosen for the notes: they are not sent, and the open form is told of them.
+  it("saves what is kept on the revision that was read, and tells the open form of the rest", async () => {
+    const settle = vi.spyOn(autosaveManager, "settleConflict").mockResolvedValue({ result: "saved" })
     const told = vi.fn()
     window.addEventListener(SECTION_VALUES_EVENT, told)
-    await resolveConflict({ caseId: "case-1", section: "preop", localPayload: { asaScore: "III", notes: "mine" }, serverRevision: 10 }, { notes: "theirs" })
+    await resolveConflict(info, kept)
     window.removeEventListener(SECTION_VALUES_EVENT, told)
+    expect(settle).toHaveBeenCalledWith(info, kept)
     expect((told.mock.calls[0]![0] as CustomEvent).detail).toEqual({ caseId: "case-1", section: "preop", values: { notes: "theirs" } })
-
-    expect(fetchMock).toHaveBeenCalledWith("/api/cases/case-1", expect.objectContaining({
-      method: "PATCH",
-      body: JSON.stringify({ preop: { asaScore: "III" }, overrideConflict: true }),
-    }))
-    expect(clearOne).toHaveBeenCalledWith("case-1", "preop")
-    expect(setRevision).toHaveBeenCalledWith("case-1", "preop", 11)
   })
 
-  it("sends nothing when the other version was chosen for everything (10.18.0)", async () => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal("fetch", fetchMock)
-    const clearOne = vi.spyOn(autosaveManager.outbox, "clearOne").mockResolvedValue(undefined)
-    await resolveConflict({ caseId: "case-2", section: "preop", localPayload: { notes: "mine" }, serverRevision: 10 }, { notes: "theirs" })
-    expect(fetchMock).not.toHaveBeenCalled()
-    expect(clearOne).toHaveBeenCalledWith("case-2", "preop")
-    expect(autosaveManager.getRevision("case-2", "preop")).toBe(10)
+  it("reports the conflict again when the case was changed while the window was open (10.21.1)", async () => {
+    vi.spyOn(autosaveManager, "settleConflict").mockResolvedValue({ result: "conflict", conflict: { localPayload: { asaScore: "III" }, serverRevision: 11, baseRevision: 10 } })
+    const reported = vi.fn()
+    const off = onConflictDetected(reported)
+    await resolveConflict(info, kept)
+    off()
+    expect(reported).toHaveBeenCalledWith(expect.objectContaining({ caseId: "case-1", section: "preop", serverRevision: 11 }))
   })
 
-  it("throws and leaves the patch queued when the override itself fails", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
-      ok: false,
-      status: 500,
-      json: async () => ({ error: "db unavailable" }),
-    }))
-    const clearOne = vi.spyOn(autosaveManager.outbox, "clearOne").mockResolvedValue(undefined)
-
-    await expect(resolveConflict({ caseId: "case-1", section: "preop", localPayload: { asaScore: "III" }, serverRevision: 10 }, {})).rejects.toThrow("db unavailable")
-    expect(clearOne).not.toHaveBeenCalled()
+  it("tells the form nothing while the edit is still queued", async () => {
+    vi.spyOn(autosaveManager, "settleConflict").mockResolvedValue({ result: "queued" })
+    const told = vi.fn()
+    window.addEventListener(SECTION_VALUES_EVENT, told)
+    await resolveConflict(info, kept)
+    window.removeEventListener(SECTION_VALUES_EVENT, told)
+    expect(told).not.toHaveBeenCalled()
   })
 })
 

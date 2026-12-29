@@ -8,17 +8,17 @@
 // modal mount.
 import { useEffect, useRef, useState } from "react"
 import { CloudOff } from "lucide-react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
-import type { ConflictInfo } from "@lospor/core/sync"
+import type { ConflictInfo, SectionMerge, SectionRevision } from "@lospor/core/sync"
 import { caseOutbox, onOutboxChange } from "@/lib/case-outbox"
 import { eventOutboxCount, onEventOutboxChange } from "@/lib/event-outbox"
 import { autosaveManager, onConflictDetected, resolveConflict } from "@/lib/autosave-manager"
-import { conflictingFields, serverSectionValues, untouchedFields } from "@/lib/conflict-fields"
+import { answeredConflict, conflictShown, mergeConflict, serverSectionValues } from "@/lib/conflict-fields"
 import { useOutboxFlusher } from "@/hooks/useOutboxFlusher"
 import { ConflictModal } from "@/components/ConflictModal"
 
-type ConflictPrompt = ConflictInfo & { serverValues: Record<string, unknown>; keys: string[]; untouched: Record<string, unknown> }
+type ConflictPrompt = { info: ConflictInfo; base: Record<string, unknown> | null; server: Record<string, unknown>; revision: SectionRevision; merge: SectionMerge }
 
 async function fetchCaseRecord(caseId: string): Promise<Record<string, unknown>> {
   const response = await fetch(`/api/cases/${caseId}`)
@@ -27,37 +27,42 @@ async function fetchCaseRecord(caseId: string): Promise<Record<string, unknown>>
   return body && typeof body === "object" ? body as Record<string, unknown> : {}
 }
 
+const conflictKey = (info: ConflictInfo) => `${info.caseId}:${info.section}`
+
 export function OutboxBadge() {
   const t = useTranslations()
+  const locale = useLocale()
   const [patchCount, setPatchCount] = useState(0)
   const [eventCount, setEventCount] = useState(0)
   const [prompt, setPrompt] = useState<ConflictPrompt | null>(null)
   // Conflicts can arrive faster than the clinician resolves them; queue
   // the rest instead of dropping every one after the first.
   const queueRef = useRef<ConflictInfo[]>([])
-  const showingRef = useRef(false)
+  // The case and section being settled now: the background sends report the same conflict again meanwhile.
+  const showingRef = useRef<string | null>(null)
 
   const showNext = () => {
     if (showingRef.current) return
     const next = queueRef.current.shift()
     if (!next) return
-    showingRef.current = true
+    showingRef.current = conflictKey(next)
     fetchCaseRecord(next.caseId)
       .then(async (record) => {
-        const serverValues = serverSectionValues(next.section, record)
-        const base = autosaveManager.confirmedAt(next.caseId, next.section, next.baseRevision)
-        const keys = conflictingFields(next.localPayload, serverValues, base)
-        const untouched = untouchedFields(next.localPayload, serverValues, base)
-        if (keys.length > 0) { setPrompt({ ...next, serverValues, keys, untouched }); return }
+        const server = serverSectionValues(next.section, record)
+        const base = next.base ?? autosaveManager.confirmedAt(next.caseId, next.section, next.baseRevision)
+        const saved = record[next.section] as { syncRevision?: number; updatedAt?: string } | null | undefined
+        const revision = saved?.syncRevision ?? saved?.updatedAt ?? null
+        const merge = mergeConflict(next.section, { local: next.localPayload, server, base })
+        if (merge.asked.length > 0) { setPrompt({ info: next, base, server, revision, merge }); return }
         // Nobody else touched what was changed here: there is nothing to ask (10.18.0).
-        await resolveConflict(next, untouched).catch(() => {})
-        showingRef.current = false
+        showingRef.current = null
+        await resolveConflict(next, { resolved: merge.send, server, revision }).catch(() => {})
         showNext()
       })
       .catch(() => {
         // Cannot show the diff without the server's side — leave the patch
         // queued; the next background flush will report the same conflict.
-        showingRef.current = false
+        showingRef.current = null
         showNext()
       })
   }
@@ -77,7 +82,7 @@ export function OutboxBadge() {
     const unsubPatches = onOutboxChange((s) => setPatchCount(s.count))
     const unsubEvents = onEventOutboxChange((n) => setEventCount(n))
     const unsubConflicts = onConflictDetected((info) => {
-      if (!mounted) return
+      if (!mounted || showingRef.current === conflictKey(info)) return
       // Same case/section already queued or on screen — the newest queued
       // payload supersedes it, no need to prompt twice.
       queueRef.current = queueRef.current.filter((q) => q.caseId !== info.caseId || q.section !== info.section)
@@ -117,24 +122,24 @@ export function OutboxBadge() {
       {prompt && (
         <ConflictModal
           open
-          localValues={prompt.localPayload}
-          serverValues={prompt.serverValues}
-          keys={prompt.keys}
+          localValues={conflictShown(prompt.info.localPayload, prompt.base, locale)}
+          serverValues={conflictShown(prompt.server, null, locale)}
+          keys={prompt.merge.asked.map(item => item.field)}
           onClose={() => {
             setPrompt(null)
-            showingRef.current = false
+            showingRef.current = null
             showNext()
           }}
           onResolve={(theirs) => {
-            resolveConflict(prompt, { ...prompt.untouched, ...theirs })
+            const { info, base, server, revision, merge } = prompt
+            // From here a new conflict is a new one: the case changed again while this one was being answered.
+            showingRef.current = null
+            setPrompt(null)
+            resolveConflict(info, { resolved: answeredConflict(info.section, { local: info.localPayload, base }, merge, new Set(Object.keys(theirs))), server, revision })
               .catch(() => {
                 // Left queued; the next background flush reports it again.
               })
-              .finally(() => {
-                setPrompt(null)
-                showingRef.current = false
-                showNext()
-              })
+              .finally(showNext)
           }}
         />
       )}

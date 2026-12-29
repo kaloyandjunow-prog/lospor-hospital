@@ -23,6 +23,13 @@ describe("web intraoperative vital entry", () => {
     }
   })
 
+  it("says the range when a pressure or a pulse is over it, not that the number is not whole", () => {
+    for (const key of ["systolic", "nibpMap", "ibpDiastolic", "heartRate"] as const) {
+      expect(evaluateVitalInput(key, "400").error).toBeNull()
+      expect(vitalFeedbackMessageKey(key, evaluateVitalInput(key, "401"))).toBe("vitalErrorWhole400")
+    }
+  })
+
   it("converts a displayed CVP value before applying the shared contract", () => {
     expect(evaluateVitalInput("cvp", "13.6", "cmH2O").value).toBeCloseTo(10)
   })

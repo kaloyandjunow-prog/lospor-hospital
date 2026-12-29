@@ -1,4 +1,5 @@
-import { differingFieldKeys, type CaseSection } from "@lospor/core/sync"
+import { AIRWAY_FIELDS_FROM_LIST, SECTION_FIELDS_TOGETHER, answerSectionEdit, mergeSectionEdit, type CaseSection, type SectionMerge } from "@lospor/core/sync"
+import { displayPediatricAge, type PediatricAgeUnit } from "@lospor/core/pediatric"
 import type { PreopData } from "@/components/forms/PreopForm"
 import type { IntraopData } from "@/components/forms/IntraopForm"
 import type { PostopData } from "@/components/forms/PostopForm"
@@ -26,24 +27,27 @@ const NOT_ASKED = new Set([
   "vitals", "drugsAdministered", "timetableData", "keyEvents", "crystalloidsMl", "colloidsMl", "bloodMl", "infusionsMl",
 ])
 
-const same = (a: unknown, b: unknown) => differingFieldKeys({ v: a }, { v: b }, { undefinedClears: true }).length === 0
+const derivedFields = (local: Values): ReadonlySet<string> => new Set([...NOT_ASKED, ...("airwayDeviceEntries" in local ? AIRWAY_FIELDS_FROM_LIST : [])])
 
 /**
- * Fields sent though nobody changed them here (an empty box goes as "" where the record has nothing): what the other
- * side wrote in them stays, unasked.
+ * What is still to be saved of an edit made here on a copy another device has changed since, and the fields to ask
+ * about: changed on both sides, to different values (10.18.0; lists put together entry by entry, 10.21.1). `base` is
+ * what the screen held before the edit; a field missing in it is asked about whenever the two differ.
  */
-export function untouchedFields(local: Values, server: Values, base: Values | null): Values {
-  if (!base) return {}
-  return Object.fromEntries(Object.keys(local)
-    .filter(key => !NOT_ASKED.has(key) && same(local[key], base[key]) && !same(local[key], server[key]))
-    .map(key => [key, server[key] ?? null]))
+export function mergeConflict(section: CaseSection, { local, server, base }: { local: Values; server: Values; base: Values | null }): SectionMerge {
+  return mergeSectionEdit({ mine: local, base: base ?? {}, theirs: server, derived: derivedFields(local), together: SECTION_FIELDS_TOGETHER[section] })
 }
 
-/**
- * The fields to ask about: changed here, changed there, and not to the same thing. `base` is the copy the edit was
- * made on; without it (a reload since) every field changed here that the server holds differently is asked.
- */
-export function conflictingFields(local: Values, server: Values, base: Values | null): string[] {
-  const theirs = untouchedFields(local, server, base)
-  return Object.keys(local).filter(key => !Object.hasOwn(theirs, key)).filter(key => !NOT_ASKED.has(key) && !same(local[key], server[key]) && !(base && same(base[key], server[key])))
+/** The values once the question is answered: `theirs` are the asked fields where the other version was chosen. */
+export function answeredConflict(section: CaseSection, { local, base }: { local: Values; base: Values | null }, { send, asked }: SectionMerge, theirs: ReadonlySet<string>): Values {
+  const resolved = { ...send }
+  for (const { field } of asked) answerSectionEdit(resolved, { mine: local, base: base ?? {}, field, keepTheirs: theirs.has(field), derived: derivedFields(local), together: SECTION_FIELDS_TOGETHER[section] })
+  return resolved
+}
+
+/** An age is read with its unit: "5 months" against "5 years" is the whole of the difference. */
+export function conflictShown(values: Values, base: Values | null, locale: string): Values {
+  const unit = values.ageUnit ?? base?.ageUnit
+  if (values.ageValue == null || !unit) return values
+  return { ...values, ageValue: displayPediatricAge({ value: Number(values.ageValue), unit: unit as PediatricAgeUnit }, locale === "bg" ? "bg" : "en") }
 }

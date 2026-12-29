@@ -7,6 +7,7 @@ import type { IntraopData } from "@/components/forms/IntraopForm"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { formLooksBusy } from "@/lib/chart-live-pull"
 import { onCaseVersion } from "@/lib/case-version-watch"
+import { intraopFormDefaults } from "@/lib/intraop-form-defaults"
 import { intraopAutosaveValues } from "@/lib/intraop-submit"
 import { useKeepOnLeave } from "@/hooks/useKeepOnLeave"
 import { useLatestRef } from "@/hooks/useLatestRef"
@@ -38,11 +39,14 @@ export function useLiveIntraopPull(form: Form, caseId: string | null | undefined
   useEffect(() => {
     if (!caseId) return
     let running = false
+    // Opened before the case had an intraop record: this screen's first save makes its revision the latest without ever
+    // having read what another device entered by then, so the record is read once whatever the revision says.
+    let read = autosaveManager.getRevision(caseId, "intraop") != null
     return onCaseVersion((changed, version) => {
       if (changed !== caseId || running || pausedRef.current || version.intraopRevision == null) return
-      if (version.intraopRevision === autosaveManager.getRevision(caseId, "intraop")) return
+      if (read && version.intraopRevision === autosaveManager.getRevision(caseId, "intraop")) return
       running = true
-      void pullIntraopOnce(caseId, formRef.current).catch(() => "busy" as const).finally(() => { running = false })
+      void pullIntraopOnce(caseId, formRef.current).then(result => { if (result === "done") read = true }).catch(() => "busy" as const).finally(() => { running = false })
     })
   }, [caseId, formRef, pausedRef])
 }
@@ -57,13 +61,17 @@ export async function pullIntraopOnce(caseId: string, form: Form): Promise<"done
     const saved = (await response.json() as { intraop?: CaseDetailIntraop | null }).intraop
     if (!saved) return "done" as const
     const confirmed = autosaveManager.confirmedAt(caseId, "intraop", autosaveManager.getRevision(caseId, "intraop"))
-    if (!confirmed) return "busy" as const
+    // Opened before the case had an intraop record: what the server never said is known here as what the form starts with.
+    // Without this the form took in nothing until it was opened again.
+    const said = Object.fromEntries(Object.entries(confirmed ?? {}).filter(([, value]) => value !== undefined))
+    const known = { ...savedPart({ ...intraopFormDefaults(), endTimeNextDay: false }), ...said }
     const theirs = savedPart(dbIntraopToForm(saved) as Values)
     const mine = savedPart(form.getValues())
     const options = { undefinedClears: true }
-    const changedThere = differingFieldKeys(confirmed, theirs, options)
+    // Only what was saved can have been emptied there; the form's own starting values stay until something is said.
+    const changedThere = differingFieldKeys(known, theirs, options).filter(key => theirs[key] != null || said[key] != null)
     const differsHere = new Set(differingFieldKeys(mine, theirs, options))
-    const changedHere = new Set(differingFieldKeys(confirmed, mine))
+    const changedHere = new Set(differingFieldKeys(known, mine))
     if (changedThere.some(key => differsHere.has(key) && changedHere.has(key))) return "busy" as const
     autosaveManager.hydrateSection(caseId, "intraop", { ...confirmed, ...theirs }, saved.syncRevision ?? saved.updatedAt ?? null)
     for (const key of changedThere) {

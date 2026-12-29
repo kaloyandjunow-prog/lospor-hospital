@@ -88,14 +88,14 @@ const unsaved = (caseId: string, part: Part, form: Form) => autosaveManager.hasU
 export async function pullSectionOnce(caseId: string, part: Part, form: Form, { opening = false }: { opening?: boolean } = {}): Promise<"done" | "busy"> {
   const busy = () => (!opening && formLooksBusy()) || unsaved(caseId, part, form)
   if (busy()) return "busy"
-  const revision = autosaveManager.getRevision(caseId, part)
+  const mark = autosaveManager.changeMark(caseId, part)
   const response = await fetch(`/api/cases/${caseId}`, { cache: "no-store" })
   if (!response.ok) return "busy"
   const record = await response.json() as CaseRecord
   const saved = record[part]
   if (!saved) return "done"
   // Typed, saved or tapped while the case was read: this read may be older than the screen. Read again.
-  if (busy() || autosaveManager.getRevision(caseId, part) !== revision) return "busy"
+  if (busy() || autosaveManager.changeMark(caseId, part) !== mark) return "busy"
   const theirs = (part === "preop" ? dbPreopToForm(saved as CaseDetailPreop, record.clinicalMode) : dbPostopToForm(saved as CaseDetailPostop)) as Values
   const current = form.getValues()
   // A field the other person emptied comes back from the server as nothing: it empties here too, or this screen
