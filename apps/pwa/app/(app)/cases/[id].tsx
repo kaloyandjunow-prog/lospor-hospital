@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native"
 import { useLocalSearchParams, useRouter, Stack } from "expo-router"
-import { apiJson } from "@/lib/api"
+import { apiJson, caseLoadErrorKey } from "@/lib/api"
 import { useReloadWhenCaseChanges } from "@/lib/use-case-version"
 import { notify, confirmAction } from "@/lib/notify"
 import { useCaseDelete } from "@/lib/use-case-delete"
@@ -46,8 +46,8 @@ export default function CaseSummaryScreen() {
       setError(null)
       const data = await apiJson<CaseData>(`/api/cases/${id}?deleted=1`)
       setCaseData(data)
-    } catch {
-      setError(tc("caseLoadFailed"))
+    } catch (err) {
+      setError(tc(caseLoadErrorKey(err)))
     } finally {
       setLoading(false)
     }
@@ -147,7 +147,7 @@ export default function CaseSummaryScreen() {
           }}>
             {error ?? t("caseNotFound")}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={loadCase}
             style={{
               paddingHorizontal: 24, paddingVertical: 10, borderRadius: 999,
@@ -257,7 +257,7 @@ export default function CaseSummaryScreen() {
                   if (section === "Postop")  router.push(`/(app)/cases/postop/${id}`)
                 }
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={section}
                     onPress={onPress}
                     style={{
@@ -276,7 +276,7 @@ export default function CaseSummaryScreen() {
           {/* Action row */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", padding: 12, paddingTop: canEdit ? 0 : 12, gap: 8 }}>
             {canEdit && !isNurse && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={handleFinalize}
                 disabled={finalizing}
                 style={{
@@ -291,7 +291,7 @@ export default function CaseSummaryScreen() {
               </TouchableOpacity>
             )}
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={handlePrint}
               disabled={printing}
               style={{
@@ -308,7 +308,7 @@ export default function CaseSummaryScreen() {
 
             {/* status alone left this visible past the undo window and for a read-only creator. */}
             {caseData.status === "COMPLETE" && editWindowOpen && caseIsWritable(caseData) && !isNurse && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={handleUnfinalize}
                 disabled={unfinalizing}
                 style={{
@@ -325,7 +325,7 @@ export default function CaseSummaryScreen() {
             )}
 
             {canEdit && !isNurse && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={handleDelete}
                 style={{
                   paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10,
