@@ -1,3 +1,5 @@
+import { LAB_NAME_ALIASES } from "./ehr-lab-aliases"
+
 export type LabTest = {
   name: string
   unit: string
@@ -484,13 +486,15 @@ export function labDrawSummary(draw: LabDraw): string {
     .join(" · ")
 }
 
+/** Found by its name, or by one a laboratory writes it with ("хемоглобин", "crp"): the screen's names are the English ones. */
 export function searchLabs(query: string): { category: LabCategory; test: LabTest }[] {
   const q = query.trim().toLowerCase()
   if (!q) return []
+  const byAlias = new Set(Object.entries(LAB_NAME_ALIASES).filter(([alias]) => alias.startsWith(q)).map(([, name]) => name))
   const results: { category: LabCategory; test: LabTest }[] = []
   for (const category of LAB_CATEGORIES) {
     for (const test of category.tests) {
-      if (test.name.toLowerCase().includes(q)) {
+      if (test.name.toLowerCase().includes(q) || byAlias.has(test.name)) {
         results.push({ category, test })
       }
     }

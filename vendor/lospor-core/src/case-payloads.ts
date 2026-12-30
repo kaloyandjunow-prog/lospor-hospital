@@ -112,7 +112,7 @@ export function canonicalizePreopPatch(input: Record<string, unknown>): Canonica
     if (age) patch.ageYears = age.completedYears
   }
   if (Array.isArray(patch.preopMedicationInstructions)) {
-    patch.preopMedicationInstructions = medicationInstructionsToSend(patch.preopMedicationInstructions as Array<{ medicationLabel: string }>)
+    patch.preopMedicationInstructions = medicationInstructionsToSend(patch.preopMedicationInstructions as Array<{ medicationLabel: string; hoursBefore?: number | null }>)
   }
   // Remove maturity keys from early-v8 local drafts and queued patches.
   for (const field of [

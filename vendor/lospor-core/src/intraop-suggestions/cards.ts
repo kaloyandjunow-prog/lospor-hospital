@@ -1,4 +1,5 @@
 import { sortIntraopEvents } from "../intraop-engine"
+import { bulgarianNameSwitches } from "../display/bulgarian-names"
 import type { LogEvent } from "../intraop-types"
 import { canonicalComplicationLabel } from "../complications"
 import { isBloodProductFluid } from "../intraop-fluids"
@@ -366,11 +367,26 @@ export function withRepeatedDoses(row: ResolvedRow): ResolvedRow[] {
   return exhausted ? given : [...given, { ...row, key: `${row.id}:next`, used: null, repeat: true }]
 }
 
+/** How a medicine is written before what follows it in a title, in the two languages; the rest of the title stays as it is. */
+const TWO_WORD_NAMES = /^(?:Calcium|Magnesium|Potassium|Sodium|Tranexamic|Fibrinogen|Methylene|Lipid)\s/
+
+/**
+ * A card's title with its medicine in English for a Bulgarian reader who has not asked for Bulgarian names (Settings), as
+ * the drug menu, the chart and the record name it. A title that is a description ("Кристалоиден болус") keeps its words.
+ */
+export function medicineTitle(row: RowDef): Words {
+  const { title } = row
+  if ((row.kind !== "drug" && row.kind !== "infusion") || bulgarianNameSwitches()[row.kind === "drug" ? "drugs" : "infusions"]) return title
+  if (/^(?:Hypertonic|Switch|Start)\s/.test(title.en)) return { en: title.en, bg: title.bg.replace("пропофол", "propofol") }
+  const words = TWO_WORD_NAMES.test(title.en) ? 2 : 1
+  return { en: title.en, bg: [...title.en.split(" ").slice(0, words), ...title.bg.split(" ").slice(words)].join(" ") }
+}
+
 function resolveRow(row: RowDef, context: RowContext): ResolvedRow {
   const base: ResolvedRow = {
     id: row.id,
     kind: row.kind,
-    title: row.title,
+    title: medicineTitle(row),
     ...(row.note ? { note: row.note } : {}),
     ...(row.branches ? { branches: row.branches } : {}),
     used: rowUse(row, context),

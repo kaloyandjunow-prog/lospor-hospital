@@ -20,6 +20,15 @@ export function milligramsPerMillilitre(concentration: string | null | undefined
   return unit === "%" ? value * 10 : unit === "mg/ml" ? value : value / 1000
 }
 
+/** What a volume of a strength holds, for the line under a dose entered in mL: "= 12.5 mg". Null when it cannot be worked out. */
+export function volumeMassText(volume: number | string | null | undefined, unit: string | null | undefined, concentration: string | null | undefined): string | null {
+  const ml = typeof volume === "string" ? Number(volume.replace(",", ".")) : volume
+  const mgPerMl = milligramsPerMillilitre(concentration)
+  if (unit?.toLowerCase() !== "ml" || ml == null || !Number.isFinite(ml) || ml <= 0 || mgPerMl == null) return null
+  const mg = ml * mgPerMl
+  return mg < 1 ? `= ${Number((mg * 1000).toPrecision(3))} mcg` : `= ${Number(mg.toFixed(mg < 10 ? 2 : 1))} mg`
+}
+
 const perKg = (unit: string) => /\/kg\//i.test(unit)
 
 /** Rounded to the slider step without floating-point dust. */

@@ -40,6 +40,8 @@ describe("@lospor/core", () => {
     expect(suggestRcriCreatinine([{ test: "Creatinine", value: "1,1", unit: "mg/dL" }])).toBe(false)
     expect(suggestRcriCreatinine([{ test: "Creatinine", value: "negative", unit: "mg/dL" }])).toBe(false)
     expect(suggestStopBangBP([{ code: "I10" }], [])).toBe(true)
+    expect(suggestStopBangBP([], [{ atcCode: "C09AA05" }])).toBe(true)
+    expect(suggestStopBangBP([], [{ atcCode: "C07AB07" }])).toBe(false)
     expect(getIcd10BodySystem("K35")).toBe("Gastrointestinal / Hepatic")
   })
 })

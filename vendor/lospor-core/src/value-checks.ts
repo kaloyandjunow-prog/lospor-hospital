@@ -134,6 +134,23 @@ function question(value: number, [low, high]: Limits, unit: string, locale: stri
 
 const AGE_FIELDS: readonly string[] = ["weightKg", "heightCm", "heartRate", "systolic", "respiratoryRate"]
 
+export type UsualVital = "systolic" | "diastolic" | "heartRate" | "spO2" | "temperature" | "respiratoryRate"
+const USUAL: Record<VitalBandKey, readonly [systolic: number, diastolic: number, heartRate: number, respiratoryRate: number]> = {
+  NEWBORN: [70, 40, 140, 40], INFANT: [85, 50, 130, 32], TODDLER: [90, 55, 110, 26], PRESCHOOL: [95, 60, 100, 24],
+  SCHOOL: [105, 65, 90, 20], ADOLESCENT: [115, 70, 80, 16], ADULT: [120, 75, 75, 14], OLDER: [130, 75, 75, 14],
+}
+
+/**
+ * Where + and − begin in an empty vital sign: about the usual value at this age, so the clinician does not count up from
+ * the lowest the field takes. Only a starting point for the finger; nothing is entered until a button is pressed.
+ */
+export function usualVital(field: UsualVital, ageDays: number | null | undefined): number {
+  if (field === "spO2") return 98
+  if (field === "temperature") return 36.6
+  const [systolic, diastolic, heartRate, respiratoryRate] = USUAL[vitalBandFor(ageDays)?.key ?? "ADULT"]
+  return { systolic, diastolic, heartRate, respiratoryRate }[field]
+}
+
 /** The line under a field, or null. Values in the record's own units, whatever the screen shows. */
 export function valueCheck(field: CheckedField, value: unknown, patient: ValueCheckPatient, locale: string): string | null {
   if (!isNumber(value)) return null

@@ -328,7 +328,7 @@ describe("in the event log", () => {
   it("says an episode is still logging, and a moment is a complication", () => {
     const open: LogEvent = { id: "o", type: "complication", ts: at(0), label: "Bradycardia", complicationSource: "vitals" }
     expect(describeIntraopEvent(open, { language: "en" })).toMatchObject({ text: "Bradycardia", sub: "Complication · still logging" })
-    expect(describeIntraopEvent(open, { language: "bg" })).toMatchObject({ text: "Брадикардия", sub: "Усложнение · записва се" })
+    expect(describeIntraopEvent(open, { language: "bg" })).toMatchObject({ text: "Брадикардия", sub: "Усложнение · продължава" })
     const moment: LogEvent = { id: "m", type: "complication", ts: at(0), endTs: at(0), label: "Bradycardia", complicationSource: "vitals" }
     expect(describeIntraopEvent(moment, { language: "en" }).sub).toBe("Complication")
     expect(describeIntraopEvent({ id: "n", type: "complication", ts: at(0) }, { language: "en" }).text).toBe("Complication")

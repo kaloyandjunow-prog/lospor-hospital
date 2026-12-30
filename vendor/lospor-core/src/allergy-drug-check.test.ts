@@ -142,7 +142,7 @@ describe("heparins and Bulgarian names (10.18.0)", () => {
   })
 
   it("leaves the common allergens that are not medicines alone", () => {
-    for (const { en, bg } of COMMON_ALLERGENS) for (const label of [en, bg]) for (const entry of DRUG_CATALOG) {
+    for (const { en, bg } of COMMON_ALLERGENS.filter(item => !item.drugGroup)) for (const label of [en, bg]) for (const entry of DRUG_CATALOG) {
       const found = level({ label }, { name: entry.name, atcCode: entry.atcCode })
       if (found && !/protamine/i.test(entry.name)) throw new Error(`${label} warned for ${entry.name}`)
     }

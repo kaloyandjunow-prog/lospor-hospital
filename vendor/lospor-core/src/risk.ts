@@ -205,8 +205,9 @@ export function rcriHistory(preop: Record<string, unknown> | null | undefined, c
   return RCRI_HISTORY.filter(item => preop[item.key] === true && !item.coded([...(comorbidities ?? [])])).map(item => locale === "bg" ? item.bg : item.en)
 }
 
+/** Hypertension, or a medicine given for it. A beta-blocker alone does not say so: it is as often for the rhythm or the heart. */
 export function suggestStopBangBP(comorbidities: CodedTag[], medications: CodedMed[]): boolean {
-  return hasCodePrefix(comorbidities, ["I10", "I11"]) || hasAtcPrefix(medications, ["C02", "C03", "C07", "C08", "C09"])
+  return hasCodePrefix(comorbidities, ["I10", "I11"]) || hasAtcPrefix(medications, ["C02", "C03", "C08", "C09"])
 }
 
 /** A warning from the current medications; `labelBg` for a Bulgarian reader (2026-10-18). */

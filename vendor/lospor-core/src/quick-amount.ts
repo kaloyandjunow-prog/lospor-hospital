@@ -138,6 +138,15 @@ export const sameTypedUnit = (a?: string | null, b?: string | null): boolean => 
  * entries in that unit, and a route typed beside it only that route.
  */
 export function amountProposals(kind: "drug" | "infusion", source: ProposalSource, amount: number, unitHint: string | null, wantedRoute?: AdministrationRouteCode): AmountProposal[] {
+  // Grams of a medicine the library gives in milligrams ("цефазолин 2 г"): the same amount, in its own unit.
+  if (unitHint === "g" || unitHint === "г") {
+    const inGrams = proposalsAsTyped(kind, source, amount, "g", wantedRoute).filter(item => norm(item.unit) === "g")
+    return inGrams.length ? inGrams : proposalsAsTyped(kind, source, Math.round(amount * 1e6) / 1000, "mg", wantedRoute).filter(item => norm(item.unit) === "mg")
+  }
+  return proposalsAsTyped(kind, source, amount, unitHint, wantedRoute)
+}
+
+function proposalsAsTyped(kind: "drug" | "infusion", source: ProposalSource, amount: number, unitHint: string | null, wantedRoute?: AdministrationRouteCode): AmountProposal[] {
   const all = source.routes?.length ? source.routes : Object.keys(source.profiles ?? {})
   const routes = wantedRoute && all.length > 0 ? all.filter(route => codeOf(route) === wantedRoute) : all
   if (all.length > 0 && routes.length === 0) return []

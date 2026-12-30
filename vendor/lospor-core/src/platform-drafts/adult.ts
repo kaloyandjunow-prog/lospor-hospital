@@ -24,6 +24,7 @@ import {
   LOSPOR_ADULT_V3_RULESET_VERSION,
   LOSPOR_ADULT_V4_RULESET_VERSION,
   LOSPOR_ADULT_V5_RULESET_VERSION,
+  LOSPOR_ADULT_V6_RULESET_VERSION,
   type ClinicalRuleSeed,
   type PlatformClinicalDraft,
 } from "./types"
@@ -388,5 +389,42 @@ export function createLosporAdultV5Draft(): PlatformClinicalDraft {
     description: `${v4.description} v5 adds the inhaled agents' range, step and quick buttons as rules.`,
     version: LOSPOR_ADULT_V5_RULESET_VERSION,
     rules: [...v4.rules, ...agents],
+  }
+}
+
+/** A single intrathecal dose of a local anaesthetic, in mL (clinical owner, 2026-12-30). */
+const INTRATHECAL_VOLUME = { max: 10, step: 0.1, quickValues: [1.5, 2, 2.5, 3, 3.5], cautionAbove: 4 } as const
+
+/**
+ * Adult v6 (10.22.0): v5, with the intrathecal volume of a local anaesthetic as
+ * it is given: buttons from 1.5 to 3.5 mL, a warning above 4 mL and a slider to
+ * 10 mL. It had the epidural's buttons to 10 mL and a slider to 60 mL. Opioids
+ * and clonidine are given in micrograms and are untouched. v5 is released and
+ * fingerprinted: nothing here reaches it.
+ */
+export function createLosporAdultV6Draft(): PlatformClinicalDraft {
+  const v5 = createLosporAdultV5Draft()
+  return {
+    ...v5,
+    id: "lospor-adults-v6",
+    description: `${v5.description} v6 gives an intrathecal local anaesthetic its own volume: buttons 1.5 to 3.5 mL, a warning above 4 mL, a slider to 10 mL.`,
+    version: LOSPOR_ADULT_V6_RULESET_VERSION,
+    rules: v5.rules.map(rule => {
+      if (rule.payload.kind !== "ADULT_DRUG_PROFILE") return rule
+      const spinal = rule.payload.profile.routeModes?.INTRATHECAL
+      if (spinal?.mode !== "concentration" || spinal.unit !== "mL") return rule
+      const parsed = validateClinicalRulePayload({
+        ...rule.payload,
+        profile: {
+          ...rule.payload.profile,
+          routeModes: {
+            ...rule.payload.profile.routeModes,
+            INTRATHECAL: { ...spinal, ...INTRATHECAL_VOLUME, quickValues: [...INTRATHECAL_VOLUME.quickValues], variableStep: undefined },
+          },
+        },
+      })
+      if (!parsed.valid) throw new Error(`Invalid adult v6 intrathecal profile for ${rule.payload.itemKey}: ${parsed.issues.map(issue => issue.message).join("; ")}`)
+      return { ...rule, payload: parsed.value }
+    }),
   }
 }
