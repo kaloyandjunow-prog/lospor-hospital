@@ -18,7 +18,7 @@ the vocabulary file of Central 2.9.7.
 
 ### Fixed
 
-- **The preoperative overview on the phone names the patient**, and allergies, age and weight are on every intraoperative tab.
+- **The preoperative summary on the phone names the patient**, and allergies, age and weight are on every intraoperative tab.
 - **A new row in the instructions for home medicines no longer disappears** while its medicine is not chosen, and no hours are
   chosen in advance.
 - A dose entered in mL shows how many mg it is. A cancelled operation is not counted as ongoing.
