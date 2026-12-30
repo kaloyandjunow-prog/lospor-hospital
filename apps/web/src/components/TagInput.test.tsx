@@ -94,6 +94,10 @@ describe("suggestions known without the server (10.18.0)", () => {
     expect(screen.getByTestId("tag-input-typed-row")).toBeTruthy()
     fireEvent.keyDown(input, { key: "Enter" })
     expect(onChange).toHaveBeenCalledWith([{ label: "Яйца" }])
+    // A drug group is offered before the medicines (10.22.0).
+    fireEvent.change(input, { target: { value: "пеницилин" } })
+    fireEvent.keyDown(input, { key: "Enter" })
+    expect(onChange).toHaveBeenLastCalledWith([{ label: "Пеницилини" }])
     vi.unstubAllGlobals()
   })
 })

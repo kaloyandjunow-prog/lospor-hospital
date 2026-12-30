@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+## [10.22.0] - 2026-12-30
+
+Released with Core 10.22.0, API 10.22.0 and PWA 10.22.0. No migration.
+
+### Added
+
+- **Spinal anaesthesia in adults** (rule set v6): buttons 1.5, 2, 2.5, 3 and 3.5 mL for the local anaesthetic, a warning above 4 mL
+  and a slider to 10 mL. It had buttons to 10 mL and a slider to 60 mL.
+- **A warning for ketorolac** when renal failure is recorded or the patient takes an anticoagulant or antiplatelet. It blocks nothing.
+- **Drug groups in the allergy field**: penicillins, cephalosporins, NSAIDs, local anaesthetics, opioids and muscle relaxants, for a
+  patient who does not know the product. "пеницилин" typed by hand is read as the group. Each allergen has a code in the research export.
+
+### Fixed
+
+- **A new row in the instructions for home medicines no longer disappears** while its medicine is not chosen, and "24 h before
+  surgery" is not chosen in advance: the hours are asked for.
+- **A dose entered in mL shows how many mg it is** (local anaesthetics).
+- Cancelled operations are not counted as ongoing.
+- Laboratory tests are found by their Bulgarian names, and "2 г" or "2 g" is read as a dose.
+- The suggestion cards name medicines in English, as the rest of the screen, unless Bulgarian names are chosen.
+- Bulgarian names of diagnoses are not in capitals and have a space after a comma.
+- Comorbidities are listed once, by system. Dates are in the language of the app. "ЦВН" in place of "CVP" in Bulgarian.
+- A beta-blocker alone no longer suggests hypertension in STOP-BANG.
+- Indicators say "под 5 случая" when a figure is withheld, and "—" when there is nothing to count; ages are in order.
+- Weeks with one to four cases show as a small grey bar, not as empty, and the vital limits no longer show counts under five.
+- A long diagnosis no longer hides the age and sex in the list of cases.
+
 ## [10.21.1] - 2026-12-29
 
 Released with Core 10.21.1, API 10.21.1 and PWA 10.21.1.

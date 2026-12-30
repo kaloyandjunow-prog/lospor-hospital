@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { Activity, X, ChevronRight } from "lucide-react"
-import { format } from "date-fns"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
+import { longDate } from "@/lib/screen-date"
 
 type CaseRow = {
   id: string
@@ -35,6 +35,7 @@ function computeStatus(c: CaseRow): { key: StatusKey; cls: string } {
 
 export function OngoingCasesButton() {
   const t = useTranslations()
+  const locale = useLocale()
   const [open, setOpen]       = useState(false)
   const [cases, setCases]     = useState<CaseRow[]>([])
   const [loading, setLoading] = useState(false)
@@ -50,7 +51,7 @@ export function OngoingCasesButton() {
       .then((data: unknown) => {
         // /api/cases returns { cases, total, skip, take }; tolerate a raw array too.
         const rows: CaseRow[] = Array.isArray(data) ? data : ((data as { cases?: CaseRow[] })?.cases ?? [])
-        setCases(rows.filter(c => c.status !== "COMPLETE")); setLoading(false)
+        setCases(rows.filter(c => c.status !== "COMPLETE" && c.status !== "CANCELLED")); setLoading(false)
       })
       .catch(() => setLoading(false))
   }
@@ -95,7 +96,7 @@ export function OngoingCasesButton() {
         {cases.length > 0 && (
           <span
             data-testid="ongoing-cases-count"
-            className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-slate-600 dark:bg-slate-400 text-white dark:text-slate-900 text-xs font-bold">
+            className="inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full tabular-nums bg-slate-600 dark:bg-slate-400 text-white dark:text-slate-900 text-xs font-bold">
             {cases.length}
           </span>
         )}
@@ -131,7 +132,7 @@ export function OngoingCasesButton() {
                 className="w-full flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-50 dark:border-[#252525] hover:bg-slate-50 dark:hover:bg-[#252525] active:bg-slate-50 dark:active:bg-[#252525] transition-colors text-left last:border-b-0">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
+                    <span title={c.preop?.plannedProcedure ?? undefined} className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
                       {c.preop?.plannedProcedure || t("status.untitled")}
                     </span>
                     <span className={`text-xs font-semibold px-1.5 py-0.5 rounded shrink-0 ${cls}`}>
@@ -140,7 +141,7 @@ export function OngoingCasesButton() {
                   </div>
                   <p className="text-xs text-slate-400 dark:text-slate-500 truncate mt-0.5">
                     {c.preop?.diagnosis ?? "—"}
-                    {date && ` · ${format(new Date(date), "dd MMM yyyy")}`}
+                    {date && ` · ${longDate(date, locale)}`}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-slate-300 shrink-0" />

@@ -1753,7 +1753,7 @@ export function IntraopTimetable({
         notice={(() => {
           const drug = data.drugs[doseEditDrug.idx]
           const range = drug && doseSurfaces.doseRangeFor(drug.name, drug.route)
-          return range && doseEntryNotice({ dose: doseEditDrug.dose, unit: doseEditDrug.unit, min: range.min, max: range.max, rangeUnit: range.unit ?? drug.unit, locale: isBg ? "bg" : "en" })?.text
+          return range && doseEntryNotice({ dose: doseEditDrug.dose, unit: doseEditDrug.unit, min: range.min, max: range.max, cautionAbove: range.cautionAbove, rangeUnit: range.unit ?? drug.unit, locale: isBg ? "bg" : "en" })?.text
         })()}
         onDoseChange={dose => setDoseEditDrug(prev => prev ? { ...prev, dose } : null)}
         onUnitChange={unit => setDoseEditDrug(prev => prev ? { ...prev, unit } : null)}

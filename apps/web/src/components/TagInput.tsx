@@ -18,6 +18,8 @@ interface Props<T> {
   renderSuggestion: (item: T) => Tag
   placeholder?: string
   disabled?: boolean
+  /** The entries are shown elsewhere (the comorbidities, by body system): not here a second time. */
+  hideTags?: boolean
   allowFreeText?: boolean
   minSearchLength?: number
   /** Suggestions known without asking the server, shown above its own (10.18.0: allergens that are not medicines). */
@@ -35,7 +37,7 @@ const clientCache = new Map<string, unknown[]>()
 
 export function TagInput<T>({
   value, onChange, searchUrl, renderSuggestion,
-  placeholder = "Type to search…", disabled,
+  placeholder = "Type to search…", disabled, hideTags,
   allowFreeText = true,
   minSearchLength = 3,
   extraSuggestions,
@@ -159,7 +161,7 @@ export function TagInput<T>({
       if (freeText && query.trim()) addFreeText(query)
       return
     }
-    if (e.key === "Backspace" && query === "" && (value ?? []).length > 0) {
+    if (e.key === "Backspace" && query === "" && !hideTags && (value ?? []).length > 0) {
       onChange((value ?? []).slice(0, -1))
     }
   }
@@ -275,7 +277,7 @@ export function TagInput<T>({
           className="flex flex-wrap gap-1.5 min-h-[2.25rem] w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-within:ring-1 focus-within:ring-ring cursor-text"
           onClick={() => inputRef.current?.focus()}
         >
-          {(value ?? []).map(tag => (
+          {!hideTags && (value ?? []).map(tag => (
             <span
               key={tag.label}
               className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 text-xs font-medium px-2 py-0.5 rounded-xl max-w-full"

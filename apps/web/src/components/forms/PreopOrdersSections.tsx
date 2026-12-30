@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { AlertTriangle, Plus, X } from "lucide-react"
 import { specialtyLabel } from "@lospor/core/nhis-specialties"
 import {
+  HOLD_HOURS_TO_CHOOSE,
   MEDICATION_HOLD_HOURS,
   holdHoursText,
   isInstructionMedicationCurrent,
@@ -226,7 +227,7 @@ export function PreopMedicationInstructionsSection({ config, value, onChange, me
     medicationLabel: "",
     medicationInn: null,
     medicationAtc: null,
-    hoursBefore: option.hoursMode === "REQUIRED" ? 24 : null,
+    hoursBefore: option.hoursMode === "REQUIRED" ? HOLD_HOURS_TO_CHOOSE : null,
   }])
 
   function pickMedication(id: string, label: string) {
@@ -270,6 +271,7 @@ export function PreopMedicationInstructionsSection({ config, value, onChange, me
                           value={row.hoursBefore ?? ""}
                           onChange={event => update(row.id, { hoursBefore: event.target.value === "" ? null : Number(event.target.value) })}
                         >
+                          {row.hoursBefore === HOLD_HOURS_TO_CHOOSE && <option value={HOLD_HOURS_TO_CHOOSE} disabled>—</option>}
                           {option.hoursMode === "OPTIONAL" && <option value="">—</option>}
                           {MEDICATION_HOLD_HOURS.map(hours => <option key={hours} value={hours}>{holdHoursText(hours, language)}</option>)}
                         </select>
@@ -278,6 +280,7 @@ export function PreopMedicationInstructionsSection({ config, value, onChange, me
                     )}
                     <Button type="button" size="icon-sm" variant="ghost" aria-label={t("remove")} onClick={() => remove(row.id)}><X className="h-3.5 w-3.5" /></Button>
                   </div>
+                  {row.hoursBefore === HOLD_HOURS_TO_CHOOSE && <p className="text-xs font-medium text-amber-700 dark:text-amber-400" data-testid="instruction-hours-missing">{t("pickHours")}</p>}
                   {removed && (
                     <p className="flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400" role="alert" data-testid="instruction-medication-removed">
                       <AlertTriangle className="h-3.5 w-3.5" /> {t("medicationRemoved", { medication: row.medicationLabel })}

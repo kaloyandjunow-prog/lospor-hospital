@@ -391,6 +391,9 @@ describe("the range a typed dose is compared with", () => {
 
   it("is the drug's own for the route, and none for an unknown drug, a child with no rule or guidance off", () => {
     expect(surfaces({ adultDoseProfiles: [fentanyl], drugOptions: options }).doseRangeFor("Fentanyl", "IV")).toEqual({ min: 0, max: 500, unit: "mcg" })
+    const own = structuredClone(fentanyl)
+    own.profile.routeModes = { IV: { mode: "dose", min: 0, max: 10, step: 0.1, quickValues: [], unit: "mL", weightBasis: "none", cautionAbove: 4 } }
+    expect(surfaces({ adultDoseProfiles: [own], drugOptions: options }).doseRangeFor("Fentanyl", "IV")).toEqual({ min: 0, max: 10, unit: "mL", cautionAbove: 4 })
     expect(surfaces().doseRangeFor("Unknown", "IV")).toBeNull()
     expect(surfaces({ isPediatric: true, adultDoseProfiles: [fentanyl], drugOptions: options }).doseRangeFor("Fentanyl", "IV")).toBeNull()
     expect(surfaces({ guidanceEnabled: false, adultDoseProfiles: [fentanyl], drugOptions: options }).doseRangeFor("Fentanyl", "IV")).toBeNull()

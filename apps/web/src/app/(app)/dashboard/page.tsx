@@ -203,9 +203,9 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
     // and the rows below it agree.
     if (scope === "today") return isTodaysCase(c, now)
     if (scope === "month") return isThisMonthCase(c, now)
-    if (scope === "active") return c.status !== "COMPLETE"
+    if (scope === "active") return c.status !== "COMPLETE" && c.status !== "CANCELLED"
     if (scope === "drafts") return c.status === "DRAFT"
-    if (scope === "awaiting-postop") return c.status !== "COMPLETE" && c.intraop?.endTime != null
+    if (scope === "awaiting-postop") return c.status !== "COMPLETE" && c.status !== "CANCELLED" && c.intraop?.endTime != null
     if (scope === "complete") return c.status === "COMPLETE"
     // "Handovers" means awaiting action by me -- matching counts.handovers
     // and /v1/cases/transfers/pending's own default (incoming). Not "any

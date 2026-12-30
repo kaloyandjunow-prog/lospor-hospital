@@ -30,6 +30,7 @@ import { EventLogScreenSetting } from "@/components/settings/EventLogScreenSetti
 import { BulgarianNamesSettings } from "@/components/settings/BulgarianNamesSettings"
 import { useFavouriteOptions } from "@/components/settings/useFavouriteOptions"
 import { useUnitSettings } from "@/components/settings/useUnitSettings"
+import { HeadApproved } from "@/components/settings/HeadApproved"
 import { PillGroup } from "@/components/settings/PillGroup"
 import { UiScaleSetting } from "@/components/settings/UiScaleSetting"
 import { OverflowCueScroll } from "@/components/ui/OverflowCueScroll"
@@ -540,7 +541,7 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
                           { value: "kPa",  label: "kPa" },
                         ]} />
                     </SettingRow>
-                    <SettingRow label="CVP">
+                    <SettingRow label={locale === "bg" ? "ЦВН" : "CVP"}>
                       <PillGroup value={cvpUnit} onChange={v => applyCvpUnit(v as "cmH2O" | "mmHg")}
                         options={[
                           { value: "cmH2O", label: "cmH₂O" },
@@ -635,16 +636,7 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
                       </p>
                     </div>
 
-                    {isHOD && (
-                      <div className="rounded-lg border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 px-4 py-3">
-                        <p className="text-sm font-semibold text-green-700 dark:text-green-300">{t("settings.hodApproved")}</p>
-                        {roleReq?.resolvedAt && (
-                          <p className="text-xs text-green-600 dark:text-green-400 mt-0.5">
-                            {t("settings.hodSince")} {new Date(roleReq.resolvedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
-                          </p>
-                        )}
-                      </div>
-                    )}
+                    {isHOD && <HeadApproved since={roleReq?.resolvedAt} />}
 
                     {isMember && (() => {
                       const status = roleReq?.status

@@ -4,25 +4,10 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Shield, Clock, Check, X, Building2 } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { LongDate } from "@/components/LongDate"
 import { AdminAccountTable, type AdminAccount } from "@/components/admin/AdminAccountTable"
+import type { InstitutionRequest, PendingUser, RoleRequest } from "@/components/admin/request-types"
 import { AuditLogSection } from "@/components/admin/AuditLogSection"
-
-type PendingUser = {
-  id: string; email: string; name: string; firstName: string
-  lastName: string; title: string; createdAt: string
-  institution: { name: string; city: string }
-}
-
-type RoleRequest = {
-  id: string; requestedAt: string
-  user: { id: string; email: string; name: string; firstName: string; lastName: string; title: string; institution: { name: string; city: string } }
-}
-
-type InstitutionRequest = {
-  id: string; requestedAt: string
-  requestedInstitution: { id: string; name: string; city: string }
-  user: { id: string; email: string; name: string; role: string }
-}
 
 export default function AdminPage() {
   const t = useTranslations()
@@ -148,7 +133,7 @@ export default function AdminPage() {
                     {req.requestedInstitution.city ? ` · ${req.requestedInstitution.city}` : ""}
                   </div>
                   <div className="text-xs text-slate-400">
-                    {t("admin.requested")} {new Date(req.requestedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
+                    {t("admin.requested")} <LongDate at={req.requestedAt} />
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -202,7 +187,7 @@ export default function AdminPage() {
                       {u.institution?.name ?? "—"} — {u.institution?.city ?? "—"}
                     </p>
                     <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                      {t("admin.registered")} {new Date(u.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
+                      {t("admin.registered")} <LongDate at={u.createdAt} />
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -249,7 +234,7 @@ export default function AdminPage() {
                       {u.institution?.name ?? "—"} — {u.institution?.city ?? "—"}
                     </p>
                     <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                      {t("admin.requested")} {new Date(req.requestedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
+                      {t("admin.requested")} <LongDate at={req.requestedAt} />
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

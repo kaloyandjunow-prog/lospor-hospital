@@ -238,15 +238,16 @@ export function DashboardSearch({
                 <Link href={href} className="min-w-0 xl:flex-1">
                   <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="font-medium text-slate-800 dark:text-slate-100 truncate">
+                    <p title={plannedProcedureLabel(c.preop, locale) || undefined} className="font-medium text-slate-800 dark:text-slate-100 truncate">
                       {plannedProcedureLabel(c.preop, locale) || t("dashboard.untitled")}
                     </p>
                     <span title={isCancelled ? cancellationReasonLabel(c.cancellationReason, locale) ?? undefined : undefined} data-testid={isCancelled ? "cancelled-badge" : undefined} className={`text-xs font-semibold px-1.5 py-0.5 rounded shrink-0 ${cls}`}>
                       {displayClinicalCode("caseStatus", STATUS_CODES[key], locale)}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-500 truncate mt-0.5">
-                    {c.preop?.diagnosis ?? "—"} · {ageLabel(c.preop, locale)} {c.preop?.sex === "MALE" ? (locale === "bg" ? "М" : "M") : c.preop?.sex === "FEMALE" ? (locale === "bg" ? "Ж" : "F") : ""}
+                  {/* Age and sex first: a long diagnosis is what gets cut. */}
+                  <p title={c.preop?.diagnosis ?? undefined} className="text-sm text-slate-500 truncate mt-0.5">
+                    {[ageLabel(c.preop, locale), c.preop?.sex === "MALE" ? (locale === "bg" ? "М" : "M") : c.preop?.sex === "FEMALE" ? (locale === "bg" ? "Ж" : "F") : ""].filter(Boolean).join(" ")} · {c.preop?.diagnosis ?? "—"}
                   </p>
                   <AnaesthesiaLight c={c} locale={locale} />
                   {(() => {

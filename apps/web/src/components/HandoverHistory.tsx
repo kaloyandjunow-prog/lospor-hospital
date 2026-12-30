@@ -1,9 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { UserCheck } from "lucide-react"
-import { format } from "date-fns"
+import { longDateTime } from "@/lib/screen-date"
 
 type Person = { id: string; name: string | null; title: string | null } | null
 
@@ -30,6 +30,7 @@ type Transfer = {
  */
 export function HandoverHistory({ caseId }: { caseId: string }) {
   const t = useTranslations()
+  const locale = useLocale()
   const [transfers, setTransfers] = useState<Transfer[]>([])
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export function HandoverHistory({ caseId }: { caseId: string }) {
         {transfers.map(transfer => (
           <li key={transfer.id} className="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-2">
             <time dateTime={transfer.resolvedAt ?? transfer.createdAt} className="tabular-nums text-slate-400">
-              {format(new Date(transfer.resolvedAt ?? transfer.createdAt), "dd MMM yyyy HH:mm")}
+              {longDateTime(transfer.resolvedAt ?? transfer.createdAt, locale)}
             </time>
             <span>
               {t(`transfer.history_${transfer.status}`, {

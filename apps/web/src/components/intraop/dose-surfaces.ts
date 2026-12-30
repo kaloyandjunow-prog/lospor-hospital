@@ -517,12 +517,12 @@ export function createDoseSurfaces({
   }
 
   /** This patient's range for a drug and route, to warn beside a dose outside it; null where none is known. */
-  function doseRangeFor(name: string, route?: string): { min: number; max: number; unit?: string } | null {
+  function doseRangeFor(name: string, route?: string): { min: number; max: number; unit?: string; cautionAbove?: number } | null {
     if (!guidanceEnabled) return null
     const surface = isPediatric
       ? pediatricSurfaceFor(name, route)
       : adultBolusSurface(name, route) ?? bolusRouteSurface(name, route)
-    return surface ? { min: surface.min, max: surface.max, unit: surface.unit } : null
+    return surface ? { min: surface.min, max: surface.max, unit: surface.unit, ...("cautionAbove" in surface ? { cautionAbove: surface.cautionAbove } : {}) } : null
   }
 
   return {

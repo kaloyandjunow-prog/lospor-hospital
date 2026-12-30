@@ -120,3 +120,15 @@ describe("an open form taking in a colleague's change", () => {
     expect(f.setValue).toHaveBeenCalledWith("disposition", "ICU", { shouldDirty: false })
   })
 })
+
+describe("an instruction for a home medicine still being filled in", () => {
+  beforeEach(() => { resetChartActivityForTests(); manager.unsaved = false; manager.revision = 3; manager.hydrate = []; document.body.innerHTML = "" })
+  afterEach(() => vi.unstubAllGlobals())
+  it("stays in the form when the case is read again", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ preop: { syncRevision: 4, diagnosis: "X", preopMedicationInstructions: [] } }), { status: 200 })))
+    const row = { id: "a", optionKey: "STOP_BEFORE_SURGERY", medicationLabel: "", hoursBefore: 0 }
+    const f = form({ preopMedicationInstructions: [row] })
+    await pullSectionOnce("c1", "preop", f)
+    expect(f.state.preopMedicationInstructions).toEqual([row])
+  })
+})
