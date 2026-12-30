@@ -1,5 +1,32 @@
 # Changelog - LOSPOR Hospital
 
+## [Unreleased]
+
+## [1.31.0] - 2026-12-30
+
+Vendors Core, API, Web and PWA 10.22.0; Browser stays 0.11.6. **No migration.** The adult clinical set v6 is switched on by the
+update; the paediatric one stays v6. The names of the new allergen codes are in
+the vocabulary file of Central 2.9.7.
+
+### Added
+
+- **Spinal anaesthesia in adults**: buttons 1.5, 2, 2.5, 3 and 3.5 mL for the local anaesthetic, a warning above 4 mL and at most
+  10 mL. The slider went to 60 mL before.
+- **A warning for ketorolac** when renal failure is recorded or the patient takes an anticoagulant or antiplatelet. It blocks nothing.
+- **Drug groups in the allergy field** (penicillins, cephalosporins, NSAIDs, local anaesthetics, opioids, muscle relaxants), and a
+  code for every common allergen in the research export. An allergy to a food or pollen is no longer exported as one to a drug.
+
+### Fixed
+
+- **The preoperative summary on the phone names the patient**, and allergies, age and weight are on every intraoperative tab.
+- **A new row in the instructions for home medicines no longer disappears** while its medicine is not chosen, and no hours are
+  chosen in advance.
+- A dose entered in mL shows how many mg it is. A cancelled operation is not counted as ongoing.
+- When the sign-in has expired, the phone says so, not "check your connection".
+- Indicators say "под 5 случая" when a figure is withheld. The rest is in the changelogs of Web and PWA.
+- **Status says "being downloaded" while a release is only downloading**, not "an update is under way".
+- **A vulnerability accepted for several packages is listed once**, with how many times it was accepted.
+
 ## [1.30.1] - 2026-12-29
 
 Vendors Core, API, Web and PWA 10.21.1; Browser stays 0.11.6. **No migration.** A case filled in from two devices keeps what both

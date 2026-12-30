@@ -16,8 +16,10 @@ import {
 import { localAnaestheticFormulationLabel, type LocalAnaestheticFormulation } from "@lospor/core/catalog"
 import { useLocale } from "next-intl"
 import { useDoseBox } from "@/lib/dose-input"
+import { volumeMassText } from "@lospor/core/volume-dose"
 import { stepDose } from "@lospor/core/dose-entry"
 import { useIntraopUiCopy } from "./ui-copy"
+import { DoseUnitPills } from "./DoseUnitPills"
 import { customStrengthLabel } from "@lospor/core/strength-entry"
 import { StrengthCustomField } from "./StrengthCustomField"
 import { DoseStepButton } from "./DoseStepButton"
@@ -101,6 +103,8 @@ export type DoseSelectorProps = {
   /** Why the confirm is off, shown above it: nothing is refused in silence. */
   confirmBlockedReason?: string
   stickyConfirm?: boolean
+  /** A dose entered in mL also says how much drug that is. Not for fluids. */
+  showMass?: boolean
 }
 
 export function DoseSelector({
@@ -113,7 +117,7 @@ export function DoseSelector({
   concentrationOptions, concentration, concentrationUnit, onConcentrationChange, customConcentration, onCustomConcentrationChange,
   concentrationLabel, customConcentrationContent, concentrationName,
   formulationOptions, formulation, onFormulationChange,
-  confirmLabel, onConfirm, confirmDisabled, confirmBlockedReason, stickyConfirm = false,
+  confirmLabel, onConfirm, confirmDisabled, confirmBlockedReason, stickyConfirm = false, showMass = false,
 }: DoseSelectorProps) {
   const copy = useIntraopUiCopy()
   const locale = useLocale()
@@ -124,6 +128,7 @@ export function DoseSelector({
   )
   const a = ACCENT[accent] ?? ACCENT.violet
   const num = parseFloat(value) || 0
+  const massText = showMass ? volumeMassText(value, unitSuffix ?? unit, concentration) : null
   const box = useDoseBox({ value, unit: unitSuffix ?? unit, onAccept: onValueChange })
   function stepBy(direction: 1 | -1) {
     onValueChange(String(stepDose({ value: num, direction, step, min, max })))
@@ -324,18 +329,10 @@ export function DoseSelector({
       </div>
 
       {box.refusal && <p role="alert" data-testid="dose-refused" className="text-xs font-semibold text-amber-600 dark:text-amber-400">{box.refusal}</p>}
+      {massText && <p data-testid="dose-mass" className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{massText}</p>}
       {notice && <p role="alert" data-testid="dose-range-notice" className="text-xs font-semibold text-amber-600 dark:text-amber-400">{notice}</p>}
 
-      {units && units.length > 1 && (
-        <div className="flex flex-wrap gap-1">
-          {units.map(u => (
-            <button key={u} type="button" onClick={() => onUnitChange?.(u)}
-              className={`text-xs px-1.5 py-0.5 rounded-md border transition-colors ${unit === u ? a.solid + " text-white" : pillOff}`}>
-              {u}
-            </button>
-          ))}
-        </div>
-      )}
+      <DoseUnitPills units={units} unit={unit} onClass={a.solid + " text-white"} offClass={pillOff} onChange={onUnitChange} />
 
       {showGuidance && extraHint && <p className="text-xs text-amber-500 dark:text-amber-400">{extraHint}</p>}
 

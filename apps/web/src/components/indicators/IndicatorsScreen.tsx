@@ -192,7 +192,7 @@ export function IndicatorsScreen() {
 
           <Section id="environment" title={t("s_environment")}>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Figure label={t("totalCo2e")} value={report.environment.totalKgCo2e == null ? t("fewer") : `${report.environment.totalKgCo2e} kg CO₂e`} sub={t("casesWithEstimate", { count: caseCount(report.environment.casesWithEstimate, t) })} />
+              <Figure label={t("totalCo2e")} value={report.environment.casesWithEstimate === 0 ? "—" : report.environment.totalKgCo2e == null ? t("fewer") : `${report.environment.totalKgCo2e} kg CO₂e`} sub={t("casesWithEstimate", { count: caseCount(report.environment.casesWithEstimate, t) })} />
               <Figure label={t("co2ePerCase")} value={spread(report.environment.kgCo2ePerCase, "kg CO₂e", t)} />
               <Figure label={t("desflurane")} value={share(report.environment.desflurane, t)} />
               <Figure label={t("nitrousOxide")} value={share(report.environment.nitrousOxide, t)} />

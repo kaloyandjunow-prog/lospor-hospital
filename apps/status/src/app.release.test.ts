@@ -311,6 +311,27 @@ describe("asking for an update", () => {
     expect(renderRelease({ ...base, agentPhase: "idle", server: { hostOs: null, busy: false, mayManage: true } } as never, "en")).not.toContain('http-equiv="refresh"')
   })
 
+  it("calls a download a download, and an applied release an update", async () => {
+    const { renderRelease } = await import("./ui.js")
+    const base = { installedVersion: "1.0.0", windowDescription: "", agentMode: "healthy" as const, mayPrepare: true, mayApply: true }
+    const downloading = renderRelease({ ...base, agentPhase: "preparing" } as never, "bg")
+    expect(downloading).toContain("се изтегля и проверява")
+    expect(downloading).not.toContain("Тече обновяване")
+    expect(renderRelease({ ...base, agentPhase: "applying" } as never, "bg")).toContain("Тече обновяване")
+  })
+
+  it("tells a vulnerability accepted for several packages once", async () => {
+    const { renderRelease } = await import("./ui.js")
+    const exception = { image: "postgres", vulnerabilityId: "CVE-2026-1", expiresAt: "2027-01-01" }
+    const installedDossier = {
+      version: "1.0.0", commit: "a".repeat(40), build: { runId: 1, runAttempt: 1, runUrl: "https://example.test/" }, images: 1, sbomComponents: 1,
+      vulnerabilities: { critical: 0, high: 2, exceptions: [exception, exception] }, compatibility: { rollbackPolicy: "backup-required", rollbackWindowDays: 0 }, upstream: {},
+    }
+    const page = renderRelease({ installedVersion: "1.0.0", windowDescription: "", agentMode: "healthy", mayPrepare: true, mayApply: true, installedDossier } as never, "en")
+    expect(page.match(/CVE-2026-1/g)).toHaveLength(1)
+    expect(page).toContain("until 2027-01-01) ×2")
+  })
+
   it("does not put the confirmation page on a refresh timer", async () => {
     const { app, auth } = setup()
     const cookie = await signIn(app, auth)

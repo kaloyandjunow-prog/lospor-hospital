@@ -95,6 +95,8 @@ export type RouteMode = {
   prepStrength?: PrepStrength
   doseLimit?: DoseLimit
   maxCalc?: MaxCalc
+  /** The most usually given by this route, in its unit (adult v6): above it a warning, up to `max`. */
+  cautionAbove?: number
 }
 
 export type RouteModeInput = Omit<RouteMode, "mode" | "quickValues" | "weightBasis"> & {
@@ -426,6 +428,10 @@ function parseRouteMode(
     fail(name, kind, `${path}.defaultFormulation`, "must be one of formulationOptions")
   }
   const maxCalc = parseMaxCalc(record.maxCalc, name, kind, `${path}.maxCalc`)
+  const cautionAbove = record.cautionAbove == null
+    ? undefined
+    : finiteNumber(record.cautionAbove, name, kind, `${path}.cautionAbove`, true)
+  if (cautionAbove != null && cautionAbove > max) fail(name, kind, `${path}.cautionAbove`, "must not be greater than max")
   return {
     mode: record.mode == null
       ? "dose"
@@ -458,6 +464,7 @@ function parseRouteMode(
     doseLimit: parseDoseLimit(record.doseLimit, name, kind, `${path}.doseLimit`),
     // Only when declared: a released rule set must keep its exact content.
     ...(maxCalc ? { maxCalc } : {}),
+    ...(cautionAbove == null ? {} : { cautionAbove }),
   }
 }
 

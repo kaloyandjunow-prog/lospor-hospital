@@ -180,7 +180,7 @@ export function PatientReferencePanel({ reference, language, onRelink, onAddEgn,
         : egnError ? <Text role="alert" style={{ color: colors.danger, fontSize: 12, marginTop: 6 }}>{egnError}</Text> : null}
 
       {!allowCorrection ? null : !editing ? (
-        <TouchableOpacity onPress={() => setEditing(true)} style={{ marginTop: 10 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => setEditing(true)} style={{ marginTop: 10 }}>
           <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "800" }}>
             {s.correctPatientLink}
           </Text>

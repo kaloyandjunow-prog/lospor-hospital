@@ -19,6 +19,15 @@ describe("warnings that need the patient", () => {
     expect(drugContextWarnings({ name: "Bupivacaine", route: "Intrathecal" }, med("Xarelto", "B01AF01"))).toHaveLength(1)
     expect(drugContextWarnings({ name: "Bupivacaine", route: "IV" }, med("Xarelto", "B01AF01"))).toEqual([])
   })
+  it("warns about ketorolac with renal failure or an anticoagulant", () => {
+    const keys = (patient: object) => drugContextWarnings({ name: "Ketorolac" }, patient).map(w => w.key)
+    for (const item of [{ code: "N18.4" }, { code: "N17.9" }, { code: "Z99.2" }, { label: "ХБН III ст." }, { label: "Хронична бъбречна недостатъчност" }, { label: "CKD" }]) {
+      expect(keys({ comorbidities: [item] })).toEqual(["ketorolac_renal"])
+    }
+    for (const item of [{ code: "N20.0", label: "Бъбречна колика" }, { label: "Бъбречна киста" }, { label: "Дихателна недостатъчност" }]) expect(keys({ comorbidities: [item] })).toEqual([])
+    expect(keys({ ...med("Apixaban", "B01AF02"), diagnoses: [{ code: "N18.9" }] })).toEqual(["ketorolac_renal", "ketorolac_anticoagulant"])
+    expect(drugContextWarnings({ name: "Paracetamol" }, { comorbidities: [{ code: "N18.4" }] })).toEqual([])
+  })
   it("warns about methylergometrine with hypertension or pre-eclampsia only", () => {
     const drug = { name: "Methylergometrine", atcCode: "G02AB01" }
     for (const item of [{ code: "I10" }, { code: "O14.1" }, { label: "прееклампсия" }, { label: "Хипертония" }]) {

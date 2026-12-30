@@ -510,6 +510,7 @@ export default function IntraopLiveScreen() {
           status={caseInfo?.status}
           finalizedAt={caseInfo?.finalizedAt}
           isWatching={isWatching}
+          patient={preop}
           onTakeover={takeover}
           monitor={{
             techniquesLabel: caseInfo?.techniques?.map(techniqueLabel).join(" · ") || tc("anaesthesiaLabel"),

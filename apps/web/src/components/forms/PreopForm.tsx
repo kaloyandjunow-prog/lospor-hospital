@@ -725,7 +725,7 @@ export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layout
               allowFreeText={false}
               freeTextRow={sectionConfig.diagnosesFreeText ? diagnosisFreeTextRow(t) : undefined}
               minSearchLength={2}
-              placeholder={t("preop.historyPlaceholder")}
+              placeholder={t("preop.historyPlaceholder")} hideTags
             />
             <ComorbiditiesBySystem
               tags={(field.value ?? []) as Tag[]}

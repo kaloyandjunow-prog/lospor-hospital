@@ -2129,13 +2129,20 @@ export type ServerStepView = {
 const releaseFact =(name: string, value: string) =>
   `<div class="fact"><b>${escapeHtml(name)}</b>${escapeHtml(value)}</div>`
 
+/** One vulnerability is accepted once per package it is in; the dossier does not name the package, so the same line is told once, with how often. */
+function countedOnce(lines: string[]): string[] {
+  const times = new Map<string, number>()
+  for (const line of lines) times.set(line, (times.get(line) ?? 0) + 1)
+  return [...times].map(([line, count]) => count > 1 ? `${line} ×${count}` : line)
+}
+
 function dossierCard(dossier: ReleaseDossier, title: string, locale: StatusLocale): string {
   const { vulnerabilities, compatibility } = dossier
   const expiries = vulnerabilities.exceptions.map(exception => exception.expiresAt).sort()
   const verdictGood = vulnerabilities.critical === 0
   const exceptionsText = vulnerabilities.exceptions.length === 0
     ? localize(locale, "none", "няма")
-    : vulnerabilities.exceptions.map(exception => `${exception.vulnerabilityId} (${exception.image}, ${localize(locale, "until", "до")} ${exception.expiresAt})`).join(", ")
+    : countedOnce(vulnerabilities.exceptions.map(exception => `${exception.vulnerabilityId} (${exception.image}, ${localize(locale, "until", "до")} ${exception.expiresAt})`)).join(", ")
   const facts = [
     releaseFact(localize(locale, "Built from commit", "Изградена от версия на кода (commit)"), dossier.commit.slice(0, 12)),
     releaseFact(localize(locale, "Build run", "Номер на изграждането"), `${dossier.build.runId} / ${dossier.build.runAttempt}`),
@@ -2260,7 +2267,10 @@ export function renderRelease(view: ReleaseView, locale: StatusLocale = "bg", au
   if (busy) {
     // Nothing to press. Offering a button that would be refused reads as a
     // broken page rather than as a considered refusal.
-    action = `<p>${localize(locale, "An update is already under way. This page will follow it.", "Тече обновяване. Страницата показва напредъка.")}</p>`
+    // A download changes nothing that runs, so it is not called an update.
+    action = view.agentPhase === "preparing"
+      ? `<p>${localize(locale, "The new release is being downloaded and verified. Nothing running is changed. This page will follow it.", "Новата версия се изтегля и проверява. Работата не се засяга. Страницата показва напредъка.")}</p>`
+      : `<p>${localize(locale, "An update is already under way. This page will follow it.", "Тече обновяване. Страницата показва напредъка.")}</p>`
   } else if (view.agentMode !== "healthy") {
     action = `<p>${localize(locale, "Updating from the browser is not possible: the server maintenance service is not running.", "Обновяване от браузъра не е възможно: услугата за поддръжка на сървъра не работи.")}</p>`
   } else if (!view.mayApply) {

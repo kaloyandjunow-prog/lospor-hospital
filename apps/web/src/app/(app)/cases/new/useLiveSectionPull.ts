@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { withUnfinishedInstructions } from "@lospor/core/preop-orders"
 import { differingFieldKeys } from "@lospor/core/sync"
 import type { CaseDetailPostop, CaseDetailPreop } from "@/types/case-detail"
 import type { PreopData } from "@/components/forms/PreopForm"
@@ -98,6 +99,7 @@ export async function pullSectionOnce(caseId: string, part: Part, form: Form, { 
   if (busy() || autosaveManager.changeMark(caseId, part) !== mark) return "busy"
   const theirs = (part === "preop" ? dbPreopToForm(saved as CaseDetailPreop, record.clinicalMode) : dbPostopToForm(saved as CaseDetailPostop)) as Values
   const current = form.getValues()
+  if ("preopMedicationInstructions" in theirs) theirs.preopMedicationInstructions = withUnfinishedInstructions(theirs.preopMedicationInstructions, current.preopMedicationInstructions)
   // A field the other person emptied comes back from the server as nothing: it empties here too, or this screen
   // would go on showing it, record it as saved, and could write it back.
   const keys = differingFieldKeys(current, theirs, { undefinedClears: true })

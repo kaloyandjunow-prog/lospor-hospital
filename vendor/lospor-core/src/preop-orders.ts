@@ -573,13 +573,28 @@ export function medicationInstructionProblems(
   return problems
 }
 
+/** The hours of a row that needs them and has none yet: nothing is chosen for the clinician. Never saved. */
+export const HOLD_HOURS_TO_CHOOSE = 0
+
+type InstructionRow = { medicationLabel: string; hoursBefore?: number | null }
+const unfinished = (row: InstructionRow) => row.medicationLabel.trim() === "" || row.hoursBefore === HOLD_HOURS_TO_CHOOSE
+
 /**
- * The instructions a save carries. A row added with (+) has no drug until one
- * is picked, and the server refuses a row without one, so it stays in the
- * form and off the wire until then.
+ * The instructions a save carries. A row added with (+) has no drug and no
+ * hours until they are picked, and the server refuses a row without them, so
+ * it stays in the form and off the wire until then.
  */
-export function medicationInstructionsToSend<T extends { medicationLabel: string }>(rows: T[]): T[] {
-  return rows.filter(row => row.medicationLabel.trim() !== "")
+export function medicationInstructionsToSend<T extends InstructionRow>(rows: T[]): T[] {
+  return rows.filter(row => !unfinished(row))
+}
+
+/**
+ * The saved instructions as an open form takes them in: with the rows still being filled in here, which the server has
+ * never seen. Without this the row just added vanished when the form next read the case.
+ */
+export function withUnfinishedInstructions<T>(saved: T, inForm: unknown): T {
+  const kept = Array.isArray(inForm) ? (inForm as InstructionRow[]).filter(unfinished) : []
+  return kept.length === 0 ? saved : [...(Array.isArray(saved) ? saved : []), ...kept] as T
 }
 
 /**
@@ -635,7 +650,7 @@ export function medicationInstructionText(
 ): string {
   const label = language === "bg" ? instruction.labelBg : instruction.labelEn
   const hours = instruction.hoursBefore
-  if (hours == null) return `${label} ${instruction.medicationLabel}`
+  if (hours == null || hours === HOLD_HOURS_TO_CHOOSE) return `${label} ${instruction.medicationLabel}`
   return language === "bg"
     ? `${label} ${instruction.medicationLabel} ${holdHoursText(hours, language)} преди операцията`
     : `${label} ${instruction.medicationLabel} ${holdHoursText(hours, language)} before surgery`

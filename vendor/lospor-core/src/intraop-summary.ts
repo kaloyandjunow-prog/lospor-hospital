@@ -258,7 +258,7 @@ const EVENT_WORDS = {
     gasStarted: "Свеж газ — начало", gasChanged: "Свеж газ — промяна", gasStopped: "Свеж газ — спрян",
     gasSettings: "Свеж газ", positionChanged: "Промяна на позицията", position: "Позиция",
     phaseChanged: "Промяна на етапа", casePhase: "Етап",
-    complication: "Усложнение", complicationEpisode: "Усложнение · епизод", complicationOpen: "Усложнение · записва се",
+    complication: "Усложнение", complicationEpisode: "Усложнение · епизод", complicationOpen: "Усложнение · продължава",
     defibrillation: "Дефибрилация", cardioversion: "Кардиоверсия", synchronised: "синхронизирана", shock: "Шок",
     continues: (name: string) => `${name} — продължава следоперативно`, gasContinues: "Свеж газ — продължава следоперативно", jetContinues: "Jet вентилация — продължава следоперативно",
     jet: "Jet вентилация", jetStarted: "Jet вентилация — начало", jetChanged: "Jet вентилация — промяна", jetStopped: "Jet вентилация — спряна",

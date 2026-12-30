@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "_comment": "Why this release declares the rollback policy it does. Required when the policy is backup-required, because that declaration costs a site an emergency database restore to recover from any failed activation, and nothing else makes anyone justify it: verify-rollback-compatibility.sh short-circuits on backup-required and asks for no evidence, while service-compatible must ship a digest-matched proof. The heavier claim was the cheaper one to make, so it was inherited by copying the row forward.",
-  "release": "1.30.1",
+  "release": "1.31.0",
   "policy": "backup-required",
-  "justification": "No migration: Core, Web and PWA code only, on the same schema and API. The policy stays backup-required because no digest-matched rollback proof is made for this release.",
+  "justification": "No migration: Core, API, Web, PWA and Status code only, on the same schema. The policy stays backup-required because no digest-matched rollback proof is made for this release.",
   "assessedBy": "maintainer",
-  "assessedAt": "2026-12-29"
+  "assessedAt": "2026-12-30"
 }

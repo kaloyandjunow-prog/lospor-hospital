@@ -60,7 +60,7 @@ export const ALLERGY_FAMILIES: Record<AllergyFamilyId, Family> = {
   nsaids: { atc: ["M01AA", "M01AB", "M01AC", "M01AE", "M01AG", "M01AX", "N02BA"], keywords: ["nsaid", "нсвп", "нспвс", "нспвп", "aspirin", "аспирин", "ibuprofen", "ибупрофен", "diclofenac", "диклофенак", "ketoprofen", "кетопрофен", "ketorolac", "кеторолак", "dexketoprofen", "декскетопрофен", "lornoxicam", "лорноксикам"] },
   coxibs: { atc: ["M01AH"], keywords: ["parecoxib", "парекоксиб", "celecoxib", "целекоксиб", "etoricoxib", "еторикоксиб"] },
   pyrazolones: { atc: ["N02BB"], keywords: ["metamizole", "метамизол", "analgin", "аналгин", "novalgin"] },
-  amide_local_anaesthetics: { atc: ["N01BB"], keywords: ["local anaesthetic", "local anesthetic", "локален анестетик", "местен анестетик", "lidocaine", "лидокаин", "bupivacaine", "бупивакаин", "ropivacaine", "ропивакаин", "mepivacaine", "мепивакаин", "prilocaine", "прилокаин"] },
+  amide_local_anaesthetics: { atc: ["N01BB"], keywords: ["lidocaine", "лидокаин", "bupivacaine", "бупивакаин", "ropivacaine", "ропивакаин", "mepivacaine", "мепивакаин", "prilocaine", "прилокаин"] },
   ester_local_anaesthetics: { atc: ["N01BA"], keywords: ["procaine", "прокаин", "novocaine", "новокаин", "tetracaine", "тетракаин", "chloroprocaine", "хлоропрокаин", "benzocaine", "бензокаин"] },
   nmba_aminosteroid: { atc: ["M03AC01", "M03AC03", "M03AC06", "M03AC09"], keywords: ["rocuronium", "рокуроний", "рокурониум", "vecuronium", "векуроний", "pancuronium", "панкуроний"] },
   nmba_benzylisoquinolinium: { atc: ["M03AC04", "M03AC10", "M03AC11"], keywords: ["atracurium", "атракуриум", "атракуроний", "cisatracurium", "цисатракуриум", "mivacurium", "мивакуриум"] },
@@ -83,6 +83,8 @@ export const ALLERGY_FAMILIES: Record<AllergyFamilyId, Family> = {
  */
 const ALL_NMBA_KEYWORDS = ["muscle relaxant", "neuromuscular", "мускулен релаксант", "мускулни релаксанти", "миорелаксант", "релаксант"]
 const NMBA_FAMILIES: readonly AllergyFamilyId[] = ["nmba_aminosteroid", "nmba_benzylisoquinolinium", "nmba_depolarising"]
+/** Typed words that name every local anaesthetic, amides and esters alike. */
+const ALL_LOCAL_ANAESTHETIC_KEYWORDS = ["local anaesthetic", "local anesthetic", "локален анестетик", "локални анестетици", "местен анестетик", "местни анестетици"]
 const ALL_OPIOID_KEYWORDS = ["opioid", "opiate", "опиат", "опиоид"]
 
 /**
@@ -194,6 +196,10 @@ function familiesOfText(text: string): AllergyFamilyId[] {
   // "Low-molecular-weight heparin" holds the word heparin, but means only the other family.
   if (found.has("heparins_lmw") && LMW_HEPARIN_PHRASE.test(value)) found.delete("heparin_unfractionated")
   if (ALL_NMBA_KEYWORDS.some(word => value.includes(word))) NMBA_FAMILIES.forEach(id => found.add(id))
+  if (ALL_LOCAL_ANAESTHETIC_KEYWORDS.some(word => value.includes(word))) {
+    found.add("amide_local_anaesthetics")
+    found.add("ester_local_anaesthetics")
+  }
   if (ALL_OPIOID_KEYWORDS.some(word => value.includes(word))) {
     // "Opioids" in a typed allergy is taken as the phenanthrenes it almost
     // always means (morphine, codeine): one family, not every opioid.
@@ -276,4 +282,11 @@ export function uncheckedAllergies(allergies: readonly AllergyRecord[]): string[
       && ![...names(record.label), ...names(record.inn)].some(name => CATALOG_NAMES.has(name))
       && !saysName(record.label, CATALOG_SOUNDS) && !saysName(record.inn, CATALOG_SOUNDS))
     .map(record => record.label)
+}
+
+/** Whether an allergy names a medicine or a family of them, as far as this check can tell. Fish does not, nor does a word it does not know. */
+export function namesMedicine(record: AllergyRecord): boolean {
+  if (uncheckedAllergies([record]).length > 0) return false
+  const families = allergyFamilies(record)
+  return families.length === 0 || families.some(id => !ALLERGY_FAMILIES[id].allergyOnly)
 }

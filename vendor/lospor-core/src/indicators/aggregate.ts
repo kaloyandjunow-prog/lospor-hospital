@@ -281,6 +281,8 @@ export function aggregateIndicators(
     .sort((left, right) => (left.morphineMgPerKg.median ?? Infinity) - (right.morphineMgPerKg.median ?? Infinity))
 
   // Intraop events
+  // Youngest first, as the bands are listed everywhere else.
+  const bandOrder = (key: string) => options.config.hypotensionBands.findIndex(band => band.key === key)
   const hypotension: HypotensionByBand[] = options.config.hypotensionBands.map(band => {
     const list = rows.filter(row => row.ageBand === band.key && row.bpCoveredMin > 0)
     const total = list.reduce((sum, row) => sum + row.hypotensionMin, 0)
@@ -340,7 +342,7 @@ export function aggregateIndicators(
         .map(([id, list]) => ({ id, name: theatres.get(id)?.name ?? null, turnover: spread(list) })),
     },
     caseMix: {
-      ageBands: tally(rows.map(row => row.ageBand)),
+      ageBands: tally(rows.map(row => row.ageBand)).sort((left, right) => bandOrder(left.key) - bandOrder(right.key)),
       asa: tally(rows.map(row => row.asa)).sort((left, right) => left.key.localeCompare(right.key)),
       apfel: tally(rows.map(row => row.apfel == null ? null : String(row.apfel))).sort((left, right) => left.key.localeCompare(right.key)),
       pediatric: count(row => row.mode === "PEDIATRIC"),

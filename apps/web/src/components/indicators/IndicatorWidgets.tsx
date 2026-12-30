@@ -34,8 +34,9 @@ export function procedureName(name: string, data: IndicatorResponse | null | und
   return locale === "bg" ? data?.filters.procedureNamesBg?.[name] ?? name : name
 }
 export function percent(value: number): string { return `${Math.round(value * 100)} %` }
-export function share(value: Share, t: Translate): string { return value.share == null ? t("fewer") : `${percent(value.share)} (${value.count}/${value.of})` }
-export function spread(value: Spread, unit: string, t: Translate): string { return value.median == null ? t("fewer") : `${value.median}${unit ? ` ${unit}` : ""} (${value.q1}–${value.q3})` }
+/** A share or a median that is withheld says why; one with no cases at all is a dash. */
+export function share(value: Share, t: Translate): string { return value.of === 0 ? "—" : value.share == null ? t("tooFew") : `${percent(value.share)} (${value.count}/${value.of})` }
+export function spread(value: Spread, unit: string, t: Translate): string { return value.n === 0 ? "—" : value.median == null ? t("tooFew") : `${value.median}${unit ? ` ${unit}` : ""} (${value.q1}–${value.q3})` }
 
 const AGENT_BG: Record<string, string> = { sevoflurane: "Севофлуран", desflurane: "Десфлуран", isoflurane: "Изофлуран" }
 export function agentName(key: string, lang: "en" | "bg"): string { return lang === "bg" ? AGENT_BG[key] ?? key : key.charAt(0).toUpperCase() + key.slice(1) }
@@ -60,8 +61,10 @@ export function SpreadList({ rows, unit, t }: { rows: { key: string; label: stri
   return <ul className="space-y-1 text-sm">{rows.map(row => <li key={row.key} className="flex justify-between gap-2"><span className="truncate">{row.label} <span className="text-slate-400">n={caseCount(row.spread.n, t)}</span></span><span className="tabular-nums text-slate-500 shrink-0">{spread(row.spread, unit, t)}</span></li>)}</ul>
 }
 export function TallyChart({ rows }: { rows: Tally[] }) {
-  const data = rows.map(row => ({ key: row.key.replace(/^\d{4}-/, ""), count: row.count ?? 0 }))
-  return <div className="h-48"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}><CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.12} /><XAxis dataKey="key" tick={{ fontSize: 12 }} interval="preserveStartEnd" /><YAxis allowDecimals={false} tick={{ fontSize: 12 }} /><Tooltip cursor={{ fillOpacity: 0.08 }} /><Bar dataKey="count" fill="#3b82f6" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div>
+  const t = useTranslations("indicators")
+  // One to four cases: a small grey bar that says "<5". Drawn as nothing, such a week read as one without work.
+  const data = rows.map(row => ({ key: row.key.replace(/^\d{4}-/, ""), count: row.count ?? undefined, few: row.count == null ? 1 : undefined }))
+  return <div className="h-48"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}><CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.12} /><XAxis dataKey="key" tick={{ fontSize: 12 }} interval="preserveStartEnd" /><YAxis allowDecimals={false} tick={{ fontSize: 12 }} /><Tooltip cursor={{ fillOpacity: 0.08 }} formatter={(value, _name, item) => [item.dataKey === "few" ? t("fewer") : value, t("bandCases")]} /><Bar dataKey="count" stackId="cases" fill="#3b82f6" radius={[3, 3, 0, 0]} /><Bar dataKey="few" stackId="cases" fill="#94a3b8" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div>
 }
 function HeatmapRow({ label, values, max }: { label: string; values: (number | null)[]; max: number }) {
   return <><span className="pr-1 text-right leading-4">{label}</span>{values.map((value, hour) => <span key={hour} title={value == null ? "<5" : String(value)} className="h-4 rounded-sm" style={{ background: value ? `rgba(59,130,246,${0.15 + 0.85 * (value / max)})` : value === null ? "rgba(148,163,184,0.25)" : "rgba(148,163,184,0.08)" }} />)}</>

@@ -215,7 +215,7 @@ export function DosingFlyout({
               const blocked = doseConfirmProblem({ dose: fp.dose, unitMissing: !fp.unit, strengthMissing: isLA && !fp.concentration,
                 formulationMissing: !!bolusSurface?.formulationOptions.length && !fp.formulation })
               const range = fp.searchOnlyManualEntry ? null : doseSurfaces.doseRangeFor(fp.name, fp.route)
-              const notice = range && doseEntryNotice({ dose: fp.dose, unit: fp.unit, min: range.min, max: range.max, rangeUnit: range.unit, locale: isBg ? "bg" : "en" })?.text
+              const notice = range && doseEntryNotice({ dose: fp.dose, unit: fp.unit, min: range.min, max: range.max, cautionAbove: range.cautionAbove, rangeUnit: range.unit, locale: isBg ? "bg" : "en" })?.text
               const quick = bolusQuickDoses({ isPediatric, ruleValues: bolusSurface?.quickValues, libraryValues: bsurf?.quickValues ?? fp.quickDoses })
               return (
                 <>
@@ -277,7 +277,7 @@ export function DosingFlyout({
                     formulation={fp.formulation}
                     onFormulationChange={formulation => setFp(f => f ? { ...f, formulation } : f)}
                     value={fp.dose} onValueChange={dose => setFp(f => f ? {...f, dose, unit: laSelected ? "ml" : f.unit} : f)}
-                    valuePlaceholder={copy.dose} notice={notice}
+                    valuePlaceholder={copy.dose} notice={notice} showMass
                     min={br.min} max={br.max} step={br.step}
                     units={!bolusSurface?.unit && !laSelected ? [...DOSE_UNITS] : undefined}
                     unit={fp.unit} onUnitChange={u => setFp(f => f ? {...f, unit: u} : f)}

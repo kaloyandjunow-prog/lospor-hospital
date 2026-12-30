@@ -220,3 +220,12 @@ describe("a drug dose typed by hand (core dose-entry)", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("100000")
   })
 })
+
+describe("a dose entered in mL", () => {
+  it("says how many mg that is, for a drug only", () => {
+    const { rerender } = render(<DoseSelector {...baseProps} value="2.5" unitSuffix="mL" concentration="0.5%" showMass />)
+    expect(screen.getByTestId("dose-mass").textContent).toBe("= 12.5 mg")
+    rerender(<DoseSelector {...baseProps} value="2.5" unitSuffix="mL" concentration="0.5%" />)
+    expect(screen.queryByTestId("dose-mass")).toBeNull()
+  })
+})

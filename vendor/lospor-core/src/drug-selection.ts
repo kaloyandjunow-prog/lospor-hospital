@@ -52,6 +52,8 @@ export type DrugSelectionSurface = {
   formulation?: LocalAnaestheticFormulation
   /** A volume route whose limit is a dose; see volume-dose.ts. */
   doseLimit?: DoseLimit
+  /** Above this a warning, inside the range (see RouteMode.cautionAbove). */
+  cautionAbove?: number
   calculation?: DrugDoseCalculationAudit
   calculationUnavailableReason?:
     | "MISSING_TBW"
@@ -289,6 +291,7 @@ export function resolveDrugSelectionSurface(input: {
     formulationOptions: [...formulationOptions],
     formulation,
     ...(routeProfile?.doseLimit ? { doseLimit: { ...routeProfile.doseLimit } } : {}),
+    ...(routeProfile?.cautionAbove == null ? {} : { cautionAbove: routeProfile.cautionAbove }),
   }
 }
 

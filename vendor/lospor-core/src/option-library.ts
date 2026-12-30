@@ -87,6 +87,8 @@ export type RouteProfile = {
   defaultFormulation?: "HYPOBARIC" | "ISOBARIC" | "HYPERBARIC"
   suggestedRate?: number
   suggestedConcentration?: string
+  /** Above this a warning, inside the range (see RouteMode.cautionAbove). */
+  cautionAbove?: number
 }
 
 export type DoseCalcRule = {
@@ -292,6 +294,7 @@ function profileFrom(value: unknown): RouteProfile | null {
       : undefined,
     suggestedRate: metadataNumber(profile, "suggestedRate"),
     suggestedConcentration: metadataString(profile, "suggestedConcentration"),
+    ...(metadataNumber(profile, "cautionAbove") == null ? {} : { cautionAbove: metadataNumber(profile, "cautionAbove") }),
   }
 }
 

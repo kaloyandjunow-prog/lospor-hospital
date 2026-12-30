@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { VITAL_SIGN_KEYS, vitalQuestionsEnabled } from "@lospor/core/intraop-automation"
 import { FIXED_HEART_RATE, VITAL_BANDS, vitalLimitsFor, vitalSignAbbreviation } from "@lospor/core/vital-questions"
 import { useIntraopAutomation } from "@/lib/use-intraop-automation"
-import { Section } from "./IndicatorWidgets"
+import { caseCount, Section } from "./IndicatorWidgets"
 
 /**
  * The limits the vitals questions use, per age band (10.1.0), read-only for
@@ -38,7 +38,7 @@ export function VitalLimitsSection() {
               return (
                 <tr key={band.key} className="border-t border-slate-100 dark:border-[#2a2a2a]" data-testid={`vital-limits-${band.key}`}>
                   <td className="py-1.5 pr-3">{locale === "bg" ? band.labelBg : band.labelEn}</td>
-                  <td className="py-1.5 pr-3 text-right">{cases}</td>
+                  <td className="py-1.5 pr-3 text-right">{caseCount(cases, t)}</td>
                   {VITAL_SIGN_KEYS.map(sign => (
                     <td key={sign} className="py-1.5 pr-3 text-right">
                       {limits[sign].active ? `< ${limits[sign].low} · > ${limits[sign].high}` : <span className="text-slate-400">{t("collecting")}</span>}
