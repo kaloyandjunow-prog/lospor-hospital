@@ -46,6 +46,11 @@ these, with a reason and the administrator password, and the change is audited
 like the policy. A stored name that a later release no longer offers falls back
 to that release's default.
 
+The release that made `ministral-14b-2512` the default for photos also moves
+every hospital with another saved photo model to it, once, during the update
+(`scripts/switch-hospital-scan-model.ts`, audited). A model chosen afterwards
+stays. The advisor model is not touched.
+
 Mistral retires models. When it refuses the configured model, the feature
 answers `503 EXTERNAL_AI_MODEL_UNAVAILABLE` instead of a generic error, and
 Status records `AI_PROVIDER_REQUEST_FAILED` with the reason `model-unavailable`.
