@@ -27,9 +27,9 @@ export const ADVISOR_MODELS = [
 
 /** Models that read images: lab report photos and monitor screens. */
 export const VISION_MODELS = [
+  "ministral-14b-2512",
   "mistral-large-4-0",
   "mistral-large-2512",
-  "ministral-14b-2512",
 ] as const
 
 export type AdvisorModel = (typeof ADVISOR_MODELS)[number]
@@ -37,8 +37,8 @@ export type VisionModel = (typeof VISION_MODELS)[number]
 
 /** Mistral Small 4: the current small general model, Apache 2.0. */
 export const DEFAULT_ADVISOR_MODEL: AdvisorModel = "mistral-small-2603"
-/** Mistral Large 4: replaces Large 3, which Mistral is switching off. */
-export const DEFAULT_VISION_MODEL: VisionModel = "mistral-large-4-0"
+/** Ministral 3 14B: as accurate as Large 4 on test lab reports, and steadier in speed (December 2026). */
+export const DEFAULT_VISION_MODEL: VisionModel = "ministral-14b-2512"
 
 export function advisorModelOrDefault(value: string | null | undefined): AdvisorModel {
   return (ADVISOR_MODELS as readonly string[]).includes(value ?? "") ? value as AdvisorModel : DEFAULT_ADVISOR_MODEL

@@ -38,7 +38,7 @@ model under a clinical feature changes only when someone chooses it.
 | Feature | Default | Also offered |
 |---|---|---|
 | Pre-operative advisor | `mistral-small-2603` | `mistral-large-2512` |
-| Reading lab reports and monitor photos | `mistral-large-4-0` | `mistral-large-2512` (switched off by Mistral on 30 April 2027), `ministral-14b-2512` |
+| Reading lab reports and monitor photos | `ministral-14b-2512` | `mistral-large-4-0` (always reasons first, so its speed varies), `mistral-large-2512` (switched off by Mistral on 30 April 2027) |
 
 The list comes from Mistral's catalogue as checked on 30 December 2026. Adding
 a model is a release change. **AI models** at `/status/control` chooses among
