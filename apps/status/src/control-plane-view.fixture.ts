@@ -196,7 +196,7 @@ export const VIEW: ControlPlaneView = {
     advisorModel: "mistral-small-2603",
     visionModel: "mistral-large-2512",
     advisorModelOptions: ["mistral-small-2603", "mistral-large-2512"],
-    visionModelOptions: ["mistral-large-2512", "ministral-14b-2512"],
+    visionModelOptions: ["ministral-14b-2512", "mistral-large-4-0", "mistral-large-2512"],
     modelsChangedAt: null,
     labScan: {
       aliases: [{ printed: "ctHb", test: "Haemoglobin (Hb)" }],

@@ -200,6 +200,16 @@ else
   operator_error "The clinical rule baselines of this release were not installed; the rules already in use stay in effect. Check the output above, then run the update again." "Клиничните базови правила на това издание не бяха инсталирани; действащите правила остават в сила. Прегледайте изхода по-горе и изпълнете обновяването отново."
 fi
 
+# One-time: a hospital with a saved photo-reading model moves to this release's
+# default. The step records itself, so a model chosen afterwards stays. A failure
+# leaves the saved model in use and the update carries on.
+if docker compose --profile tools run --rm -T tools \
+    ./node_modules/.bin/tsx scripts/switch-hospital-scan-model.ts --apply; then
+  operator_say "The model that reads photos is up to date." "Моделът за разчитане на снимки е актуален."
+else
+  operator_error "The model that reads photos was not switched; the saved one stays in use. Choose another in Status, or run the update again." "Моделът за разчитане на снимки не беше сменен; остава запазеният. Изберете друг в Status или изпълнете обновяването отново."
+fi
+
 docker compose up -d status
 
 # The first status-enabled upgrade needs one explicit operator selection. Both

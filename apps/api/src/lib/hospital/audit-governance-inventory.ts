@@ -339,6 +339,11 @@ export const HOSPITAL_AUDIT_GOVERNANCE_INVENTORY = [
         transactionMarker: "$transaction",
       },
       {
+        path: "src/lib/hospital/scan-model-switch.ts",
+        actionCodes: ["HOSPITAL_EXTERNAL_AI_POLICY_UPDATE"],
+        transactionMarker: "$transaction",
+      },
+      {
         path: "src/lib/hospital/enrollment.ts",
         actionCodes: ["HOSPITAL_CENTRAL_TRANSPORT_CONFIGURE"],
         transactionMarker: "$transaction",

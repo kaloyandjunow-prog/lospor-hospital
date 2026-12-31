@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { labScanTestSchema } from "@/lib/hospital/control-plane"
+import { VISION_SCAN_TIMEOUT_MS } from "@/lib/mistral-vision"
 import {
   ACCOUNT_CONTROL_HEADERS,
   authorizeAccountControl,
@@ -12,7 +13,7 @@ import { logAudit } from "@/lib/audit"
 import { scanLabImage } from "@/lib/lab-scan"
 import { prisma } from "@/lib/prisma"
 
-const MISTRAL_TIMEOUT_MS = Number(process.env.MISTRAL_TIMEOUT_MS ?? 45_000)
+const MISTRAL_TIMEOUT_MS = Number(process.env.MISTRAL_TIMEOUT_MS ?? VISION_SCAN_TIMEOUT_MS)
 /** A 10 MB image as base64, and the settings beside it. */
 const MAX_BODY_BYTES = 14_500_000
 

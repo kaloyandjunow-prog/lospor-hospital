@@ -1912,7 +1912,7 @@ export class ControlPlaneClient implements ControlPlanePort {
   }
   async testLabScan(input: Parameters<ControlPlanePort["testLabScan"]>[0]): Promise<LabScanTestResult> {
     // A scan waits on the AI provider (up to 45 s there), not on the appliance alone.
-    const value = await this.request("/external-ai/lab-scan/test", { method: "POST", body: JSON.stringify(input) }, 60_000)
+    const value = await this.request("/external-ai/lab-scan/test", { method: "POST", body: JSON.stringify(input) }, 65_000)
     const result = labScanTestResult(value)
     if (!result) throw new ControlPlaneClientError("CONTROL_INVALID_RESPONSE")
     return result

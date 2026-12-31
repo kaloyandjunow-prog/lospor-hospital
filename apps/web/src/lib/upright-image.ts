@@ -1,10 +1,11 @@
+import { cropPixels, type CropFrame } from "./crop-frame"
 import { fileToBase64 } from "./file-to-base64"
 
 /** The longest side sent: enough for small print, well under the 10 MB limit. */
 const MAX_SIDE = 3000
 
 /**
- * A photo as upright JPEG pixels, ready for an AI scan (10.4.1).
+ * The framed part of a photo as upright JPEG pixels, ready for an AI scan (10.4.1; cropped here since 10.23.0).
  *
  * A phone stores a portrait photo with its pixels sideways and an EXIF tag that
  * says how to turn it. The AI provider ignores the tag, so a lab report arrived
@@ -14,24 +15,23 @@ const MAX_SIDE = 3000
  * it again gives pixels that are upright with no tag. Re-encoding also drops
  * the rest of the EXIF block, the location the phone recorded included.
  *
- * Falls back to the file as it is when the browser cannot decode it.
+ * Throws when the browser cannot decode the photo. The file is never sent as it
+ * is instead: what lies outside the frame is what the clinician left out.
  */
-export async function uprightImageBase64(file: Blob & { type: string }): Promise<{ imageBase64: string; mimeType: string }> {
+export async function croppedImageBase64(file: Blob, frame: CropFrame): Promise<{ imageBase64: string; mimeType: string }> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" })
   try {
-    if (typeof createImageBitmap !== "function" || typeof document === "undefined") throw new Error("no canvas")
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" })
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+    const cut = cropPixels(frame, bitmap.width, bitmap.height, MAX_SIDE)
     const canvas = document.createElement("canvas")
-    canvas.width = Math.round(bitmap.width * scale)
-    canvas.height = Math.round(bitmap.height * scale)
+    canvas.width = cut.outWidth
+    canvas.height = cut.outHeight
     const context = canvas.getContext("2d")
     if (!context) throw new Error("no 2d context")
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    bitmap.close?.()
+    context.drawImage(bitmap, cut.x, cut.y, cut.width, cut.height, 0, 0, cut.outWidth, cut.outHeight)
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9))
     if (!blob) throw new Error("encode failed")
     return { imageBase64: await fileToBase64(blob as File), mimeType: "image/jpeg" }
-  } catch {
-    return { imageBase64: await fileToBase64(file as File), mimeType: file.type }
+  } finally {
+    bitmap.close?.()
   }
 }

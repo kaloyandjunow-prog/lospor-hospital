@@ -10,6 +10,7 @@ import { canWriteCase } from "@/lib/access-control"
 import { logAudit } from "@/lib/audit"
 import { prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
+import { VISION_SCAN_TIMEOUT_MS } from "@/lib/mistral-vision"
 import { corsHeaders } from "@/lib/cors"
 import { emitStatusEvent } from "@/lib/hospital/status-events"
 import { labScanFailureResponse } from "@/lib/hospital/lab-scan-failure"
@@ -18,7 +19,7 @@ import { storedLabScanLocal } from "@/lib/hospital/lab-scan-settings"
 const MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const
 const MAX_BYTES = 10_485_760 // 10 MB
 const MAX_BASE64_CHARS = Math.ceil(MAX_BYTES * 4 / 3)
-const MISTRAL_TIMEOUT_MS = Number(process.env.MISTRAL_TIMEOUT_MS ?? 45_000)
+const MISTRAL_TIMEOUT_MS = Number(process.env.MISTRAL_TIMEOUT_MS ?? VISION_SCAN_TIMEOUT_MS)
 
 // The scan itself -- prompt, provider call, conversion from the printed unit --
 // is upstream's scanLabImage (API 10.4.1): photos are read upright and row by

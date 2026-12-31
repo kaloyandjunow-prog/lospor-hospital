@@ -1980,6 +1980,14 @@
       "scanNeedsSavedCase": "Scanning reads consent from the saved case. Save this case first, then scan the report.",
       "takePicture": "Take a picture",
       "scanFailed": "Scan failed",
+      "crop": {
+        "title": "Frame the results",
+        "hint": "Drag the corners around the results. Only what is inside the frame is sent. Leave the patient's name, ID number, date of birth and barcodes outside it.",
+        "frame": "Crop frame. Arrow keys move it; Shift with an arrow key resizes it.",
+        "send": "Send",
+        "retake": "Retake",
+        "another": "Another photo"
+      },
       "scanFailures": {
         "consentNotSaved": "This case's AI consent has not been saved yet. Wait a moment and scan again.",
         "imageTooLarge": "The photo is too large (over 10 MB). Crop it to the report and try again.",

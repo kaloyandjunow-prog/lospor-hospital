@@ -375,6 +375,11 @@ docker compose --profile tools run --rm -T tools \
 docker compose --profile tools run --rm -T tools \
   ./node_modules/.bin/tsx scripts/provision-bundled-clinical-baselines.ts --apply
 
+# A new installation starts on the release's photo-reading model. Recording that
+# here keeps the first update from replacing a model chosen in the meantime.
+docker compose --profile tools run --rm -T tools \
+  ./node_modules/.bin/tsx scripts/switch-hospital-scan-model.ts --apply
+
 # Installation acceptance requires the same exact database-backed assessment
 # used by runtime and Status. Do not continue to service start, doctor, or the
 # success message if either bundled baseline is absent or differs byte-for-byte

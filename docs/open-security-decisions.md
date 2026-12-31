@@ -123,7 +123,9 @@ alongside the credential — which is where every other external-AI setting live
 so every AI feature would have failed as soon as a hospital added its key. Model
 selection now lives in the sealed policy row. Each feature uses a pinned, dated
 model from a list in the release: `mistral-small-2603` for the advisor and
-`mistral-large-2512` for reading lab reports and monitor photos by default.
+`mistral-large-2512` for reading lab reports and monitor photos by default. (The
+default for photos has since moved to `ministral-14b-2512`: Mistral switches
+`mistral-large-2512` off on 30 April 2027.)
 **AI models** in Hospital controls chooses among them, audited. A model Mistral
 refuses turns into `EXTERNAL_AI_MODEL_UNAVAILABLE` and a `model-unavailable`
 reading in Status, so a future retirement is fixed by choosing another model,

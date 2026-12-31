@@ -562,7 +562,7 @@ export const schemas = {
   }, ["transport", "reason"]),
   HospitalExternalAiModelsRequest: object({
     advisorModel: { type: "string", enum: ["mistral-small-2603", "mistral-large-2512"] },
-    visionModel: { type: "string", enum: ["mistral-large-2512", "ministral-14b-2512"] },
+    visionModel: { type: "string", enum: ["ministral-14b-2512", "mistral-large-4-0", "mistral-large-2512"] },
     reason: { type: "string", minLength: 10, maxLength: 1000 },
   }, ["advisorModel", "visionModel", "reason"]),
   // The lab scan's local names and note (1.9.1): limits and checks in lospor-api lib/lab-scan-prompt.ts.
@@ -657,7 +657,7 @@ export const schemas = {
   }, ["externalAiEnabled", "provider", "policyChangedAt"]),
   HospitalExternalAiModelsResponse: object({
     advisorModel: { type: "string", enum: ["mistral-small-2603", "mistral-large-2512"] },
-    visionModel: { type: "string", enum: ["mistral-large-2512", "ministral-14b-2512"] },
+    visionModel: { type: "string", enum: ["ministral-14b-2512", "mistral-large-4-0", "mistral-large-2512"] },
     modelsChangedAt: nullable({ type: "string", format: "date-time" }),
   }, ["advisorModel", "visionModel", "modelsChangedAt"]),
   HospitalLabScanSettingsResponse: object({

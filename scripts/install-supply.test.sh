@@ -217,6 +217,19 @@ assert_order "$root/scripts/update.sh"   'docker compose run --rm -T migrate'   
 grep -Fq 'The clinical rule baselines of this release were not installed' "$root/scripts/update.sh"   || { echo "FAIL: update.sh does not report a failed baseline install" >&2; exit 1; }
 tests=$((tests + 1)); printf 'ok %s - update installs the release rule baselines after migrating
 ' "$tests"
+# The one-time switch of the photo-reading model needs the migrated schema, and
+# an install records it so that its first update replaces no later choice.
+assert_order "$root/scripts/update.sh" \
+  'docker compose run --rm -T migrate' \
+  'scripts/switch-hospital-scan-model.ts --apply; then' \
+  'docker compose up -d status'
+assert_order "$root/scripts/install.sh" \
+  'scripts/configure-hospital-external-ai.ts' \
+  'scripts/switch-hospital-scan-model.ts --apply' \
+  'docker compose up -d --wait --wait-timeout 300'
+grep -Fq 'The model that reads photos was not switched' "$root/scripts/update.sh" \
+  || { echo "FAIL: update.sh does not report a failed photo-model switch" >&2; exit 1; }
+tests=$((tests + 1)); printf 'ok %s - install and update settle the photo-reading model once\n' "$tests"
 # The option seed must stop the update like any other step; the research-link
 # refresh must not, because the links it would replace are still valid.
 awk '/scripts\/seed-option-library.ts/ { getline next_line; if (next_line ~ /\|\||; then|&&/) bad = 1 } END { exit bad }' \
