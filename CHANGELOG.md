@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [1.32.0] - 2026-12-31
+
+Vendors API, Web and PWA 10.23.0; Core stays 10.22.0 and Browser 0.11.6. **No migration.** The update moves the reading of photos to
+Ministral 14B in every hospital, once.
+
+### Added
+
+- **A photo of a lab report is framed before it is sent**, on the web and on the phone. Only what is inside the frame leaves the
+  device, so the patient's name and number can be left out. When the reading fails the photo stays open and can be sent again.
+- **Mistral Large 4 can be chosen in Status** for photos of lab reports and monitors.
+
+### Changed
+
+- **Photos are read with Ministral 14B by default**, in place of Mistral Large 3. On made-up lab reports it was as accurate as Large 4
+  and steadier in time. **The update moves every hospital to it once, also one that had saved another model**, and the audit history
+  records it. A model chosen in Status afterwards stays. The model of the preoperative advisor is not changed.
+
+### Fixed
+
+- **A long lab report is no longer lost with "no connection to the server".** The phone stopped waiting after 20 seconds and the web
+  after 30; the reading may now take 60.
+- Two packages the phone app is built with (`ws`, `js-yaml`) are updated for newly published vulnerabilities.
+
 ## [1.31.0] - 2026-12-30
 
 Vendors Core, API, Web and PWA 10.22.0; Browser stays 0.11.6. **No migration.** The adult clinical set v6 is switched on by the
