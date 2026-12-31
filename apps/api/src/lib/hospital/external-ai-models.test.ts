@@ -9,9 +9,9 @@ import {
 } from "./external-ai-models"
 
 describe("pinned Mistral models", () => {
-  it("offers only dated identifiers, never a moving alias or a retired model", () => {
+  it("offers only pinned identifiers, never a moving alias or a retired model", () => {
     for (const model of [...ADVISOR_MODELS, ...VISION_MODELS]) {
-      expect(model).toMatch(/-\d{4}$/)
+      expect(model).toMatch(/-(\d{4}|\d-\d)$/)
       expect(model).not.toMatch(/latest/)
     }
     expect([...ADVISOR_MODELS, ...VISION_MODELS]).not.toContain("open-mistral-7b")
@@ -28,10 +28,12 @@ describe("pinned Mistral models", () => {
   it("moves a stored choice of a model Mistral retired back to the default", () => {
     // Medium 3.1 and Small 3.2 left Mistral's catalogue in August and July 2026.
     expect(advisorModelOrDefault("mistral-medium-2508")).toBe("mistral-small-2603")
-    expect(visionModelOrDefault("mistral-medium-2508")).toBe("mistral-large-2512")
-    expect(visionModelOrDefault("mistral-small-2506")).toBe("mistral-large-2512")
-    expect(visionModelOrDefault("pixtral-12b-2409")).toBe("mistral-large-2512")
-    expect(visionModelOrDefault(undefined)).toBe("mistral-large-2512")
+    expect(visionModelOrDefault("mistral-medium-2508")).toBe("mistral-large-4-0")
+    expect(visionModelOrDefault("mistral-small-2506")).toBe("mistral-large-4-0")
+    expect(visionModelOrDefault("pixtral-12b-2409")).toBe("mistral-large-4-0")
+    expect(visionModelOrDefault(undefined)).toBe("mistral-large-4-0")
+    // Large 3 stays a choice until Mistral switches it off.
+    expect(visionModelOrDefault("mistral-large-2512")).toBe("mistral-large-2512")
   })
 })
 

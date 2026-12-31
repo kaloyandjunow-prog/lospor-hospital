@@ -37,10 +37,10 @@ model under a clinical feature changes only when someone chooses it.
 
 | Feature | Default | Also offered |
 |---|---|---|
-| Pre-operative advisor | `mistral-small-2603` | `mistral-medium-2508`, `mistral-large-2512` |
-| Reading lab reports and monitor photos | `mistral-large-2512` | `mistral-medium-2508`, `mistral-small-2506`, `ministral-14b-2512` |
+| Pre-operative advisor | `mistral-small-2603` | `mistral-large-2512` |
+| Reading lab reports and monitor photos | `mistral-large-4-0` | `mistral-large-2512` (switched off by Mistral on 30 April 2027), `ministral-14b-2512` |
 
-The list comes from Mistral's catalogue as checked on 13 September 2026. Adding
+The list comes from Mistral's catalogue as checked on 30 December 2026. Adding
 a model is a release change. **AI models** at `/status/control` chooses among
 these, with a reason and the administrator password, and the change is audited
 like the policy. A stored name that a later release no longer offers falls back

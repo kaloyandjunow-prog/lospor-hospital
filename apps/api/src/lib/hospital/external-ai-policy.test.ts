@@ -119,7 +119,7 @@ describe("hospital external AI availability", () => {
       provider: "MISTRAL",
       apiKey: "public-demo-key",
       advisorModel: "mistral-small-2603",
-      visionModel: "mistral-large-2512",
+      visionModel: "mistral-large-4-0",
     })
     expect((db as never as { hospitalExternalAiPolicy: { findUnique: ReturnType<typeof vi.fn> } })
       .hospitalExternalAiPolicy.findUnique).not.toHaveBeenCalled()
@@ -143,7 +143,7 @@ describe("hospital external AI availability", () => {
       provider: "MISTRAL",
       apiKey: "hospital-mistral-key",
       advisorModel: "mistral-small-2603",
-      visionModel: "mistral-large-2512",
+      visionModel: "mistral-large-4-0",
     })
     await expect(externalAiProviderAccess(database({
       ...policy,
@@ -155,7 +155,7 @@ describe("hospital external AI availability", () => {
       ...policy,
       advisorModel: "open-mistral-7b",
       visionModel: "pixtral-12b-2409",
-    }))).resolves.toMatchObject({ advisorModel: "mistral-small-2603", visionModel: "mistral-large-2512" })
+    }))).resolves.toMatchObject({ advisorModel: "mistral-small-2603", visionModel: "mistral-large-4-0" })
     await expect(externalAiCapabilityState(database(policy))).resolves.toMatchObject({
       enabled: true,
       reason: null,
