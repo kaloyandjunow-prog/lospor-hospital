@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { ChevronDown, ChevronUp, Plus, X } from "lucide-react"
 import { LabScanControls } from "@/components/LabScanControls"
 import { LabCheck } from "@/components/ValueCheck"
-import { aiScanFailureKey } from "@/lib/ai-scan-failure"
+import { useLabScan } from "@/lib/use-lab-scan"
 import { Input } from "@/components/ui/input"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import {
@@ -31,8 +31,7 @@ import { LabUnitWheel } from "@/components/LabUnitWheel"
 
 // Re-exported rather than redeclared: mobile needs the identical shape, and
 // maintaining it separately is how the two drift.
-import type { LabResult, ScannedLabResult } from "@lospor/core/labs"
-import { uprightImageBase64 } from "@/lib/upright-image"
+import type { LabResult } from "@lospor/core/labs"
 export type { LabResult }
 
 
@@ -58,10 +57,10 @@ export function LabResults({
   const t = useTranslations()
   const clinicalAi = useClinicalAiCapabilities()
   const [search, setSearch] = useState("")
-  const [aiLoading, setAiLoading] = useState(false)
-  const [aiPreview, setAiPreview] = useState<ScannedLabResult[] | null>(null)
-  const [aiSelected, setAiSelected] = useState<Set<number>>(new Set())
-  const [aiError, setAiError] = useState<string | null>(null)
+  const {
+    loading: aiLoading, error: aiError, scan, cancel: cancelScan,
+    preview: aiPreview, setPreview: setAiPreview, selected: aiSelected, setSelected: setAiSelected,
+  } = useLabScan(caseId)
   const [presetsOpen, setPresetsOpen] = useState(false)
 
   const q = search.trim()
@@ -92,44 +91,6 @@ export function LabResults({
     onChange(value.filter((_, rowIdx) => rowIdx !== idx))
   }
 
-  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    if (!clinicalAi.labImageExtraction.enabled || !aiOptIn || !caseId) return
-    const file = e.target.files?.[0]
-    if (!file) return
-    e.target.value = ""
-    setAiLoading(true)
-    setAiPreview(null)
-    setAiError(null)
-    try {
-      const { imageBase64, mimeType } = await uprightImageBase64(file) // upright, no EXIF (10.4.1)
-      const res = await fetch(`/api/cases/${caseId}/ai/read-labs`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64, mimeType }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok || data.error) {
-        setAiError(t(res.ok ? "intraop.lab.scanFailed" : aiScanFailureKey(res.status, data.code)))
-      } else if (!data.results?.length) {
-        setAiError(t("intraop.lab.noImageResults"))
-      } else {
-        setAiPreview(data.results)
-        // Only rows converted from a recognised unit are offered ticked. A row whose
-        // printed unit was not understood is shown with its source value, to check
-        // against the report, but is never accepted by default.
-        setAiSelected(new Set(
-          data.results
-            .map((row: { confident?: boolean }, i: number) => (row.confident === false ? -1 : i))
-            .filter((i: number) => i >= 0),
-        ))
-      }
-    } catch {
-      setAiError(t("intraop.lab.networkError"))
-    } finally {
-      setAiLoading(false)
-    }
-  }
-
   function confirmAiPreview() {
     if (!aiPreview) return
     const toAdd = aiPreview
@@ -158,7 +119,8 @@ export function LabResults({
       <LabScanControls
         loading={aiLoading}
         error={aiError}
-        onFileSelected={handleFileSelect}
+        onScan={scan}
+        onCancel={cancelScan}
         capability={clinicalAi.labImageExtraction}
         aiOptIn={aiOptIn}
         caseId={caseId}

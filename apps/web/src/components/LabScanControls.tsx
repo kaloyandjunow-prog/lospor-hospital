@@ -2,7 +2,9 @@
 
 import { Camera, Loader2, ScanLine } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useRef } from "react"
+import { useRef, useState } from "react"
+import { LabPhotoCrop } from "@/components/LabPhotoCrop"
+import type { CropFrame } from "@/lib/crop-frame"
 import { capabilityMessageKey, type RuntimeCapability } from "@/lib/deployment-capabilities"
 
 /**
@@ -23,14 +25,18 @@ import { capabilityMessageKey, type RuntimeCapability } from "@/lib/deployment-c
 export function LabScanControls({
   loading,
   error,
-  onFileSelected,
+  onScan,
+  onCancel,
   capability,
   aiOptIn,
   caseId,
 }: {
   loading: boolean
   error: string | null
-  onFileSelected: (event: React.ChangeEvent<HTMLInputElement>) => void
+  /** Sends the framed part of the photo; true once its rows are ready to review. */
+  onScan: (photo: File, frame: CropFrame) => Promise<boolean>
+  /** The photo was closed or replaced: whatever is under way no longer counts. */
+  onCancel: () => void
   capability: RuntimeCapability
   aiOptIn: boolean
   caseId?: string | null
@@ -38,6 +44,26 @@ export function LabScanControls({
   const t = useTranslations()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
+  // Held here until it is framed; nothing is sent by choosing it.
+  const [photo, setPhoto] = useState<{ file: File; url: string; taken: boolean } | null>(null)
+
+  function show(next: { file: File; url: string; taken: boolean } | null) {
+    if (photo) URL.revokeObjectURL(photo.url)
+    setPhoto(next)
+  }
+
+  function choose(event: React.ChangeEvent<HTMLInputElement>, taken: boolean) {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+    onCancel()
+    show({ file, url: URL.createObjectURL(file), taken })
+  }
+
+  function close() {
+    onCancel()
+    show(null)
+  }
 
   // All three reasons the control can be unavailable live here, next to the
   // control itself. Each names its condition rather than silently omitting the
@@ -85,10 +111,22 @@ export function LabScanControls({
             <Camera className="h-3.5 w-3.5" /> {t("intraop.lab.takePicture")}
           </button>
         </div>
-        {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+        {error && !photo && <p className="text-xs text-red-500 mt-1">{error}</p>}
       </div>
-      <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onFileSelected} />
-      <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFileSelected} />
+      <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={event => choose(event, false)} />
+      <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={event => choose(event, true)} />
+      {photo && (
+        <LabPhotoCrop
+          key={photo.url}
+          url={photo.url}
+          taken={photo.taken}
+          sending={loading}
+          error={error}
+          onSend={async frame => { if (await onScan(photo.file, frame)) show(null) }}
+          onReplace={() => (photo.taken ? cameraInputRef : fileInputRef).current?.click()}
+          onClose={close}
+        />
+      )}
     </div>
   )
 }
